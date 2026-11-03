@@ -543,14 +543,20 @@ const ChartKit = {
       ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
       ctx.setLineDash([]);
       if (o.label) {
+        // Label on a solid backing so it stays readable over bars
         ctx.font = '600 11px ' + ChartKit.fontMono();
+        const w = ctx.measureText(o.label).width, padX = 6, h = 18;
+        const x1 = a.right - 2, x0 = x1 - w - padX * 2, y0 = y - h - 3;
+        ctx.fillStyle = ChartKit.css('--bg');
+        ctx.strokeStyle = ChartKit.css('--line');
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x0, y0, x1 - x0, h, 4); else ctx.rect(x0, y0, x1 - x0, h);
+        ctx.fill(); ctx.stroke();
         ctx.textAlign = 'right';
-        ctx.textBaseline = 'bottom';
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = ChartKit.css('--bg');
-        ctx.strokeText(o.label, a.right - 4, y - 4);
+        ctx.textBaseline = 'middle';
         ctx.fillStyle = ChartKit.css('--ink-2');
-        ctx.fillText(o.label, a.right - 4, y - 4);
+        ctx.fillText(o.label, x1 - padX, y0 + h / 2 + 1);
       }
       ctx.restore();
     }
