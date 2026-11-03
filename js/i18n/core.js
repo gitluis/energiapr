@@ -140,7 +140,7 @@ I18N.add({
     'status.actual': 'Real',
     'status.estimated': 'Estimada',
     'status.corrected': 'Corregida',
-    'status.catchUp': 'Puesta al día',
+    'status.catchUp': 'Ponerme al día',
     'status.unknown': 'Desconocida',
     'status.warning': 'No cuadra',
 
@@ -162,7 +162,7 @@ I18N.add({
     'def.actual.text': 'Alguien leyó el contador.',
     'def.estimated.term': 'Lectura estimada ({marker})',
     'def.estimated.text': 'La compañía calculó tu consumo en vez de leer el contador.',
-    'def.catchUp.term': 'Puesta al día',
+    'def.catchUp.term': 'Ponerme al día',
     'def.catchUp.text': 'La primera lectura real después de un estimado. Incluye lo que el estimado no contó.',
     'def.corrected.term': 'Factura corregida',
     'def.corrected.text': 'Una factura pasada que la compañía canceló y volvió a cobrar en una factura posterior.',
