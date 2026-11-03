@@ -283,10 +283,12 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .toast.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .toast.tone-info { background: var(--info-bg); color: var(--info-ink); }
 
-/* ===== View styles: each page adds its own block in its slot below (keeps page PRs independent) ===== */
+/* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */
 /* [view-css:settings] */
+/* [/view-css:settings] */
 
 /* [view-css:home] */
+/* [/view-css:home] */
 
 /* [view-css:consumption] */
 .cons-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
@@ -312,8 +314,10 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .chg { font-weight: 700; }
 .chg.up { color: var(--warn-ink); }
 .chg.down { color: var(--ok-ink); }
+/* [/view-css:consumption] */
 
 /* [view-css:readings] */
+/* [/view-css:readings] */
 
 </style>
 </head>
@@ -351,17 +355,21 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
 
-<!-- Views: each page adds its i18n file and view script in its slot (keeps page PRs independent) -->
+<!-- Views: each page fills only its own slot, between its start and end markers (keeps page PRs independent) -->
 <!-- [view:settings] -->
+<!-- [/view:settings] -->
 
 <!-- [view:home] -->
+<!-- [/view:home] -->
 
 <!-- [view:consumption] -->
 <script src="reference/household-kwh.js"></script>
 <script src="js/i18n/consumption.js"></script>
 <script src="js/views-consumption.js"></script>
+<!-- [/view:consumption] -->
 
 <!-- [view:readings] -->
+<!-- [/view:readings] -->
 
 <script src="js/init.js"></script>
 </body>

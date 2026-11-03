@@ -125,7 +125,7 @@ energiapr/
 
 Script load order (no bundler enforces it): `core → i18n/core → profile → calc → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
 
-**Page slots.** `index.html` has one marked slot per page for its CSS (`/* [view-css:<page>] */`) and its scripts (`<!-- [view:<page>] -->`), separated by blank lines. A page PR fills only its own slots, so page PRs merge in any order without touching each other's lines. The header shows a tab only for pages that exist.
+**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist.
 
 ---
 
