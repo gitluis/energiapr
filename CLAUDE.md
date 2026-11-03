@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.2.0 — foundation: app shell, data layer, calculations, Simple/Detailed and the definitions panel. **The pages (Settings, Home, Consumption, Readings) land next, one independent PR each.**
+**Current version:** v0.5.0 — foundation + **Consumption**. Settings, Home and Readings land as independent PRs.
 
 ---
 
@@ -93,7 +93,7 @@ energiapr/
 │   └── eia-monthly.json  ← EIA monthly fuel series, 36 months (source, series_id, fetched_at)
 ├── reference/            ← Cited reference numbers (each row has source + date)
 │   ├── appliances.json   ← PR appliance table (typical watts, hours)
-│   ├── household-kwh.json ← Typical PR household monthly kWh
+│   ├── household-kwh.js  ← Benchmark consumption: NEPR's 800-kWh reference home (JS so `file://` works)
 │   └── heat-rates.json   ← Generation heat-rate and fuel-cost assumptions
 ├── samples/
 │   ├── README.md
@@ -175,7 +175,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repo is public and git history is permanent, so a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
-- No numbers in `reference/*.json` or in explainer copy without a cited source and date.
+- No numbers in `reference/*` or in explainer copy without a cited source and date.
 - No new place that stores data without updating the "Clear everything" path in Settings.
 
 ---

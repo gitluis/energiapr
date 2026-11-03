@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.5.0] — 2026-11-03
+
+### Consumption
+- **Consumption page** (`js/views-consumption.js`, `js/i18n/consumption.js`, Consumption CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.2 and `docs/DESIGN.md` §5.2, in Simple and Detailed:
+  - **Header**: date range, bill count and a trend chip (rising / steady / falling over the last 12 bills, from kWh a day with estimate → catch-up pairs smoothed). Detailed: the average and trend as sentences, plus why per-day comparisons are fairer.
+  - **Stat tiles**: average a month, average a day, highest and lowest (kWh a day, leaving out estimate/catch-up pairs). Detailed adds a trend tile and a note on what was left out.
+  - **kWh a day, by month**: one bar per calendar month (the bill named for it), averaged across years. An estimate and its catch-up are spread evenly over both. The peak month is darker, the AC season (Jun–Oct) is shaded, and each bar shows its value. A dashed benchmark line carries a labelled backing.
+  - **First <threshold> kWh vs the rest**: one stacked bar per rate period on a shared scale, with the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo") or "Same price for every kWh". The threshold and rates are read from the bills. Detailed: one card per rate period with a kWh / cost / price table and a sentence, plus a note that riders are flat per kWh.
+  - **Show year over year**: each bill vs the bill a year earlier, with chips for estimated, catch-up or corrected bills. Detailed adds kWh a day and compares per day.
+- **Benchmark** (`reference/household-kwh.js`, Q21): 800 kWh a month, the reference residential customer NEPR uses in its bill-impact orders, cited with date and URL. Labelled "NEPR reference home", not "average".
+
+### Docs
+- `docs/OPEN-QUESTIONS.md` Q21 answered (please confirm); `docs/DESIGN.md` §5.2 benchmark wording; `CLAUDE.md` §3 and §7 now say `reference/*` (JS files, so `file://` works).
+
 ## [0.2.0] — 2026-11-03
 
 ### Technical
