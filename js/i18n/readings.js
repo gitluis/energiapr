@@ -143,7 +143,7 @@ I18N.add({
     'read.tl.caughtUp': 'al día',
     'read.tl.corrected': 'corregida',
 
-    'read.mini.aria': 'Estimado {est}, puesta al día {next}, lo usual {usual} kWh al día.',
+    'read.mini.aria': 'Estimado {est}, ponerme al día {next}, lo usual {usual} kWh al día.',
     'read.mini.usual.one': 'Lo usual: {v} kWh al día (la factura anterior)',
     'read.mini.usual.other': 'Lo usual: {v} kWh al día (las {n} facturas anteriores)',
 
