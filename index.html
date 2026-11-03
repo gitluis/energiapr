@@ -283,12 +283,15 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .toast.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .toast.tone-info { background: var(--info-bg); color: var(--info-ink); }
 
-/* ===== View styles: each page adds its own block in its slot below (keeps page PRs independent) ===== */
+/* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */
 /* [view-css:settings] */
+/* [/view-css:settings] */
 
 /* [view-css:home] */
+/* [/view-css:home] */
 
 /* [view-css:consumption] */
+/* [/view-css:consumption] */
 
 /* [view-css:readings] */
 .tile.tone-warn { background: var(--warn-bg); border-color: var(--warn-bg); }
@@ -343,6 +346,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .mini-usual-key { display: inline-block; height: 14px; border-left: 2px dashed var(--ink-2); }
 .help-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
 .help-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+/* [/view-css:readings] */
 
 </style>
 </head>
@@ -380,16 +384,20 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
 
-<!-- Views: each page adds its i18n file and view script in its slot (keeps page PRs independent) -->
+<!-- Views: each page fills only its own slot, between its start and end markers (keeps page PRs independent) -->
 <!-- [view:settings] -->
+<!-- [/view:settings] -->
 
 <!-- [view:home] -->
+<!-- [/view:home] -->
 
 <!-- [view:consumption] -->
+<!-- [/view:consumption] -->
 
 <!-- [view:readings] -->
 <script src="js/i18n/readings.js"></script>
 <script src="js/views-readings.js"></script>
+<!-- [/view:readings] -->
 
 <script src="js/init.js"></script>
 </body>
