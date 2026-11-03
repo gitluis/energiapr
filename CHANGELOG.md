@@ -5,6 +5,35 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased]
+
+Version number assigned when the Home, Consumption and Readings implementation opens its PR (Q18 workflow note).
+
+### Docs
+- **Visual design locked for Home, Consumption and Readings** (Q17): new `docs/VISUAL-DESIGN.md` covers
+  - principles: charts first, numbers before sentences, white page;
+  - the **Simple | Detailed** switch (Q18), one app-wide setting, default Simple;
+  - the **?** definitions panel and its term list;
+  - the app shell;
+  - colour and type tokens, with Atkinson Hyperlegible Next + Mono self-hosted;
+  - components and chart specs;
+  - a per-tab section list for both views.
+- **Functional design** (`docs/DESIGN.md`):
+  - points to the visual design;
+  - replaces "2–4 sentences first" with the Simple/Detailed model;
+  - adds the detail level to Settings;
+  - defines the rate-change flag % without the fuel and purchased-power riders;
+  - spreads estimate → catch-up pairs evenly in seasonality and excludes them from highest/lowest;
+  - shows every estimate → actual pair, dropping the 1.4× threshold that missed one sample pair;
+  - replaces the estimation-cost formula with a single even-daily-split method priced at each bill's own rates (§5.1–5.3, §5.7, §6).
+- **Decisions** (`docs/OPEN-QUESTIONS.md`): Q17 and Q18 decided 2026-11-03, plus the rules carried by the locked mockups. Q19 (dark palette), Q20 (visual design of the other tabs) and Q21 (benchmark figure) are open.
+- **Architect context** (`CLAUDE.md`):
+  - links the visual design;
+  - adds the self-hosted fonts to the stack and a `fonts/` folder to the structure;
+  - replaces the plain-language rule with the Simple/Detailed rule (`detailLevel` setting);
+  - points colours at the token list;
+  - adds the i18n key patterns for per-level copy and definitions.
+
 ## [0.1.0] — 2026-11-02
 
 ### Docs
