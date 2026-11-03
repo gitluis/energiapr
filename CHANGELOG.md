@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.3.0] — 2026-11-03
+
+### Settings
+- **Settings page** (`js/views-settings.js`, `js/i18n/settings.js`, Settings CSS slot in `index.html`), opened from the header gear (`docs/DESIGN.md` §5.7). Built from the existing visual system without a mockup (Q20):
+  - **Language**: English / Español, the same setting as the header toggle.
+  - **Detail level**: Simple / Detailed, the same setting as the header switch, with a one-line description of the current level.
+  - **Your data**:
+    - what is loaded (sample or your own, with its range);
+    - load the sample bills, or import a file (an EnergíaPR export or a bill list);
+    - **Export** to `energiapr-export-YYYY-MM-DD.json`, git-ignored and re-importable;
+    - **Clear everything** behind an inline confirmation. It deletes the IndexedDB database and every `energiapr.*` localStorage key, resets the language and level to their defaults, and clears in-memory state.
+  - **Privacy** note (nothing leaves the browser; account last-4 only) and **About** (version, source link, not-affiliated line).
+  - Theme is left out until a dark palette exists (Q19). Fuel-data version comes with the Fuel Check.
+
+### Docs
+- `docs/OPEN-QUESTIONS.md` Q20: Settings was built from the existing system; its look is approved in its PR.
+
 ## [0.2.0] — 2026-11-03
 
 ### Technical

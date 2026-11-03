@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.2.0">
+<html lang="en" data-version="0.3.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -285,6 +285,21 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ===== View styles: each page adds its own block in its slot below (keeps page PRs independent) ===== */
 /* [view-css:settings] */
+.settings-title { font-size: 30px; font-weight: 800; }
+.settings { display: flex; flex-direction: column; gap: 16px; max-width: 860px; }
+.set-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.set-card.stack { flex-direction: column; align-items: flex-start; }
+.set-card h3 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+.set-card p { font-size: 15px; }
+.set-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.set-card:not(.stack) > div:first-child { flex: 1 1 320px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn.danger-outline { color: var(--warn-ink); border-color: var(--warn-ink); }
+.btn.danger-outline:hover { background: var(--warn-bg); color: var(--warn-ink); }
+.btn.danger { background: var(--warn-ink); border-color: var(--warn-ink); color: var(--on-dark); }
+.btn.danger:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+.confirm { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--warn-bg); color: var(--warn-ink); }
+.confirm p { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
 
 /* [view-css:home] */
 
@@ -330,6 +345,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 <!-- Views: each page adds its i18n file and view script in its slot (keeps page PRs independent) -->
 <!-- [view:settings] -->
+<script src="js/i18n/settings.js"></script>
+<script src="js/views-settings.js"></script>
 
 <!-- [view:home] -->
 
