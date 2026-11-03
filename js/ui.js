@@ -68,7 +68,9 @@ const UI = {
     }
     main.innerHTML = `<h1 class="sr-only">${escapeHtml(t('tab.' + State.view))}</h1>` + view.render(A);
     UI.wireCommon(main);
-    if (view.after) setTimeout(() => { if (Views[State.view] === view) view.after(A, main); }, 0);
+    // Only the latest render may draw: quick re-renders (language, level) would otherwise reuse a canvas.
+    const seq = UI._seq = (UI._seq || 0) + 1;
+    if (view.after) setTimeout(() => { if (seq === UI._seq) view.after(A, main); }, 0);
   },
 
   /* ---------- Header ---------- */

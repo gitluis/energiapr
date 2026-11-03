@@ -128,7 +128,8 @@ const Fmt = {
     return arrow + ' ' + Fmt.pct(Math.abs(v));
   },
   _d(iso) { return new Date(iso + 'T00:00:00Z'); },
-  _cap(s) { return s ? s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1) : s; },
+  /** English month names come capitalised; Spanish ones stay lowercase, as written mid-sentence. */
+  _cap(s) { return s; },
   /** "Oct 2026" from an ISO date or "YYYY-MM" */
   monthYear(iso) {
     const s = iso.length === 7 ? iso + '-15' : iso;
