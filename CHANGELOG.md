@@ -8,7 +8,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.1.1] — 2026-11-03
 
 ### Docs
-- **No stacked PRs** (`CLAUDE.md` §0, owner rule of 2026-11-03): every PR branches from `master` and is independent. A change that needs an unmerged PR waits for it to merge. Stacking happens only after the owner explicitly agrees; the old stacked-PR steps now apply only in that case.
+- **PRs are independent by default (`CLAUDE.md` §0).** Every new PR branches from `master` and targets `master`, so PRs can be merged in any order. A change that needs an unmerged PR waits for it to merge (work can be prepared locally meanwhile); stacking needs Luis's confirmation first. Stacks already open when the rule was added stay as they are.
+- **Syncing with `master` renumbers a taken version (§0).** When a PR is out of date or conflicts with `master`, Claude merges `master` in. If the PR's version is already on `master`, Claude renumbers it to the next free version in a new commit, and comments on the PR.
+- **Every change gets a version and a changelog entry (§9)**, documentation included. Documentation counts as a patch.
+
+---
 
 ## [0.1.0] — 2026-11-02
 
