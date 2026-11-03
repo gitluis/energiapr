@@ -1,0 +1,4370 @@
+[
+  {
+    "id": "bill_2024-10-12",
+    "source": {
+      "file": "sample_2024-11.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2024-10-12",
+      "end": "2024-11-11",
+      "days": 31,
+      "issued": "2024-11-11",
+      "due": "2024-12-14"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4210,
+      "curr": 4344,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1340,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 915,
+        "rate": 0.05564,
+        "amount": 50.91
+      },
+      "serviceSubtotal": 75.92,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1340,
+          "rate": 0.1028,
+          "amount": 137.75
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1340,
+          "rate": 0.0431,
+          "amount": 57.75
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1340,
+          "rate": 0.004417,
+          "amount": 5.92
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1340,
+          "rate": 0.011902,
+          "amount": 15.95
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1340,
+          "rate": 0.001091,
+          "amount": 1.46
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1340,
+          "rate": 0.000853,
+          "amount": 1.14
+        }
+      ],
+      "clausesSubtotal": 219.97,
+      "current": 295.89
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 0.0,
+      "payments": 0.0,
+      "adjustments": 0.0,
+      "total": 295.89,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": null,
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2024-11-12",
+    "source": {
+      "file": "sample_2024-12.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2024-11-12",
+      "end": "2024-12-10",
+      "days": 29,
+      "issued": "2024-12-10",
+      "due": "2025-01-12"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4344,
+      "curr": 4463,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1190,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 765,
+        "rate": 0.05564,
+        "amount": 42.56
+      },
+      "serviceSubtotal": 67.57,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1190,
+          "rate": 0.1028,
+          "amount": 122.33
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1190,
+          "rate": 0.0431,
+          "amount": 51.29
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1190,
+          "rate": 0.004417,
+          "amount": 5.26
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1190,
+          "rate": 0.011902,
+          "amount": 14.16
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1190,
+          "rate": 0.001091,
+          "amount": 1.3
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1190,
+          "rate": 0.000853,
+          "amount": 1.02
+        }
+      ],
+      "clausesSubtotal": 195.36,
+      "current": 262.93
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 295.89,
+      "payments": -295.89,
+      "adjustments": 0.0,
+      "total": 262.93,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1340,
+        "rate": 0.2208,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2024-12-11",
+    "source": {
+      "file": "sample_2025-01.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2024-12-11",
+      "end": "2025-01-11",
+      "days": 32,
+      "issued": "2025-01-11",
+      "due": "2025-02-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4463,
+      "curr": 4584,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1210,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 785,
+        "rate": 0.05564,
+        "amount": 43.68
+      },
+      "serviceSubtotal": 68.69,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1210,
+          "rate": 0.1084,
+          "amount": 131.16
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1210,
+          "rate": 0.0434,
+          "amount": 52.51
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1210,
+          "rate": 0.004417,
+          "amount": 5.34
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1210,
+          "rate": 0.012558,
+          "amount": 15.2
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1210,
+          "rate": 0.001091,
+          "amount": 1.32
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1210,
+          "rate": 0.000853,
+          "amount": 1.03
+        }
+      ],
+      "clausesSubtotal": 206.56,
+      "current": 275.25
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 262.93,
+      "payments": -262.93,
+      "adjustments": 0.0,
+      "total": 275.25,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1190,
+        "rate": 0.2209,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-01-12",
+    "source": {
+      "file": "sample_2025-02.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-01-12",
+      "end": "2025-02-11",
+      "days": 31,
+      "issued": "2025-02-11",
+      "due": "2025-03-16"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4584,
+      "curr": 4703,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1190,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 765,
+        "rate": 0.05564,
+        "amount": 42.56
+      },
+      "serviceSubtotal": 67.57,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1190,
+          "rate": 0.1084,
+          "amount": 129.0
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1190,
+          "rate": 0.0434,
+          "amount": 51.65
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1190,
+          "rate": 0.004417,
+          "amount": 5.26
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1190,
+          "rate": 0.012558,
+          "amount": 14.94
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1190,
+          "rate": 0.001091,
+          "amount": 1.3
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1190,
+          "rate": 0.000853,
+          "amount": 1.02
+        }
+      ],
+      "clausesSubtotal": 203.17,
+      "current": 270.74
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 275.25,
+      "payments": -275.25,
+      "adjustments": 0.0,
+      "total": 270.74,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1210,
+        "rate": 0.2275,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-02-12",
+    "source": {
+      "file": "sample_2025-03.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-02-12",
+      "end": "2025-03-10",
+      "days": 27,
+      "issued": "2025-03-10",
+      "due": "2025-04-12"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4703,
+      "curr": 4803,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1000,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 575,
+        "rate": 0.05564,
+        "amount": 31.99
+      },
+      "serviceSubtotal": 57.0,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1000,
+          "rate": 0.1084,
+          "amount": 108.4
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1000,
+          "rate": 0.0434,
+          "amount": 43.4
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1000,
+          "rate": 0.004417,
+          "amount": 4.42
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1000,
+          "rate": 0.012558,
+          "amount": 12.56
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1000,
+          "rate": 0.001091,
+          "amount": 1.09
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1000,
+          "rate": 0.000853,
+          "amount": 0.85
+        }
+      ],
+      "clausesSubtotal": 170.72,
+      "current": 227.72
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 270.74,
+      "payments": -270.74,
+      "adjustments": 0.0,
+      "total": 227.72,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1190,
+        "rate": 0.2275,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-03-11",
+    "source": {
+      "file": "sample_2025-04.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-03-11",
+      "end": "2025-04-11",
+      "days": 32,
+      "issued": "2025-04-11",
+      "due": "2025-05-14"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4803,
+      "curr": 4932,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1290,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 865,
+        "rate": 0.05564,
+        "amount": 48.13
+      },
+      "serviceSubtotal": 73.14,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1290,
+          "rate": 0.1015,
+          "amount": 130.94
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1290,
+          "rate": 0.0461,
+          "amount": 59.47
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1290,
+          "rate": 0.004417,
+          "amount": 5.7
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1290,
+          "rate": 0.012558,
+          "amount": 16.2
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1290,
+          "rate": 0.001091,
+          "amount": 1.41
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1290,
+          "rate": 0.000853,
+          "amount": 1.1
+        }
+      ],
+      "clausesSubtotal": 214.82,
+      "current": 287.96
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 227.72,
+      "payments": -227.72,
+      "adjustments": 0.0,
+      "total": 287.96,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1000,
+        "rate": 0.2277,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-04-12",
+    "source": {
+      "file": "sample_2025-05.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-04-12",
+      "end": "2025-05-11",
+      "days": 30,
+      "issued": "2025-05-11",
+      "due": "2025-06-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 4932,
+      "curr": 5011,
+      "constant": 10,
+      "readingType": "estimated"
+    },
+    "kwh": 790,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 365,
+        "rate": 0.05564,
+        "amount": 20.31
+      },
+      "serviceSubtotal": 45.32,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 790,
+          "rate": 0.1015,
+          "amount": 80.19
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 790,
+          "rate": 0.0461,
+          "amount": 36.42
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 790,
+          "rate": 0.004417,
+          "amount": 3.49
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 790,
+          "rate": 0.012558,
+          "amount": 9.92
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 790,
+          "rate": 0.001091,
+          "amount": 0.86
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 790,
+          "rate": 0.000853,
+          "amount": 0.67
+        }
+      ],
+      "clausesSubtotal": 131.55,
+      "current": 176.87
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 287.96,
+      "payments": -287.96,
+      "adjustments": 0.0,
+      "total": 176.87,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1290,
+        "rate": 0.2232,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-05-12",
+    "source": {
+      "file": "sample_2025-06.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-05-12",
+      "end": "2025-06-10",
+      "days": 30,
+      "issued": "2025-06-10",
+      "due": "2025-07-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5011,
+      "curr": 5219,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 2080,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 1655,
+        "rate": 0.05564,
+        "amount": 92.08
+      },
+      "serviceSubtotal": 117.09,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 2080,
+          "rate": 0.1015,
+          "amount": 211.12
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 2080,
+          "rate": 0.0461,
+          "amount": 95.89
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 2080,
+          "rate": 0.004417,
+          "amount": 9.19
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 2080,
+          "rate": 0.012558,
+          "amount": 26.12
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 2080,
+          "rate": 0.001091,
+          "amount": 2.27
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 2080,
+          "rate": 0.000853,
+          "amount": 1.77
+        }
+      ],
+      "clausesSubtotal": 346.36,
+      "current": 463.45
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 176.87,
+      "payments": -176.87,
+      "adjustments": 0.0,
+      "total": 463.45,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 790,
+        "rate": 0.2239,
+        "readingType": "estimated"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-06-11",
+    "source": {
+      "file": "sample_2025-07.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-06-11",
+      "end": "2025-07-10",
+      "days": 30,
+      "issued": "2025-07-10",
+      "due": "2025-08-12"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5219,
+      "curr": 5363,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1440,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 1015,
+        "rate": 0.05564,
+        "amount": 56.47
+      },
+      "serviceSubtotal": 81.48,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1440,
+          "rate": 0.1071,
+          "amount": 154.22
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1440,
+          "rate": 0.0464,
+          "amount": 66.82
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1440,
+          "rate": 0.004417,
+          "amount": 6.36
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1440,
+          "rate": 0.012558,
+          "amount": 18.08
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1440,
+          "rate": 0.001091,
+          "amount": 1.57
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1440,
+          "rate": 0.000853,
+          "amount": 1.23
+        }
+      ],
+      "clausesSubtotal": 248.28,
+      "current": 329.76
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 463.45,
+      "payments": -463.45,
+      "adjustments": 0.0,
+      "total": 329.76,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 2080,
+        "rate": 0.2228,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-07-11",
+    "source": {
+      "file": "sample_2025-08.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-07-11",
+      "end": "2025-08-11",
+      "days": 32,
+      "issued": "2025-08-11",
+      "due": "2025-09-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5363,
+      "curr": 5522,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1590,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 1165,
+        "rate": 0.05564,
+        "amount": 64.82
+      },
+      "serviceSubtotal": 89.83,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1590,
+          "rate": 0.1071,
+          "amount": 170.29
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1590,
+          "rate": 0.0464,
+          "amount": 73.78
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1590,
+          "rate": 0.004417,
+          "amount": 7.02
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1590,
+          "rate": 0.012558,
+          "amount": 19.97
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1590,
+          "rate": 0.001091,
+          "amount": 1.73
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1590,
+          "rate": 0.000853,
+          "amount": 1.36
+        }
+      ],
+      "clausesSubtotal": 274.15,
+      "current": 363.98
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 329.76,
+      "payments": 0.0,
+      "adjustments": 0.0,
+      "total": 693.74,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1440,
+        "rate": 0.229,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-08-12",
+    "source": {
+      "file": "sample_2025-09.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-08-12",
+      "end": "2025-09-11",
+      "days": 31,
+      "issued": "2025-09-11",
+      "due": "2025-10-14"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5522,
+      "curr": 5672,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1500,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 1075,
+        "rate": 0.05564,
+        "amount": 59.81
+      },
+      "serviceSubtotal": 84.82,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1500,
+          "rate": 0.1071,
+          "amount": 160.65
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1500,
+          "rate": 0.0464,
+          "amount": 69.6
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1500,
+          "rate": 0.004417,
+          "amount": 6.63
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1500,
+          "rate": 0.012558,
+          "amount": 18.84
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1500,
+          "rate": 0.001091,
+          "amount": 1.64
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1500,
+          "rate": 0.000853,
+          "amount": 1.28
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1500,
+          "rate": 0.019191,
+          "amount": 28.79
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1500,
+          "rate": 0.014931,
+          "amount": 22.4
+        }
+      ],
+      "clausesSubtotal": 309.83,
+      "current": 394.65
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 693.74,
+      "payments": -693.74,
+      "adjustments": 0.0,
+      "total": 394.65,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1590,
+        "rate": 0.2289,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-09-12",
+    "source": {
+      "file": "sample_2025-10.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-09-12",
+      "end": "2025-10-10",
+      "days": 29,
+      "issued": "2025-10-10",
+      "due": "2025-11-12"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5672,
+      "curr": 5813,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1410,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 985,
+        "rate": 0.05564,
+        "amount": 54.81
+      },
+      "serviceSubtotal": 79.82,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1410,
+          "rate": 0.1127,
+          "amount": 158.91
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1410,
+          "rate": 0.0467,
+          "amount": 65.85
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1410,
+          "rate": 0.004417,
+          "amount": 6.23
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1410,
+          "rate": 0.012558,
+          "amount": 17.71
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1410,
+          "rate": 0.001091,
+          "amount": 1.54
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1410,
+          "rate": 0.000853,
+          "amount": 1.2
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1410,
+          "rate": 0.019191,
+          "amount": 27.06
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1410,
+          "rate": 0.014931,
+          "amount": 21.05
+        }
+      ],
+      "clausesSubtotal": 299.55,
+      "current": 379.37
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 394.65,
+      "payments": -394.65,
+      "adjustments": 0.0,
+      "total": 379.37,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1500,
+        "rate": 0.2631,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": null
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-10-11",
+    "source": {
+      "file": "sample_2025-11.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-10-11",
+      "end": "2025-11-10",
+      "days": 31,
+      "issued": "2025-11-10",
+      "due": "2025-12-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5813,
+      "curr": 5944,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1310,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 885,
+        "rate": 0.05564,
+        "amount": 49.24
+      },
+      "serviceSubtotal": 74.25,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1310,
+          "rate": 0.1127,
+          "amount": 147.64
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1310,
+          "rate": 0.0467,
+          "amount": 61.18
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1310,
+          "rate": 0.004417,
+          "amount": 5.79
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1310,
+          "rate": 0.012558,
+          "amount": 16.45
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1310,
+          "rate": 0.001091,
+          "amount": 1.43
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1310,
+          "rate": 0.000853,
+          "amount": 1.12
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1310,
+          "rate": 0.019191,
+          "amount": 25.14
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1310,
+          "rate": 0.014931,
+          "amount": 19.56
+        }
+      ],
+      "clausesSubtotal": 278.31,
+      "current": 352.56
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 379.37,
+      "payments": -379.37,
+      "adjustments": 0.0,
+      "total": 352.56,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1410,
+        "rate": 0.2691,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1340,
+        "rate": 0.2208,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2024-11",
+        "kwh": 1340,
+        "type": "actual",
+        "costPerKwh": 0.2208
+      },
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-11-11",
+    "source": {
+      "file": "sample_2025-12.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-11-11",
+      "end": "2025-12-12",
+      "days": 32,
+      "issued": "2025-12-12",
+      "due": "2026-01-14"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 5944,
+      "curr": 6075,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1310,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 885,
+        "rate": 0.05564,
+        "amount": 49.24
+      },
+      "serviceSubtotal": 74.25,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1310,
+          "rate": 0.1127,
+          "amount": 147.64
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1310,
+          "rate": 0.0467,
+          "amount": 61.18
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1310,
+          "rate": 0.004417,
+          "amount": 5.79
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1310,
+          "rate": 0.012558,
+          "amount": 16.45
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1310,
+          "rate": 0.001091,
+          "amount": 1.43
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1310,
+          "rate": 0.000853,
+          "amount": 1.12
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1310,
+          "rate": 0.019191,
+          "amount": 25.14
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1310,
+          "rate": 0.014931,
+          "amount": 19.56
+        }
+      ],
+      "clausesSubtotal": 278.31,
+      "current": 352.56
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 352.56,
+      "payments": -352.56,
+      "adjustments": 0.0,
+      "total": 352.56,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1310,
+        "rate": 0.2691,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1190,
+        "rate": 0.2209,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2024-12",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2209
+      },
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2025-12-13",
+    "source": {
+      "file": "sample_2026-01.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2025-12-13",
+      "end": "2026-01-11",
+      "days": 30,
+      "issued": "2026-01-11",
+      "due": "2026-02-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6075,
+      "curr": 6192,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1170,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 745,
+        "rate": 0.05564,
+        "amount": 41.45
+      },
+      "serviceSubtotal": 66.46,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1170,
+          "rate": 0.118496,
+          "amount": 138.64
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1170,
+          "rate": 0.047,
+          "amount": 54.99
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1170,
+          "rate": 0.004417,
+          "amount": 5.17
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1170,
+          "rate": 0.012558,
+          "amount": 14.69
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1170,
+          "rate": 0.001091,
+          "amount": 1.28
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1170,
+          "rate": 0.000853,
+          "amount": 1.0
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1170,
+          "rate": 0.019191,
+          "amount": 22.45
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1170,
+          "rate": 0.014931,
+          "amount": 17.47
+        }
+      ],
+      "clausesSubtotal": 255.69,
+      "current": 322.15
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 352.56,
+      "payments": -352.56,
+      "adjustments": 0.0,
+      "total": 322.15,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1310,
+        "rate": 0.2691,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1210,
+        "rate": 0.2275,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-01",
+        "kwh": 1210,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "actual",
+        "costPerKwh": 0.2753
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-01-12",
+    "source": {
+      "file": "sample_2026-02.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-01-12",
+      "end": "2026-02-11",
+      "days": 31,
+      "issued": "2026-02-11",
+      "due": "2026-03-16"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6192,
+      "curr": 6310,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1180,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 755,
+        "rate": 0.05564,
+        "amount": 42.01
+      },
+      "serviceSubtotal": 67.02,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1180,
+          "rate": 0.1058,
+          "amount": 124.84
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1180,
+          "rate": 0.047,
+          "amount": 55.46
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1180,
+          "rate": 0.004417,
+          "amount": 5.21
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1180,
+          "rate": 0.012558,
+          "amount": 14.82
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1180,
+          "rate": 0.001091,
+          "amount": 1.29
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1180,
+          "rate": 0.000853,
+          "amount": 1.01
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1180,
+          "rate": 0.019191,
+          "amount": 22.65
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1180,
+          "rate": 0.014931,
+          "amount": 17.62
+        }
+      ],
+      "clausesSubtotal": 242.9,
+      "current": 309.92
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 322.15,
+      "payments": -322.15,
+      "adjustments": 0.0,
+      "total": 309.92,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1170,
+        "rate": 0.2753,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1190,
+        "rate": 0.2275,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-02",
+        "kwh": 1190,
+        "type": "actual",
+        "costPerKwh": 0.2275
+      },
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "actual",
+        "costPerKwh": 0.2753
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-02-12",
+    "source": {
+      "file": "sample_2026-03.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-02-12",
+      "end": "2026-03-11",
+      "days": 28,
+      "issued": "2026-03-11",
+      "due": "2026-04-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6310,
+      "curr": 6406,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 960,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 535,
+        "rate": 0.05564,
+        "amount": 29.77
+      },
+      "serviceSubtotal": 54.78,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 960,
+          "rate": 0.1058,
+          "amount": 101.57
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 960,
+          "rate": 0.047,
+          "amount": 45.12
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 960,
+          "rate": 0.004417,
+          "amount": 4.24
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 960,
+          "rate": 0.012558,
+          "amount": 12.06
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 960,
+          "rate": 0.001091,
+          "amount": 1.05
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 960,
+          "rate": 0.000853,
+          "amount": 0.82
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 960,
+          "rate": 0.019191,
+          "amount": 18.42
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 960,
+          "rate": 0.014931,
+          "amount": 14.33
+        }
+      ],
+      "clausesSubtotal": 197.61,
+      "current": 252.39
+    },
+    "adjustments": [
+      {
+        "periodStart": "2025-12-13",
+        "periodEnd": "2026-01-11",
+        "replacesBillId": "bill_2025-12-13",
+        "reason": "error en calcular la factura",
+        "cancelled": {
+          "kwh": 1170,
+          "amount": -322.15
+        },
+        "rebilled": {
+          "kwh": 1170,
+          "amount": 307.3,
+          "charges": {
+            "customer": {
+              "amount": 4.0
+            },
+            "consumption": {
+              "kwh": 425,
+              "rate": 0.04944,
+              "amount": 21.01
+            },
+            "consumptionAdd": {
+              "kwh": 745,
+              "rate": 0.05564,
+              "amount": 41.45
+            },
+            "serviceSubtotal": 66.46,
+            "clauses": [
+              {
+                "code": "FCA",
+                "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+                "kwh": 1170,
+                "rate": 0.1058,
+                "amount": 123.79
+              },
+              {
+                "code": "PPCA",
+                "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+                "kwh": 1170,
+                "rate": 0.047,
+                "amount": 54.99
+              },
+              {
+                "code": "CILTA",
+                "label": "Cláusula CILTA-CELI (Municipios)",
+                "kwh": 1170,
+                "rate": 0.004417,
+                "amount": 5.17
+              },
+              {
+                "code": "SUBA_HH",
+                "label": "Cláusula SUBA-Subsidios HH",
+                "kwh": 1170,
+                "rate": 0.012558,
+                "amount": 14.69
+              },
+              {
+                "code": "SUBA_NHH",
+                "label": "Cláusula SUBA-Subsidios NHH",
+                "kwh": 1170,
+                "rate": 0.001091,
+                "amount": 1.28
+              },
+              {
+                "code": "EE",
+                "label": "Cláusula EE-Cargo Eficiencia Energética",
+                "kwh": 1170,
+                "rate": 0.000853,
+                "amount": 1.0
+              },
+              {
+                "code": "PENSIONES",
+                "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+                "kwh": 1170,
+                "rate": 0.019191,
+                "amount": 22.45
+              },
+              {
+                "code": "PROVISIONAL",
+                "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+                "kwh": 1170,
+                "rate": 0.014931,
+                "amount": 17.47
+              }
+            ],
+            "clausesSubtotal": 240.84,
+            "current": 307.3
+          }
+        },
+        "net": -14.85
+      }
+    ],
+    "balance": {
+      "previous": 309.92,
+      "payments": -309.92,
+      "adjustments": -14.85,
+      "total": 237.54,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1180,
+        "rate": 0.2626,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1000,
+        "rate": 0.2277,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-03",
+        "kwh": 1000,
+        "type": "actual",
+        "costPerKwh": 0.2277
+      },
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-03-12",
+    "source": {
+      "file": "sample_2026-04.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-03-12",
+      "end": "2026-04-11",
+      "days": 31,
+      "issued": "2026-04-11",
+      "due": "2026-05-14"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6406,
+      "curr": 6535,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1290,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 865,
+        "rate": 0.05564,
+        "amount": 48.13
+      },
+      "serviceSubtotal": 73.14,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1290,
+          "rate": 0.1114,
+          "amount": 143.71
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1290,
+          "rate": 0.0497,
+          "amount": 64.11
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1290,
+          "rate": 0.004417,
+          "amount": 5.7
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1290,
+          "rate": 0.012558,
+          "amount": 16.2
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1290,
+          "rate": 0.001091,
+          "amount": 1.41
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1290,
+          "rate": 0.000853,
+          "amount": 1.1
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1290,
+          "rate": 0.019191,
+          "amount": 24.76
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1290,
+          "rate": 0.014931,
+          "amount": 19.26
+        }
+      ],
+      "clausesSubtotal": 276.25,
+      "current": 349.39
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 237.54,
+      "payments": -237.54,
+      "adjustments": 0.0,
+      "total": 349.39,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 960,
+        "rate": 0.2629,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1290,
+        "rate": 0.2232,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2232
+      },
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-04-12",
+    "source": {
+      "file": "sample_2026-05.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-04-12",
+      "end": "2026-05-11",
+      "days": 30,
+      "issued": "2026-05-11",
+      "due": "2026-06-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6535,
+      "curr": 6666,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1310,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 885,
+        "rate": 0.05564,
+        "amount": 49.24
+      },
+      "serviceSubtotal": 74.25,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1310,
+          "rate": 0.1114,
+          "amount": 145.93
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1310,
+          "rate": 0.0497,
+          "amount": 65.11
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1310,
+          "rate": 0.004417,
+          "amount": 5.79
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1310,
+          "rate": 0.012558,
+          "amount": 16.45
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1310,
+          "rate": 0.001091,
+          "amount": 1.43
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1310,
+          "rate": 0.000853,
+          "amount": 1.12
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1310,
+          "rate": 0.019191,
+          "amount": 25.14
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1310,
+          "rate": 0.014931,
+          "amount": 19.56
+        }
+      ],
+      "clausesSubtotal": 280.53,
+      "current": 354.78
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 349.39,
+      "payments": -349.39,
+      "adjustments": 0.0,
+      "total": 354.78,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1290,
+        "rate": 0.2708,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 790,
+        "rate": 0.2239,
+        "readingType": "estimated"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-05",
+        "kwh": 790,
+        "type": "estimated",
+        "costPerKwh": 0.2239
+      },
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-05",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-05-12",
+    "source": {
+      "file": "sample_2026-06.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F1"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-05-12",
+      "end": "2026-06-11",
+      "days": 31,
+      "issued": "2026-06-11",
+      "due": "2026-07-14"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6666,
+      "curr": 6823,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1570,
+    "charges": {
+      "customer": {
+        "amount": 4.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.04944,
+        "amount": 21.01
+      },
+      "consumptionAdd": {
+        "kwh": 1145,
+        "rate": 0.05564,
+        "amount": 63.71
+      },
+      "serviceSubtotal": 88.72,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1570,
+          "rate": 0.1114,
+          "amount": 174.9
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1570,
+          "rate": 0.0497,
+          "amount": 78.03
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1570,
+          "rate": 0.004417,
+          "amount": 6.93
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1570,
+          "rate": 0.012558,
+          "amount": 19.72
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1570,
+          "rate": 0.001091,
+          "amount": 1.71
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1570,
+          "rate": 0.000853,
+          "amount": 1.34
+        },
+        {
+          "code": "PENSIONES",
+          "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+          "kwh": 1570,
+          "rate": 0.019191,
+          "amount": 30.13
+        },
+        {
+          "code": "PROVISIONAL",
+          "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+          "kwh": 1570,
+          "rate": 0.014931,
+          "amount": 23.44
+        }
+      ],
+      "clausesSubtotal": 336.2,
+      "current": 424.92
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 354.78,
+      "payments": -354.78,
+      "adjustments": 0.0,
+      "total": 424.92,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1310,
+        "rate": 0.2708,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 2080,
+        "rate": 0.2228,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-06",
+        "kwh": 2080,
+        "type": "actual",
+        "costPerKwh": 0.2228
+      },
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-05",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-06",
+        "kwh": 1570,
+        "type": "actual",
+        "costPerKwh": 0.2706
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-06-12",
+    "source": {
+      "file": "sample_2026-07.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F2"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-06-12",
+      "end": "2026-07-11",
+      "days": 30,
+      "issued": "2026-07-11",
+      "due": "2026-08-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6823,
+      "curr": 6986,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1630,
+    "charges": {
+      "customer": {
+        "amount": 8.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.08648,
+        "amount": 36.75
+      },
+      "consumptionAdd": {
+        "kwh": 1205,
+        "rate": 0.08648,
+        "amount": 104.21
+      },
+      "serviceSubtotal": 148.96,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1630,
+          "rate": 0.1045,
+          "amount": 170.34
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1630,
+          "rate": 0.052,
+          "amount": 84.76
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1630,
+          "rate": 0.007386,
+          "amount": 12.04
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1630,
+          "rate": 0.014338,
+          "amount": 23.37
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1630,
+          "rate": 0.000865,
+          "amount": 1.41
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1630,
+          "rate": 0.000853,
+          "amount": 1.39
+        }
+      ],
+      "clausesSubtotal": 293.31,
+      "current": 442.27
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 424.92,
+      "payments": 0.0,
+      "adjustments": 0.0,
+      "total": 867.19,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1570,
+        "rate": 0.2706,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1440,
+        "rate": 0.229,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-07",
+        "kwh": 1440,
+        "type": "actual",
+        "costPerKwh": 0.229
+      },
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-05",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-06",
+        "kwh": 1570,
+        "type": "actual",
+        "costPerKwh": 0.2706
+      },
+      {
+        "ym": "2026-07",
+        "kwh": 1630,
+        "type": "actual",
+        "costPerKwh": 0.2713
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-07-12",
+    "source": {
+      "file": "sample_2026-08.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F2"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-07-12",
+      "end": "2026-08-10",
+      "days": 30,
+      "issued": "2026-08-10",
+      "due": "2026-09-12"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 6986,
+      "curr": 7123,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1370,
+    "charges": {
+      "customer": {
+        "amount": 8.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.08648,
+        "amount": 36.75
+      },
+      "consumptionAdd": {
+        "kwh": 945,
+        "rate": 0.08648,
+        "amount": 81.72
+      },
+      "serviceSubtotal": 126.47,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1370,
+          "rate": 0.1045,
+          "amount": 143.17
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1370,
+          "rate": 0.052,
+          "amount": 71.24
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1370,
+          "rate": 0.007386,
+          "amount": 10.12
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1370,
+          "rate": 0.014338,
+          "amount": 19.64
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1370,
+          "rate": 0.000865,
+          "amount": 1.19
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1370,
+          "rate": 0.000853,
+          "amount": 1.17
+        }
+      ],
+      "clausesSubtotal": 246.53,
+      "current": 373.0
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 867.19,
+      "payments": -867.19,
+      "adjustments": 0.0,
+      "total": 373.0,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1630,
+        "rate": 0.2713,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1590,
+        "rate": 0.2289,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-08",
+        "kwh": 1590,
+        "type": "actual",
+        "costPerKwh": 0.2289
+      },
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-05",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-06",
+        "kwh": 1570,
+        "type": "actual",
+        "costPerKwh": 0.2706
+      },
+      {
+        "ym": "2026-07",
+        "kwh": 1630,
+        "type": "actual",
+        "costPerKwh": 0.2713
+      },
+      {
+        "ym": "2026-08",
+        "kwh": 1370,
+        "type": "actual",
+        "costPerKwh": 0.2723
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-08-11",
+    "source": {
+      "file": "sample_2026-09.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F2"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-08-11",
+      "end": "2026-09-12",
+      "days": 33,
+      "issued": "2026-09-12",
+      "due": "2026-10-15"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 7123,
+      "curr": 7238,
+      "constant": 10,
+      "readingType": "estimated"
+    },
+    "kwh": 1150,
+    "charges": {
+      "customer": {
+        "amount": 8.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.08648,
+        "amount": 36.75
+      },
+      "consumptionAdd": {
+        "kwh": 725,
+        "rate": 0.08648,
+        "amount": 62.7
+      },
+      "serviceSubtotal": 107.45,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1150,
+          "rate": 0.1045,
+          "amount": 120.18
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1150,
+          "rate": 0.052,
+          "amount": 59.8
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1150,
+          "rate": 0.007386,
+          "amount": 8.49
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1150,
+          "rate": 0.014338,
+          "amount": 16.49
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1150,
+          "rate": 0.000865,
+          "amount": 0.99
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1150,
+          "rate": 0.000853,
+          "amount": 0.98
+        }
+      ],
+      "clausesSubtotal": 206.93,
+      "current": 314.38
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 373.0,
+      "payments": -373.0,
+      "adjustments": 0.0,
+      "total": 314.38,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1370,
+        "rate": 0.2723,
+        "readingType": "actual"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1500,
+        "rate": 0.2631,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-09",
+        "kwh": 1500,
+        "type": "actual",
+        "costPerKwh": 0.2631
+      },
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-05",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-06",
+        "kwh": 1570,
+        "type": "actual",
+        "costPerKwh": 0.2706
+      },
+      {
+        "ym": "2026-07",
+        "kwh": 1630,
+        "type": "actual",
+        "costPerKwh": 0.2713
+      },
+      {
+        "ym": "2026-08",
+        "kwh": 1370,
+        "type": "actual",
+        "costPerKwh": 0.2723
+      },
+      {
+        "ym": "2026-09",
+        "kwh": 1150,
+        "type": "estimated",
+        "costPerKwh": 0.2734
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "id": "bill_2026-09-13",
+    "source": {
+      "file": "sample_2026-10.json",
+      "parsedAt": "2026-11-02T00:00:00Z",
+      "parserVersion": "sample-1.2",
+      "billFormat": "F2"
+    },
+    "account": {
+      "numberLast4": "0000",
+      "tariff": "GRS",
+      "tariffLabel": "Servicio Residencial General",
+      "cycle": "09",
+      "serviceAddressHash": "80e1a6fd7970b831"
+    },
+    "period": {
+      "start": "2026-09-13",
+      "end": "2026-10-11",
+      "days": 29,
+      "issued": "2026-10-11",
+      "due": "2026-11-13"
+    },
+    "meter": {
+      "number": "000000000",
+      "prev": 7238,
+      "curr": 7416,
+      "constant": 10,
+      "readingType": "actual"
+    },
+    "kwh": 1780,
+    "charges": {
+      "customer": {
+        "amount": 8.0
+      },
+      "consumption": {
+        "kwh": 425,
+        "rate": 0.08648,
+        "amount": 36.75
+      },
+      "consumptionAdd": {
+        "kwh": 1355,
+        "rate": 0.08648,
+        "amount": 117.18
+      },
+      "serviceSubtotal": 161.93,
+      "clauses": [
+        {
+          "code": "FCA",
+          "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+          "kwh": 1780,
+          "rate": 0.1101,
+          "amount": 195.98
+        },
+        {
+          "code": "PPCA",
+          "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+          "kwh": 1780,
+          "rate": 0.0523,
+          "amount": 93.09
+        },
+        {
+          "code": "CILTA",
+          "label": "Cláusula CILTA-CELI (Municipios)",
+          "kwh": 1780,
+          "rate": 0.007386,
+          "amount": 13.15
+        },
+        {
+          "code": "SUBA_HH",
+          "label": "Cláusula SUBA-Subsidios HH",
+          "kwh": 1780,
+          "rate": 0.014338,
+          "amount": 25.52
+        },
+        {
+          "code": "SUBA_NHH",
+          "label": "Cláusula SUBA-Subsidios NHH",
+          "kwh": 1780,
+          "rate": 0.000865,
+          "amount": 1.54
+        },
+        {
+          "code": "EE",
+          "label": "Cláusula EE-Cargo Eficiencia Energética",
+          "kwh": 1780,
+          "rate": 0.000853,
+          "amount": 1.52
+        }
+      ],
+      "clausesSubtotal": 330.8,
+      "current": 492.73
+    },
+    "adjustments": [],
+    "balance": {
+      "previous": 314.38,
+      "payments": -314.38,
+      "adjustments": 0.0,
+      "total": 492.73,
+      "deposit": 150.0
+    },
+    "comparison": {
+      "prevMonth": {
+        "kwh": 1150,
+        "rate": 0.2734,
+        "readingType": "estimated"
+      },
+      "sameMonthLastYear": {
+        "kwh": 1410,
+        "rate": 0.2691,
+        "readingType": "actual"
+      }
+    },
+    "history13": [
+      {
+        "ym": "2025-10",
+        "kwh": 1410,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-11",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2025-12",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2691
+      },
+      {
+        "ym": "2026-01",
+        "kwh": 1170,
+        "type": "adjusted",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-02",
+        "kwh": 1180,
+        "type": "actual",
+        "costPerKwh": 0.2626
+      },
+      {
+        "ym": "2026-03",
+        "kwh": 960,
+        "type": "actual",
+        "costPerKwh": 0.2629
+      },
+      {
+        "ym": "2026-04",
+        "kwh": 1290,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-05",
+        "kwh": 1310,
+        "type": "actual",
+        "costPerKwh": 0.2708
+      },
+      {
+        "ym": "2026-06",
+        "kwh": 1570,
+        "type": "actual",
+        "costPerKwh": 0.2706
+      },
+      {
+        "ym": "2026-07",
+        "kwh": 1630,
+        "type": "actual",
+        "costPerKwh": 0.2713
+      },
+      {
+        "ym": "2026-08",
+        "kwh": 1370,
+        "type": "actual",
+        "costPerKwh": 0.2723
+      },
+      {
+        "ym": "2026-09",
+        "kwh": 1150,
+        "type": "estimated",
+        "costPerKwh": 0.2734
+      },
+      {
+        "ym": "2026-10",
+        "kwh": 1780,
+        "type": "actual",
+        "costPerKwh": 0.2768
+      }
+    ],
+    "warnings": []
+  }
+]
