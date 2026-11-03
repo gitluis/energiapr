@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.3] — 2026-11-03
+
+### Docs
+- **Consumption visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.2 lays out Consumption in both views: the trend chip, four stat tiles, the "kWh a day, by month" chart with the AC-season band, the tier card with one stacked bar per rate period, and the year-over-year table. Detailed adds the sentences, a fifth tile, comparison cards with tables and the method notes.
+- **Consumption rules** (`docs/DESIGN.md` §5.2): highest and lowest are by kWh a day and leave out estimate → catch-up pairs; seasonality spreads an estimate and its catch-up evenly over both periods, so one guess doesn't make one month look too low and the next too high.
+- **Shared visual design** (also in the Consumption and Readings design PRs; whichever merges first brings it):
+  - `docs/VISUAL-DESIGN.md`: principles (charts first, numbers before sentences, white page), the **Simple | Detailed** switch (Q18, one app-wide setting, default Simple), the **?** definitions panel, the app shell (a tab appears only once its page exists), colour and type tokens (Atkinson Hyperlegible Next + Mono, self-hosted), components and chart specs;
+  - `docs/DESIGN.md`: points to the visual design; Simple/Detailed replaces "2–4 sentences first"; detail level in Settings (light theme only, Q19); calculation rows for estimation cost (even daily split in whole kWh, each line to the cent), catch-up pairs, seasonality and the rate-change %;
+  - `docs/OPEN-QUESTIONS.md`: Q17 (design locked) and Q18 (Simple/Detailed and **?**) decided 2026-11-03, with the rules the locked mockups carry; Q19 (dark palette), Q20 (other tabs) and Q21 (benchmark) open;
+  - `CLAUDE.md` and `README.md`: link the visual design; self-hosted fonts and a `fonts/` folder; the Simple/Detailed rule (`detailLevel`); colours from the token list; i18n key patterns for per-level copy and definitions.
+
 ## [0.1.0] — 2026-11-02
 
 ### Docs
