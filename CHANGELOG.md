@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.1] — 2026-11-03
+
+### Docs
+- **No stacked PRs** (`CLAUDE.md` §0, owner rule of 2026-11-03): every PR branches from `master` and is independent. A change that needs an unmerged PR waits for it to merge. Stacking happens only after the owner explicitly agrees; the old stacked-PR steps now apply only in that case.
+
 ## [0.1.0] — 2026-11-02
 
 ### Docs

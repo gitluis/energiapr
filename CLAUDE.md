@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.0 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.1 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -24,10 +24,11 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - A description: summary, cause (for bugs), what changed, how it was tested, and a "please check before merging" list.
 - Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
 
-### Stacked PRs
+### No stacked PRs (owner rule, 2026-11-03)
 
-- A change that depends on an unmerged PR branches from that PR's branch and uses it as base; say so at the top of the description.
-- When an earlier PR gets new commits, merge it forward into every later branch. Merge in order; retarget to `master` after the base merges.
+- **Every PR branches from `master` and stands on its own.** Do not branch from, or target, another PR's branch.
+- When a change needs code from an unmerged PR, **wait for that PR to merge**, then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
+- **Stacking only with the owner's explicit OK.** If a change truly cannot wait, ask Luis first and say why. Only after he agrees, branch from the base PR, say so at the top of the description, merge the base forward into the later branch whenever it gets new commits, and retarget to `master` once the base merges.
 
 ### Approval before merging
 
