@@ -73,7 +73,7 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 **Header** (white, 1 px bottom border), wrapping on narrow screens, left to right:
 
 1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
-2. **Tabs**: Home · Consumption · Readings · Costs · Fuel Check · Big Consumers. The active tab is an ink pill with white text.
+2. **Tabs**: Home · Consumption · Readings · Costs · Fuel Check · Big Consumers. The active tab is an ink pill with white text. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
 3. **Controls**: the Simple | Detailed switch, the **?** button, the language toggle (globe icon, "EN · ES"), and Settings (gear icon). Every control is at least 44 px tall.
 
 **Sample banner** (only while sample data is loaded): a full-width pale blue-grey band reading "**Sample data** · 24 invented bills", with a primary "Add your bills" button.

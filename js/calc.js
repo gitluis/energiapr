@@ -1,0 +1,416 @@
+/* EnergíaPR — calc.js
+ * Pure calculations over the bill model (DESIGN.md §4, §6). No DOM, no State:
+ * every function takes its inputs, so tools/check_calc.js can run them in Node.
+ * Derived numbers are never stored; views call Calc.analyze() on every render.
+ */
+'use strict';
+
+const Calc = {
+
+  RIDERS_THAT_MOVE: ['FCA', 'PPCA'],   // fuel + purchased power: reset quarterly (DESIGN.md §5.1)
+
+  /** Cents, half away from zero, robust to binary floating point (1630 × 0.1045 = 170.335 → 170.34). */
+  round2(x) {
+    const s = x < 0 ? -1 : 1;
+    return s * Math.round(Math.abs(x) * 100 + 1e-6) / 100;
+  },
+  mean(a) { return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; },
+  sum(a) { return a.reduce((s, v) => s + v, 0); },
+
+  /* ---------- Dates ---------- */
+  _ms(iso) { return Date.parse(iso + 'T00:00:00Z'); },
+  daysBetween(a, b) { return Math.round((Calc._ms(b) - Calc._ms(a)) / 86400000); },
+  /** 'YYYY-MM' shifted by n months */
+  addMonths(ym, n) {
+    const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n;
+    const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12 + 1;
+    return yy + '-' + String(mm).padStart(2, '0');
+  },
+
+  /* ---------- Validation and reconciliation (import time) ---------- */
+  /** Minimal shape check for an imported record. */
+  isBill(b) {
+    return !!(b && typeof b.id === 'string' && b.period && b.period.start && b.period.end &&
+      typeof b.period.days === 'number' && typeof b.kwh === 'number' &&
+      b.charges && typeof b.charges.current === 'number' && b.charges.customer && b.charges.consumption &&
+      Array.isArray(b.charges.clauses) && b.meter);
+  },
+
+  /** Lines of a charges block, in bill order. */
+  lines(ch) {
+    const out = [{ code: 'CUSTOMER', amount: ch.customer.amount }];
+    out.push({ code: 'TIER1', kwh: ch.consumption.kwh, rate: ch.consumption.rate, amount: ch.consumption.amount });
+    if (ch.consumptionAdd) out.push({ code: 'TIER2', kwh: ch.consumptionAdd.kwh, rate: ch.consumptionAdd.rate, amount: ch.consumptionAdd.amount });
+    ch.clauses.forEach(c => out.push({ code: c.code, label: c.label, kwh: c.kwh, rate: c.rate, amount: c.amount }));
+    return out;
+  },
+
+  /** Σ line items = current charges (±$0.01) and each line = kWh × rate (±$0.01). Returns warning codes. */
+  reconcile(b) {
+    const w = [];
+    const ls = Calc.lines(b.charges);
+    ls.forEach(l => {
+      if (l.kwh != null && l.rate != null && Math.abs(Calc.round2(l.kwh * l.rate) - l.amount) > 0.011) w.push('line:' + l.code);
+    });
+    const total = Calc.round2(Calc.sum(ls.map(l => l.amount)));
+    if (Math.abs(total - b.charges.current) > 0.011) w.push('total');
+    return w;
+  },
+
+  /* ---------- Effective rows: corrections applied, derived fields added ---------- */
+  /**
+   * Sorts bills by period start and applies every adjustment: a rebilled period REPLACES the
+   * original bill (never added to it). If the original isn't loaded, the rebilled section
+   * stands in for it.
+   */
+  rows(bills) {
+    const sorted = bills.slice().sort((a, b) => a.period.start < b.period.start ? -1 : 1);
+    const rows = sorted.map(b => Calc._row(b));
+    const byId = {};
+    rows.forEach(r => { byId[r.id] = r; });
+
+    sorted.forEach(b => (b.adjustments || []).forEach(adj => {
+      const reb = adj.rebilled || {};
+      let target = byId[adj.replacesBillId] || rows.find(r => r.start === adj.periodStart);
+      if (!target) {
+        target = Calc._row({
+          id: adj.replacesBillId || ('bill_' + adj.periodStart),
+          period: { start: adj.periodStart, end: adj.periodEnd, days: Calc.daysBetween(adj.periodStart, adj.periodEnd) + 1 },
+          meter: { readingType: 'unknown' }, kwh: reb.kwh, charges: reb.charges,
+          source: {}, balance: null, warnings: []
+        });
+        target.standIn = true;
+        rows.push(target);
+        byId[target.id] = target;
+      }
+      const before = target.charges;
+      target.corrected = {
+        byId: b.id, byEnd: b.period.end, reason: adj.reason || '',
+        oldKwh: adj.cancelled ? adj.cancelled.kwh : target.kwh,
+        oldAmount: adj.cancelled ? -adj.cancelled.amount : target.current,
+        newKwh: reb.kwh, newAmount: reb.amount != null ? reb.amount : (reb.charges && reb.charges.current),
+        net: adj.net,
+        changed: reb.charges ? Calc._changedRates(before, reb.charges) : []
+      };
+      if (reb.charges) {
+        target.charges = reb.charges;
+        target.kwh = reb.kwh;
+        target.current = reb.charges.current;
+        Calc._derive(target);
+      }
+    }));
+
+    rows.sort((a, b) => a.start < b.start ? -1 : 1);
+    return rows;
+  },
+
+  _row(b) {
+    const r = {
+      id: b.id, raw: b,
+      start: b.period.start, end: b.period.end, days: b.period.days,
+      issued: b.period.issued || b.period.end, due: b.period.due || null,
+      ym: b.period.end.slice(0, 7),
+      kwh: b.kwh, charges: b.charges, current: b.charges ? b.charges.current : null,
+      readingType: (b.meter && b.meter.readingType) || 'unknown',
+      format: (b.source && b.source.billFormat) || null,
+      balance: b.balance || null, comparison: b.comparison || null,
+      warnings: b.warnings || [], corrected: null, standIn: false
+    };
+    Calc._derive(r);
+    return r;
+  },
+  _derive(r) {
+    r.kwhDay = r.days ? r.kwh / r.days : null;
+    r.allIn = r.kwh ? r.current / r.kwh : null;
+  },
+  _changedRates(a, b) {
+    const map = ch => {
+      const m = {};
+      Calc.lines(ch).forEach(l => { m[l.code] = l; });
+      return m;
+    };
+    const A = map(a), B = map(b), out = [];
+    Object.keys(Object.assign({}, A, B)).forEach(code => {
+      const x = A[code], y = B[code];
+      const xr = x ? (x.rate != null ? x.rate : x.amount) : null;
+      const yr = y ? (y.rate != null ? y.rate : y.amount) : null;
+      if (xr !== yr) out.push({ code, label: (y || x).label || null, before: xr, after: yr, perKwh: (y || x).rate != null });
+    });
+    return out;
+  },
+
+  /* ---------- Rate periods ---------- */
+  /** Tier threshold read from the bills: tier-1 kWh on any bill that has tier-2 kWh. */
+  threshold(rows) {
+    let th = null;
+    rows.forEach(r => {
+      const a = r.charges.consumptionAdd;
+      if (a && a.kwh > 0) th = Math.max(th || 0, r.charges.consumption.kwh);
+    });
+    return th;
+  },
+
+  /** Groups consecutive rows priced with the same fixed charge and base rates. */
+  ratePeriods(rows) {
+    const periods = [];
+    rows.forEach((r, i) => {
+      const ch = r.charges;
+      const key = { customer: ch.customer.amount, t1: ch.consumption.rate, t2: ch.consumptionAdd && ch.consumptionAdd.kwh > 0 ? ch.consumptionAdd.rate : null };
+      const cur = periods[periods.length - 1];
+      const same = cur && cur.rates.customer === key.customer && cur.rates.t1 === key.t1 &&
+        (key.t2 == null || cur.rates.t2 == null || cur.rates.t2 === key.t2);
+      if (same) {
+        cur.to = i;
+        if (cur.rates.t2 == null) cur.rates.t2 = key.t2;
+        if (r.format && cur.label !== r.format) cur.mixed = true;
+      } else {
+        periods.push({ index: periods.length, from: i, to: i, rates: key, label: r.format, mixed: false });
+      }
+      r.period = periods.length - 1;
+    });
+    periods.forEach(p => {
+      if (p.rates.t2 == null) p.rates.t2 = p.rates.t1;
+      p.firstRow = rows[p.from];
+      p.lastRow = rows[p.to];
+      if (p.mixed) p.label = null;
+    });
+    return periods;
+  },
+
+  /** Rates a row was billed at, with the tier-2 rate falling back to its rate period. */
+  ratesOf(row, periods) {
+    const ch = row.charges;
+    const p = periods && row.period != null ? periods[row.period] : null;
+    const t2 = ch.consumptionAdd && ch.consumptionAdd.kwh > 0 ? ch.consumptionAdd.rate : (p ? p.rates.t2 : ch.consumption.rate);
+    return {
+      customer: ch.customer.amount, t1: ch.consumption.rate, t2,
+      clauses: ch.clauses.map(c => ({ code: c.code, label: c.label, rate: c.rate }))
+    };
+  },
+
+  /** Prices kWh with a set of rates, rounding each line to the cent as the bill does. */
+  priceAt(rates, kwh, threshold, exclude) {
+    const ex = exclude || [];
+    const k1 = threshold == null ? kwh : Math.min(kwh, threshold);
+    const k2 = Math.max(kwh - k1, 0);
+    let total = rates.customer + Calc.round2(k1 * rates.t1) + Calc.round2(k2 * rates.t2);
+    rates.clauses.forEach(c => { if (ex.indexOf(c.code) < 0) total += Calc.round2(kwh * c.rate); });
+    return Calc.round2(total);
+  },
+
+  /**
+   * Each rate change, priced on the first new-period bill's kWh with the last old-period bill's
+   * rates and with its own: pct leaves out fuel and purchased power; pctAll keeps every line.
+   */
+  rateChanges(rows, periods, threshold) {
+    const out = [];
+    for (let p = 1; p < periods.length; p++) {
+      const oldRow = periods[p - 1].lastRow, newRow = periods[p].firstRow, k = newRow.kwh;
+      const ro = Calc.ratesOf(oldRow, periods), rn = Calc.ratesOf(newRow, periods);
+      const oldEx = Calc.priceAt(ro, k, threshold, Calc.RIDERS_THAT_MOVE);
+      const newEx = Calc.priceAt(rn, k, threshold, Calc.RIDERS_THAT_MOVE);
+      const oldAll = Calc.priceAt(ro, k, threshold), newAll = Calc.priceAt(rn, k, threshold);
+      out.push({
+        period: p, row: newRow, prevRow: oldRow, kwh: k,
+        oldExcl: oldEx, newExcl: newEx, pct: newEx / oldEx - 1,
+        oldAll, newAll, pctAll: newAll / oldAll - 1
+      });
+    }
+    return out;
+  },
+
+  /* ---------- Estimated readings ---------- */
+  /**
+   * Every estimated bill followed by an actual one is a pair (no threshold, DESIGN.md §5.3).
+   * factor = catch-up kWh/day ÷ mean kWh/day of the (up to) 6 bills before the estimate.
+   */
+  pairs(rows, periods, threshold) {
+    const out = [];
+    for (let i = 0; i < rows.length - 1; i++) {
+      const e = rows[i], n = rows[i + 1];
+      if (e.readingType !== 'estimated' || n.readingType !== 'actual') continue;
+      const before = rows.slice(Math.max(0, i - 6), i).map(r => r.kwhDay);
+      const usual = Calc.mean(before);
+      const combinedKwhDay = (e.kwh + n.kwh) / (e.days + n.days);
+      out.push({
+        est: e, next: n, estIndex: i, nextIndex: i + 1,
+        usual, usualN: before.length,
+        factor: usual ? n.kwhDay / usual : null,
+        estFactor: usual ? e.kwhDay / usual : null,
+        combinedKwhDay,
+        cost: Calc.estimationCost(e, n, periods, threshold)
+      });
+    }
+    return out;
+  },
+
+  /**
+   * One method for every case (DESIGN.md §6): split the pair's combined kWh in proportion to
+   * days, price each share at its own bill's rates, compare with what was charged.
+   */
+  estimationCost(e, n, periods, threshold) {
+    const K = e.kwh + n.kwh, D = e.days + n.days;
+    const evenE = Math.round(K * e.days / D), evenN = K - evenE;   // whole kWh, as bills count them
+    const charged = Calc.round2(e.current + n.current);
+    const even = Calc.round2(Calc.priceAt(Calc.ratesOf(e, periods), evenE, threshold) +
+      Calc.priceAt(Calc.ratesOf(n, periods), evenN, threshold));
+    return { charged, even, cost: Calc.round2(charged - even), evenE, evenN };
+  },
+
+  /** kWh/day per row, with each estimate → catch-up pair replaced by its combined kWh/day. */
+  smoothedKwhDay(rows, pairs) {
+    const s = rows.map(r => r.kwhDay);
+    pairs.forEach(p => { s[p.estIndex] = p.combinedKwhDay; s[p.nextIndex] = p.combinedKwhDay; });
+    return s;
+  },
+
+  /* ---------- Consumption ---------- */
+  /** OLS slope over the last 12 bills of (smoothed) kWh/day → 'rising' | 'flat' | 'falling'. */
+  trend(rows, pairs, flatBand) {
+    const band = flatBand == null ? 0.05 : flatBand;
+    const s = Calc.smoothedKwhDay(rows, pairs).slice(-12);
+    if (s.length < 6) return null;
+    const n = s.length, xm = (n - 1) / 2, ym = Calc.mean(s);
+    let num = 0, den = 0;
+    s.forEach((y, x) => { num += (x - xm) * (y - ym); den += (x - xm) * (x - xm); });
+    const slope = num / den;                 // kWh/day per bill
+    const rel = slope * (n - 1) / ym;        // change across the window, relative to its mean
+    return { dir: rel > band ? 'rising' : (rel < -band ? 'falling' : 'flat'), rel, slope, n, from: s[0], mean: ym };
+  },
+
+  /** Average a month, average a day, highest and lowest (kWh/day, leaving out estimate/catch-up pairs). */
+  kpis(rows, pairs) {
+    const inPair = new Set();
+    pairs.forEach(p => { inPair.add(p.estIndex); inPair.add(p.nextIndex); });
+    const normal = rows.filter((r, i) => !inPair.has(i));
+    const byDay = normal.slice().sort((a, b) => b.kwhDay - a.kwhDay);
+    return {
+      avgMonth: Calc.mean(rows.map(r => r.kwh)),
+      avgDay: Calc.sum(rows.map(r => r.kwh)) / Calc.sum(rows.map(r => r.days)),
+      highest: byDay[0] || null,
+      lowest: byDay[byDay.length - 1] || null,
+      excluded: inPair.size
+    };
+  },
+
+  /** Mean kWh/day per calendar month of the bill (named by its period-end month, as the utility labels it). */
+  seasonality(rows, pairs) {
+    const s = Calc.smoothedKwhDay(rows, pairs);
+    const months = [];
+    for (let m = 1; m <= 12; m++) months.push({ m, values: [] });
+    rows.forEach((r, i) => { months[+r.ym.slice(5, 7) - 1].values.push(s[i]); });
+    return months.map(x => ({ m: x.m, value: Calc.mean(x.values), n: x.values.length }));
+  },
+
+  /** Each bill vs the bill for the same month a year earlier. Newest first. */
+  yoy(rows, pairs) {
+    const pairOf = {};
+    pairs.forEach(p => { pairOf[p.est.id] = 'estimated'; pairOf[p.next.id] = 'catchUp'; });
+    const byYm = {};
+    rows.forEach(r => { if (!byYm[r.ym]) byYm[r.ym] = r; });
+    const out = [];
+    rows.forEach(r => {
+      const prev = byYm[Calc.addMonths(r.ym, -12)];
+      if (!prev) return;
+      const notes = [];
+      [r, prev].forEach(x => {
+        if (pairOf[x.id] && notes.indexOf(pairOf[x.id]) < 0) notes.push(pairOf[x.id]);
+        else if (x.readingType === 'estimated' && notes.indexOf('estimated') < 0) notes.push('estimated');
+        if (x.corrected && notes.indexOf('corrected') < 0) notes.push('corrected');
+      });
+      out.push({ row: r, prev, change: (r.kwh - prev.kwh) / prev.kwh, changeDay: (r.kwhDay - prev.kwhDay) / prev.kwhDay, notes });
+    });
+    return out.reverse();
+  },
+
+  /** Base energy up to the threshold vs above it, averaged per rate period. */
+  tiers(rows, periods) {
+    return periods.map(p => {
+      const rs = rows.slice(p.from, p.to + 1);
+      const k1 = rs.map(r => r.charges.consumption.kwh);
+      const k2 = rs.map(r => r.charges.consumptionAdd ? r.charges.consumptionAdd.kwh : 0);
+      const d1 = rs.map(r => r.charges.consumption.amount);
+      const d2 = rs.map(r => r.charges.consumptionAdd ? r.charges.consumptionAdd.amount : 0);
+      const premium = Calc.round2((p.rates.t2 - p.rates.t1) * 1e6) / 1e6;
+      const avgK2 = Calc.mean(k2);
+      return {
+        period: p, n: rs.length,
+        avgK1: Calc.mean(k1), avgK2, avgK: Calc.mean(rs.map(r => r.kwh)),
+        avgD1: Calc.mean(d1), avgD2: Calc.mean(d2), avgD: Calc.mean(d1) + Calc.mean(d2),
+        t1: p.rates.t1, t2: p.rates.t2, premium,
+        premiumMonthly: premium * avgK2
+      };
+    });
+  },
+
+  /* ---------- Home ---------- */
+  /** Fuel rider share of a bill's charges, and whether it is the single biggest line. */
+  fuelShare(row) {
+    const fuel = row.charges.clauses.filter(c => c.code === 'FCA');
+    if (!fuel.length) return null;
+    const amt = Calc.sum(fuel.map(c => c.amount));
+    const others = Calc.lines(row.charges).filter(l => l.code !== 'FCA').map(l => l.amount);
+    return { share: amt / row.current, amount: amt, biggest: others.every(a => a <= amt) };
+  },
+
+  /** Missing months between consecutive bills (more than a week between one end and the next start). */
+  gaps(rows) {
+    const out = [];
+    for (let i = 1; i < rows.length; i++) {
+      const gapDays = Calc.daysBetween(rows[i - 1].end, rows[i].start) - 1;
+      if (gapDays <= 7) continue;
+      const missing = [];
+      for (let ym = Calc.addMonths(rows[i - 1].ym, 1); ym < rows[i].ym; ym = Calc.addMonths(ym, 1)) missing.push(ym);
+      if (!missing.length) missing.push(Calc.addMonths(rows[i - 1].ym, 1));
+      out.push({ after: rows[i - 1], before: rows[i], days: gapDays, missing });
+    }
+    return out;
+  },
+
+  /** Previous bill and same month last year for a row: from loaded bills, else the bill's printed comparison. */
+  comparisons(rows, i) {
+    const r = rows[i];
+    const cmp = r.comparison || {};
+    let prev = null, lastYear = null;
+    if (i > 0 && Calc.daysBetween(rows[i - 1].end, r.start) <= 7) {
+      prev = { kwh: rows[i - 1].kwh, ym: rows[i - 1].ym, estimated: rows[i - 1].readingType === 'estimated' };
+    } else if (cmp.prevMonth) {
+      prev = { kwh: cmp.prevMonth.kwh, ym: Calc.addMonths(r.ym, -1), estimated: cmp.prevMonth.readingType === 'estimated', printed: true };
+    }
+    const ly = rows.find(x => x.ym === Calc.addMonths(r.ym, -12));
+    if (ly) lastYear = { kwh: ly.kwh, ym: ly.ym, estimated: ly.readingType === 'estimated' };
+    else if (cmp.sameMonthLastYear) lastYear = { kwh: cmp.sameMonthLastYear.kwh, ym: Calc.addMonths(r.ym, -12), estimated: cmp.sameMonthLastYear.readingType === 'estimated', printed: true };
+    if (prev) prev.change = (r.kwh - prev.kwh) / prev.kwh;
+    if (lastYear) lastYear.change = (r.kwh - lastYear.kwh) / lastYear.kwh;
+    return { prev, lastYear };
+  },
+
+  /** What is owed beyond this period's charges (carried balance, credits). Never enters averages. */
+  owed(row) {
+    const b = row.balance;
+    if (!b || typeof b.total !== 'number') return null;
+    const carried = Calc.round2(b.total - row.raw.charges.current);
+    return { total: b.total, carried, previous: b.previous, payments: b.payments, adjustments: b.adjustments };
+  },
+
+  /* ---------- Everything a view needs, computed once per render ---------- */
+  analyze(bills) {
+    const rows = Calc.rows(bills);
+    if (!rows.length) return { rows, empty: true };
+    const periods = Calc.ratePeriods(rows);
+    const threshold = Calc.threshold(rows);
+    const pairs = Calc.pairs(rows, periods, threshold);
+    const catchUpIds = new Set(pairs.map(p => p.next.id));
+    rows.forEach(r => { r.isCatchUp = catchUpIds.has(r.id); });
+    return {
+      rows, periods, threshold, pairs,
+      latest: rows[rows.length - 1],
+      rateChanges: Calc.rateChanges(rows, periods, threshold),
+      gaps: Calc.gaps(rows),
+      estimated: rows.filter(r => r.readingType === 'estimated'),
+      corrected: rows.filter(r => r.corrected)
+    };
+  }
+};
+
+if (typeof module !== 'undefined') module.exports = Calc;

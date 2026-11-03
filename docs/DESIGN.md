@@ -205,7 +205,7 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
 ### 5.7 Settings
 
-Language, detail level (Simple / Detailed, same setting as the header switch), theme, data (import/export JSON, clear everything), fuel-data version, privacy note ("your bills never leave this browser").
+Language, detail level (Simple / Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
 
 ---
 
@@ -220,7 +220,7 @@ Language, detail level (Simple / Detailed, same setting as the header switch), t
 | Rider share | `clause.amount / charges.current` | |
 | Trend | OLS slope over last 12 months of kWh/day | Report as words, not numbers, unless "details" is open |
 | YoY | `(kwh_m − kwh_{m−12}) / kwh_{m−12}` | Also cross-check against the bill's own printed % |
-| Estimation cost | `Σ charged(pair) − Σ price_b(kwhEven_b)`, with `kwhEven_b = (kwh_est + kwh_next) × days_b / (days_est + days_next)` and each bill b priced at its own tiers and riders | Covers tier, rider and rate-change effects in one formula |
+| Estimation cost | `Σ charged(pair) − Σ price_b(kwhEven_b)`, with `kwhEven_b = (kwh_est + kwh_next) × days_b / (days_est + days_next)` rounded to whole kWh (as bills count them; the other bill gets the rest) and each bill b priced at its own tiers and riders, each line rounded to the cent | Covers tier, rider and rate-change effects in one formula |
 | Catch-up pair | every estimated bill whose next bill is actual; `factor = kwhDay_next / mean(kwhDay over the 6 bills before the estimate)` | Always shown; the factor is displayed, not used as a filter |
 | Seasonality | mean kWh/day per calendar month; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | |
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |

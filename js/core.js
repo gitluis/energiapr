@@ -1,0 +1,166 @@
+/* EnergíaPR — core.js
+ * Shared state, DOM helpers, persistence, i18n (t / tHtml) and formatting.
+ * Global scope, no modules (CLAUDE.md §2). Loaded first.
+ */
+'use strict';
+
+/* ---------- State ---------- */
+const State = {
+  bills: [],          // raw bill records as imported (immutable, DESIGN.md §4)
+  billOverrides: {},  // user corrections by bill id (review card, later)
+  source: null,       // 'sample' | 'user' | null
+  loaded: false,      // true once stored bills have been read
+  lang: 'en',
+  detailLevel: 'simple',
+  view: 'home'
+};
+
+/* ---------- DOM helpers ---------- */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+/* ---------- Persistence (localStorage, prefixed; never call localStorage directly) ---------- */
+const LS_PREFIX = 'energiapr.';
+function lsGet(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(LS_PREFIX + key);
+    return raw == null ? fallback : JSON.parse(raw);
+  } catch (e) { return fallback; }
+}
+function lsSet(key, value) {
+  try { window.localStorage.setItem(LS_PREFIX + key, JSON.stringify(value)); return true; }
+  catch (e) { return false; }
+}
+function lsRemoveAll() {
+  try {
+    const keys = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.indexOf(LS_PREFIX) === 0) keys.push(k);
+    }
+    keys.forEach(k => window.localStorage.removeItem(k));
+  } catch (e) { /* storage blocked: nothing to clear */ }
+}
+
+/* ---------- Tiny event bus ---------- */
+const Bus = {
+  _h: {},
+  on(evt, fn) { (this._h[evt] = this._h[evt] || []).push(fn); },
+  emit(evt, data) { (this._h[evt] || []).forEach(fn => fn(data)); }
+};
+
+/* ---------- i18n ----------
+ * Strings live in js/i18n/<area>.js files, each calling I18N.add({ en: {...}, es: {...} }).
+ * They are JS (not JSON) so the app also works when index.html is opened from disk.
+ * Keys are flat dotted strings. Plurals: key.one / key.other, chosen by vars.n.
+ */
+const I18N = {
+  dict: { en: {}, es: {} },
+  missing: new Set(),
+  add(packs) {
+    Object.keys(packs).forEach(lang => {
+      this.dict[lang] = Object.assign(this.dict[lang] || {}, packs[lang]);
+    });
+  }
+};
+
+function locale() { return State.lang === 'es' ? 'es-PR' : 'en-PR'; }
+
+function _lookup(key, vars) {
+  const d = I18N.dict[State.lang] || {};
+  if (vars && typeof vars.n === 'number') {
+    const cat = new Intl.PluralRules(locale()).select(vars.n);
+    if (d[key + '.' + cat] != null) return d[key + '.' + cat];
+    if (d[key + '.other'] != null) return d[key + '.other'];
+  }
+  if (d[key] != null) return d[key];
+  I18N.missing.add(State.lang + ':' + key);
+  const en = I18N.dict.en || {};
+  return en[key] != null ? en[key] : key;
+}
+
+/** Plain text. {name} placeholders are replaced with vars[name]. */
+function t(key, vars) {
+  const s = _lookup(key, vars);
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m)) : s;
+}
+
+/** HTML-safe text: the template and every var are escaped; **x** becomes <strong>x</strong>. */
+function tHtml(key, vars) {
+  let s = escapeHtml(_lookup(key, vars));
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? escapeHtml(vars[k]) : m));
+  return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+/** Picks the Simple or Detailed variant: tl('home', 'lead') → home.simple.lead | home.detailed.lead */
+function tl(area, key, vars) { return t(area + '.' + State.detailLevel + '.' + key, vars); }
+function tlHtml(area, key, vars) { return tHtml(area + '.' + State.detailLevel + '.' + key, vars); }
+function isDetailed() { return State.detailLevel === 'detailed'; }
+
+/* ---------- Formatting (Intl, active locale, USD) ---------- */
+const Fmt = {
+  num(v, digits) {
+    const d = digits == null ? 0 : digits;
+    return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  },
+  money(v) {
+    return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD' }).format(v);
+  },
+  moneyRound(v) {
+    return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD', maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(v);
+  },
+  /** $/kWh → "27.6¢" */
+  cents(ratePerKwh, digits) { return Fmt.num(ratePerKwh * 100, digits == null ? 1 : digits) + '¢'; },
+  pct(v, digits) {
+    return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: digits || 0, minimumFractionDigits: digits || 0 }).format(v);
+  },
+  /** Absolute % with an arrow: ↑ 26% / ↓ 4% / → 0% */
+  delta(v) {
+    if (v == null || !isFinite(v)) return '—';
+    const arrow = Math.round(v * 100) === 0 ? '→' : (v > 0 ? '↑' : '↓');
+    return arrow + ' ' + Fmt.pct(Math.abs(v));
+  },
+  _d(iso) { return new Date(iso + 'T00:00:00Z'); },
+  _cap(s) { return s ? s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1) : s; },
+  /** "Oct 2026" from an ISO date or "YYYY-MM" */
+  monthYear(iso) {
+    const s = iso.length === 7 ? iso + '-15' : iso;
+    return Fmt._cap(new Intl.DateTimeFormat(locale(), { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(s)).replace('.', ''));
+  },
+  /** "October 2026" */
+  monthYearLong(iso) {
+    const s = iso.length === 7 ? iso + '-15' : iso;
+    return Fmt._cap(new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(s)));
+  },
+  /** "Oct" */
+  month(iso) {
+    const s = iso.length === 7 ? iso + '-15' : iso;
+    return Fmt._cap(new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' }).format(Fmt._d(s)).replace('.', ''));
+  },
+  /** "Nov 14, 2026" / "14 nov 2026" */
+  date(iso) {
+    return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(iso)).replace('.', '');
+  },
+  year(iso) { return iso.slice(0, 4); }
+};
+
+/* ---------- Settings helpers ---------- */
+function setLang(lang) {
+  State.lang = lang === 'es' ? 'es' : 'en';
+  lsSet('lang', State.lang);
+  document.documentElement.lang = State.lang;
+  Bus.emit('settings');
+}
+function setDetailLevel(level) {
+  State.detailLevel = level === 'detailed' ? 'detailed' : 'simple';
+  lsSet('detailLevel', State.detailLevel);
+  Bus.emit('settings');
+}
+function appVersion() { return document.documentElement.getAttribute('data-version') || ''; }
