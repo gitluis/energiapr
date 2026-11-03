@@ -1,0 +1,36 @@
+# EnergíaPR — Understand your electricity bill
+
+> A zero-install, browser-native dashboard for Puerto Rico households. Drop in your electricity bills, see where every dollar goes, and learn whether you are being read or guessed.
+
+**Version:** v0.1.0 (design & scaffold — no app yet) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English (default), Español
+
+---
+
+## What it will do
+
+Load one or two years of residential electricity bills and get, in plain language:
+
+- **Consumption over time** — kWh per month and per day, trends, seasonality, year-over-year.
+- **Estimated vs. actual readings** — which bills were guessed, whether a catch-up month followed, and what that cost you.
+- **Base energy by tier** — usage below and above the bill's tier threshold, with their averages separately and together.
+- **Every charge explained** — the fixed charge, the base energy charges and every *rider* (fuel, purchased power, subsidies, municipal and efficiency charges, temporary charges), with why the regulator lets the utility bill them and what changed when rates changed.
+- **Fuel check** — your fuel charge against oil, diesel, residual fuel and natural gas market prices over the last 2–3 years, with the lag it follows them by.
+- **Big consumers** — the top 10 electricity users in a Puerto Rico home and what each costs *at your own rate*.
+
+Your bills never leave your browser. There is no server, no account, no upload.
+
+## Status
+
+Design phase. Read `docs/DESIGN.md` for the functional design, `docs/BILL-FORMATS.md` for the supported utility profiles (v1: **LUMA Energy, Puerto Rico**, including its July 2026 rate change), and `docs/OPEN-QUESTIONS.md` for owner decisions. `samples/` has 24 synthetic bills (Oct 2024 → Oct 2026, both bill formats) for development and testing. Hosted on GitHub Pages once the app exists.
+
+## Repository layout
+
+See `CLAUDE.md` §3.
+
+## Contributing / workflow
+
+Every change goes through its own branch and pull request, with a `CHANGELOG.md` entry. See `CLAUDE.md` §0.
+
+---
+
+*EnergíaPR v0.1.0 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*

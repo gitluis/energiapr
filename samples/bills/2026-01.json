@@ -1,0 +1,208 @@
+{
+  "id": "bill_2025-12-13",
+  "source": {
+    "file": "sample_2026-01.json",
+    "parsedAt": "2026-11-02T00:00:00Z",
+    "parserVersion": "sample-1.2",
+    "billFormat": "F1"
+  },
+  "account": {
+    "numberLast4": "0000",
+    "tariff": "GRS",
+    "tariffLabel": "Servicio Residencial General",
+    "cycle": "09",
+    "serviceAddressHash": "80e1a6fd7970b831"
+  },
+  "period": {
+    "start": "2025-12-13",
+    "end": "2026-01-11",
+    "days": 30,
+    "issued": "2026-01-11",
+    "due": "2026-02-13"
+  },
+  "meter": {
+    "number": "000000000",
+    "prev": 6075,
+    "curr": 6192,
+    "constant": 10,
+    "readingType": "actual"
+  },
+  "kwh": 1170,
+  "charges": {
+    "customer": {
+      "amount": 4.0
+    },
+    "consumption": {
+      "kwh": 425,
+      "rate": 0.04944,
+      "amount": 21.01
+    },
+    "consumptionAdd": {
+      "kwh": 745,
+      "rate": 0.05564,
+      "amount": 41.45
+    },
+    "serviceSubtotal": 66.46,
+    "clauses": [
+      {
+        "code": "FCA",
+        "label": "Cláusula FCA-Ajuste Cargo de Combustible",
+        "kwh": 1170,
+        "rate": 0.118496,
+        "amount": 138.64
+      },
+      {
+        "code": "PPCA",
+        "label": "Cláusula PPCA-Ajuste por Compra de Energía",
+        "kwh": 1170,
+        "rate": 0.047,
+        "amount": 54.99
+      },
+      {
+        "code": "CILTA",
+        "label": "Cláusula CILTA-CELI (Municipios)",
+        "kwh": 1170,
+        "rate": 0.004417,
+        "amount": 5.17
+      },
+      {
+        "code": "SUBA_HH",
+        "label": "Cláusula SUBA-Subsidios HH",
+        "kwh": 1170,
+        "rate": 0.012558,
+        "amount": 14.69
+      },
+      {
+        "code": "SUBA_NHH",
+        "label": "Cláusula SUBA-Subsidios NHH",
+        "kwh": 1170,
+        "rate": 0.001091,
+        "amount": 1.28
+      },
+      {
+        "code": "EE",
+        "label": "Cláusula EE-Cargo Eficiencia Energética",
+        "kwh": 1170,
+        "rate": 0.000853,
+        "amount": 1.0
+      },
+      {
+        "code": "PENSIONES",
+        "label": "Cláusula PAGO PENSIONES - Ajuste costos pensión",
+        "kwh": 1170,
+        "rate": 0.019191,
+        "amount": 22.45
+      },
+      {
+        "code": "PROVISIONAL",
+        "label": "Cláusula PROVISIONAL - Ajuste Provisional",
+        "kwh": 1170,
+        "rate": 0.014931,
+        "amount": 17.47
+      }
+    ],
+    "clausesSubtotal": 255.69,
+    "current": 322.15
+  },
+  "adjustments": [],
+  "balance": {
+    "previous": 352.56,
+    "payments": -352.56,
+    "adjustments": 0.0,
+    "total": 322.15,
+    "deposit": 150.0
+  },
+  "comparison": {
+    "prevMonth": {
+      "kwh": 1310,
+      "rate": 0.2691,
+      "readingType": "actual"
+    },
+    "sameMonthLastYear": {
+      "kwh": 1210,
+      "rate": 0.2275,
+      "readingType": "actual"
+    }
+  },
+  "history13": [
+    {
+      "ym": "2025-01",
+      "kwh": 1210,
+      "type": "actual",
+      "costPerKwh": 0.2275
+    },
+    {
+      "ym": "2025-02",
+      "kwh": 1190,
+      "type": "actual",
+      "costPerKwh": 0.2275
+    },
+    {
+      "ym": "2025-03",
+      "kwh": 1000,
+      "type": "actual",
+      "costPerKwh": 0.2277
+    },
+    {
+      "ym": "2025-04",
+      "kwh": 1290,
+      "type": "actual",
+      "costPerKwh": 0.2232
+    },
+    {
+      "ym": "2025-05",
+      "kwh": 790,
+      "type": "estimated",
+      "costPerKwh": 0.2239
+    },
+    {
+      "ym": "2025-06",
+      "kwh": 2080,
+      "type": "actual",
+      "costPerKwh": 0.2228
+    },
+    {
+      "ym": "2025-07",
+      "kwh": 1440,
+      "type": "actual",
+      "costPerKwh": 0.229
+    },
+    {
+      "ym": "2025-08",
+      "kwh": 1590,
+      "type": "actual",
+      "costPerKwh": 0.2289
+    },
+    {
+      "ym": "2025-09",
+      "kwh": 1500,
+      "type": "actual",
+      "costPerKwh": 0.2631
+    },
+    {
+      "ym": "2025-10",
+      "kwh": 1410,
+      "type": "actual",
+      "costPerKwh": 0.2691
+    },
+    {
+      "ym": "2025-11",
+      "kwh": 1310,
+      "type": "actual",
+      "costPerKwh": 0.2691
+    },
+    {
+      "ym": "2025-12",
+      "kwh": 1310,
+      "type": "actual",
+      "costPerKwh": 0.2691
+    },
+    {
+      "ym": "2026-01",
+      "kwh": 1170,
+      "type": "actual",
+      "costPerKwh": 0.2753
+    }
+  ],
+  "warnings": []
+}
