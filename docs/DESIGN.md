@@ -147,8 +147,12 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
 
 - Timeline of every month marked **Actual / Estimated / Corrected**. Actual and estimated come from the printed reading-type marker. *Corrected* is **not** a reading type: it comes from a later bill's correction section, and the rebilled figures **replace** the original period rather than adding to it (see the profile's corrected-bills section).
 - Count and share: "7 of 24 bills were estimated."
-- **Catch-up detection:** an estimated month followed by an actual month whose kWh is far above the trailing average (e.g. in the samples, 790 estimated → 2,080 actual). Explain: *when the utility guesses low, the real usage lands in the next bill.*
-- **Estimation cost:** when tier rates differ, piling two months of usage into one bill pushes more kWh into the pricier tier; compute the extra base charge versus an even split (small in $, but the honest answer to "did it cost me?"). Riders are flat per kWh. When the tiers cost the same, the direct cost is **$0** — say so plainly. **But** an estimate that straddles a rate change or a quarterly rider change shifts kWh into a different price: compute that too (kWh moved × rate difference).
+- **Catch-up pairs:** **every** estimated bill followed by an actual one is shown as a pair, with the catch-up's kWh/day as a multiple of the usual (the trailing 6-bill mean), e.g. in the samples 790 estimated → 2,080 actual, "1.75× usual". A fixed threshold is not used to decide whether to show it: the 1.4× rule first proposed would have missed the second sample pair (1.36×). Explain: *when the utility guesses low, the real usage lands in the next bill.*
+- **Estimation cost:** split the pair's combined kWh across the two bills **in proportion to their days** (even daily use), price that split with **each bill's own rates** (tiers and riders), and compare with what was actually charged. This one method covers every case:
+  - when tier rates differ, piling usage into one bill can push more kWh into the pricier tier;
+  - when a quarterly rider change or a rate change falls between the two bills, the moved kWh are priced differently.
+
+  When neither applies, the cost is **$0**; say so plainly. Samples: $0.00 for the pair with the same rates; $2.42 for the pair whose second bill had higher fuel and purchased-power rates.
 - **Current-bill alert:** if the most recent bill is estimated, Home and Readings say so and suggest submitting a meter reading before the due date.
 - Plain-language guidance: how to submit your own reading or request a re-read, and the right to object to a bill before the due date — using the channels and law named in the profile.
 
