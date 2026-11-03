@@ -22,9 +22,20 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. |
 | — | Samples | **Shift to Oct 2024 → Oct 2026** so both bill formats are covered, incl. an estimated reading in the new format followed by a catch-up. |
 
+## Decided — 2026-11-03 (owner, in chat)
+
+| # | Question | Decision |
+|---|---|---|
+| Q17 | Visual design | **Locked for Home, Consumption and Readings** (mockup page V2): white background, minimal text, charts carry the story, and the relevant notes and comparisons stay. Recorded in `docs/VISUAL-DESIGN.md`. The other tabs follow later. |
+| Q18 | How much text? | **Simple by default.** A header **Simple \| Detailed** switch swaps the whole tab to a more descriptive version (sentences, comparisons, method notes), and a **?** panel holds the definitions. |
+| — | Rules shown in the locked mockups | Proposed while designing and carried by the locked design; the owner can still revise them. **Rate-change flag** % leaves out the fuel and purchased-power riders. **Seasonality** spreads an estimate and its catch-up evenly. **Every estimate → actual pair** is shown, with no 1.4× threshold. **Estimation cost** uses one method: an even daily split priced at each bill's own rates. Folded into `docs/DESIGN.md` §5.1–5.3 and §6. |
+
 ## Still open
 
 | # | Question | Why it matters | Status |
 |---|---|---|---|
 | Q15 | **Does the utility prorate a bill whose period spans a rate change?** (LUMA profile: the Jul 1 2026 change) | Tells us whether one bill can mix two formats or applies one to the whole period. | **Answered by inference (2026-11-02):** the next bill's page-1 comparison prints that bill's all-in $/kWh, and it equals the new (F2) rates applied to the whole period to 4 decimals, not a prorated split. Format follows **issue date**. _The itemised bill would confirm it, but it isn't needed._ |
 | Q16 | **How does a corrected bill look?** (LUMA profile: "Ajustado") | The owner has no corrected bill, and none was found online. Per the [LUMA filing, NEPR-MI-2021-0008, 2024-11-15](https://energia.pr.gov/wp-content/uploads/sites/7/2024/12/20241115-MI20210008-Request-for-Approval-of-Revisions-to-LUMA-Model-Bill-to-Incorporate-Bill-Correction-and-Adjustment-Information.pdf), "Ajustado" is not a meter letter: it marks a **cancelled-and-rebilled past period** ("Ajuste de Factura", with "Cargos Cancelados" / "Cargos Refacturados", extra pages, "Razón de cancelación"). Designed for in `docs/BILL-FORMATS.md` and modelled in the samples. | **Reframed 2026-11-02.** _A real corrected bill is still needed to test the parser; NEPR approval of the filing is unconfirmed._ |
+| Q19 | **Dark theme palette** | Settings offers a theme, but only the light palette is designed (`docs/VISUAL-DESIGN.md` §5.1). | **Open.** Owner 2026-11-03: **light only for now**. No theme control is shown until a dark palette is designed and approved. |
+| Q20 | **Visual design for Costs, Fuel Check, Big Consumers and Settings** | Q17 covers three tabs only. | **Open.** Reuse the Q17 system; mock up and approve before building. |
+| Q21 | **Benchmark figure** for the Consumption chart (typical Puerto Rico home, kWh a day) | Q6 decided island-average defaults with a cited source; no figure has been sourced yet. | **Open.** Owner 2026-11-03: include the benchmark line in the Consumption PR, sourced and cited in `reference/household-kwh.json`. |
