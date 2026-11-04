@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.9] — 2026-11-04
+## [2.0.1] — 2026-11-04
 
 ### Technical
 - **Browser tests on every PR** (`.github/workflows/browser-tests.yml`), on every pull request and every push to `master`:
