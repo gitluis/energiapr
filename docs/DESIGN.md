@@ -4,7 +4,7 @@
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colors, typography) is deliberately left for a later pass.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. The other tabs get their visual pass later.
 
 ---
 
@@ -30,7 +30,7 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual, English default** | Every visible string goes through `t(key)`. Spanish/English toggle icon in the header, persisted. |
 | **Hosting** | GitHub Pages from `master`, plus opening `index.html` locally as a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
-| **Simple first, detail on demand** | Each tab opens with 2–4 plain sentences and one chart. Tables and rider-level detail live behind "Show details" expanders. |
+| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch (**Simple \| Detailed**, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A **?** panel defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `fuel-prices/` and `reference/` hold public, cited data only. |
 
 ---
@@ -117,7 +117,7 @@ Rider codes are an **open enum** — the parser keeps any rider line it does not
 
 ## 5. The tabs
 
-Six tabs plus Settings. Each tab: headline sentences → one chart → "Show details".
+Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the **?** definitions panel (`docs/VISUAL-DESIGN.md` §3).
 
 ### 5.1 Home (Overview)
 
@@ -128,7 +128,7 @@ Six tabs plus Settings. Each tab: headline sentences → one chart → "Show det
   - "⚠ One or more of your bills was *estimated*, not read." → links to Readings tab
   - "⚠ There is a gap in your bills (missing: …)."
   - "ℹ Fuel cost is **X%** of your bill — the single biggest piece."
-  - "ℹ Your utility's prices changed in **<month>**: same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data)
+  - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
 - Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more.
 - A tiny "What is a kWh?" explainer: *one kWh = running a 1,000-watt appliance (a hair dryer) for one hour.*
 
@@ -201,7 +201,7 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
 ### 5.7 Settings
 
-Language, theme, data (import/export JSON, clear everything), fuel-data version, privacy note ("your bills never leave this browser").
+Language, detail level (Simple / Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
 
 ---
 
@@ -216,8 +216,10 @@ Language, theme, data (import/export JSON, clear everything), fuel-data version,
 | Rider share | `clause.amount / charges.current` | |
 | Trend | OLS slope over last 12 months of kWh/day | Report as words, not numbers, unless "details" is open |
 | YoY | `(kwh_m − kwh_{m−12}) / kwh_{m−12}` | Also cross-check against the bill's own printed % |
-| Estimation cost | `baseCharge(actual split) − baseCharge(even split)` | Base tiers only; riders are flat |
-| Catch-up flag | estimated month, next actual month kWh/day > 1.4 × trailing 6-month mean | Threshold tunable |
+| Estimation cost | `Σ charged(pair) − Σ price_b(kwhEven_b)`, with `kwhEven_b = (kwh_est + kwh_next) × days_b / (days_est + days_next)` rounded to whole kWh (as bills count them; the other bill gets the rest) and each bill b priced at its own tiers and riders, each line rounded to the cent | Covers tier, rider and rate-change effects in one formula |
+| Catch-up pair | every estimated bill whose next bill is actual; `factor = kwhDay_next / mean(kwhDay over the 6 bills before the estimate)` | Always shown; the factor is displayed, not used as a filter |
+| Seasonality | mean kWh/day per calendar month; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | |
+| Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
 | Fuel lag | argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag}) | Needs ≥ 12 bills to show |
 
 ---

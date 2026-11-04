@@ -1,8 +1,8 @@
 # CLAUDE.md — EnergíaPR Architect Context
 
-> Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
+> Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.2 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.3 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -83,6 +83,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | PDF text extraction | pdf.js (pdfjs-dist) | CDN, version pinned + SRI. Decided (Q1); no OCR in v1 |
 | Charts | Chart.js | CDN, pinned |
 | Dates | Day.js | CDN, pinned |
+| Fonts | Atkinson Hyperlegible Next + Mono | Self-hosted `fonts/*.woff2` (SIL OFL), never loaded from Google at runtime (§7) |
 | Persistence | IndexedDB (`energiapr_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/en.json`, `js/i18n/es.json` via `t()` | English default |
 
@@ -104,8 +105,10 @@ energiapr/
 ├── .gitignore
 ├── docs/
 │   ├── DESIGN.md         ← Functional design (what/how), utility-generic
+│   ├── VISUAL-DESIGN.md  ← Visual design: tokens, components, charts, Simple/Detailed screen layouts
 │   ├── OPEN-QUESTIONS.md ← Owner decisions (dated) + what is still open
 │   └── BILL-FORMATS.md   ← Utility profiles (v1: LUMA, formats F1/F2), public tariff rates only
+├── fonts/                ← Self-hosted Atkinson Hyperlegible Next + Mono (woff2, OFL licence file)
 ├── fuel-prices/
 │   └── eia-monthly.json  ← EIA monthly fuel series, 36 months (source, series_id, fetched_at)
 ├── reference/            ← Cited reference numbers (each row has source + date)
@@ -150,7 +153,7 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 - **Reading type** comes from the page-3 meter marker (`L` actual, `E` estimated, anything else `unknown`). Page 4 encodes it by colour only, so do not infer it from text there. "Ajustado" is not a reading type: it is a cancelled-and-rebilled period (`adjustments[]`), whose rebilled figures **replace** the original bill and are never added to it.
 - **Arithmetic must reconcile.** Σ line items = current charges (±$0.01). A bill that does not reconcile is saved with `warnings[]` and flagged in the UI; it is never silently "fixed".
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
-- **Plain language first.** Each view starts with 2–4 sentences a non-technical person understands, then one chart, then a "Show details" expander. Jargon (kWh, rider, FCA) always gets an inline explainer the first time it appears on a screen.
+- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. Jargon (kWh, rider, FCA) is defined in the **?** definitions panel; Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Fuel prices are committed to `fuel-prices/` and cited reference numbers to `reference/`; fuel prices are refreshed by a maintainer script, reference numbers by hand.
 - **Privacy by default** (Q14). Store account last-4 and a hash of the service address; discard the customer name, full account number and address at parse time.
 - **One account per workspace** (Q7); warn when a second account number appears.
@@ -165,7 +168,7 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 - Charts always inside `setTimeout(…, 0)` after the view renders; destroy on re-render.
 - `lsSet`/`lsGet` for persistence; never `localStorage` directly.
 - No `async/await` inside `registerView` callbacks; async work (pdf.js, IndexedDB) lives in handlers.
-- No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors (CSS variables).
+- No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors: use the CSS variables listed in `docs/VISUAL-DESIGN.md` §5.1.
 
 ---
 
@@ -174,7 +177,7 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 - Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>`.
-- i18n keys: `tab.home.title`, `clause.FCA.name`, `clause.FCA.meaning`, `flag.estimated`.
+- i18n keys: `tab.home.title`, `clause.FCA.name`, `clause.FCA.meaning`, `flag.estimated`; per-level copy `home.simple.*` / `home.detailed.*`; definitions `def.<id>.term` / `def.<id>.text`.
 
 ---
 
