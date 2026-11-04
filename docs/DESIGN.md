@@ -26,7 +26,7 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 
 | Constraint | Consequence |
 |---|---|
-| **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. Same model as FinLens. |
+| **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual, English default** | Every visible string goes through `t(key)`. Spanish/English toggle icon in the header, persisted. |
 | **Hosting** | GitHub Pages from `master`, plus opening `index.html` locally as a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
@@ -128,14 +128,14 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
   - "⚠ One or more of your bills was *estimated*, not read." → links to Readings tab
   - "⚠ There is a gap in your bills (missing: …)."
   - "ℹ Fuel cost is **X%** of your bill — the single biggest piece."
-  - "ℹ Your utility's prices changed in **<month>**: same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data)
+  - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
 - Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more.
 - A tiny "What is a kWh?" explainer: *one kWh = running a 1,000-watt appliance (a hair dryer) for one hour.*
 
 ### 5.2 Consumption
 
-- KPIs: average kWh/month, average kWh/day (days-normalised — bills are 29–32 days), highest and lowest month, 12-month trend (linear slope in kWh/month, shown as "rising / flat / falling").
-- Seasonality: average by calendar month across years (Puerto Rico summers are the AC peak; the sample data peaks Jul–Nov).
+- KPIs: average kWh/month, average kWh/day (days-normalised — bills are 29–32 days), highest and lowest month, 12-month trend (linear slope in kWh/month, shown as "rising / flat / falling"). Highest and lowest are by kWh/day and **leave out estimate → catch-up pairs**, which don't show a normal month.
+- Seasonality: average kWh/day by calendar month across years (Puerto Rico summers are the AC peak; the AC season, Jun–Oct, is shaded). An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high.
 - Year-over-year table: each month vs the same month a year earlier.
 - **Tier split (required when the bill prints tiers):** base energy up to the tier threshold vs above it. Show for each bill and as averages **per rate period** (mixing periods would average two different prices):
   - avg kWh in tier 1, avg kWh in tier 2, avg total;

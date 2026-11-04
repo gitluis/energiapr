@@ -192,7 +192,22 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 
 ### 8.1 Home
 
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh a day" and "¢ per kWh, all-in" beside it; chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
+| 2 | **Flags** row: estimated count · fuel share · rate change (§5.1 rule). | The same flags as full sentences. |
+| 3 | **Chart card** "Last 24 bills", footnote "1 kWh = a 1,000-watt hair dryer running for 1 hour". | Subtitle, plus two notes: "What is a kWh?" and "Why the shaded area?". |
+| 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. | Same, plus a note that corrected bills show the rebilled amount once. |
+
 ### 8.2 Consumption
+
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | Eyebrow with the date range and a trend chip ("Rising · last 12 months"). | The average and trend sentences, and the kWh-a-day note. |
+| 2 | **4 stat tiles**: average a month, average a day, highest, lowest (kWh a day, leaving out estimate/catch-up pairs). | 5 tiles (adds the trend), plus a note on the exclusion. |
+| 3 | **Chart card** "kWh a day, by month", footnote "Average of both years · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, and the smoothing note. |
+| 4 | **Tier card**: one stacked bar per rate period, each with its chip. | Two comparison cards, one per rate period: stacked bar, a table (kWh, cost, price each) and the premium sentence, then a note that base energy is only part of the price. |
+| 5 | Expander **"Show year over year"**: month, this year, year before, change, note chip. | Adds kWh a day for both years and longer notes. |
 
 ### 8.3 Readings
 
