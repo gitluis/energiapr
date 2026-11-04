@@ -26,7 +26,7 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 
 | Constraint | Consequence |
 |---|---|
-| **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. Same model as FinLens. |
+| **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual, English default** | Every visible string goes through `t(key)`. Spanish/English toggle icon in the header, persisted. |
 | **Hosting** | GitHub Pages from `master`, plus opening `index.html` locally as a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
@@ -128,7 +128,7 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
   - "⚠ One or more of your bills was *estimated*, not read." → links to Readings tab
   - "⚠ There is a gap in your bills (missing: …)."
   - "ℹ Fuel cost is **X%** of your bill — the single biggest piece."
-  - "ℹ Your utility's prices changed in **<month>**: same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data)
+  - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
 - Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more.
 - A tiny "What is a kWh?" explainer: *one kWh = running a 1,000-watt appliance (a hair dryer) for one hour.*
 
