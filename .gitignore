@@ -1,9 +1,9 @@
 # Real bills live OUTSIDE this repo. Safety net: never commit a PDF or app export
 *.pdf
 !samples/**/*.pdf
-energiapr-state.json
-energiapr-state-backup-*.json
-energiapr-export-*.json
+utility-bills-state.json
+utility-bills-state-backup-*.json
+utility-bills-export-*.json
 
 # Python scratch
 __pycache__/

@@ -156,7 +156,7 @@ const UI = {
     input.click();
   },
 
-  /** Accepts a bill array or an EnergíaPR export ({ app, bills }). */
+  /** Accepts a bill array or an app export ({ format, bills }). */
   importText(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }

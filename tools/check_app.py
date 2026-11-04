@@ -79,7 +79,7 @@ def main():
             page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
 
             page.goto(base)
-            page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('energiapr_db')")
+            page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
             page.reload()
             page.wait_for_selector("[data-action=samples]")
             page.click("[data-action=samples]")
