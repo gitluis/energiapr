@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.2] — 2026-11-03
+## [0.1.3] — 2026-11-03
 
 ### Docs
 - **Home visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.1 lays out Home in both views: the hero (kWh, kWh a day, all-in ¢ per kWh, comparison chips) with the total-due card, one-line flags, the "Last 24 bills" chart and the "Show all bills" table. Detailed swaps in the sentences, full-sentence flags and chart notes.
