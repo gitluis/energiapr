@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.5] — 2026-11-03
+
+### Docs
+- **Standalone wording**: removed references to another project from `CLAUDE.md` (workflow intro, §5 heading), `docs/DESIGN.md` (zero-install constraint), `docs/OPEN-QUESTIONS.md` (Q10) and the 0.1.0 entry below. Rules and decisions are unchanged; they now stand on their own.
+
 ## [0.1.0] — 2026-11-02
 
 ### Docs
@@ -35,7 +40,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - a "What changed" before/after card with a switchover note;
   - a current-bill estimated alert;
   - Home separating *this period's charges* from *total owed*.
-- **Architect context**: `CLAUDE.md` mirrors FinLens's workflow (a branch and PR per change, recorded approvals) and sets out the planned stack and structure, core rules, coding standards, naming, what not to do, testing and changelog discipline. It also has a rule that no figure from a real bill may appear anywhere in the repo, its commit messages or its PRs.
+- **Architect context**: `CLAUDE.md` sets out the workflow (a branch and PR per change, recorded approvals), plus the planned stack and structure, core rules, coding standards, naming, what not to do, testing and changelog discipline. It also has a rule that no figure from a real bill may appear anywhere in the repo, its commit messages or its PRs.
 - **README**, MIT `LICENSE` and `.gitignore`. The `.gitignore` excludes any `*.pdf` and app state/export files; real bills are kept outside the repo.
 - **`fuel-prices/` and `reference/`**: homes for committed public data, not yet written. `fuel-prices/eia-monthly.json` will hold the EIA series. `reference/appliances.json`, `household-kwh.json` and `heat-rates.json` will cite a source for every row.
 

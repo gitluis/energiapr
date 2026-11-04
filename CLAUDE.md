@@ -2,13 +2,13 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.0 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.5 — design and scaffold only. **No application code exists yet.**
 
 ---
 
 ## 0. Workflow — Branches, Pull Requests and Approvals (read first)
 
-Nothing reaches `master` except through a reviewed pull request. This is the owner's (Luis's) standing rule, carried over from FinLens.
+Nothing reaches `master` except through a reviewed pull request. This is the owner's (Luis's) standing rule.
 
 ### One branch and one PR per change
 
@@ -137,7 +137,7 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 
 ---
 
-## 5. Coding standards (same as FinLens)
+## 5. Coding standards
 
 - Template literals for HTML; `escapeHtml()` on any string that came from a PDF or the user; `escapeAttr()` in attributes.
 - Wire events after DOM insertion; prefer `data-*` + `addEventListener` over inline handlers.
