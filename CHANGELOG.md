@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.11] — 2026-11-04
+## [2.0.3] — 2026-11-04
 
 ### Technical
 - **Deploy to GitHub Pages on merge** (`.github/workflows/pages.yml`): every push to `master` (and a manual run) builds the site and deploys it with GitHub's Pages actions.
