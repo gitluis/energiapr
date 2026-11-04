@@ -26,7 +26,7 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 
 | Constraint | Consequence |
 |---|---|
-| **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. Same model as FinLens. |
+| **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual, English default** | Every visible string goes through `t(key)`. Spanish/English toggle icon in the header, persisted. |
 | **Hosting** | GitHub Pages from `master`, plus opening `index.html` locally as a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
