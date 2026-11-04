@@ -211,6 +211,16 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 
 ### 8.3 Readings
 
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | **4 stat tiles**: estimated readings (N of M), what estimates cost, bills corrected, latest reading (ok "Actual" or warn "Estimated"). | Count and cost as sentences, plus an ok/warn line on the latest reading. |
+| 2 | **Timeline card** "Readings · kWh a day". | Subtitle and full legend wording. |
+| 3 | **"What happened"**: one case card per estimate → catch-up pair, with "×N usual" and cost chips, and one per corrected bill (old → new amount, what changed, credit chip). | One card per pair with sentences and the cost explanation; a corrected-bill card with the reason, what changed and an old/new/credit table; a method note. |
+| 4 | **"If a bill looks wrong"**: three one-liners (send a reading, object before the due date, outside help), with channels from the profile. | **"What you can do"**: three cards with the full wording from the profile. |
+| 5 | Expander **"Show all readings"**: bill, reading, days, kWh, kWh a day, note. | Same, with longer notes. |
+
+When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
+
 ---
 
 ## 9. Responsive and accessible

@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.5] — 2026-11-03
+
+### Docs
+- **Readings visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.3 lays out Readings in both views: four stat tiles, the readings timeline, one case card per estimate → catch-up pair and per corrected bill, the "If a bill looks wrong" one-liners and the readings table. When the latest bill is estimated, its tile turns warn and Home adds a first flag.
+- **Readings rules** (`docs/DESIGN.md` §5.3):
+  - every estimated bill followed by an actual one is shown as a pair, with its factor over the usual daily use. The 1.4× threshold is dropped: it missed one sample pair (1.36×).
+  - Estimation cost uses one method: the pair's kWh split by days, priced at each bill's own tiers and riders. That covers tier, rider and rate-change effects ($0.00 and $2.42 in the samples).
+
+---
+
 ## [0.1.4] — 2026-11-03
 
 ### Docs
