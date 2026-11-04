@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.6 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.10 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -207,6 +207,9 @@ Headless browser checks (Playwright or Puppeteer, run by the maintainer — not 
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
 - parser: run by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
+
+**CI (GitHub Actions, `.github/workflows/`).** Runs on every PR and every push to `master`; scripts in `.github/scripts/` use the Python standard library only.
+- `repo-rules.yml`: **Privacy, banned words and version** (`check_rules.py`): no git-ignored file tracked, no word from `.github/banned-words.txt`, the version in every §9 place, and on a PR a version newer than the base and unused by any other open PR. Real-bill figures (§7) can't be checked automatically.
 
 ---
 

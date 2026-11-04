@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.10] — 2026-11-04
+
+### Technical
+- **Repo rules on every PR** (`.github/workflows/repo-rules.yml`, `.github/scripts/check_rules.py`), on every pull request and every push to `master`. Fails when:
+  - **a git-ignored file is tracked**: `.gitignore` is the safety net for real bills (`*.pdf`) and app exports, so a file force-added past it fails the run (`CLAUDE.md` §7);
+  - **a banned word** from `.github/banned-words.txt` appears in a tracked file or file name, as a whole word, any case. The list starts with the name of another project (removed in 0.1.2) and the app's old name. Only the newest CHANGELOG entry is scanned, so history stays as written;
+  - **the version is inconsistent**: the newest CHANGELOG version needs a valid date and must appear everywhere `CLAUDE.md` §9 lists (README twice, "Current version" in `CLAUDE.md`, `data-version` in `index.html` once it exists);
+  - **on a PR, the version isn't free**: not newer than the base branch's, or already used by another open PR (read from each PR's head through the REST API). That catches a clash before merge instead of after a conflict.
+- It can't catch figures from a real bill; those still need a human read (§7).
+- `CLAUDE.md` §8 lists the rules check.
+
+---
+
 ## [0.1.6] — 2026-11-04
 
 ### Workflow

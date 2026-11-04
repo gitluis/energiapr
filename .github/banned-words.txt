@@ -1,0 +1,9 @@
+# Words that must not appear in any tracked file or file name (CLAUDE.md §7).
+# One per line, matched as whole words, case-insensitive. Lines starting with # are comments.
+# Only the newest CHANGELOG entry is scanned, so older entries stay as written.
+# A word that is also an everyday word goes in only in a form that can't be an everyday word.
+
+# Another project of the owner's; the docs stand on their own (0.1.2).
+finlens
+# The app's old name, before the rename to EnergíaPR.
+energypr
