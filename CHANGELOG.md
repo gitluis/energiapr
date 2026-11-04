@@ -85,6 +85,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.6] — 2026-11-04
+
+### Workflow
+- **Step-by-step testing instructions in every PR** (`CLAUDE.md` §0, drafts included): a `## How to test (step by step)` section for the owner's review, starting from setup (branch, local server, private window, data to load), then numbered steps naming what to click and what to expect, covering Simple/Detailed, both languages, phone width and the edge cases the change touches. Docs-only PRs list what to read instead. Kept separate from "How it was tested" and "Please check before merging".
+
+---
+
 ## [0.1.5] — 2026-11-03
 
 ### Docs
