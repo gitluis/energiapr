@@ -22,6 +22,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - `docs/OPEN-QUESTIONS.md` Q20: Settings was built from the existing system; its look is approved in its PR.
 
+---
+
 ## [0.2.0] — 2026-11-03
 
 ### Technical
@@ -50,6 +52,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - **Workflow** (`docs/OPEN-QUESTIONS.md`): one independent PR per feature replaces the single combined PR. Day.js is dropped, PDF import is deferred, light theme only for now (Q19), and the benchmark goes into the Consumption PR (Q21).
 - **Architect context** (`CLAUDE.md`): the stack now lists Chart.js 4.6.1 + SRI, `Intl` dates and i18n in JS files (so `file://` works); the structure adds the profile, the i18n folder and the new checks; documents the load order, the page slots and the commands to run before a PR.
+
+---
+
+## [0.1.6] — 2026-11-04
+
+### Workflow
+- **Step-by-step testing instructions in every PR** (`CLAUDE.md` §0, drafts included): a `## How to test (step by step)` section for the owner's review, starting from setup (branch, local server, private window, data to load), then numbered steps naming what to click and what to expect, covering Simple/Detailed, both languages, phone width and the edge cases the change touches. Docs-only PRs list what to read instead. Kept separate from "How it was tested" and "Please check before merging".
 
 ---
 
