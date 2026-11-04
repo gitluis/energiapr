@@ -45,7 +45,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - what is loaded (sample or your own, with its range);
     - load the sample bills, or import a file (an EnergíaPR export or a bill list);
     - **Export** to `utility-bills-export-YYYY-MM-DD.json` (marked `format: 'utility-bills'`, generic names per `CLAUDE.md` §6), git-ignored and re-importable;
-    - **Clear everything** behind an inline confirmation. It deletes the IndexedDB database and every `energiapr.*` localStorage key, resets the language and level to their defaults, and clears in-memory state.
+    - **Clear everything** behind an inline confirmation. It deletes the IndexedDB database and every `utility-bills.*` localStorage key, resets the language and level to their defaults, and clears in-memory state.
   - **Privacy** note (nothing leaves the browser; account last-4 only) and **About** (version, source link, not-affiliated line).
   - Theme is left out until a dark palette exists (Q19). Fuel-data version comes with the Fuel Check.
 
