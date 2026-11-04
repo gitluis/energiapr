@@ -10,6 +10,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - **Standalone wording**: removed references to another project from `CLAUDE.md` (workflow intro, §5 heading), `docs/DESIGN.md` (zero-install constraint), `docs/OPEN-QUESTIONS.md` (Q10) and the 0.1.0 entry below. Rules and decisions are unchanged; they now stand on their own.
 
+### Workflow
+- **PR labels and milestones**: `CLAUDE.md` §0 now requires labels on every new PR (added without asking) and asks the owner before assigning a milestone.
+
 ## [0.1.0] — 2026-11-02
 
 ### Docs

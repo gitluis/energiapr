@@ -23,6 +23,8 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - `CHANGELOG.md` entry and version bump per §9.
 - A description: summary, cause (for bugs), what changed, how it was tested, and a "please check before merging" list.
 - Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
+- **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
+- **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
 
 ### Stacked PRs
 
