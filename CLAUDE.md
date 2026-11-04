@@ -20,16 +20,34 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 
 ### What every PR includes
 
-- `CHANGELOG.md` entry and version bump per §9.
+- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
 - A description: summary, cause (for bugs), what changed, how it was tested, and a "please check before merging" list.
 - Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
 - **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
 
-### Stacked PRs
+### Independent PRs — no stacking without permission
 
-- A change that depends on an unmerged PR branches from that PR's branch and uses it as base; say so at the top of the description.
-- When an earlier PR gets new commits, merge it forward into every later branch. Merge in order; retarget to `master` after the base merges.
+- **Every new PR is independent.** Branch from the latest `master` and target `master`. Never base a new PR on another open PR's branch.
+- **When a change needs code from an unmerged PR, wait for that PR to merge,** then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
+- **If a change truly can't wait, stop and ask Luis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, and note his confirmation at the top of the PR description.
+- **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless Luis asks.
+
+### Stacked PRs (only when Luis has approved the stack)
+
+- **Branch from the PR it depends on** and set that branch as the new PR's base. Say so at the top of the description.
+- **When an earlier PR in the stack gets new commits,** merge it forward into every later branch so the stack stays consistent.
+- **Merge in order.** After a base PR merges, retarget the next PR to `master` if GitHub doesn't do it automatically.
+
+### Syncing with `master` and version numbers
+
+Independent PRs can be merged in any order, so two open PRs may pick the same version number. Luis usually approves in a PR comment and merges himself. When GitHub won't merge a PR because it's out of date or conflicts with `master`, he asks Claude to fix it. Claude then:
+
+1. **Merges the latest `master` into the PR's branch** and resolves conflicts. In `CHANGELOG.md`, keep `master`'s entries and put the PR's entry above them.
+2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR.
+3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
+
+These new commits need Luis's fresh approval before merging (below).
 
 ### Approval before merging
 
@@ -185,7 +203,7 @@ Headless browser checks (Playwright or Puppeteer, run by the maintainer — not 
 
 ## 9. Changelog discipline
 
-Every change gets an entry in `CHANGELOG.md` (Keep a Changelog format):
+**Every change gets a new version number and its own `CHANGELOG.md` entry — documentation, minor changes, bug fixes, major changes and new features alike. No exceptions.** Entries follow Keep a Changelog format:
 
 ```markdown
 ## [X.Y.Z] — YYYY-MM-DD
@@ -194,4 +212,4 @@ Every change gets an entry in `CHANGELOG.md` (Keep a Changelog format):
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-Patch for fixes, minor for features, major for architecture. On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+Bump the **patch** version for bug fixes, documentation and other minor changes, the **minor** version for new features, and the **major** version for architectural changes. A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
