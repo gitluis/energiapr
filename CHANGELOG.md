@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.4] — 2026-11-03
+## [0.1.5] — 2026-11-03
 
 ### Docs
 - **Readings visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.3 lays out Readings in both views: four stat tiles, the readings timeline, one case card per estimate → catch-up pair and per corrected bill, the "If a bill looks wrong" one-liners and the readings table. When the latest bill is estimated, its tile turns warn and Home adds a first flag.
