@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.6 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.7 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -21,7 +21,13 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### What every PR includes
 
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- A description: summary, cause (for bugs), what changed, how it was tested, **how to test it (step by step)**, and a "please check before merging" list.
+- A description: summary, cause (for bugs), what changed, how it was tested, **how to reproduce it (bugs only)**, **how to test it (step by step)**, and a "please check before merging" list.
+- **Reproduction steps for a bug fix**, in a `## How to reproduce (before this fix)` section placed **right before** the testing instructions. Drafts included. They:
+  - start from setup on code that still has the bug: `master`, or the PR or version where it shows up, with the same server, private window and data as below;
+  - are numbered steps, one action each, that trigger the bug, ending with **what you see** (the bug) and **what you should see** instead;
+  - name the conditions it needs (language, level, phone width, a particular bill or sample) and say if it doesn't happen every time.
+
+  The testing instructions that follow then repeat the same steps on the PR's branch, showing that the result is now correct.
 - **Step-by-step testing instructions** in a `## How to test (step by step)` section, written for Luis to follow when he reviews before merging. Every PR has them, **drafts included**, and they are kept current when the PR changes. They:
   - start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere), and which data to load;
   - are numbered steps, one action each, with what to click by its on-screen label and **what you should see**, using the sample figures where they help;
