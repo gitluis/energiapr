@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.10] — 2026-11-04
+## [2.0.2] — 2026-11-04
 
 ### Technical
 - **Repo rules on every PR** (`.github/workflows/repo-rules.yml`, `.github/scripts/check_rules.py`), on every pull request and every push to `master`. Fails when:
