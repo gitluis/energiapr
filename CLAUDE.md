@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.5 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.6 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -21,7 +21,13 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### What every PR includes
 
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- A description: summary, cause (for bugs), what changed, how it was tested, and a "please check before merging" list.
+- A description: summary, cause (for bugs), what changed, how it was tested, **how to test it (step by step)**, and a "please check before merging" list.
+- **Step-by-step testing instructions** in a `## How to test (step by step)` section, written for Luis to follow when he reviews before merging. Every PR has them, **drafts included**, and they are kept current when the PR changes. They:
+  - start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere), and which data to load;
+  - are numbered steps, one action each, with what to click by its on-screen label and **what you should see**, using the sample figures where they help;
+  - cover Simple and Detailed, both languages, a phone-width check, and the edge cases the change touches (empty data, bad import, reload, Clear everything);
+  - for a docs-only PR, list what to read and what to check in it instead;
+  - are separate from "How it was tested" (what Claude ran) and "Please check before merging" (decisions only Luis can make). Anything odd he finds while following them is fixed in a later PR unless it blocks the merge.
 - Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
 - **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
