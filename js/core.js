@@ -27,7 +27,7 @@ function escapeHtml(s) {
 function escapeAttr(s) { return escapeHtml(s); }
 
 /* ---------- Persistence (localStorage, prefixed; never call localStorage directly) ---------- */
-const LS_PREFIX = 'energiapr.';
+const LS_PREFIX = 'utility-bills.';
 function lsGet(key, fallback) {
   try {
     const raw = window.localStorage.getItem(LS_PREFIX + key);

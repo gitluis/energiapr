@@ -1,5 +1,5 @@
 /* EnergíaPR — db.js
- * IndexedDB (energiapr_db) holds the bills; localStorage mirrors them as a fallback for
+ * IndexedDB (utility_bills_db) holds the bills; localStorage mirrors them as a fallback for
  * browsers where IndexedDB is blocked. Everything here is async and is called from handlers
  * or from init, never from inside a registerView callback (CLAUDE.md §5).
  * Clear everything = DB.clearAll(): it must cover every place that stores data (CLAUDE.md §7).
@@ -7,7 +7,7 @@
 'use strict';
 
 const DB = {
-  NAME: 'energiapr_db',
+  NAME: 'utility_bills_db',
   VERSION: 1,
   _db: null,
 
@@ -61,7 +61,7 @@ const DB = {
       .catch(() => ({ ok: ls, persisted: ls }));
   },
 
-  /** Deletes the database and every energiapr.* localStorage key. */
+  /** Deletes the database and every utility-bills.* localStorage key. */
   clearAll() {
     lsRemoveAll();
     if (DB._db) { DB._db.close(); DB._db = null; }
