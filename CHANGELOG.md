@@ -19,6 +19,57 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - **If a bill looks wrong**: send a reading (Mi LUMA, phone), object before the due date (Ley 57-2014), outside help (NEPR, OIPC). Everything comes from `js/profile-luma.js`, with full wording in Detailed.
   - **Show all readings**: every bill with its reading chip, including the printed marker letter, days, kWh, kWh a day and a note (caught up in…, catch-up after…, corrected on…).
 
+---
+
+## [0.5.0] — 2026-11-03
+
+### Consumption
+- **Consumption page** (`js/views-consumption.js`, `js/i18n/consumption.js`, Consumption CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.2 and `docs/DESIGN.md` §5.2, in Simple and Detailed:
+  - **Header**: date range, bill count and a trend chip (rising / steady / falling over the last 12 bills, from kWh a day with estimate → catch-up pairs smoothed). Detailed: the average and trend as sentences, plus why per-day comparisons are fairer.
+  - **Stat tiles**: average a month, average a day, highest and lowest (kWh a day, leaving out estimate/catch-up pairs). Detailed adds a trend tile and a note on what was left out.
+  - **kWh a day, by month**: one bar per calendar month (the bill named for it), averaged across years. An estimate and its catch-up are spread evenly over both. The peak month is darker, the AC season (Jun–Oct) is shaded, and each bar shows its value. A dashed benchmark line carries a labelled backing.
+  - **First <threshold> kWh vs the rest**: one stacked bar per rate period on a shared scale, with the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo") or "Same price for every kWh". The threshold and rates are read from the bills. Detailed: one card per rate period with a kWh / cost / price table and a sentence, plus a note that riders are flat per kWh.
+  - **Show year over year**: each bill vs the bill a year earlier, with chips for estimated, catch-up or corrected bills. Detailed adds kWh a day and compares per day.
+- **Benchmark** (`reference/household-kwh.js`, Q21): 800 kWh a month, the reference residential customer NEPR uses in its bill-impact orders, cited with date and URL. Labelled "NEPR reference home", not "average".
+
+### Docs
+- `docs/OPEN-QUESTIONS.md` Q21 answered (please confirm); `docs/DESIGN.md` §5.2 benchmark wording; `CLAUDE.md` §3 and §7 now say `reference/*` (JS files, so `file://` works).
+
+---
+
+## [0.4.0] — 2026-11-03
+
+### Home
+- **Home page** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.1 and `docs/DESIGN.md` §5.1, in Simple and Detailed:
+  - **Latest bill**:
+    - Simple: kWh as the large figure, plus kWh a day and the all-in ¢ per kWh, with chips vs the previous bill and vs the same month last year. When the previous bill was estimated, its chip turns warn and links to Readings (once that page exists).
+    - Detailed: the same facts as sentences.
+  - **Total-due card**: due date and amount. Then either "Nothing carried over", a carried balance (warn) together with this period's charges, or a credit. A carried balance never enters an average.
+  - **Flags**, shown only when true: latest bill estimated (send a reading before the due date), N of M bills estimated, missing bills, new rates (% for the same kWh leaving out fuel and purchased power, with the all-in % in Detailed), and fuel share when fuel is the single biggest line.
+  - **Last 24 bills** chart: kWh bars with estimated bills hatched and corrected bills outlined; the all-in ¢/kWh line with a halo and a labelled endpoint; the rate-change line and band. Detailed adds a subtitle and two notes ("What is a kWh?", "Why the shaded area?").
+  - **Show all bills**: every bill, newest first, with its reading status and a "Doesn't add up" chip on any bill that fails reconciliation.
+
+---
+
+## [0.3.0] — 2026-11-03
+
+### Settings
+- **Settings page** (`js/views-settings.js`, `js/i18n/settings.js`, Settings CSS slot in `index.html`), opened from the header gear (`docs/DESIGN.md` §5.7). Built from the existing visual system without a mockup (Q20):
+  - **Language**: English / Español, the same setting as the header toggle.
+  - **Detail level**: Simple / Detailed, the same setting as the header switch, with a one-line description of the current level.
+  - **Your data**:
+    - what is loaded (sample or your own, with its range);
+    - load the sample bills, or import a file (an EnergíaPR export or a bill list);
+    - **Export** to `energiapr-export-YYYY-MM-DD.json`, git-ignored and re-importable;
+    - **Clear everything** behind an inline confirmation. It deletes the IndexedDB database and every `energiapr.*` localStorage key, resets the language and level to their defaults, and clears in-memory state.
+  - **Privacy** note (nothing leaves the browser; account last-4 only) and **About** (version, source link, not-affiliated line).
+  - Theme is left out until a dark palette exists (Q19). Fuel-data version comes with the Fuel Check.
+
+### Docs
+- `docs/OPEN-QUESTIONS.md` Q20: Settings was built from the existing system; its look is approved in its PR.
+
+---
+
 ## [0.2.0] — 2026-11-03
 
 ### Technical
