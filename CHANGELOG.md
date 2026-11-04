@@ -60,8 +60,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - **Your data**:
     - what is loaded (sample or your own, with its range);
     - load the sample bills, or import a file (an EnergíaPR export or a bill list);
-    - **Export** to `energiapr-export-YYYY-MM-DD.json`, git-ignored and re-importable;
-    - **Clear everything** behind an inline confirmation. It deletes the IndexedDB database and every `energiapr.*` localStorage key, resets the language and level to their defaults, and clears in-memory state.
+    - **Export** to `utility-bills-export-YYYY-MM-DD.json` (marked `format: 'utility-bills'`, generic names per `CLAUDE.md` §6), git-ignored and re-importable;
+    - **Clear everything** behind an inline confirmation. It deletes the IndexedDB database and every `utility-bills.*` localStorage key, resets the language and level to their defaults, and clears in-memory state.
   - **Privacy** note (nothing leaves the browser; account last-4 only) and **About** (version, source link, not-affiliated line).
   - Theme is left out until a dark palette exists (Q19). Fuel-data version comes with the Fuel Check.
 
@@ -80,8 +80,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - **Components** (`js/ui.js`): stat tile, chip, flag, chart card with legend, expander, table, status chip, toast, empty state.
   - **Definitions panel**: the 17 terms of `docs/VISUAL-DESIGN.md` §3 in both languages, with the reading markers and the regulator and consumer advocate taken from the profile (`js/profile-luma.js`). Closes with × or Esc.
   - **i18n** (`js/core.js`, `js/i18n/core.js`): `t()`, `tHtml()` (escapes, then `**bold**`), `tl()` for per-level copy, plurals via `Intl.PluralRules`, missing keys recorded for the checks. English default; the choice is persisted.
-  - **Data in**: "Try with sample bills" and JSON import (a bill array or an EnergíaPR export). Imports are checked for shape, reconciled to the cent (mismatches are recorded as `warnings`, never fixed), replace the samples, dedupe by bill id, and refuse a second account number (Q7).
-  - **Storage** (`js/db.js`): IndexedDB `energiapr_db` with a `localStorage` mirror; `DB.clearAll()` wipes both, for Settings → Clear everything.
+  - **Data in**: "Try with sample bills" and JSON import (a bill array or an app export). Imports are checked for shape, reconciled to the cent (mismatches are recorded as `warnings`, never fixed), replace the samples, dedupe by bill id, and refuse a second account number (Q7).
+  - **Storage** (`js/db.js`): IndexedDB `utility_bills_db` with a `localStorage` mirror under `utility-bills.*` keys; `DB.clearAll()` wipes both, for Settings → Clear everything. Storage names are generic, not the app's name, so a future rename never strands saved data (`CLAUDE.md` §6).
   - **Calculations** (`js/calc.js`, pure, runs in Node):
     - corrected bills replace the original (never added);
     - rate periods and the tier threshold, both read from the bills;
@@ -97,6 +97,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Docs
 - **Workflow** (`docs/OPEN-QUESTIONS.md`): one independent PR per feature replaces the single combined PR. Day.js is dropped, PDF import is deferred, light theme only for now (Q19), and the benchmark goes into the Consumption PR (Q21).
+- **Generic storage names** (`CLAUDE.md` §6, `.gitignore`): the naming rule for the database, localStorage keys and export files; the `.gitignore` safety net matches the new export and backup names.
 - **Architect context** (`CLAUDE.md`): the stack now lists Chart.js 4.6.1 + SRI, `Intl` dates and i18n in JS files (so `file://` works); the structure adds the profile, the i18n folder and the new checks; documents the load order, the page slots and the commands to run before a PR.
 
 ---
