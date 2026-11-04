@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.6 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.11 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -93,7 +93,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | Persistence | IndexedDB (`energiapr_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/en.json`, `js/i18n/es.json` via `t()` | English default |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**, deployed by `.github/workflows/pages.yml` on every merge; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -207,6 +207,9 @@ Headless browser checks (Playwright or Puppeteer, run by the maintainer — not 
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
 - parser: run by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
+
+**CI (GitHub Actions, `.github/workflows/`).** Runs on every PR and every push to `master`.
+- `pages.yml` (push to `master` and manual runs only): **Build site** copies just what the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`, `LICENSE`) and fails if a git-ignored, PDF, app-state or export file is in it; **Deploy** publishes it to GitHub Pages. Skipped while there is no `index.html` on `master`.
 
 ---
 

@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.11] — 2026-11-04
+
+### Technical
+- **Deploy to GitHub Pages on merge** (`.github/workflows/pages.yml`): every push to `master` (and a manual run) builds the site and deploys it with GitHub's Pages actions.
+  - **Publishes only what the app loads**: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json` (for "Try with sample bills") and `LICENSE`. Docs, tools, the per-month sample files and `CLAUDE.md` stay out.
+  - **Refuses to publish bills or app data**: the build fails if any file in the site folder is one `.gitignore` excludes, or is a PDF, app-state or export file.
+  - **Nothing to deploy yet**: until `index.html` is on `master`, the build passes with a notice and the deploy step is skipped.
+  - Needs Settings → Pages → Source: **GitHub Actions** (an owner setting).
+- `CLAUDE.md` §2 and §8 say how the site is published.
+
+---
+
 ## [0.1.6] — 2026-11-04
 
 ### Workflow

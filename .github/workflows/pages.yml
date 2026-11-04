@@ -1,0 +1,71 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      present: ${{ steps.site.outputs.present }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Assemble site (only what the app loads)
+        id: site
+        run: |
+          if [ ! -f index.html ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No index.html on master yet; nothing to deploy."
+            exit 0
+          fi
+          mkdir -p _site
+          cp index.html LICENSE _site/
+          for d in js fonts reference fuel-prices; do
+            [ -d "$d" ] && cp -r "$d" _site/
+          done
+          if [ -f samples/bills.json ]; then
+            mkdir -p _site/samples && cp samples/bills.json _site/samples/
+          fi
+          find _site -name '.gitkeep' -delete
+          touch _site/.nojekyll
+          echo "present=true" >> "$GITHUB_OUTPUT"
+      - name: Refuse to publish bills or app data
+        if: steps.site.outputs.present == 'true'
+        run: |
+          # Anything .gitignore would exclude (real bills, app exports) must never be published.
+          # Belt and braces, in case .gitignore names change: PDFs, app state and export files too.
+          leaked=$( {
+            (cd _site && find . -type f | sed 's#^\./##' | git -C .. check-ignore --no-index --stdin || true)
+            (cd _site && find . -type f \( -iname '*.pdf' -o -iname '*-state*.json' -o -iname '*-export-*' \) | sed 's#^\./##')
+          } | sort -u )
+          if [ -n "$leaked" ]; then
+            echo "::error::A bill or data file is in the site folder:"; echo "$leaked"; exit 1
+          fi
+          echo "Publishing:"; (cd _site && find . -type f | sort | sed 's#^\./##' | grep -v '^fonts/' ; echo "fonts/: $(ls fonts 2>/dev/null | wc -l) file(s)")
+      - uses: actions/configure-pages@v6
+        if: steps.site.outputs.present == 'true'
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.site.outputs.present == 'true'
+        with:
+          path: _site
+  deploy:
+    name: Deploy
+    needs: build
+    if: needs.build.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
