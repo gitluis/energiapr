@@ -93,7 +93,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | Persistence | IndexedDB (`energiapr_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/en.json`, `js/i18n/es.json` via `t()` | English default |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**, deployed by `.github/workflows/pages.yml` on every merge; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**, deployed by `.github/workflows/pages.yml` on every merge (custom domain steps: `docs/DEPLOY.md`); opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -113,6 +113,7 @@ energiapr/
 │   ├── DESIGN.md         ← Functional design (what/how), utility-generic
 │   ├── VISUAL-DESIGN.md  ← Visual design: tokens, components, charts, Simple/Detailed screen layouts
 │   ├── OPEN-QUESTIONS.md ← Owner decisions (dated) + what is still open
+│   ├── DEPLOY.md         ← Publishing on GitHub Pages; moving to a custom domain
 │   └── BILL-FORMATS.md   ← Utility profiles (v1: LUMA, formats F1/F2), public tariff rates only
 ├── fonts/                ← Self-hosted Atkinson Hyperlegible Next + Mono (woff2, OFL licence file)
 ├── fuel-prices/
