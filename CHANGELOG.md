@@ -43,33 +43,60 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Dropped Day.js** (owner, 2026-11-03).
 
 ### Docs
-- **Estimation cost** (`docs/DESIGN.md` §6): the even split is rounded to whole kWh, as bills count them, and each line to the cent. This reproduces the sample figure of $2.42 (unrounded kWh gives $2.41).
 - **Workflow** (`docs/OPEN-QUESTIONS.md`): one independent PR per feature replaces the single combined PR. Day.js is dropped, PDF import is deferred, light theme only for now (Q19), and the benchmark goes into the Consumption PR (Q21).
 - **Architect context** (`CLAUDE.md`): the stack now lists Chart.js 4.6.1 + SRI, `Intl` dates and i18n in JS files (so `file://` works); the structure adds the profile, the i18n folder and the new checks; documents the load order, the page slots and the commands to run before a PR.
-- **Visual design** (`docs/VISUAL-DESIGN.md` §4): a tab appears only once its page exists.
-- **Visual design locked for Home, Consumption and Readings** (Q17): new `docs/VISUAL-DESIGN.md` covers
-  - principles: charts first, numbers before sentences, white page;
-  - the **Simple | Detailed** switch (Q18), one app-wide setting, default Simple;
-  - the **?** definitions panel and its term list;
-  - the app shell;
-  - colour and type tokens, with Atkinson Hyperlegible Next + Mono self-hosted;
-  - components and chart specs;
-  - a per-tab section list for both views.
-- **Functional design** (`docs/DESIGN.md`):
-  - points to the visual design;
-  - replaces "2–4 sentences first" with the Simple/Detailed model;
-  - adds the detail level to Settings;
-  - defines the rate-change flag % without the fuel and purchased-power riders;
-  - spreads estimate → catch-up pairs evenly in seasonality and excludes them from highest/lowest;
-  - shows every estimate → actual pair, dropping the 1.4× threshold that missed one sample pair;
-  - replaces the estimation-cost formula with a single even-daily-split method priced at each bill's own rates (§5.1–5.3, §5.7, §6).
-- **Decisions** (`docs/OPEN-QUESTIONS.md`): Q17 and Q18 decided 2026-11-03, plus the rules carried by the locked mockups. Q19 (dark palette), Q20 (visual design of the other tabs) and Q21 (benchmark figure) are open.
-- **Architect context** (`CLAUDE.md`):
-  - links the visual design;
-  - adds the self-hosted fonts to the stack and a `fonts/` folder to the structure;
-  - replaces the plain-language rule with the Simple/Detailed rule (`detailLevel` setting);
-  - points colours at the token list;
-  - adds the i18n key patterns for per-level copy and definitions.
+
+---
+
+## [0.1.5] — 2026-11-03
+
+### Docs
+- **Readings visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.3 lays out Readings in both views: four stat tiles, the readings timeline, one case card per estimate → catch-up pair and per corrected bill, the "If a bill looks wrong" one-liners and the readings table. When the latest bill is estimated, its tile turns warn and Home adds a first flag.
+- **Readings rules** (`docs/DESIGN.md` §5.3):
+  - every estimated bill followed by an actual one is shown as a pair, with its factor over the usual daily use. The 1.4× threshold is dropped: it missed one sample pair (1.36×).
+  - Estimation cost uses one method: the pair's kWh split by days, priced at each bill's own tiers and riders. That covers tier, rider and rate-change effects ($0.00 and $2.42 in the samples).
+
+---
+
+## [0.1.4] — 2026-11-03
+
+### Docs
+- **Consumption visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.2 lays out Consumption in both views: the trend chip, four stat tiles, the "kWh a day, by month" chart with the AC-season band, the tier card with one stacked bar per rate period, and the year-over-year table. Detailed adds the sentences, a fifth tile, comparison cards with tables and the method notes.
+- **Consumption rules** (`docs/DESIGN.md` §5.2): highest and lowest are by kWh a day and leave out estimate → catch-up pairs; seasonality spreads an estimate and its catch-up evenly over both periods, so one guess doesn't make one month look too low and the next too high.
+
+---
+
+## [0.1.3] — 2026-11-03
+
+### Docs
+- **Home visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.1 lays out Home in both views: the hero (kWh, kWh a day, all-in ¢ per kWh, comparison chips) with the total-due card, one-line flags, the "Last 24 bills" chart and the "Show all bills" table. Detailed swaps in the sentences, full-sentence flags and chart notes.
+- **Rate-change flag** (`docs/DESIGN.md` §5.1): the % prices the first new-period bill's kWh at old and new rates, leaving out the fuel and purchased-power riders. Those move every quarter, and in the samples a fuel drop hides almost the whole change (+4.8% vs +0.3% all-in).
+- **Shared visual design** (also in the Consumption and Readings design PRs; whichever merges first brings it):
+  - `docs/VISUAL-DESIGN.md`: principles (charts first, numbers before sentences, white page), the **Simple | Detailed** switch (Q18, one app-wide setting, default Simple), the **?** definitions panel, the app shell (a tab appears only once its page exists), colour and type tokens (Atkinson Hyperlegible Next + Mono, self-hosted), components and chart specs;
+  - `docs/DESIGN.md`: points to the visual design; Simple/Detailed replaces "2–4 sentences first"; detail level in Settings (light theme only, Q19); calculation rows for estimation cost (even daily split in whole kWh, each line to the cent), catch-up pairs, seasonality and the rate-change %;
+  - `docs/OPEN-QUESTIONS.md`: Q17 (design locked) and Q18 (Simple/Detailed and **?**) decided 2026-11-03, with the rules the locked mockups carry; Q19 (dark palette), Q20 (other tabs) and Q21 (benchmark) open;
+  - `CLAUDE.md` and `README.md`: link the visual design; self-hosted fonts and a `fonts/` folder; the Simple/Detailed rule (`detailLevel`); colours from the token list; i18n key patterns for per-level copy and definitions.
+
+---
+
+## [0.1.2] — 2026-11-03
+
+### Docs
+- **Standalone wording**: removed references to another project from `CLAUDE.md` (workflow intro, §5 heading), `docs/DESIGN.md` (zero-install constraint), `docs/OPEN-QUESTIONS.md` (Q10) and the 0.1.0 entry below. Rules and decisions are unchanged; they now stand on their own.
+
+### Workflow
+- **PR labels and milestones**: `CLAUDE.md` §0 now requires labels on every new PR (added without asking) and asks the owner before assigning a milestone.
+
+---
+
+## [0.1.1] — 2026-11-03
+
+### Docs
+- **PRs are independent by default (`CLAUDE.md` §0).** Every new PR branches from `master` and targets `master`, so PRs can be merged in any order. A change that needs an unmerged PR waits for it to merge (work can be prepared locally meanwhile); stacking needs Luis's confirmation first. Stacks already open when the rule was added stay as they are.
+- **Syncing with `master` renumbers a taken version (§0).** When a PR is out of date or conflicts with `master`, Claude merges `master` in. If the PR's version is already on `master`, Claude renumbers it to the next free version in a new commit, and comments on the PR.
+- **Every change gets a version and a changelog entry (§9)**, documentation included. Documentation counts as a patch.
+
+---
 
 ## [0.1.0] — 2026-11-02
 
@@ -101,7 +128,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - a "What changed" before/after card with a switchover note;
   - a current-bill estimated alert;
   - Home separating *this period's charges* from *total owed*.
-- **Architect context**: `CLAUDE.md` mirrors FinLens's workflow (a branch and PR per change, recorded approvals) and sets out the planned stack and structure, core rules, coding standards, naming, what not to do, testing and changelog discipline. It also has a rule that no figure from a real bill may appear anywhere in the repo, its commit messages or its PRs.
+- **Architect context**: `CLAUDE.md` sets out the workflow (a branch and PR per change, recorded approvals), plus the planned stack and structure, core rules, coding standards, naming, what not to do, testing and changelog discipline. It also has a rule that no figure from a real bill may appear anywhere in the repo, its commit messages or its PRs.
 - **README**, MIT `LICENSE` and `.gitignore`. The `.gitignore` excludes any `*.pdf` and app state/export files; real bills are kept outside the repo.
 - **`fuel-prices/` and `reference/`**: homes for committed public data, not yet written. `fuel-prices/eia-monthly.json` will hold the EIA series. `reference/appliances.json`, `household-kwh.json` and `heat-rates.json` will cite a source for every row.
 
