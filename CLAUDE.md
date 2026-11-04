@@ -2,13 +2,13 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.1 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.2 — design and scaffold only. **No application code exists yet.**
 
 ---
 
 ## 0. Workflow — Branches, Pull Requests and Approvals (read first)
 
-Nothing reaches `master` except through a reviewed pull request. This is the owner's (Luis's) standing rule, carried over from FinLens.
+Nothing reaches `master` except through a reviewed pull request. This is the owner's (Luis's) standing rule.
 
 ### One branch and one PR per change
 
@@ -23,6 +23,8 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
 - A description: summary, cause (for bugs), what changed, how it was tested, and a "please check before merging" list.
 - Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
+- **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
+- **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
 
 ### Independent PRs — no stacking without permission
 
@@ -155,7 +157,7 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 
 ---
 
-## 5. Coding standards (same as FinLens)
+## 5. Coding standards
 
 - Template literals for HTML; `escapeHtml()` on any string that came from a PDF or the user; `escapeAttr()` in attributes.
 - Wire events after DOM insertion; prefer `data-*` + `addEventListener` over inline handlers.
