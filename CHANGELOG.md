@@ -16,6 +16,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - `docs/OPEN-QUESTIONS.md`: Q17 (design locked) and Q18 (Simple/Detailed and **?**) decided 2026-11-03, with the rules the locked mockups carry; Q19 (dark palette), Q20 (other tabs) and Q21 (benchmark) open;
   - `CLAUDE.md` and `README.md`: link the visual design; self-hosted fonts and a `fonts/` folder; the Simple/Detailed rule (`detailLevel`); colours from the token list; i18n key patterns for per-level copy and definitions.
 
+---
+
+## [0.1.2] — 2026-11-03
+
+### Docs
+- **Standalone wording**: removed references to another project from `CLAUDE.md` (workflow intro, §5 heading), `docs/DESIGN.md` (zero-install constraint), `docs/OPEN-QUESTIONS.md` (Q10) and the 0.1.0 entry below. Rules and decisions are unchanged; they now stand on their own.
+
+### Workflow
+- **PR labels and milestones**: `CLAUDE.md` §0 now requires labels on every new PR (added without asking) and asks the owner before assigning a milestone.
+
+---
+
+## [0.1.1] — 2026-11-03
+
+### Docs
+- **PRs are independent by default (`CLAUDE.md` §0).** Every new PR branches from `master` and targets `master`, so PRs can be merged in any order. A change that needs an unmerged PR waits for it to merge (work can be prepared locally meanwhile); stacking needs Luis's confirmation first. Stacks already open when the rule was added stay as they are.
+- **Syncing with `master` renumbers a taken version (§0).** When a PR is out of date or conflicts with `master`, Claude merges `master` in. If the PR's version is already on `master`, Claude renumbers it to the next free version in a new commit, and comments on the PR.
+- **Every change gets a version and a changelog entry (§9)**, documentation included. Documentation counts as a patch.
+
+---
+
 ## [0.1.0] — 2026-11-02
 
 ### Docs
@@ -46,7 +67,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - a "What changed" before/after card with a switchover note;
   - a current-bill estimated alert;
   - Home separating *this period's charges* from *total owed*.
-- **Architect context**: `CLAUDE.md` mirrors FinLens's workflow (a branch and PR per change, recorded approvals) and sets out the planned stack and structure, core rules, coding standards, naming, what not to do, testing and changelog discipline. It also has a rule that no figure from a real bill may appear anywhere in the repo, its commit messages or its PRs.
+- **Architect context**: `CLAUDE.md` sets out the workflow (a branch and PR per change, recorded approvals), plus the planned stack and structure, core rules, coding standards, naming, what not to do, testing and changelog discipline. It also has a rule that no figure from a real bill may appear anywhere in the repo, its commit messages or its PRs.
 - **README**, MIT `LICENSE` and `.gitignore`. The `.gitignore` excludes any `*.pdf` and app state/export files; real bills are kept outside the repo.
 - **`fuel-prices/` and `reference/`**: homes for committed public data, not yet written. `fuel-prices/eia-monthly.json` will hold the EIA series. `reference/appliances.json`, `household-kwh.json` and `heat-rates.json` will cite a source for every row.
 
