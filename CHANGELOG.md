@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.3] — 2026-11-03
+## [0.1.4] — 2026-11-03
 
 ### Docs
 - **Consumption visual design locked** (Q17): `docs/VISUAL-DESIGN.md` §8.2 lays out Consumption in both views: the trend chip, four stat tiles, the "kWh a day, by month" chart with the AC-season band, the tier card with one stacked bar per rate period, and the year-over-year table. Detailed adds the sentences, a fifth tile, comparison cards with tables and the method notes.
