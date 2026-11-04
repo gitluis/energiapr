@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.8] — 2026-11-04
+## [2.0.0] — 2026-11-04
 
 ### Technical
 - **CI checks on every PR** (`.github/workflows/ci.yml`): three jobs run on every pull request and every push to `master`, free on a public repo.
