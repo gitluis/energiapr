@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - **Refuses to publish bills or app data**: the build fails if any file in the site folder is one `.gitignore` excludes, or is a PDF, app-state or export file.
   - **Nothing to deploy yet**: until `index.html` is on `master`, the build passes with a notice and the deploy step is skipped.
   - Needs Settings → Pages → Source: **GitHub Actions** (an owner setting).
+  - **Hosting** (Q22, `docs/OPEN-QUESTIONS.md`): the default Pages address (`gitluis.github.io/energiapr`) for now, a custom domain later. Saved data is kept per origin, so nothing else is published on that account's Pages meanwhile, and the domain move will mean re-importing bills.
 - `CLAUDE.md` §2 and §8 say how the site is published.
 
 ---
