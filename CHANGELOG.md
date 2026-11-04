@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.8] — 2026-11-04
+
+### Technical
+- **CI checks on every PR** (`.github/workflows/ci.yml`): three jobs run on every pull request and every push to `master`, free on a public repo.
+  - **JavaScript syntax** (`.github/scripts/check_syntax.py`): `node --check` on every tracked `.js` file and every inline `<script>` in `index.html`.
+  - **CDN scripts (SRI)** (`.github/scripts/check_sri.py`): every CDN script or stylesheet must carry `integrity=` and `crossorigin=`, and the hash must match the file the CDN serves. Missing hashes are errors from the start, since every CDN file is already pinned (`CLAUDE.md` §2). `CDN_MIRROR` points it at local copies for offline runs.
+  - **Sample bills**: `tools/check_samples.py` (every sample reconciles to the cent) and a check that `samples/` is exactly what `tools/make_samples.py` generates.
+  - Python standard library only; the app stays free of npm and build steps. Until the app code merges, the syntax and SRI jobs pass with a "nothing to check yet" notice.
+- `CLAUDE.md` §8 lists the CI checks.
+
+---
+
 ## [0.1.6] — 2026-11-04
 
 ### Workflow

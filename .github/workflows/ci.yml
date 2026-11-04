@@ -1,0 +1,45 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  syntax:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: python3 .github/scripts/check_syntax.py
+  sri:
+    name: CDN scripts (SRI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/check_sri.py
+  samples:
+    name: Sample bills
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Arithmetic reconciles on every sample
+        run: python3 tools/check_samples.py
+      - name: Samples match their generator
+        run: |
+          python3 tools/make_samples.py
+          if ! git diff --quiet -- samples/ || [ -n "$(git status --porcelain -- samples/)" ]; then
+            echo "::error::samples/ differs from what tools/make_samples.py generates. Run it and commit the result."
+            git status --short -- samples/
+            exit 1
+          fi
