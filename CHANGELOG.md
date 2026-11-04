@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.9] — 2026-11-04
+
+### Technical
+- **Browser tests on every PR** (`.github/workflows/browser-tests.yml`), on every pull request and every push to `master`:
+  - **Calculations**: `node tools/check_calc.js` (`js/calc.js` against the samples and the figures the docs quote).
+  - **Smoke tests** in Chromium and Microsoft Edge (matrix, `fail-fast: false`): `tools/check_app.py` loads the 24 sample bills and opens every page in English and Spanish, Simple and Detailed, desktop and phone width. It fails on any console or page error, missing translation, `NaN`/`undefined` text or sideways scroll. Screenshots are kept for 7 days when a run fails.
+  - Playwright is installed only inside CI, pinned (1.64.1); the repo still has no npm or package files. The real CDNs are used, so a Chart.js that won't load fails the run.
+  - Until the app code is on the branch being checked, both jobs pass with a "nothing to test yet" notice.
+- `CLAUDE.md` §8 lists the browser tests.
+
+---
+
 ## [0.1.6] — 2026-11-04
 
 ### Workflow

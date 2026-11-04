@@ -1,0 +1,71 @@
+name: Browser tests
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  calc:
+    name: Calculations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check js/calc.js against the samples
+        run: |
+          if [ ! -f tools/check_calc.js ]; then
+            echo "::notice::No tools/check_calc.js yet (app code not on this branch); nothing to check."
+            exit 0
+          fi
+          node tools/check_calc.js
+  smoke:
+    name: Smoke tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, msedge]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is there an app to test?
+        id: app
+        run: |
+          if [ -f index.html ] && [ -f tools/check_app.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No index.html or tools/check_app.py yet (app code not on this branch); nothing to test."
+          fi
+      - uses: actions/setup-python@v7
+        if: steps.app.outputs.present == 'true'
+        with:
+          python-version: '3.13'
+      - name: Install Playwright (CI only, not a repo dependency)
+        if: steps.app.outputs.present == 'true'
+        run: |
+          python -m pip install --quiet playwright==1.64.1
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Run the app checks (every page, EN/ES, Simple/Detailed, desktop/phone)
+        if: steps.app.outputs.present == 'true'
+        run: |
+          if [ "${{ matrix.browser }}" = "msedge" ]; then
+            python tools/check_app.py --chrome /opt/microsoft/msedge/msedge --shots shots
+          else
+            python tools/check_app.py --shots shots
+          fi
+      - name: Keep screenshots when a check fails
+        if: failure() && steps.app.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.browser }}
+          path: shots/
+          retention-days: 7
