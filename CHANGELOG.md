@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.7] — 2026-11-04
+
+### Workflow
+- **Reproduction steps before the testing instructions on bug-fix PRs** (`CLAUDE.md` §0, drafts included): a `## How to reproduce (before this fix)` section, starting from code that still has the bug, with numbered steps that trigger it and what you see versus what you should see. The testing instructions then repeat the same steps on the PR's branch.
+
+---
+
 ## [0.1.6] — 2026-11-04
 
 ### Workflow
