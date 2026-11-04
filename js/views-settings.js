@@ -93,14 +93,14 @@ const SettingsView = {
     on('clear-yes', () => SettingsView.clearAll());
   },
 
-  /** Downloads the stored bills as an EnergíaPR export (re-importable). */
+  /** Downloads the stored bills as an app export (re-importable). Generic names, CLAUDE.md §6. */
   exportJson() {
     const today = new Date().toISOString().slice(0, 10);
-    const data = { app: 'EnergíaPR', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills };
+    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'energiapr-export-' + today + '.json';
+    a.download = 'utility-bills-export-' + today + '.json';
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
