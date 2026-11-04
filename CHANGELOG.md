@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.1.5] — 2026-11-03
+## [0.1.1] — 2026-11-03
 
 ### Docs
 - **Standalone wording**: removed references to another project from `CLAUDE.md` (workflow intro, §5 heading), `docs/DESIGN.md` (zero-install constraint), `docs/OPEN-QUESTIONS.md` (Q10) and the 0.1.0 entry below. Rules and decisions are unchanged; they now stand on their own.
