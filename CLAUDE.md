@@ -22,18 +22,18 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
 - **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`). The version appears only at the start; stacking and dependency notes go at the top of the description, not in the title.
-- A description in the layout under **PR layout** below, with its test results in a PR comment.
+- A description in the layout under **PR layout** below, including the automated check results.
 - Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
 - **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
 
 ### PR layout
 
-The description explains why the change exists, what caused it and what changed. Reproduction steps, manual QA steps and check results stay out of the way. This applies to every PR, **drafts included**.
+The description explains why the change exists, what caused it and what changed. Reproduction steps, check results and manual QA steps are collapsed so they stay out of the way. This applies to every PR, **drafts included**.
 
 **Two kinds of testing, kept apart:**
 
-- **Automated checks** — what Claude verified by script before opening the PR: headless-browser checks against `samples/` (§8). Reported as one line in the description, with the full results in a PR comment.
+- **Automated checks** — what Claude verified by script before opening the PR: headless-browser checks against `samples/` (§8). Reported in a collapsed section whose title is the status line.
 - **Manual QA steps** — what only a person in a real browser can confirm: clicking through the change, reading the wording, both languages, phone width. Written as steps for the reviewer to follow before merging.
 
 **Not verified** lists the gap between the two: what the automated checks couldn't cover and manual QA should look at.
@@ -45,8 +45,10 @@ The description explains why the change exists, what caused it and what changed.
 3. **What changed** — files and behavior.
 4. **Other context** — trade-offs, related findings not fixed, notes for reviewers.
 5. **Not verified** — what the automated checks couldn't cover (real devices or browsers, real data, external services).
-6. **Automated checks** — one line linking to the latest results comment:
-   `` **Automated checks:** <environment> · `<short SHA>` · <passed>/<total> passed ([results](<comment link>)) ``
+6. **Automated checks** (collapsed): the section's title is the status line, so the pass count shows without expanding it:
+   `Automated checks: <passed>/<total> passed · <code><short SHA></code> · <environment> · <date>`
+   Use `<code>` for the SHA, not backticks: Markdown doesn't render inside `<summary>`.
+   Inside: a table with one row per check, and long logs in a nested collapsed block below it (format below).
 7. **How to reproduce the bug** (bug fixes only, collapsed): numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **what goes wrong** and what should happen instead. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
 8. **Manual QA steps** (collapsed): numbered steps, each one action plus **what you should see**, for the reviewer to follow before merging. Cover the main change first, then persistence (reload, Clear everything), then regressions. Start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd found while following them is fixed in a later PR unless it blocks the merge.
 9. **Please check before merging** — always last, right after the manual QA steps: the reviewer's checklist of decisions only Luis can make.
@@ -63,17 +65,14 @@ GitHub only renders the Markdown inside if there's a blank line after `</summary
 
 When a new commit changes the steps, edit the section in place.
 
-**Automated check results go in a PR comment, never in the description:**
+**Automated check results** stay in the description, inside the collapsed **Automated checks** section:
 
-- Post one comment per run, starting with `## Automated check results`.
-- Next line: the commit's short SHA, the environment, the date and the pass count.
-- Then a table with one row per check. Every failed or skipped check gets a reason in **Notes**.
-- Put long logs in a collapsed `<details>` block below the table.
-- Don't edit an old results comment to show a newer run. Post a new one and update the **Automated checks** line.
+- A table with one row per check. Every failed or skipped check gets a reason in **Notes**.
+- Long logs go in a nested collapsed block below the table.
+- The section always shows the latest run. After a new commit, re-run the checks and replace the section in place, updating the SHA and date in its title. GitHub's edit history on the description keeps earlier runs.
 
-```markdown
-## Automated check results
-`abc1234` · headless Chromium · 2026-11-04 · 3/4 passed
+```html
+<details><summary><b>Automated checks: 3/4 passed · <code>abc1234</code> · headless Chromium · 2026-11-04</b></summary>
 
 | # | Check | Area | Result | Notes |
 |---|---|---|---|---|
@@ -82,18 +81,19 @@ When a new commit changes the steps, edit the section in place.
 | 3 | Layout at 375px width | Phone | ❌ Fail | Legend overlaps the axis |
 | 4 | PDF import | Import | ⏭️ Skipped | No PDF sample yet |
 
-<details><summary><b>Logs</b></summary>
+<details><summary>Logs</summary>
 
 ...
+
+</details>
 
 </details>
 ```
 
 **Opening a PR:**
 
-1. Create the PR — only after Luis has said to (drafts included).
-2. Post the automated check results comment.
-3. Add that comment's link to the **Automated checks** line.
+1. Run the automated checks and fill in the **Automated checks** section.
+2. Create the PR — only after Luis has said to (drafts included).
 
 ### Independent PRs — no stacking without permission
 
