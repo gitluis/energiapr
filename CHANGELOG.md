@@ -37,6 +37,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.10] — 2026-11-05
+
+### Workflow
+- **New PR layout** (`CLAUDE.md` §0, drafts included): Summary (ending with the suggested version), Root cause (bug fixes), What changed (Files, Behavior, Trade-offs, Found, not fixed), Testing (Automated checks, Not verified, How to reproduce the bug, Manual QA steps) and Check before merging. Sections are `##` headings with `###` subsections, with no `---` separators and no collapsed `<details>` blocks. Merge order (when it matters) and the stacked note (when stacked) go before the Summary. Replaces the 0.1.8 layout.
+- **Test results in the description**: Automated checks opens with the environment, short SHA and passed/total, then a Check / Result / Notes table, replaced in place on each new run. Every PR checks that its version matches `CHANGELOG.md` and `CLAUDE.md` and is next after `master`. The separate `## Test results` comment is dropped.
+- **Behavior notes**: UI PRs include before/after screenshots (Simple and Detailed, both languages); PRs that change what the app stores in the browser say what happens to data already saved.
+- **PR template** `.github/pull_request_template.md`, so GitHub pre-fills the layout.
+- **Owner named as @gitluis** throughout `CLAUDE.md`.
+
+---
+
+## [0.1.9] — 2026-11-04
+
+### Workflow
+- **PR title format** (`CLAUDE.md` §0): every PR title is `vX.Y.Z: Short title`, version first (e.g. `v0.4.0: Home page`). Stacking notes go at the top of the description, not in the title. When a PR is renumbered on sync, the version at the start of its title is updated with the rest.
+
+---
+
+## [0.1.8] — 2026-11-04
+
+### Workflow
+- **PR layout** (`CLAUDE.md` §0, drafts included): the description keeps only why the change exists and what changed — Summary, Cause (bug fixes), What changed, Other context, Not verified, a one-line **Tested:** status linking to the latest results comment, then How to reproduce the bug (bug fixes) and How to test (step by step) as collapsed `<details>` sections, and Please check before merging last. Test results move out of the description into one `## Test results` PR comment per run; old results comments aren't edited. Replaces the 0.1.6 and 0.1.7 section rules.
+
+---
+
+## [0.1.7] — 2026-11-04
+
+### Workflow
+- **Reproduction steps before the testing instructions on bug-fix PRs** (`CLAUDE.md` §0, drafts included): a `## How to reproduce (before this fix)` section, starting from code that still has the bug, with numbered steps that trigger it and what you see versus what you should see. The testing instructions then repeat the same steps on the PR's branch.
+
+---
+
 ## [0.1.6] — 2026-11-04
 
 ### Workflow

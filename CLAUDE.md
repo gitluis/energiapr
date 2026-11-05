@@ -8,7 +8,7 @@
 
 ## 0. Workflow — Branches, Pull Requests and Approvals (read first)
 
-Nothing reaches `master` except through a reviewed pull request. This is the owner's (Luis's) standing rule.
+Nothing reaches `master` except through a reviewed pull request. This is the owner's (@gitluis's) standing rule.
 
 ### One branch and one PR per change
 
@@ -21,43 +21,67 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### What every PR includes
 
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- A description: summary, cause (for bugs), what changed, how it was tested, **how to test it (step by step)**, and a "please check before merging" list.
-- **Step-by-step testing instructions** in a `## How to test (step by step)` section, written for Luis to follow when he reviews before merging. Every PR has them, **drafts included**, and they are kept current when the PR changes. They:
-  - start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere), and which data to load;
-  - are numbered steps, one action each, with what to click by its on-screen label and **what you should see**, using the sample figures where they help;
-  - cover Simple and Detailed, both languages, a phone-width check, and the edge cases the change touches (empty data, bad import, reload, Clear everything);
-  - for a docs-only PR, list what to read and what to check in it instead;
-  - are separate from "How it was tested" (what Claude ran) and "Please check before merging" (decisions only Luis can make). Anything odd he finds while following them is fixed in a later PR unless it blocks the merge.
-- Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
+- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`). The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
+- A description in the layout under **PR layout** below, test results included.
+- Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
 - **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
+
+### PR layout
+
+Every PR description follows `.github/pull_request_template.md`, which GitHub pre-fills when a PR is opened in the browser. This applies to every PR, **drafts included**. Sections are `##` headings with `###` subsections. Don't add `---` separators (GitHub already underlines `##` headings) or collapsed `<details>` blocks. Leave out any part marked as conditional when it doesn't apply.
+
+**Before the Summary, only when they apply:**
+
+- **Merge order** — only when this PR must merge before or after other PRs (e.g. two open PRs that touch the same section, or consecutive versions): `**Merge order:** #NN → **#MM (this PR)** → #KK`.
+- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN** — approved by @gitluis on <date>: <why it can't wait>`.
+
+**Description, in this order:**
+
+1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it).
+2. **Root cause** — bug fixes only.
+3. **What changed**
+   - **Files** — files touched and what changed in each.
+   - **Behavior** — what the user sees or what the app does differently. UI changes include before/after screenshots in Simple and Detailed and in both languages. Changes to what the app stores in the browser say what happens to data already saved: kept, migrated or cleared.
+   - **Trade-offs** — choices made and what they cost.
+   - **Found, not fixed** — related problems noticed but left for a later PR (or "None").
+4. **Testing**
+   - **Automated checks** — one line, `` **Environment:** <runner> · **Commit:** `<short SHA>` · **Passed:** <passed>/<total> ``, then a table with columns Check, Result (✅ Pass, ❌ Fail, ⏭️ Skipped) and Notes. Spell out anything failed or skipped in its Notes cell, one line each; leave raw logs out. Every PR includes a check that the version matches `CHANGELOG.md` and **Current version** in this file and is the next version after `master`'s. When a new commit is tested, replace the line and the table in place so they always show the latest run; earlier runs stay in the description's edit history.
+   - **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
+   - **How to reproduce the bug** — bug fixes only: numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **What goes wrong** and **What should happen**. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
+   - **Manual QA steps** — numbered steps, each one action plus **what you should see**, written for @gitluis to follow when reviewing before merging. Start with a **Setup** line: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Cover the main change first, then persistence (reload, Clear everything), then regressions. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd @gitluis finds while following them is fixed in a later PR unless it blocks the merge.
+5. **Check before merging** — always last: the reviewer's checklist of decisions only @gitluis can make.
+
+When a new commit changes the steps or results, edit those sections in place.
+
+**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description.
 
 ### Independent PRs — no stacking without permission
 
 - **Every new PR is independent.** Branch from the latest `master` and target `master`. Never base a new PR on another open PR's branch.
 - **When a change needs code from an unmerged PR, wait for that PR to merge,** then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
-- **If a change truly can't wait, stop and ask Luis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, and note his confirmation at the top of the PR description.
-- **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless Luis asks.
+- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, and note his confirmation at the top of the PR description.
+- **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless @gitluis asks.
 
-### Stacked PRs (only when Luis has approved the stack)
+### Stacked PRs (only when @gitluis has approved the stack)
 
-- **Branch from the PR it depends on** and set that branch as the new PR's base. Say so at the top of the description.
+- **Branch from the PR it depends on** and set that branch as the new PR's base. Add the stacked note and the merge order at the top of the description (PR layout, above).
 - **When an earlier PR in the stack gets new commits,** merge it forward into every later branch so the stack stays consistent.
 - **Merge in order.** After a base PR merges, retarget the next PR to `master` if GitHub doesn't do it automatically.
 
 ### Syncing with `master` and version numbers
 
-Independent PRs can be merged in any order, so two open PRs may pick the same version number. Luis usually approves in a PR comment and merges himself. When GitHub won't merge a PR because it's out of date or conflicts with `master`, he asks Claude to fix it. Claude then:
+Independent PRs can be merged in any order, so two open PRs may pick the same version number. @gitluis usually approves in a PR comment and merges himself. When GitHub won't merge a PR because it's out of date or conflicts with `master`, he asks Claude to fix it. Claude then:
 
 1. **Merges the latest `master` into the PR's branch** and resolves conflicts. In `CHANGELOG.md`, keep `master`'s entries and put the PR's entry above them.
-2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR.
+2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match.
 3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
 
-These new commits need Luis's fresh approval before merging (below).
+These new commits need @gitluis's fresh approval before merging (below).
 
 ### Approval before merging
 
-A PR merges only after Luis approves, either **on GitHub** (he merges or comments approval) or **in chat** — in which case Claude first posts a PR comment recording who approved, the date, his exact words, and a link to the session. No recorded approval, no merge. New commits after an approval need a fresh approval.
+A PR merges only after @gitluis approves, either **on GitHub** (he merges or comments approval) or **in chat** — in which case Claude first posts a PR comment recording who approved, the date, his exact words, and a link to the session. No recorded approval, no merge. New commits after an approval need a fresh approval.
 
 ### GitHub enforcement
 
@@ -109,6 +133,8 @@ energiapr/
 ├── README.md
 ├── LICENSE               ← MIT
 ├── .gitignore
+├── .github/
+│   └── pull_request_template.md ← PR description layout (§0)
 ├── docs/
 │   ├── DESIGN.md         ← Functional design (what/how), utility-generic
 │   ├── VISUAL-DESIGN.md  ← Visual design: tokens, components, charts, Simple/Detailed screen layouts
