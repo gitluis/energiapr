@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.7 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.8 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -21,22 +21,56 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### What every PR includes
 
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- A description: summary, cause (for bugs), what changed, how it was tested, **how to reproduce it (bugs only)**, **how to test it (step by step)**, and a "please check before merging" list.
-- **Reproduction steps for a bug fix**, in a `## How to reproduce (before this fix)` section placed **right before** the testing instructions. Drafts included. They:
-  - start from setup on code that still has the bug: `master`, or the PR or version where it shows up, with the same server, private window and data as below;
-  - are numbered steps, one action each, that trigger the bug, ending with **what you see** (the bug) and **what you should see** instead;
-  - name the conditions it needs (language, level, phone width, a particular bill or sample) and say if it doesn't happen every time.
-
-  The testing instructions that follow then repeat the same steps on the PR's branch, showing that the result is now correct.
-- **Step-by-step testing instructions** in a `## How to test (step by step)` section, written for Luis to follow when he reviews before merging. Every PR has them, **drafts included**, and they are kept current when the PR changes. They:
-  - start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere), and which data to load;
-  - are numbered steps, one action each, with what to click by its on-screen label and **what you should see**, using the sample figures where they help;
-  - cover Simple and Detailed, both languages, a phone-width check, and the edge cases the change touches (empty data, bad import, reload, Clear everything);
-  - for a docs-only PR, list what to read and what to check in it instead;
-  - are separate from "How it was tested" (what Claude ran) and "Please check before merging" (decisions only Luis can make). Anything odd he finds while following them is fixed in a later PR unless it blocks the merge.
-- Tests run before opening (headless browser checks against `samples/`). Report honestly, including what was not verified.
+- A description in the layout under **PR layout** below, with its test results in a PR comment.
+- Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
 - **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
+
+### PR layout
+
+The description explains why the change exists, what caused it and what changed. Reproduction steps, testing steps and test results stay out of the way. This applies to every PR, **drafts included**.
+
+**Visible part of the description, in this order:**
+
+1. **Summary** — what the PR does, in a few lines.
+2. **Cause** — bug fixes only.
+3. **What changed** — files and behavior.
+4. **Other context** — trade-offs, related findings not fixed, notes for reviewers.
+5. **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
+6. **Test status line** — one line linking to the latest results comment:
+   `` **Tested:** <environment> · `<short SHA>` · <passed>/<total> passed ([results](<comment link>)) ``
+7. **Please check before merging** — the reviewer's checklist: decisions only Luis can make.
+
+**Collapsed sections at the end of the description:**
+
+1. **How to reproduce the bug** (bug fixes only): numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **what goes wrong** and what should happen instead. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
+2. **How to test (step by step):** numbered steps, each one action plus **what you should see**, written for Luis to follow when he reviews before merging. Cover the main change first, then persistence (reload, Clear everything), then regressions. Start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd Luis finds while following them is fixed in a later PR unless it blocks the merge.
+
+GitHub only renders the Markdown inside if there's a blank line after `</summary>` and before `</details>`:
+
+```html
+<details><summary><b>How to test (step by step)</b></summary>
+
+1. ...
+
+</details>
+```
+
+When a new commit changes the steps, edit the section in place.
+
+**Test results go in a PR comment, never in the description:**
+
+- Post one comment per test run, starting with `## Test results`.
+- Start with the commit's short SHA, the environment and the date.
+- List pass or fail for each check, and spell out anything failed or skipped.
+- Put long logs inside a collapsed `<details>` block.
+- Don't edit an old results comment to show a newer run. Post a new one and update the status line.
+
+**Opening a PR:**
+
+1. Create the PR — only after Luis has said to (drafts included).
+2. Post the results comment.
+3. Add that comment's link to the status line.
 
 ### Independent PRs — no stacking without permission
 
