@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.7 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.9 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -21,6 +21,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### What every PR includes
 
 - `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
+- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`). The version appears only at the start; stacking and dependency notes go at the top of the description, not in the title.
 - A description: summary, cause (for bugs), what changed, how it was tested, **how to reproduce it (bugs only)**, **how to test it (step by step)**, and a "please check before merging" list.
 - **Reproduction steps for a bug fix**, in a `## How to reproduce (before this fix)` section placed **right before** the testing instructions. Drafts included. They:
   - start from setup on code that still has the bug: `master`, or the PR or version where it shows up, with the same server, private window and data as below;
@@ -56,7 +57,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 Independent PRs can be merged in any order, so two open PRs may pick the same version number. Luis usually approves in a PR comment and merges himself. When GitHub won't merge a PR because it's out of date or conflicts with `master`, he asks Claude to fix it. Claude then:
 
 1. **Merges the latest `master` into the PR's branch** and resolves conflicts. In `CHANGELOG.md`, keep `master`'s entries and put the PR's entry above them.
-2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR.
+2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match.
 3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
 
 These new commits need Luis's fresh approval before merging (below).

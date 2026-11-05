@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.9] — 2026-11-04
+
+### Workflow
+- **PR title format** (`CLAUDE.md` §0): every PR title is `vX.Y.Z: Short title`, version first (e.g. `v0.4.0: Home page`). Stacking notes go at the top of the description, not in the title. When a PR is renumbered on sync, the version at the start of its title is updated with the rest.
+
+---
+
 ## [0.1.7] — 2026-11-04
 
 ### Workflow
