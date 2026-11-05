@@ -33,7 +33,7 @@ Related problems noticed but left for a later PR.
 
 ## Testing
 
-### Automatic checks
+### Automated checks
 **Environment:** <runner> · **Commit:** `<short SHA>` · **Passed:** <passed>/<total>
 
 | Check | Result | Notes |
