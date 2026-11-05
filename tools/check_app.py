@@ -6,6 +6,10 @@ width: loads the sample bills, opens the page and fails on any console error, pa
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
 scrolls sideways. Page-specific expectations below run only when that page exists.
 
+Hover: on desktop, hovers the middle bar of every chart on every page, and of a throwaway
+test chart (so the check runs even before any page has a chart), with and without reduced
+motion. The tooltip must show fully, with the bar listed first.
+
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
     python3 tools/check_app.py [--chrome /usr/bin/google-chrome] [--chartjs PATH] [--shots DIR]
@@ -38,6 +42,43 @@ EXPECT = {
     },
 }
 
+# Viewport point over the middle bar of a chart (or the middle point if it has no bars); null if none.
+HOVER_POINT_JS = """(cv) => {
+  const c = Chart.getChart(cv);
+  if (!c) return null;
+  const metas = c.getSortedVisibleDatasetMetas();
+  const m = metas.find(x => x.type === 'bar') || metas[0];
+  if (!m || !m.data.length) return null;
+  cv.scrollIntoView({ block: 'center', inline: 'center' });
+  const r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const el = m.data[Math.floor(m.data.length / 2)];
+  return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
+}"""
+
+TOOLTIP_JS = """(cv) => {
+  const c = Chart.getChart(cv), t = c.tooltip;
+  const types = (t.dataPoints || []).map(d => d.dataset.type || c.config.type);
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar') };
+}"""
+
+# A bar + line chart where Chart.js would list the line first on its own (lower order is drawn on top).
+TEST_CHART_JS = """() => {
+  const box = document.createElement('div');
+  box.id = 'hover-test';
+  box.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:240px;z-index:9999;background:var(--bg)';
+  box.innerHTML = '<canvas id="hover-test-chart"></canvas>';
+  document.body.appendChild(box);
+  UI.chart('hover-test-chart', {
+    type: 'bar',
+    data: { labels: ['A', 'B', 'C'], datasets: [
+      { type: 'bar', label: 'bar', data: [3, 5, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
+      { type: 'line', label: 'line', data: [2, 3, 2], borderColor: ChartKit.css('--ink'), order: 1 }
+    ] },
+    options: { interaction: { mode: 'index', intersect: false } }
+  });
+}"""
+
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
@@ -49,6 +90,43 @@ def serve():
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
+
+
+def open_page(browser, args, errors, **ctx_opts):
+    """New context + page, with the local Chart.js route (if any) and error capture."""
+    ctx = browser.new_context(**ctx_opts)
+    if args.chartjs:
+        body = pathlib.Path(args.chartjs).read_bytes()
+        ctx.route(CDN_CHART, lambda route: route.fulfill(status=200, body=body,
+                  headers={"content-type": "application/javascript", "access-control-allow-origin": "*"}))
+    page = ctx.new_page()
+    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    return ctx, page
+
+
+def hover(page, canvas, tag, fails):
+    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first."""
+    pt = canvas.evaluate(HOVER_POINT_JS)
+    if not pt:
+        return
+    page.evaluate("() => { const t = $('#toast'); if (t) t.hidden = true; }")   # a toast must not cover the bar
+    page.mouse.move(pt["x"], pt["y"])
+    page.wait_for_timeout(700)                                  # tooltip fade + move
+    tip = canvas.evaluate(TOOLTIP_JS)
+    page.mouse.move(1, 1)
+    if tip["opacity"] < 0.99:
+        fails.append(f"{tag} tooltip did not show on hover (opacity {tip['opacity']:.2f})")
+    elif tip["hasBar"] and tip["first"] != "bar":
+        fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
+
+
+def hover_test_chart(page, tag, fails):
+    """Hover check on a throwaway chart, removed afterwards."""
+    page.evaluate(TEST_CHART_JS)
+    page.wait_for_timeout(400)                                  # first-draw animation
+    hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails)
+    page.evaluate("() => { UI.destroyCharts(); $('#hover-test').remove(); }")
 
 
 def main():
@@ -68,15 +146,8 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
         for width, height, size in [(1280, 900, "desktop"), (390, 844, "phone")]:
-            ctx = browser.new_context(viewport={"width": width, "height": height})
-            if args.chartjs:
-                body = pathlib.Path(args.chartjs).read_bytes()
-                ctx.route(CDN_CHART, lambda route: route.fulfill(status=200, body=body,
-                          headers={"content-type": "application/javascript", "access-control-allow-origin": "*"}))
-            page = ctx.new_page()
             errors = []
-            page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
-            page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+            ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": height})
 
             page.goto(base)
             page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
@@ -85,8 +156,11 @@ def main():
             page.click("[data-action=samples]")
             page.wait_for_function("State.bills.length === %d" % len(BILLS))
             registered = page.evaluate("Object.keys(Views)")
-            if page.evaluate("typeof Chart") != "function":
+            charts = page.evaluate("typeof Chart") == "function"
+            if not charts:
                 fails.append(f"[{size}] Chart.js did not load")
+            if charts and size == "desktop":
+                hover_test_chart(page, f"[{size}]", fails)
 
             for lang in ["en", "es"]:
                 for level in ["simple", "detailed"]:
@@ -107,6 +181,9 @@ def main():
                             fails.append(f"{tag} page scrolls sideways")
                         if shots:
                             page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
+                        if charts and size == "desktop":
+                            for i, canvas in enumerate(page.query_selector_all("main canvas")):
+                                hover(page, canvas, f"{tag} chart {i + 1}", fails)
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -120,6 +197,16 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
+
+        # Reduced motion turns chart animations off; the tooltip must still show
+        errors = []
+        ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+        page.goto(base)
+        page.wait_for_function("typeof UI === 'object'")
+        if page.evaluate("typeof Chart") == "function":
+            hover_test_chart(page, "[desktop reduced-motion]", fails)
+        fails += [f"[desktop reduced-motion] {e}" for e in errors]
+        ctx.close()
         browser.close()
     httpd.shutdown()
 

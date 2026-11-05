@@ -370,12 +370,30 @@ const ChartKit = {
     Chart.defaults.font.size = 12;
     Chart.defaults.color = ChartKit.css('--muted');
     Chart.defaults.borderColor = ChartKit.css('--line-soft');
-    Chart.defaults.animation = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 300 };
+    // Change only the duration. Replacing Chart.defaults.animation drops its other keys (type, fn…),
+    // so colour fades on hover throw and freeze every animation on the page, the tooltip's included.
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
+    else if (Chart.defaults.animation) Chart.defaults.animation.duration = 300;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
     Chart.defaults.plugins.tooltip.titleFont = { family: ChartKit.fontMono(), weight: '600' };
     Chart.defaults.plugins.tooltip.bodyFont = { family: ChartKit.fontMono() };
+    // The bar under the pointer comes first, then lines, each in dataset order
+    Chart.defaults.plugins.tooltip.itemSort = (a, b) => ChartKit._isBar(b) - ChartKit._isBar(a) || a.datasetIndex - b.datasetIndex;
+    Chart.defaults.plugins.tooltip.callbacks.labelColor = ChartKit.tooltipSwatch;
     Chart.defaults.maintainAspectRatio = false;
+  },
+
+  _isBar(item) { return (item.dataset.type || item.chart.config.type) === 'bar' ? 1 : 0; },
+
+  /** Tooltip swatch: bars keep their own fill (hatch included); lines get a solid light square, readable on the dark tooltip */
+  tooltipSwatch(item) {
+    if (!ChartKit._isBar(item)) {
+      const c = ChartKit.css('--on-dark');
+      return { borderColor: c, backgroundColor: c, borderWidth: 0, borderRadius: 2 };
+    }
+    const o = item.chart.getDatasetMeta(item.datasetIndex).controller.getStyle(item.dataIndex);
+    return { borderColor: o.borderColor, backgroundColor: o.backgroundColor, borderWidth: o.borderWidth, borderRadius: 2 };
   },
 
   /** 45° hatch: est-fill background, est-line strokes */
