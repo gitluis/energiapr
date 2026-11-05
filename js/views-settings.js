@@ -1,0 +1,125 @@
+/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.7). Opened from the gear, not a tab.
+ * Visual design not mocked up yet (Q20): reuses the system in VISUAL-DESIGN.md.
+ */
+'use strict';
+
+registerView('settings', {
+  tab: false,
+  needsData: false,
+  render(A) {
+    const S = SettingsView;
+    return `<h2 class="settings-title">${escapeHtml(t('set.title'))}</h2>
+      <div class="settings">${[S.language(), S.level(), S.data(A), S.privacy(), S.about()].join('')}</div>`;
+  },
+  after(A, root) { SettingsView.wire(root); }
+});
+
+const SettingsView = {
+  _confirm: false,
+
+  seg(name, options, current) {
+    return `<div class="seg" role="group" aria-label="${escapeAttr(t('set.' + name + '.title'))}">
+      ${options.map(o => `<button type="button" data-set-${name}="${o.v}" aria-pressed="${o.v === current}">${escapeHtml(o.label)}</button>`).join('')}
+    </div>`;
+  },
+
+  language() {
+    return `<section class="card set-card">
+      <div><h3>${escapeHtml(t('set.lang.title'))}</h3><p class="muted">${escapeHtml(t('set.lang.text'))}</p></div>
+      ${SettingsView.seg('lang', [{ v: 'en', label: 'English' }, { v: 'es', label: 'Español' }], State.lang)}
+    </section>`;
+  },
+
+  level() {
+    return `<section class="card set-card">
+      <div><h3>${escapeHtml(t('set.level.title'))}</h3>
+        <p class="muted">${escapeHtml(t(State.detailLevel === 'simple' ? 'set.level.simpleText' : 'set.level.detailedText'))}</p></div>
+      ${SettingsView.seg('level', [{ v: 'simple', label: t('shell.simple') }, { v: 'detailed', label: t('shell.detailed') }], State.detailLevel)}
+    </section>`;
+  },
+
+  data(A) {
+    const n = State.bills.length;
+    const status = !n ? t('set.data.none')
+      : State.source === 'sample' ? t('set.data.sample', { n })
+        : t('set.data.user', { n, from: Fmt.monthYear(A.rows[0].ym), to: Fmt.monthYear(A.latest.ym) });
+    const confirm = SettingsView._confirm
+      ? `<div class="confirm" role="alertdialog" aria-labelledby="confirm-text">
+          <p id="confirm-text">${UI.icon('warn')}<span>${escapeHtml(t('set.data.confirm'))}</span></p>
+          <div class="btn-row">
+            <button type="button" class="btn danger" data-action="clear-yes">${escapeHtml(t('set.data.clearYes'))}</button>
+            <button type="button" class="btn" data-action="clear-no">${escapeHtml(t('set.data.clearNo'))}</button>
+          </div></div>` : '';
+    return `<section class="card set-card stack">
+      <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-action="samples">${escapeHtml(t('set.data.samples'))}</button>
+        <button type="button" class="btn" data-action="import">${escapeHtml(t('set.data.import'))}</button>
+        <button type="button" class="btn" data-action="export"${n ? '' : ' disabled'}>${escapeHtml(t('set.data.export'))}</button>
+        <button type="button" class="btn danger-outline" data-action="clear"${n || SettingsView.hasSettings() ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
+      </div>
+      ${confirm}
+      <p class="small muted">${escapeHtml(t('set.data.importNote'))}</p>
+    </section>`;
+  },
+
+  privacy() {
+    return `<section class="card set-card stack">
+      <div><h3>${escapeHtml(t('set.privacy.title'))}</h3>
+      <p>${escapeHtml(t('set.privacy.text'))}</p></div>
+    </section>`;
+  },
+
+  about() {
+    return `<section class="card set-card stack">
+      <div><h3>${escapeHtml(t('set.about.title'))}</h3>
+      <p>${escapeHtml(t('set.about.version', { v: appVersion() }))} ·
+        <a href="https://github.com/gitluis/energiapr" target="_blank" rel="noopener noreferrer">${escapeHtml(t('set.about.source'))}</a></p>
+      <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
+    </section>`;
+  },
+
+  hasSettings() { return lsGet('lang', null) != null || lsGet('detailLevel', null) != null; },
+
+  wire(root) {
+    $$('[data-set-lang]', root).forEach(b => b.addEventListener('click', () => setLang(b.getAttribute('data-set-lang'))));
+    $$('[data-set-level]', root).forEach(b => b.addEventListener('click', () => setDetailLevel(b.getAttribute('data-set-level'))));
+    const on = (action, fn) => { const b = $('[data-action="' + action + '"]', root); if (b) b.addEventListener('click', fn); };
+    on('samples', () => UI.loadSamples());
+    on('import', () => UI.openImport());
+    on('export', () => SettingsView.exportJson());
+    on('clear', () => { SettingsView._confirm = true; UI.renderView(); const y = $('[data-action="clear-yes"]'); if (y) y.focus(); });
+    on('clear-no', () => { SettingsView._confirm = false; UI.renderView(); });
+    on('clear-yes', () => SettingsView.clearAll());
+  },
+
+  /** Downloads the stored bills as an app export (re-importable). Generic names, CLAUDE.md §6. */
+  exportJson() {
+    const today = new Date().toISOString().slice(0, 10);
+    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'utility-bills-export-' + today + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    UI.toast(t('set.data.exported', { n: State.bills.length }), 'ok');
+  },
+
+  /** Every place that stores data: IndexedDB + localStorage (DB.clearAll) and in-memory state. */
+  clearAll() {
+    SettingsView._confirm = false;
+    DB.clearAll().then(() => {
+      State.bills = [];
+      State.source = null;
+      State.billOverrides = {};
+      State.lang = 'en';
+      State.detailLevel = 'simple';
+      document.documentElement.lang = 'en';
+      UI._open = {};
+      UI.render();
+      UI.toast(t('set.data.cleared'), 'ok');
+    });
+  }
+};
