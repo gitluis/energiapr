@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.9 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.1.10 — design and scaffold only. **No application code exists yet.**
 
 ---
 
@@ -29,7 +29,14 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 
 ### PR layout
 
-The description explains why the change exists, what caused it and what changed. Reproduction steps, testing steps and test results stay out of the way. This applies to every PR, **drafts included**.
+The description explains why the change exists, what caused it and what changed. Reproduction steps, manual QA steps and check results stay out of the way. This applies to every PR, **drafts included**.
+
+**Two kinds of testing, kept apart:**
+
+- **Automated checks** — what Claude verified by script before opening the PR: headless-browser checks against `samples/` (§8). Reported as one line in the description, with the full results in a PR comment.
+- **Manual QA steps** — what only a person in a real browser can confirm: clicking through the change, reading the wording, both languages, phone width. Written as steps for the reviewer to follow before merging.
+
+**Not verified** lists the gap between the two: what the automated checks couldn't cover and manual QA should look at.
 
 **Description, in this order:**
 
@@ -37,17 +44,17 @@ The description explains why the change exists, what caused it and what changed.
 2. **Cause** — bug fixes only.
 3. **What changed** — files and behavior.
 4. **Other context** — trade-offs, related findings not fixed, notes for reviewers.
-5. **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
-6. **Test status line** — one line linking to the latest results comment:
-   `` **Tested:** <environment> · `<short SHA>` · <passed>/<total> passed ([results](<comment link>)) ``
+5. **Not verified** — what the automated checks couldn't cover (real devices or browsers, real data, external services).
+6. **Automated checks** — one line linking to the latest results comment:
+   `` **Automated checks:** <environment> · `<short SHA>` · <passed>/<total> passed ([results](<comment link>)) ``
 7. **How to reproduce the bug** (bug fixes only, collapsed): numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **what goes wrong** and what should happen instead. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
-8. **How to test (step by step)** (collapsed): numbered steps, each one action plus **what you should see**, written for Luis to follow when he reviews before merging. Cover the main change first, then persistence (reload, Clear everything), then regressions. Start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd Luis finds while following them is fixed in a later PR unless it blocks the merge.
-9. **Please check before merging** — always last, right after the testing steps: the reviewer's checklist of decisions only Luis can make.
+8. **Manual QA steps** (collapsed): numbered steps, each one action plus **what you should see**, for the reviewer to follow before merging. Cover the main change first, then persistence (reload, Clear everything), then regressions. Start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd found while following them is fixed in a later PR unless it blocks the merge.
+9. **Please check before merging** — always last, right after the manual QA steps: the reviewer's checklist of decisions only Luis can make.
 
 GitHub only renders the Markdown inside if there's a blank line after `</summary>` and before `</details>`:
 
 ```html
-<details><summary><b>How to test (step by step)</b></summary>
+<details><summary><b>Manual QA steps</b></summary>
 
 1. ...
 
@@ -56,19 +63,37 @@ GitHub only renders the Markdown inside if there's a blank line after `</summary
 
 When a new commit changes the steps, edit the section in place.
 
-**Test results go in a PR comment, never in the description:**
+**Automated check results go in a PR comment, never in the description:**
 
-- Post one comment per test run, starting with `## Test results`.
-- Start with the commit's short SHA, the environment and the date.
-- List pass or fail for each check, and spell out anything failed or skipped.
-- Put long logs inside a collapsed `<details>` block.
-- Don't edit an old results comment to show a newer run. Post a new one and update the status line.
+- Post one comment per run, starting with `## Automated check results`.
+- Next line: the commit's short SHA, the environment, the date and the pass count.
+- Then a table with one row per check. Every failed or skipped check gets a reason in **Notes**.
+- Put long logs in a collapsed `<details>` block below the table.
+- Don't edit an old results comment to show a newer run. Post a new one and update the **Automated checks** line.
+
+```markdown
+## Automated check results
+`abc1234` · headless Chromium · 2026-11-04 · 3/4 passed
+
+| # | Check | Area | Result | Notes |
+|---|---|---|---|---|
+| 1 | Sample loads and totals match | Import | ✅ Pass | |
+| 2 | Spanish labels on every chart | Language | ✅ Pass | |
+| 3 | Layout at 375px width | Phone | ❌ Fail | Legend overlaps the axis |
+| 4 | PDF import | Import | ⏭️ Skipped | No PDF sample yet |
+
+<details><summary><b>Logs</b></summary>
+
+...
+
+</details>
+```
 
 **Opening a PR:**
 
 1. Create the PR — only after Luis has said to (drafts included).
-2. Post the results comment.
-3. Add that comment's link to the status line.
+2. Post the automated check results comment.
+3. Add that comment's link to the **Automated checks** line.
 
 ### Independent PRs — no stacking without permission
 

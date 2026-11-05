@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.10] — 2026-11-04
+
+### Workflow
+- **Automated checks vs. manual QA** (`CLAUDE.md` §0, drafts included): the PR layout now says what each covers. **Automated checks** are what Claude verified by script before opening the PR; **Manual QA steps** are what a person confirms in a real browser before merging. The description's "Test status line" is renamed **Automated checks**, and "How to test (step by step)" is renamed **Manual QA steps**. Not verified lists the gap between the two.
+- **Results as a table**: each `## Automated check results` comment (formerly `## Test results`) gives the SHA, environment, date and pass count, then a table with one row per check (#, Check, Area, Result, Notes), with a reason for every failure or skip. Long logs go in a collapsed block below the table.
+
+---
+
 ## [0.1.9] — 2026-11-04
 
 ### Workflow
