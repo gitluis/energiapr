@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.1.10] — 2026-11-05
+
+### Workflow
+- **New PR layout** (`CLAUDE.md` §0, drafts included): Summary (ending with the suggested version), Root cause (bug fixes), What changed (Files, Behavior, Trade-offs, Found, not fixed), Testing (Automated checks, Not verified, How to reproduce the bug, Manual QA steps) and Check before merging. Sections are `##` headings with `###` subsections, with no `---` separators and no collapsed `<details>` blocks. Merge order (when it matters) and the stacked note (when stacked) go before the Summary. Replaces the 0.1.8 layout.
+- **Test results in the description**: Automated checks opens with the environment, short SHA and passed/total, then a Check / Result / Notes table, replaced in place on each new run. Every PR checks that its version matches `CHANGELOG.md` and `CLAUDE.md` and is next after `master`. The separate `## Test results` comment is dropped.
+- **Behavior notes**: UI PRs include before/after screenshots (Simple and Detailed, both languages); PRs that change what the app stores in the browser say what happens to data already saved.
+- **PR template** `.github/pull_request_template.md`, so GitHub pre-fills the layout.
+- **Owner named as @gitluis** throughout `CLAUDE.md`.
+
+---
+
 ## [0.1.9] — 2026-11-04
 
 ### Workflow
