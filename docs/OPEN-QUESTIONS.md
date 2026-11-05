@@ -29,6 +29,8 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q17 | Visual design | **Locked for Home, Consumption and Readings** (mockup page V2): white background, minimal text, charts carry the story, and the relevant notes and comparisons stay. Recorded in `docs/VISUAL-DESIGN.md`. The other tabs follow later. |
 | Q18 | How much text? | **Simple by default.** A header **Simple \| Detailed** switch swaps the whole tab to a more descriptive version (sentences, comparisons, method notes), and a **?** panel holds the definitions. |
 | — | Rules shown in the locked mockups | Proposed while designing and carried by the locked design; the owner can still revise them. **Rate-change flag** % leaves out the fuel and purchased-power riders. **Seasonality** spreads an estimate and its catch-up evenly. **Every estimate → actual pair** is shown, with no 1.4× threshold. **Estimation cost** uses one method: an even daily split priced at each bill's own rates. Folded into `docs/DESIGN.md` §5.1–5.3 and §6. |
+| — | Workflow | _Superseded the same day:_ the visual-design docs first waited on branch `feat-home-consumption-readings` for one combined PR. **Now one independent PR per feature**: a foundation PR (shell, data, calculations), then Settings, Home, Consumption and Readings, each branched from `master`. The visual-design docs went in first as their own PRs, one per tab (#10, #11, #12). **No stacked PRs** without the owner's explicit OK (`CLAUDE.md` §0). |
+| — | Stack | **Day.js dropped**; dates use `Intl`. **PDF import deferred** to its own later PR: until then bills come from the samples or a JSON import. |
 
 ## Still open
 

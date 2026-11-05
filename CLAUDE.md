@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.1.10 — design and scaffold only. **No application code exists yet.**
+**Current version:** v0.2.0 — foundation: app shell, data layer, calculations, Simple/Detailed and the definitions panel. **The pages (Settings, Home, Consumption, Readings) land next, one independent PR each.**
 
 ---
 
@@ -104,18 +104,18 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 
 ---
 
-## 2. Tech Stack (planned)
+## 2. Tech Stack
 
 | Layer | Technology | Notes |
 |---|---|---|
 | Markup + CSS | Vanilla HTML5 / CSS custom properties | `index.html` only |
 | JavaScript | Vanilla ES2020+ (global scope, no modules) | `js/*.js` |
 | PDF text extraction | pdf.js (pdfjs-dist) | CDN, version pinned + SRI. Decided (Q1); no OCR in v1 |
-| Charts | Chart.js | CDN, pinned |
-| Dates | Day.js | CDN, pinned |
+| Charts | Chart.js 4.6.1 (`chart.umd.min.js`) | jsDelivr, pinned + SRI. Rate-period lines and bands, the AC-season band, outlines and labels are small in-repo plugins (`ChartKit` in `js/ui.js`); no annotation plugin |
+| Dates | `Intl.DateTimeFormat` + helpers in `js/core.js` | Day.js dropped (owner, 2026-11-03): nothing it adds is needed |
 | Fonts | Atkinson Hyperlegible Next + Mono | Self-hosted `fonts/*.woff2` (SIL OFL), never loaded from Google at runtime (§7) |
-| Persistence | IndexedDB (`energiapr_db`) mirrored to `localStorage` | Browser native |
-| i18n | `js/i18n/en.json`, `js/i18n/es.json` via `t()` | English default |
+| Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
+| i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | English default. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
 **No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
@@ -151,12 +151,16 @@ energiapr/
 │   ├── README.md
 │   ├── bills.json        ← All 24 synthetic bills (Oct 2024 → Oct 2026, both formats), one array
 │   └── bills/*.json      ← One synthetic bill per month
-├── tools/                ← Maintainer scripts (Python, not part of the app)
+├── tools/                ← Maintainer scripts (not part of the app)
 │   ├── make_samples.py   ← Generates samples/ deterministically
 │   ├── check_samples.py  ← Verifies every sample's arithmetic
+│   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
+│   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone
 │   └── fetch_fuel_prices.py ← (to write) refreshes fuel-prices/eia-monthly.json from EIA
 └── js/
-    ├── core.js           ← State, helpers, lsGet/lsSet, formatting, t()
+    ├── core.js           ← State, helpers, lsGet/lsSet, formatting, t()/tHtml()/tl()
+    ├── i18n/             ← core.js (shell, definitions) + one file per page
+    ├── profile-luma.js   ← Display facts from the LUMA profile: markers, regulator, channels (no rates)
     ├── parser-luma.js    ← pdf.js text → bill model (§4 of DESIGN.md)
     ├── calc.js           ← Pure calculations: tiers, trends, estimation cost, fuel lag
     ├── db.js             ← IndexedDB layer
@@ -171,7 +175,9 @@ energiapr/
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → calc → parser-luma → db → ui → views-* → init`.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
+
+**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist.
 
 ---
 
@@ -209,6 +215,7 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 - Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>`.
+- Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).
 - i18n keys: `tab.home.title`, `clause.FCA.name`, `clause.FCA.meaning`, `flag.estimated`; per-level copy `home.simple.*` / `home.detailed.*`; definitions `def.<id>.term` / `def.<id>.text`.
 
 ---
@@ -228,7 +235,15 @@ Script load order (no bundler enforces it): `core → calc → parser-luma → d
 
 ## 8. Testing
 
-Headless browser checks (Playwright or Puppeteer, run by the maintainer — not a repo dependency) against `samples/`:
+Run before every PR:
+
+```
+python3 tools/check_samples.py   # sample arithmetic
+node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
+python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH for offline runs, --shots DIR
+```
+
+Headless browser checks (Playwright, run by the maintainer — not a repo dependency) against `samples/`:
 - load all 24 samples → every view renders without console errors;
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);

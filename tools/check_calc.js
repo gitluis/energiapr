@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/* Checks js/calc.js against samples/bills.json and the sample figures quoted in
+ * docs/DESIGN.md and docs/VISUAL-DESIGN.md. Run: node tools/check_calc.js
+ * Node only (no npm packages). Exit code 1 on any failure.
+ */
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const root = path.join(__dirname, '..');
+const Calc = require(path.join(root, 'js', 'calc.js'));
+const bills = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
+
+let fails = 0;
+function check(name, ok, detail) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  — ' + detail : ''));
+  if (!ok) fails++;
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+const A = Calc.analyze(bills);
+
+check('24 bills → 24 rows (corrected bill replaced, not added)', A.rows.length === 24, A.rows.length + ' rows');
+check('every sample reconciles', bills.every(b => Calc.reconcile(b).length === 0));
+
+// Corrected bill: Jan 2026 (bill_2025-12-13) is rebilled by the Mar 2026 bill.
+const jan = A.rows.find(r => r.id === 'bill_2025-12-13');
+check('corrected bill uses the rebilled amount', jan.corrected && jan.current === 307.3, jan.current + ' (was ' + (jan.corrected && jan.corrected.oldAmount) + ')');
+check('corrected bill lists what changed', jan.corrected.changed.length === 1 && jan.corrected.changed[0].code === 'FCA',
+  JSON.stringify(jan.corrected.changed.map(c => c.code)));
+
+// Pricing each bill at its own rates reproduces its charges.
+const mism = A.rows.filter(r => Calc.priceAt(Calc.ratesOf(r, A.periods), r.kwh, A.threshold) !== r.current);
+check('priceAt(own rates, own kWh) = charges for every bill', mism.length === 0, mism.map(r => r.id).join(', '));
+
+check('threshold read from the bills = 425', A.threshold === 425, String(A.threshold));
+check('two rate periods (F1 → F2)', A.periods.length === 2 && A.periods[0].label === 'F1' && A.periods[1].label === 'F2',
+  A.periods.map(p => p.label + ' ' + p.from + '–' + p.to).join(', '));
+
+// Rate change flag: +4.8% leaving out fuel and purchased power, +0.3% all-in (DESIGN.md §5.1).
+const rc = A.rateChanges[0];
+check('rate change % without fuel/purchased power ≈ +4.8%', rc && near(rc.pct, 0.048, 0.0005), (rc.pct * 100).toFixed(2) + '%');
+check('rate change % all-in ≈ +0.3%', rc && near(rc.pctAll, 0.003, 0.0005), (rc.pctAll * 100).toFixed(2) + '%');
+
+// Estimate → catch-up pairs (DESIGN.md §5.3, §6).
+check('two estimate → catch-up pairs', A.pairs.length === 2);
+const [p1, p2] = A.pairs;
+check('pair 1: 790 estimated → 2,080 actual', p1.est.kwh === 790 && p1.next.kwh === 2080);
+check('pair 1 factor ≈ 1.75× usual', near(p1.factor, 1.75, 0.005), p1.factor.toFixed(3));
+check('pair 2 factor ≈ 1.36× usual (missed by the old 1.4× rule)', near(p2.factor, 1.36, 0.005), p2.factor.toFixed(3));
+check('pair 1 estimation cost = $0.00', p1.cost.cost === 0, p1.cost.cost.toFixed(2));
+check('pair 2 estimation cost = $2.42', p2.cost.cost === 2.42, p2.cost.cost.toFixed(2));
+
+// Tier split (VISUAL-DESIGN.md §7): "+0.62¢ above 425 · ≈ $5.47/mo" in F1, same price in F2.
+const tiers = Calc.tiers(A.rows, A.periods);
+check('F1 tier premium = 0.62¢', near(tiers[0].premium, 0.0062, 1e-9), (tiers[0].premium * 100).toFixed(3) + '¢');
+check('F1 premium ≈ $5.47 a month', near(tiers[0].premiumMonthly, 5.47, 0.005), tiers[0].premiumMonthly.toFixed(3));
+check('F2 has no tier premium', tiers[1].premium === 0);
+
+// Home comparisons on the latest bill: "↑ 55% vs Sep", "↑ 26% vs Oct 2025".
+const cmp = Calc.comparisons(A.rows, A.rows.length - 1);
+check('latest vs previous bill ≈ +55%, previous was estimated', near(cmp.prev.change, 0.548, 0.001) && cmp.prev.estimated, (cmp.prev.change * 100).toFixed(1) + '%');
+check('latest vs same month last year ≈ +26%', near(cmp.lastYear.change, 0.262, 0.001), (cmp.lastYear.change * 100).toFixed(1) + '%');
+
+// Totals owed: two carried balances in the samples (bills ending Jul 2025 and Jul 2026 unpaid).
+const carried = A.rows.map(r => Calc.owed(r)).filter(o => o && o.carried > 0.005);
+check('two bills carry an unpaid balance', carried.length === 2, carried.map(o => o.carried).join(', '));
+check('latest bill: nothing carried over', Calc.owed(A.latest).carried === 0);
+
+// Consumption KPIs and seasonality.
+const k = Calc.kpis(A.rows, A.pairs);
+check('highest/lowest leave out the 4 pair bills', k.excluded === 4 && k.highest.readingType === 'actual' && !k.highest.isCatchUp);
+const season = Calc.seasonality(A.rows, A.pairs);
+check('seasonality has a value for all 12 months', season.every(s => s.value != null));
+const tr = Calc.trend(A.rows, A.pairs);
+check('trend computed over 12 bills', tr && tr.n === 12, tr && (tr.dir + ' ' + (tr.rel * 100).toFixed(1) + '%'));
+check('no gaps in the samples', A.gaps.length === 0);
+const gapTest = Calc.gaps(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-12')));
+check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].missing.join() === '2026-03', JSON.stringify(gapTest.map(g => g.missing)));
+
+check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
+
+console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');
+process.exit(fails ? 1 : 0);

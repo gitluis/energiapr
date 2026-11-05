@@ -5,6 +5,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.2.0] — 2026-11-03
+
+### Technical
+- **App foundation** (`index.html`, `js/`): everything the pages share, so each page can land as its own independent PR.
+  - **Shell** (`index.html`): every colour, type and shape token from `docs/VISUAL-DESIGN.md` §5 as CSS variables (light only, Q19); header with logo, tabs, **Simple | Detailed** switch, **?** button, language toggle and Settings gear; sample banner; footer with version and privacy line. One marked CSS slot and one script slot per page.
+  - **Self-hosted fonts** (`fonts/`): Atkinson Hyperlegible Next and Mono, latin subset, variable weight, with their OFL licences. Taken from the Fontsource packages (v5.3.0); nothing is loaded from Google.
+  - **Charts**: Chart.js 4.6.1 from jsDelivr, pinned with SRI. In-repo plugins (`ChartKit`) draw the rate-period line and band, column bands (AC season), dashed corrected outlines, end-of-line labels, bar values and a reference line. Also: the estimated hatch pattern and month ticks with the year under each January.
+  - **Components** (`js/ui.js`): stat tile, chip, flag, chart card with legend, expander, table, status chip, toast, empty state.
+  - **Definitions panel**: the 17 terms of `docs/VISUAL-DESIGN.md` §3 in both languages, with the reading markers and the regulator and consumer advocate taken from the profile (`js/profile-luma.js`). Closes with × or Esc.
+  - **i18n** (`js/core.js`, `js/i18n/core.js`): `t()`, `tHtml()` (escapes, then `**bold**`), `tl()` for per-level copy, plurals via `Intl.PluralRules`, missing keys recorded for the checks. English default; the choice is persisted.
+  - **Data in**: "Try with sample bills" and JSON import (a bill array or an app export). Imports are checked for shape, reconciled to the cent (mismatches are recorded as `warnings`, never fixed), replace the samples, dedupe by bill id, and refuse a second account number (Q7).
+  - **Storage** (`js/db.js`): IndexedDB `utility_bills_db` with a `localStorage` mirror under `utility-bills.*` keys; `DB.clearAll()` wipes both, for Settings → Clear everything. Storage names are generic, not the app's name, so a future rename never strands saved data (`CLAUDE.md` §6).
+  - **Calculations** (`js/calc.js`, pure, runs in Node):
+    - corrected bills replace the original (never added);
+    - rate periods and the tier threshold, both read from the bills;
+    - pricing at a bill's own rates;
+    - rate-change % with and without fuel and purchased power;
+    - every estimate → catch-up pair, with its factor and estimation cost;
+    - smoothed kWh a day, trend, KPIs, seasonality, year over year and tier split per rate period;
+    - fuel share, gaps, comparisons with a fallback to the bill's printed ones, and total owed.
+- **Checks** (`tools/`):
+  - `check_calc.js` (Node) tests the calculations against the samples and every sample figure the docs quote: +4.8% / +0.3%, 1.75× / 1.36×, $0.00 / $2.42, 0.62¢ ≈ $5.47 a month, ↑ 55% / ↑ 26%.
+  - `check_app.py` (Playwright) loads the samples and opens every page in both languages and both levels, at desktop and phone width. It fails on console errors, missing translations, raw placeholders, NaN or sideways page scroll.
+- **Dropped Day.js** (owner, 2026-11-03).
+
+### Docs
+- **Workflow** (`docs/OPEN-QUESTIONS.md`): one independent PR per feature replaces the single combined PR. Day.js is dropped, PDF import is deferred, light theme only for now (Q19), and the benchmark goes into the Consumption PR (Q21).
+- **Generic storage names** (`CLAUDE.md` §6, `.gitignore`): the naming rule for the database, localStorage keys and export files; the `.gitignore` safety net matches the new export and backup names.
+- **Architect context** (`CLAUDE.md`): the stack now lists Chart.js 4.6.1 + SRI, `Intl` dates and i18n in JS files (so `file://` works); the structure adds the profile, the i18n folder and the new checks; documents the load order, the page slots and the commands to run before a PR.
+
+---
+
 ## [0.1.10] — 2026-11-05
 
 ### Workflow
