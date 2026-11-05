@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.1.8] — 2026-11-04
 
 ### Workflow
-- **PR layout** (`CLAUDE.md` §0, drafts included): the description keeps only why the change exists and what changed — Summary, Cause (bug fixes), What changed, Other context, Not verified, a one-line **Tested:** status linking to the latest results comment, and Please check before merging. Reproduction and testing steps move into collapsed `<details>` sections at the end. Test results move out of the description into one `## Test results` PR comment per run; old results comments aren't edited. Replaces the 0.1.6 and 0.1.7 section rules.
+- **PR layout** (`CLAUDE.md` §0, drafts included): the description keeps only why the change exists and what changed — Summary, Cause (bug fixes), What changed, Other context, Not verified, a one-line **Tested:** status linking to the latest results comment, then How to reproduce the bug (bug fixes) and How to test (step by step) as collapsed `<details>` sections, and Please check before merging last. Test results move out of the description into one `## Test results` PR comment per run; old results comments aren't edited. Replaces the 0.1.6 and 0.1.7 section rules.
 
 ---
 

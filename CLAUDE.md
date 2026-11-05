@@ -30,7 +30,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 
 The description explains why the change exists, what caused it and what changed. Reproduction steps, testing steps and test results stay out of the way. This applies to every PR, **drafts included**.
 
-**Visible part of the description, in this order:**
+**Description, in this order:**
 
 1. **Summary** — what the PR does, in a few lines.
 2. **Cause** — bug fixes only.
@@ -39,12 +39,9 @@ The description explains why the change exists, what caused it and what changed.
 5. **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
 6. **Test status line** — one line linking to the latest results comment:
    `` **Tested:** <environment> · `<short SHA>` · <passed>/<total> passed ([results](<comment link>)) ``
-7. **Please check before merging** — the reviewer's checklist: decisions only Luis can make.
-
-**Collapsed sections at the end of the description:**
-
-1. **How to reproduce the bug** (bug fixes only): numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **what goes wrong** and what should happen instead. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
-2. **How to test (step by step):** numbered steps, each one action plus **what you should see**, written for Luis to follow when he reviews before merging. Cover the main change first, then persistence (reload, Clear everything), then regressions. Start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd Luis finds while following them is fixed in a later PR unless it blocks the merge.
+7. **How to reproduce the bug** (bug fixes only, collapsed): numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **what goes wrong** and what should happen instead. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
+8. **How to test (step by step)** (collapsed): numbered steps, each one action plus **what you should see**, written for Luis to follow when he reviews before merging. Cover the main change first, then persistence (reload, Clear everything), then regressions. Start from setup: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd Luis finds while following them is fixed in a later PR unless it blocks the merge.
+9. **Please check before merging** — always last, right after the testing steps: the reviewer's checklist of decisions only Luis can make.
 
 GitHub only renders the Markdown inside if there's a blank line after `</summary>` and before `</details>`:
 
