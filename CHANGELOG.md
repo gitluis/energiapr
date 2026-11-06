@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.3.1] — 2026-11-05
+## [0.4.3] — 2026-11-05
 
 ### Workflow
 - **Versioning rules** (`CLAUDE.md` §9): the bump follows the biggest change in the PR. **Patch (Z)** for bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. **Minor (Y)** for new features, resetting Z. **Major (X)** for major changes, meaning a refactor of at least 70% of the app's own code (`index.html` and `js/`, in lines), a redesign or a shift in the app's idea, resetting Y and Z. Replaces "major for architectural changes".

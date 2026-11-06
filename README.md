@@ -2,7 +2,7 @@
 
 > A zero-install, browser-native dashboard for Puerto Rico households. Drop in your electricity bills, see where every dollar goes, and learn whether you are being read or guessed.
 
-**Version:** v0.4.0 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English (default), Español
+**Version:** v0.4.3 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English (default), Español
 
 ---
 
@@ -33,4 +33,4 @@ Every change goes through its own branch and pull request, with a `CHANGELOG.md`
 
 ---
 
-*EnergíaPR v0.4.0 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
+*EnergíaPR v0.4.3 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
