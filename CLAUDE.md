@@ -34,7 +34,7 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 **Before the Summary, only when they apply:**
 
 - **Merge order** — only when this PR must merge before or after other PRs (e.g. two open PRs that touch the same section, or consecutive versions): `**Merge order:** #NN → **#MM (this PR)** → #KK`.
-- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN** — approved by @gitluis on <date>: <why it can't wait>`.
+- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN**`, kept short because the merge order already shows the chain.
 
 **Description, in this order:**
 
