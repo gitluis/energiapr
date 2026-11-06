@@ -8,8 +8,10 @@
  * an unknown "Cláusula …" line is kept as OTHER, never dropped; the reading type comes from the
  * page-3 marker only; a field the parser can't find becomes a 'parse:<field>' warning and the
  * user fills it in on the review card. Nothing is ever silently "fixed".
- * Privacy (Q14): the customer name, the full account number and the address are never put in
- * the model; only the last 4 digits of the account and a fingerprint of the service address.
+ * Privacy (Q24): the customer name, the address and the meter number are never put in the
+ * model. The full account number is handed over as account.number for Fingerprint.intake, which
+ * turns it into an account key and drops it before anything is stored; the review page keeps it
+ * in memory only and never shows it.
  */
 'use strict';
 
@@ -126,7 +128,7 @@ const ParserLuma = {
 
   /* ---------- Main ---------- */
   /**
-   * pages: string[][] (lines per page) · meta: { file }
+   * pages: string[][] (lines per page) · meta: unused (the file name is never kept)
    * → { bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' }
    */
   parse(pages, meta) {
@@ -194,7 +196,7 @@ const ParserLuma = {
     const period = { start: pick(found.start), end: pick(found.end), days: null, issued: pick(found.issued), due: pick(found.due) };
 
     /* --- Meter row: readings, the reading-type marker, printed kWh and days --- */
-    const meter = { number: null, prev: null, curr: null, constant: null, readingType: 'unknown', marker: null };
+    const meter = { prev: null, curr: null, constant: null, readingType: 'unknown', marker: null };
     let printedKwh = null, printedDays = null, readDates = [];
     if (rowIdx >= 0) {
       const row = lines[rowIdx];
@@ -204,8 +206,6 @@ const ParserLuma = {
       const ints = s => P.intsIn(s).map(x => x.value);
       const before = ints(P._stripDates(tokens.slice(0, mk < 0 ? tokens.length : mk).join(' ')));
       const after = mk < 0 ? [] : ints(P._stripDates(tokens.slice(mk + 1).join(' ')));
-      const big = before.filter(v => v >= 100000);
-      if (big.length) meter.number = String(big[0]);
       const readings = before.filter(v => v < 100000);
       if (readings.length >= 2) { meter.prev = readings[readings.length - 2]; meter.curr = readings[readings.length - 1]; }
       if (mk >= 0) {
@@ -248,24 +248,18 @@ const ParserLuma = {
     if (!period.issued) { warn('parse:issued'); }
     if (!period.due) warn('parse:due');
 
-    /* --- Account (last 4 only), cycle, tariff, service-address fingerprint --- */
-    const account = { numberLast4: null, tariff: null, tariffLabel: null, cycle: null, serviceAddressHash: null };
+    /* --- Account number (for the account key only, Q24), cycle, tariff. The address is not read. --- */
+    const account = { number: null, tariff: null, tariffLabel: null, cycle: null };
     const acctIdx = lines.findIndex(ln => L.account.test(ln.n) && /\d[\d\- ]{5,}\d/.test(ln.raw));
     if (acctIdx >= 0) {
       const m = /(\d[\d\- ]{5,}\d)/.exec(lines[acctIdx].raw.slice(P.norm(lines[acctIdx].raw).search(L.account)));
-      if (m) account.numberLast4 = m[1].replace(/\D/g, '').slice(-4);
+      if (m) account.number = m[1].replace(/\D/g, '');
     }
-    if (!account.numberLast4) warn('parse:account');
+    if (!account.number) warn('parse:account');
     const cycIdx = P.findLine(lines, L.cycle);
     if (cycIdx >= 0) { const m = /ciclo\D{0,6}(\d{1,3})/i.exec(lines[cycIdx].raw.normalize('NFD').replace(/[̀-ͯ]/g, '')); if (m) account.cycle = m[1].padStart(2, '0'); }
     const tariff = Profile.tariffs.find(tf => lines.some(ln => ln.n.indexOf(P.norm(tf.label)) >= 0));
     if (tariff) { account.tariff = tariff.code; account.tariffLabel = tariff.label; }
-    const addrIdx = P.findLine(lines, L.address);
-    if (addrIdx >= 0) {
-      const after = lines[addrIdx].raw.replace(/^.*?(direcci[oó]n (de|del) servicio|lugar de servicio)\s*:?\s*/i, '');
-      const next = lines[addrIdx + 1] ? lines[addrIdx + 1].raw : '';
-      account.serviceAddressHash = P.fingerprint(P.norm(after + ' ' + next));
-    }
 
     /* --- Balance (total owed, shown separately; never enters an average) --- */
     const balance = { previous: null, payments: null, adjustments: 0, total: null, deposit: null };
@@ -336,10 +330,10 @@ const ParserLuma = {
     const issued = period.issued || period.end;
     result.bill = {
       id: period.start ? 'bill_' + period.start : null,
-      source: { file: (meta && meta.file) || '', parsedAt: new Date().toISOString(), parserVersion: P.VERSION, billFormat: Profile.formatFor(issued), pages: result.pages },
+      source: { parsedAt: new Date().toISOString(), parserVersion: P.VERSION, billFormat: Profile.formatFor(issued), pages: result.pages },
       account,
       period,
-      meter: { number: meter.number, prev: meter.prev, curr: meter.curr, constant: meter.constant, readingType: meter.readingType, marker: meter.marker },
+      meter: { prev: meter.prev, curr: meter.curr, constant: meter.constant, readingType: meter.readingType, marker: meter.marker },
       kwh,
       charges,
       adjustments,
@@ -414,13 +408,6 @@ const ParserLuma = {
       return pts;
     };
     return score('dmy') > score('mdy') ? 'dmy' : 'mdy';
-  },
-  /** 64-bit FNV-1a as 16 hex chars: a stable, non-reversible fingerprint for matching, not a secret. */
-  fingerprint(s) {
-    let h = 0xcbf29ce484222325n;
-    const bytes = new TextEncoder().encode(s);
-    for (let i = 0; i < bytes.length; i++) { h ^= BigInt(bytes[i]); h = (h * 0x100000001b3n) & 0xffffffffffffffffn; }
-    return h.toString(16).padStart(16, '0');
   }
 };
 

@@ -59,7 +59,12 @@ const ImportView = {
     const chips = [UI.statusChip({ readingType: b.meter.readingType })];
     chips.push(rec.ok ? UI.chip(t('import.addsUp'), 'ok', { icon: 'ok' }) : UI.chip(t('import.notAddsUp', { sum: Fmt.money(rec.sum) }), 'warn', { icon: 'warn' }));
     if (b.source.billFormat && isDetailed()) chips.push(UI.chip(t('import.format', { format: b.source.billFormat }), 'neutral'));
-    if (b.period.start && State.source === 'user' && State.bills.some(x => x.id === 'bill_' + b.period.start)) chips.push(UI.chip(t('import.replaces'), 'info', { icon: 'info' }));
+    // A period already here: say whether Save will skip it or ask first (DESIGN.md §3.3; one account per workspace).
+    const have = b.period.start && State.source === 'user' ? State.bills.find(x => x.id === 'bill_' + b.period.start) : null;
+    if (have) {
+      const same = have.fingerprint && have.period.end === b.period.end && Fingerprint.content(b) === have.fingerprint.content;
+      chips.push(same ? UI.chip(t('import.already'), 'info', { icon: 'info' }) : UI.chip(t('import.differs'), 'warn', { icon: 'warn' }));
+    }
     const warns = d.warnings.map(w => UI.flag(escapeHtml(ImportView.warnText(w)), 'warn')).join('');
     const hint = key => isDetailed() ? `<p class="card-sub">${escapeHtml(t(key))}</p>` : '';
     const f = (path, label, type, extra) => ImportView.field(d, path, label, type, extra);
@@ -72,7 +77,7 @@ const ImportView = {
         ${f('period.start', t('import.f.start'), 'date')}${f('period.end', t('import.f.end'), 'date')}${f('period.days', t('import.f.days'), 'int')}
         ${f('period.issued', t('import.f.issued'), 'date')}${f('period.due', t('import.f.due'), 'date')}
         ${f('kwh', t('import.f.kwh'), 'int')}${f('meter.prev', t('import.f.prev'), 'int')}${f('meter.curr', t('import.f.curr'), 'int')}
-        ${f('meter.readingType', t('import.f.readingType'), 'reading')}${f('account.numberLast4', t('import.f.last4'), 'last4')}
+        ${f('meter.readingType', t('import.f.readingType'), 'reading')}
       </div>
 
       <h3 class="imp-h">${escapeHtml(t('import.sec.charges'))}</h3>${hint('import.sec.charges.hint')}
@@ -100,7 +105,7 @@ const ImportView = {
       const opts = [['actual', t('status.actual')], ['estimated', t('status.estimated')], ['unknown', t('status.unknown')]];
       input = `<select id="${id}" data-d="${d.key}" data-f="${path}" data-t="${type}">${opts.map(o => `<option value="${o[0]}"${v === o[0] ? ' selected' : ''}>${escapeHtml(o[1])}</option>`).join('')}</select>`;
     } else {
-      const attrs = type === 'date' ? 'type="date"' : type === 'last4' ? 'type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*"'
+      const attrs = type === 'date' ? 'type="date"'
         : type === 'int' ? 'type="number" step="1" inputmode="numeric"' : type === 'rate' ? 'type="number" step="0.000001" inputmode="decimal"'
           : type === 'money' ? 'type="number" step="0.01" inputmode="decimal"' : 'type="text"';
       input = `<input id="${id}" ${attrs} data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(v, type))}"${extra || ''}>`;
@@ -170,7 +175,6 @@ const ImportView = {
       if (type === 'int') v = v === '' ? null : parseInt(v, 10);
       else if (type === 'money' || type === 'rate') v = v === '' ? null : parseFloat(v);
       else if (type === 'date') v = v || null;
-      else if (type === 'last4') v = v.replace(/\D/g, '').slice(-4) || null;
       if (typeof v === 'number' && !isFinite(v)) v = null;
       ImportView.set(d.bill, path, v);
       ImportView.refresh(d, path);
@@ -232,11 +236,11 @@ const ImportView = {
     });
     const bad = bills.filter(b => !Calc.isBill(b));
     if (bad.length) { UI.toast(t('import.needDates'), 'warn', 7000); return; }
+    // UI.addBills says what happened (added, already here, changed) and drops the account number.
     UI.addBills(bills).then(ok => {
       if (!ok) return;
       ImportView.drafts = [];
       UI.go('home');
-      UI.toast(t('import.saved', { n: bills.length }), 'ok');
     });
   }
 };

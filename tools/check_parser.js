@@ -18,6 +18,8 @@ const root = path.join(__dirname, '..');
 global.Profile = require(path.join(root, 'js', 'profile-luma.js'));
 const Calc = require(path.join(root, 'js', 'calc.js'));
 const Parser = require(path.join(root, 'js', 'parser-luma.js'));
+const Fingerprint = require(path.join(root, 'js', 'fingerprint.js'));
+const ACCOUNT = '1234567890';   // invented
 const bills = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
 
 /* ---------- Synthetic text of a bill (layout per docs/BILL-FORMATS.md; every figure from the sample) ---------- */
@@ -44,7 +46,7 @@ function textOf(b, o) {
   const marker = b.meter.readingType === 'actual' ? Profile.markers.actual : (b.meter.readingType === 'estimated' ? Profile.markers.estimated : 'X');
   const p1 = [
     'LUMA Energy', 'Nombre Inventado Pérez',
-    `Número de cuenta: 1234567890${b.account.numberLast4} Ciclo: ${b.account.cycle} Página 1 de 4`,
+    `Número de cuenta: ${ACCOUNT} Ciclo: ${b.account.cycle} Página 1 de 4`,
     o.stacked ? 'Fecha de factura' : `Fecha de factura: ${D(b.period.issued)}`
   ];
   if (o.stacked) p1.push(D(b.period.issued));
@@ -130,12 +132,11 @@ function compare(b, r, tag) {
   ['start', 'end', 'days', 'issued', 'due'].forEach(k => { if (p.period[k] !== b.period[k]) probs.push('period.' + k + ' ' + p.period[k]); });
   if (p.kwh !== b.kwh) probs.push('kwh ' + p.kwh);
   ['prev', 'curr', 'constant', 'readingType'].forEach(k => { if (p.meter[k] !== b.meter[k]) probs.push('meter.' + k + ' ' + p.meter[k]); });
-  if (p.meter.number !== '123456789') probs.push('meter.number ' + p.meter.number);
+  if ('number' in p.meter) probs.push('meter.number kept');
   if (!eq(stripLineLabels(p.charges), stripLineLabels(b.charges))) probs.push('charges differ: ' + JSON.stringify(p.charges).slice(0, 200));
-  if (p.account.numberLast4 !== b.account.numberLast4) probs.push('account ' + p.account.numberLast4);
+  if (p.account.number !== ACCOUNT) probs.push('account ' + p.account.number);
   if (p.account.cycle !== b.account.cycle) probs.push('cycle ' + p.account.cycle);
   if (p.account.tariff !== b.account.tariff) probs.push('tariff ' + p.account.tariff);
-  if (!p.account.serviceAddressHash || p.account.serviceAddressHash.length !== 16) probs.push('address hash ' + p.account.serviceAddressHash);
   ['previous', 'payments', 'adjustments', 'total', 'deposit'].forEach(k => { if (p.balance[k] !== b.balance[k]) probs.push('balance.' + k + ' ' + p.balance[k]); });
   if (p.source.billFormat !== b.source.billFormat) probs.push('format ' + p.source.billFormat);
   const cmp = b.comparison || {};
@@ -203,11 +204,18 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
 }
 check('empty text → failed: noText', Parser.parse([[], []], {}).failed === 'noText');
 check('text without charge lines → failed: notBill', Parser.parse([['Hola', 'Total a pagar $12.00']], {}).failed === 'notBill');
-{
-  const r = Parser.parse(textOf(one), {});
+const privacy = (() => {
+  const r = Parser.parse(textOf(one), { file: 'bill-' + ACCOUNT + '.pdf' });
   const txt = JSON.stringify(r.bill);
-  check('privacy: no name, address or full account number in the model', txt.indexOf('Inventado') < 0 && txt.indexOf('CALLE') < 0 && txt.indexOf('1234567890') < 0);
-}
+  check('privacy: no name, address, meter number or file name in the model', ['Inventado', 'CALLE', '123456789 ', '"number":"123456789"', '.pdf'].every(x => txt.indexOf(x) < 0) && !('number' in r.bill.meter) && !('file' in r.bill.source));
+  check('privacy: the full account number is handed over for the account key', r.bill.account.number === ACCOUNT);
+  return Fingerprint.intake(r.bill, { salt: 'ab'.repeat(16) }).then(kept => {
+    const out = JSON.stringify(kept);
+    check('privacy: after intake the account number is gone and a key is there', out.indexOf(ACCOUNT) < 0 && out.indexOf(ACCOUNT.slice(-4)) < 0 && /^[0-9a-f]{64}$/.test(kept.account.key) && kept.meter.marker === r.bill.meter.marker);
+  });
+})();
 
-console.log(fails ? `\n${fails} check(s) failed` : '\nAll parser checks passed');
-process.exit(fails ? 1 : 0);
+privacy.then(() => {
+  console.log(fails ? `\n${fails} check(s) failed` : '\nAll parser checks passed');
+  process.exit(fails ? 1 : 0);
+});

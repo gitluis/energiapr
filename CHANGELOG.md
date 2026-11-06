@@ -5,19 +5,60 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.5.0] — 2026-11-06
+## [0.6.0] — 2026-11-06
 
 ### Import
-- **PDF import** (Q1): "Add your bills (PDF or .json)" on the empty state, the sample banner and Settings now takes the PDF of a bill (several at once, or dropped anywhere on the page). Each PDF is read on this device and shown on a **review page** (`#/import`, `js/views-import.js`, `js/i18n/import.js`, Import CSS slot in `index.html`) with every figure pre-filled and editable: period and reading, meter readings, reading type, account last 4, one row per charge line (add or remove a line), "Cargos corrientes", balance. The page says whether the lines add up to the cent, lists what the parser couldn't find in plain words, and saves nothing until **Save**. Simple shows the fields; Detailed adds where on the paper bill to check each section. A scan, a password-protected file or a PDF with no charge lines gets a message instead of a bill.
+- **PDF import** (Q1): "Add your bills (PDF or .json)" on the empty state, the sample banner and Settings now takes the PDF of a bill (several at once, or dropped anywhere on the page). Each PDF is read on this device and shown on a **review page** (`#/import`, `js/views-import.js`, `js/i18n/import.js`, Import CSS slot in `index.html`) with every figure pre-filled and editable: period and reading, meter readings, reading type, one row per charge line (add or remove a line), "Cargos corrientes", balance. The page says whether the lines add up to the cent, lists what the parser couldn't find in plain words, and saves nothing until **Save**. Simple shows the fields; Detailed adds where on the paper bill to check each section. A scan, a password-protected file or a PDF with no charge lines gets a message instead of a bill.
 - **Text extraction** (`js/pdf-text.js`): pdf.js 3.11.174 from jsDelivr, pinned with SRI, loaded only when a PDF is chosen; text items are rebuilt into lines by position. The worker comes from the CDN (pdf.js wraps it) and falls back to the main thread when a worker can't start.
-- **LUMA parser** (`js/parser-luma.js`, pure, runs in Node): keyed on the labels in `docs/BILL-FORMATS.md` (now in `js/profile-luma.js`): "Cargo por Cliente", the two "Cargo por Consumo" tiers, every "Cláusula …" line as `kWh × rate = amount` (unknown clauses kept as `OTHER`), "Cargos corrientes", the "Consumo kWh Días" meter row with its `L`/`E` marker (any other letter → unknown, never guessed), balance lines, the period line or the reading dates, account last 4, tariff, cycle, a fingerprint of the service address, the page-1 comparison, and the cancelled/rebilled pages of a corrected bill into `adjustments[]`. Month/day order is decided per bill (a day above 12, else the order that makes the dates consistent, else US style). Format follows the issue date (F1/F2). Anything missing becomes a `parse:<field>` warning; nothing is silently fixed.
-- **Shared add path** (`js/ui.js`): `UI.importFiles` and `UI.addBills` replace the JSON-only import; the reconciliation, one-account and replace-by-period rules are the same for both routes.
+- **LUMA parser** (`js/parser-luma.js`, pure, runs in Node): keyed on the labels in `docs/BILL-FORMATS.md` (now in `js/profile-luma.js`): "Cargo por Cliente", the two "Cargo por Consumo" tiers, every "Cláusula …" line as `kWh × rate = amount` (unknown clauses kept as `OTHER`), "Cargos corrientes", the "Consumo kWh Días" meter row with its `L`/`E` marker (any other letter → unknown, never guessed), balance lines, the period line or the reading dates, the account number (handed to `Fingerprint.intake` once and never stored, Q24), tariff, cycle, the page-1 comparison, and the cancelled/rebilled pages of a corrected bill into `adjustments[]`. Month/day order is decided per bill (a day above 12, else the order that makes the dates consistent, else US style). Format follows the issue date (F1/F2). Anything missing becomes a `parse:<field>` warning; nothing is silently fixed.
+- **Shared add path** (`js/ui.js`): `UI.importFiles` routes PDFs and `.json` files; `UI.addBills` is the one way in for both, with v0.5.0's rules: reconciliation recorded, identifying fields dropped, one account by account key, a bill already here skipped, a changed bill replaced only if you say so. Saving from the review page shows the same message as a `.json` import ("Loaded 2 bills. 1 was already here.").
+- **Review page and duplicates**: a card whose period you already have says so before you save: "You already added this bill. It will be skipped." when nothing differs, or "Differs from the bill you already have for this period. You'll be asked before it's replaced." when it does.
 
 ### Technical
-- **Checks**: new `tools/check_parser.js` renders every sample as text in the profile's line layout and parses it back (all 24 round-trip in three date styles; the corrected bill, an unknown clause, a missing "Cargos corrientes", merged columns, stacked dates, unsigned payments, both markers, privacy). `tools/check_app.py` adds `--pdfjs DIR` for offline runs, checks the review page in both languages and levels, and pushes a throwaway text PDF through the real flow (picker → pdf.js → parser → review → Save → Home → reload), plus a non-bill PDF.
+- **Checks**: new `tools/check_parser.js` renders every sample as text in the profile's line layout and parses it back (all 24 round-trip in three date styles; the corrected bill, an unknown clause, a missing "Cargos corrientes", merged columns, stacked dates, unsigned payments, both markers, privacy). `tools/check_app.py` adds `--pdfjs DIR` for offline runs, checks the review page in both languages and levels, and pushes a throwaway text PDF through the real flow (picker → pdf.js → parser → review → Save → Home → reload), plus a non-bill PDF. It also searches storage for the PDF's invented account number, name, address and meter number, checks the saved bill has an account key, and adds the same PDF again (the card says it is already here; Save skips it).
 
 ### Docs
-- `docs/BILL-FORMATS.md`: what the parser assumes about the layout, to confirm on real bills. `docs/DESIGN.md` §3.2 and `docs/OPEN-QUESTIONS.md`: PDF import is in; `history13` waits for the page-4 layout. `CLAUDE.md`: pdf.js in the stack table, the new files and checks.
+- `docs/BILL-FORMATS.md`: what the parser assumes about the layout, to confirm on real bills. `docs/DESIGN.md` §3.2 and `docs/OPEN-QUESTIONS.md`: PDF import is in; `history13` waits for the page-4 layout. `CLAUDE.md`: pdf.js in the stack table, the new files and checks. `docs/BILL-FORMATS.md`: the account number is read only for the account key; the address, name and meter number are not read into the model.
+
+---
+
+## [0.5.0] — 2026-11-06
+
+### Importing bills
+- **A bill you already added is recognised** (`js/fingerprint.js`, `UI.importText` in `js/ui.js`). Every bill gets a **bill fingerprint** (utility profile + account key + period start + period end) and a **content fingerprint** (kWh, this period's charges, reading type), both SHA-256.
+  - Same bill, same content: skipped, and the message says so ("Loaded 3 bills. 1 was already here.", or "You already added this bill.").
+  - Same bill, different content (a corrected or reissued bill): one question per import, "Your October 2026 bill has changed since you added it. Replace it with the new one?", with **Replace** and **Keep what I have**. Esc keeps what is stored. Before, a bill for a period already loaded replaced it without asking.
+  - A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, not as a second bill for the month.
+- **Sample bills no longer mix with your own**: importing the sample file while your own bills are loaded is turned away with a message. Importing a sample file on top of the samples now merges and reports duplicates instead of reloading them.
+- **New question dialog** (`UI.ask`, `<dialog id="ask">` and `.ask` styles in `index.html`): one question, two answers, Esc = the safe answer.
+
+### Privacy
+- **Nothing that identifies you is stored any more** (Q24, replacing Q14). The last 4 digits of the account, the service-address hash, the meter number and the source file name are gone from the bill model. `Fingerprint.intake` keeps only a whitelist of account and meter fields and drops names and addresses.
+- **Account key instead of account digits**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations, Web Crypto) and a random salt created in this browser, then discarded. The key is a pseudonym, not anonymous data, so the key, the salt and the fingerprints never leave the browser: **exports leave them out** (`Fingerprint.forExport`), and Clear everything deletes them.
+- **One account per workspace** now compares account keys. The "different account" message no longer shows any digits.
+- **Settings → Privacy** and the import note say what is and isn't kept, in both languages.
+
+### Saved data
+- **Migrated on the next visit** (`js/init.js`): bills saved by an earlier version lose their last-4, address hash, meter number and file name, gain fingerprints and are saved back. No bill is lost and nothing needs re-importing.
+- **New stored value**: the salt (`meta.salt` in IndexedDB, `utility-bills.salt` in localStorage), created the first time a bill with an account number is imported. Clear everything removes it (`DB.clearAll`, `SettingsView.clearAll`).
+
+### Technical
+- **`js/fingerprint.js`** (new, loaded after `calc.js`): `sha256`, `accountKey`, `billId`, `content`, `intake`, `stamp`, `classify`, `forExport`, `needsIntake`. No DOM and no State, so it runs in Node. The SHA-256 is plain JavaScript so fingerprints are synchronous and work without Web Crypto; it only hashes values that aren't secret and is checked against Node's crypto.
+- **`js/db.js`**: `load()` returns the salt and `save(bills, source, salt)` stores it. `State.salt` in `js/core.js`.
+- **Samples** (`tools/make_samples.py`, `samples/`): regenerated without `account.numberLast4`, `account.serviceAddressHash`, `meter.number` and `source.file`; `parserVersion` is now `sample-1.3`. No figure changed.
+- **Checks**: new `tools/check_fingerprint.js` (36 checks). `tools/check_app.py` gains the import flow: duplicates, a changed bill kept and replaced, Esc, a second account, samples kept apart, storage and exports searched for identifying values, a reload, Clear everything and bills from an earlier version.
+
+### Docs
+- **`docs/DESIGN.md`** §3.3 (duplicates, accounts, redaction) and §4 (bill model: `account.key`, `fingerprint`; no file name, last-4, address hash or meter number). **`docs/OPEN-QUESTIONS.md`**: Q24 recorded, Q14 marked revised. **`CLAUDE.md`** §3, §4, §6, §8. **`README.md`**: the privacy line.
+
+---
+
+## [0.4.1] — 2026-11-05
+
+### Technical
+- **Chart tooltips show on hover again** (`js/ui.js`): `ChartKit.applyDefaults` replaced Chart.js's whole animation settings with `{ duration: 300 }`, which dropped the setting that tells Chart.js a value is a colour. Hovering a bar starts a colour fade, which threw (`this._fn is not a function`) and froze every animation on the page, so the tooltip stuck almost invisible. Only the duration is changed now; reduced motion still turns animations off.
+- **Tooltip order and swatches** (`js/ui.js`): every chart's tooltip lists bars before lines, then in dataset order, so on Home the hovered bar comes first. Each row's swatch is a solid square in the colour the series shows on the chart: a line's stroke (dash included), or its fill when it has no visible stroke, like a shaded band; a bar's fill (hatch included) and border; a pie slice's fill, without its white separator. See-through colours are flattened onto the chart's background. A colour too dark to see on the dark tooltip (contrast under 1.6:1, like Home's ink price line or `--ink-2`) gets a white square instead, so it doesn't vanish. Before, lines showed an outlined box, and Chart.js left a thin white ring inside every swatch. A 3 px border in the swatch's own colour now covers it; a bar with a border of its own, like an estimated bar, keeps that border, as in the legend.
+- **Hover check** (`tools/check_app.py`): on desktop, hovers the middle bar of every chart on every page and of a throwaway test chart, with and without reduced motion. Fails if the tooltip doesn't fully show, doesn't list the bar first, or has a swatch with a white ring, in the tooltip's own colour, or shared by series of different colours (the test chart has two lines of different colours). A swatch-rules check builds throwaway pie, band and line charts to check the rules above for kinds of series no page draws yet.
 
 ---
 
