@@ -23,6 +23,64 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.6.1] — 2026-11-05
+
+### Shell
+- **Wider page** — content width 1168 → 1400 px for the header, pages and footer (`--page` in `index.html`); cards get slightly more padding.
+- **Compact header** (`index.html`, `js/ui.js`) — about 52 px tall instead of 68. The active tab's pill is as tall as the logo (30 px) while each tab keeps a 44 px hit area. Controls are 36 px with a mouse and 44 px on touch screens.
+- **More detail switch** — the Simple | Detailed control is now one on/off switch labelled **More detail** ("Más detalle"), off by default; the default view no longer has a name. Settings shows the same switch (`UI.levelSwitch` in `js/ui.js`).
+- **Sample banner removed; data tag** — the header now says whose data is on screen with a quiet tag and a status dot: **Example bills** (amber) while the samples are loaded, **Your bills** (green, `--ok-dot`) once your own are. Hovering shows the count. Nothing loaded: no tag.
+- **Add bills** — the button moves into the header with a plus icon and shows at all times. It is solid blue until your own bills are loaded, then reads **Add more bills** and is outlined.
+- **"Example bills"** — the samples are called example bills in every visible text ("Try with example bills", "Load example bills", messages), and "uploading" becomes "adding" (`js/i18n/core.js`, `js/i18n/settings.js`).
+- **Definitions button** — a book icon next to Settings replaces the round "?"; the panel is placed from the header's real height.
+- **Language** — the header toggle is gone; Settings is the only place to change it. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise (`browserLang()` in `js/core.js`); a saved choice wins afterwards, and Clear everything returns to the browser's language.
+- **Phone menu** — at 760 px and narrower the tabs and controls fold under a menu button.
+
+### Charts
+- **More room** — Home's *Last 24 bills* and Consumption's *kWh a day, by month* are 380 px tall with wider bars; the 425-kWh bars are 44 px tall with more space between rows; Readings' timeline cells are 64 px tall with larger figures; the catch-up mini bars are 20 px tall. Legends are 14 px (`js/views-home.js`, `js/views-consumption.js`, `js/views-readings.js`, `index.html`).
+- **"New rates" legend swatch** — redrawn as a dashed line with the shaded band beside it, matching the chart.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §2–§4, §7 and §9, `docs/DESIGN.md` and `docs/OPEN-QUESTIONS.md` (Q22, Q23) record the revised header, width, chart sizes and language rule.
+
+### Technical
+- `tools/check_app.py` — checks the phone menu, the data tag and Add bills button in each data state, the More detail switch (header and Settings), the Settings language control's styling and the first-visit language (es-PR, es-US, en-US, fr-FR).
+- Text keys: `banner.*` and `shell.langSwitch` removed; `shell.example`, `shell.exampleTip`, `shell.yours`, `shell.yoursTip`, `shell.add`, `shell.addMore`, `shell.menu`, `shell.moreDetail`, `shell.moreDetailTip`, `set.level.text` added; `shell.level`, `shell.simple`, `shell.detailed`, `set.level.simpleText`, `set.level.detailedText` removed (`js/i18n/core.js`).
+
+---
+
+## [0.6.0] — 2026-11-03
+
+### Readings
+- **Readings page** (`js/views-readings.js`, `js/i18n/readings.js`, Readings CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.3 and `docs/DESIGN.md` §5.3, in Simple and Detailed:
+  - **Stat tiles**: estimated readings (N of M), what estimates cost, bills corrected, and the latest reading. The latest-reading tile turns warn with "send a reading before <due date>" when the latest bill is estimated. Detailed: the same facts as sentences, plus an ok or warn line on the latest reading.
+  - **Timeline**: one cell per bill with its kWh a day. Actual cells are plain; estimated cells are hatched; corrected bills get a dashed violet outline and a label. A curved "caught up" arrow joins each estimate to the next real reading. Cells flex to the card's width and scroll sideways on phones; arrows are placed from the measured cells and redrawn on resize.
+  - **What happened**:
+    - One card per estimate → catch-up pair, with mini bars (estimate hatched, catch-up solid, a dashed "usual" marker = mean of the 6 bills before), a "×N usual" chip and a cost chip. The cost uses the single even-daily-split method (`docs/DESIGN.md` §6): $0.00 and $2.42 in the samples.
+    - One card per corrected bill: old → new amount, what changed (rate by rate) and the credit or extra charge. The reason is shown as printed, in the bill's language.
+    - Detailed adds the story, why the cost arose (a pricier step vs higher rates on the later bill) and a method note.
+    - An estimated latest bill that hasn't caught up yet is noted as pending.
+  - **If a bill looks wrong**: send a reading (Mi LUMA, phone), object before the due date (Ley 57-2014), outside help (NEPR, OIPC). Everything comes from `js/profile-luma.js`, with full wording in Detailed.
+  - **Show all readings**: every bill with its reading chip, including the printed marker letter, days, kWh, kWh a day and a note (caught up in…, catch-up after…, corrected on…).
+
+---
+
+## [0.5.0] — 2026-11-03
+
+### Consumption
+- **Consumption page** (`js/views-consumption.js`, `js/i18n/consumption.js`, Consumption CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.2 and `docs/DESIGN.md` §5.2, in Simple and Detailed:
+  - **Header**: date range, bill count and a trend chip (rising / steady / falling over the last 12 bills, from kWh a day with estimate → catch-up pairs smoothed). Detailed: the average and trend as sentences, plus why per-day comparisons are fairer.
+  - **Stat tiles**: average a month, average a day, highest and lowest (kWh a day, leaving out estimate/catch-up pairs). Detailed adds a trend tile and a note on what was left out.
+  - **kWh a day, by month**: one bar per calendar month (the bill named for it), averaged across years. An estimate and its catch-up are spread evenly over both. The peak month is darker, the AC season (Jun–Oct) is shaded, and each bar shows its value. A dashed benchmark line carries a labelled backing.
+  - **First <threshold> kWh vs the rest**: one stacked bar per rate period on a shared scale, with the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo") or "Same price for every kWh". The threshold and rates are read from the bills. Detailed: one card per rate period with a kWh / cost / price table and a sentence, plus a note that riders are flat per kWh.
+  - **Show year over year**: each bill vs the bill a year earlier, with chips for estimated, catch-up or corrected bills. Detailed adds kWh a day and compares per day.
+- **Benchmark** (`reference/household-kwh.js`, Q21): a typical Puerto Rico home, ≈460 kWh a month (≈15.1 kWh a day): EIA's residential sales ÷ residential customers for 2023 and 2024, averaged (owner, 2026-11-06; replaces NEPR's 800-kWh reference home). Labelled "Typical PR home (EIA)", with its caveats in the Detailed note.
+
+### Docs
+- `docs/OPEN-QUESTIONS.md` Q21 decided (EIA 2023–24 average); `docs/DESIGN.md` §5.2 benchmark wording; `CLAUDE.md` §3 and §7 now say `reference/*` (JS files, so `file://` works).
+
+---
+
 ## [0.4.1] — 2026-11-05
 
 ### Technical

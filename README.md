@@ -2,7 +2,7 @@
 
 > A zero-install, browser-native dashboard for Puerto Rico households. Drop in your electricity bills, see where every dollar goes, and learn whether you are being read or guessed.
 
-**Version:** v0.9.0 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English (default), Español
+**Version:** v0.9.0 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English, Español (follows the browser on a first visit)
 
 ---
 
