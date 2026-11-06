@@ -112,8 +112,9 @@ button { font: inherit; color: inherit; }
 .data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .data-tag.is-example .dot { background: var(--est-line); }
 .data-tag.is-yours .dot { background: var(--ok-dot); }
-.btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 6px; }
-.btn.compact .ico { width: 16px; height: 16px; stroke-width: 2.4; }
+.btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 5px; }
+/* The plus fills its box, is as heavy as the bold label, and sits 1 px low to line up with the lowercase letters. */
+.btn.compact .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);

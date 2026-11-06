@@ -277,7 +277,7 @@ const UI = {
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
       ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
       chevron: '<path d="m6 9 6 6 6-6"/>',
-      plus: '<path d="M12 5v14M5 12h14"/>',
+      plus: '<path d="M12 3v18M3 12h18"/>',
       check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
