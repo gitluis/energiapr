@@ -8,7 +8,8 @@ scrolls sideways. Page-specific expectations below run only when that page exist
 
 Hover: on desktop, hovers the middle bar of every chart on every page, and of a throwaway
 test chart (so the check runs even before any page has a chart), with and without reduced
-motion. The tooltip must show fully, with the bar listed first.
+motion. The tooltip must show fully, with the bar listed first, and its swatches must be solid
+(no white ring), visible on the dark tooltip, and different for series of different colours.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -56,13 +57,24 @@ HOVER_POINT_JS = """(cv) => {
   return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
 }"""
 
+# Tooltip state, plus what is wrong with its swatches: a white ring (stroke under 3px, see ChartKit.tooltipSwatch),
+# a swatch in the tooltip's own colour, or series of different colours sharing one swatch colour.
 TOOLTIP_JS = """(cv) => {
-  const c = Chart.getChart(cv), t = c.tooltip;
-  const types = (t.dataPoints || []).map(d => d.dataset.type || c.config.type);
-  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar') };
+  const c = Chart.getChart(cv), t = c.tooltip, pts = t.dataPoints || [];
+  const types = pts.map(d => c.getDatasetMeta(d.datasetIndex).type);
+  const key = v => (typeof v === 'string' ? v.toLowerCase() : v);
+  const sw = (t.labelColors || []).map(s => key(s.backgroundColor));
+  const series = pts.map(d => { const m = c.getDatasetMeta(d.datasetIndex);
+    return key(m.dataset ? m.dataset.options.borderColor : m.controller.getStyle(d.dataIndex).backgroundColor); });
+  const swatch = [];
+  if ((t.labelColors || []).some(s => !(s.borderWidth >= 3))) swatch.push('not solid (white ring)');
+  if (sw.includes(key(t.options.backgroundColor))) swatch.push('same colour as the tooltip');
+  if (new Set(sw).size < new Set(series).size) swatch.push('series of different colours share a swatch colour');
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch };
 }"""
 
-# A bar + line chart where Chart.js would list the line first on its own (lower order is drawn on top).
+# A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
+# is drawn in the tooltip's own colour (ink) while the other has its own.
 TEST_CHART_JS = """() => {
   const box = document.createElement('div');
   box.id = 'hover-test';
@@ -73,7 +85,8 @@ TEST_CHART_JS = """() => {
     type: 'bar',
     data: { labels: ['A', 'B', 'C'], datasets: [
       { type: 'bar', label: 'bar', data: [3, 5, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
-      { type: 'line', label: 'line', data: [2, 3, 2], borderColor: ChartKit.css('--ink'), order: 1 }
+      { type: 'line', label: 'line', data: [2, 3, 2], borderColor: ChartKit.css('--ink'), order: 1 },
+      { type: 'line', label: 'line 2', data: [1, 2, 1], borderColor: ChartKit.css('--est-line'), order: 0 }
     ] },
     options: { interaction: { mode: 'index', intersect: false } }
   });
@@ -106,7 +119,7 @@ def open_page(browser, args, errors, **ctx_opts):
 
 
 def hover(page, canvas, tag, fails):
-    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first."""
+    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches."""
     pt = canvas.evaluate(HOVER_POINT_JS)
     if not pt:
         return
@@ -119,6 +132,7 @@ def hover(page, canvas, tag, fails):
         fails.append(f"{tag} tooltip did not show on hover (opacity {tip['opacity']:.2f})")
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
+    fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
 
 
 def hover_test_chart(page, tag, fails):
