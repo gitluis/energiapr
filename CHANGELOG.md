@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.3.1] — 2026-11-05
+## [0.4.1] — 2026-11-05
 
 ### Technical
 - **Chart tooltips show on hover again** (`js/ui.js`): `ChartKit.applyDefaults` replaced Chart.js's whole animation settings with `{ duration: 300 }`, which dropped the setting that tells Chart.js a value is a colour. Hovering a bar starts a colour fade, which threw (`this._fn is not a function`) and froze every animation on the page, so the tooltip stuck almost invisible. Only the duration is changed now; reduced motion still turns animations off.
