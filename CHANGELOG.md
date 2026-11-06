@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.2] — 2026-11-05
+
+### Technical
+- **Chart draw check** (`tools/check_app.py`): every chart on every page, at desktop and phone width, must actually draw: something on its canvas, and every bar and point at its final position. After the hover check, a second throwaway chart must draw too. This covers the other symptom of the v0.4.1 bug, which the hover check doesn't look at: after a hover, the next chart drawn (switching Simple/Detailed, language or page) stayed blank until the page was reloaded.
+
+---
+
 ## [0.4.1] — 2026-11-05
 
 ### Technical

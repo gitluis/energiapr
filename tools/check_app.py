@@ -10,6 +10,10 @@ Hover: on desktop, hovers the middle bar of every chart on every page, and of a 
 test chart (so the check runs even before any page has a chart), with and without reduced
 motion. The tooltip must show fully, with the bar listed first.
 
+Draw: every chart on every page, at both widths, must actually draw: something on its canvas,
+and every bar and point at its final position (not stuck mid-animation). After the hover, a
+second test chart must draw too, so a hover that breaks every later chart is caught.
+
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
     python3 tools/check_app.py [--chrome /usr/bin/google-chrome] [--chartjs PATH] [--shots DIR]
@@ -79,6 +83,26 @@ TEST_CHART_JS = """() => {
   });
 }"""
 
+REMOVE_TEST_CHART_JS = "() => { UI.destroyCharts(); $('#hover-test').remove(); }"
+
+# Why a chart isn't drawn, or null if it is. Skips a canvas that isn't on screen (no size).
+NOT_DRAWN_JS = """(cv) => {
+  const c = Chart.getChart(cv);
+  if (!c) return 'has no chart';
+  if (!cv.width || !cv.height || !cv.offsetParent) return null;
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let painted = false;
+  for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
+  if (!painted) return 'is blank';
+  for (const m of c.getSortedVisibleDatasetMetas()) {
+    for (const el of m.data) {
+      const now = el.getProps(['x', 'y']), end = el.getProps(['x', 'y'], true);
+      if (Math.abs(now.x - end.x) > 0.5 || Math.abs(now.y - end.y) > 0.5) return 'is stuck mid-animation';
+    }
+  }
+  return null;
+}"""
+
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
@@ -121,12 +145,26 @@ def hover(page, canvas, tag, fails):
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
 
 
+def check_drawn(page, canvas, tag, fails):
+    """The chart must be drawn once its animation is over; waits up to ~1.5 s for it."""
+    why = None
+    for _ in range(6):
+        why = canvas.evaluate(NOT_DRAWN_JS)
+        if not why:
+            return
+        page.wait_for_timeout(250)
+    fails.append(f"{tag} {why}")
+
+
 def hover_test_chart(page, tag, fails):
-    """Hover check on a throwaway chart, removed afterwards."""
+    """Hover check on a throwaway chart, then a second one must still draw; both removed afterwards."""
     page.evaluate(TEST_CHART_JS)
     page.wait_for_timeout(400)                                  # first-draw animation
     hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails)
-    page.evaluate("() => { UI.destroyCharts(); $('#hover-test').remove(); }")
+    page.evaluate(REMOVE_TEST_CHART_JS)
+    page.evaluate(TEST_CHART_JS)
+    check_drawn(page, page.query_selector("#hover-test-chart"), f"{tag} test chart drawn after a hover", fails)
+    page.evaluate(REMOVE_TEST_CHART_JS)
 
 
 def main():
@@ -179,6 +217,9 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
+                        if charts:
+                            for i, canvas in enumerate(page.query_selector_all("main canvas")):
+                                check_drawn(page, canvas, f"{tag} chart {i + 1}", fails)
                         if shots:
                             page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
                         if charts and size == "desktop":
