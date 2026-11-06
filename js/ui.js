@@ -373,10 +373,11 @@ const ChartKit = {
     // Change only the duration. Replacing Chart.defaults.animation drops its other keys (type, fn…),
     // so colour fades on hover throw and freeze every animation on the page, the tooltip's included.
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
-    else if (Chart.defaults.animation) Chart.defaults.animation.duration = 300;
+    else Chart.defaults.animation.duration = 300;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
-    ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series drawn in the tooltip's own colour
+    ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series too dark to see on the tooltip
+    ChartKit._chartBg = ChartKit.css('--bg');       // what charts are drawn on, for see-through colours
     Chart.defaults.plugins.tooltip.titleFont = { family: ChartKit.fontMono(), weight: '600' };
     Chart.defaults.plugins.tooltip.bodyFont = { family: ChartKit.fontMono() };
     // Bars before lines, then dataset order; a chart's `order` sets only drawing order. With one bar per
@@ -389,25 +390,66 @@ const ChartKit = {
   _isBar(item) { return item.chart.getDatasetMeta(item.datasetIndex).type === 'bar' ? 1 : 0; },
 
   /**
-   * Tooltip swatch: a solid square in the series' own colour, so each row matches its line, bar or slice.
-   * A line shows its stroke; a bar or slice its fill (hatch included) and border. A series drawn in the
-   * tooltip's own colour (the ink price line) shows in --on-dark, or it would vanish.
-   * Chart.js fills the box white, strokes it, then insets the colour 1px: a 3px stroke covers that white ring (2px
-   * still leaves an anti-aliased seam).
+   * Tooltip swatch: a solid square in the colour the series shows on the chart, so each row matches its line,
+   * bar or slice.
+   * - A line shows its stroke, dash included, or its fill when it has no visible stroke (a shaded band).
+   * - A bar shows its fill (hatch included) and border. A pie or doughnut slice shows its fill only: its border
+   *   just separates slices.
+   * - Colours go through _swatchColour: see-through ones flattened, ones too dark for the tooltip in --on-dark.
+   * Chart.js fills the box white, strokes it, then insets the colour 1px. A swatch with no border of its own gets a
+   * 3px stroke in its colour, which covers that white ring (2px still leaves an anti-aliased seam). A bar with its
+   * own border keeps that width, as in the legend (an estimated bar's 1.5px frame); the ring barely shows against a
+   * light fill like the hatch.
    */
   tooltipSwatch(item) {
     const meta = item.chart.getDatasetMeta(item.datasetIndex);
-    const tipBg = String(item.chart.tooltip.options.backgroundColor).toLowerCase();
-    const shown = c => (typeof c === 'string' && c.toLowerCase() === tipBg ? ChartKit._onDark : c);
+    const shown = ChartKit._swatchColour(item.chart.tooltip.options.backgroundColor);
     if (meta.dataset) {   // a line: its dataset element is the line itself
-      const c = shown(meta.dataset.options.borderColor);
-      return { borderColor: c, backgroundColor: c, borderWidth: 3, borderRadius: 2 };
+      const l = meta.dataset.options;
+      const stroke = l.borderWidth > 0 && ChartKit._alpha(l.borderColor) > 0;
+      const c = shown(stroke ? l.borderColor : l.backgroundColor);
+      return { borderColor: c, backgroundColor: c, borderWidth: 3, borderDash: stroke ? l.borderDash : [],
+        borderDashOffset: l.borderDashOffset, borderRadius: 2 };
     }
     const o = meta.controller.getStyle(item.dataIndex);
+    if (meta.data[item.dataIndex] instanceof Chart.ArcElement) {
+      const c = shown(o.backgroundColor);
+      return { borderColor: c, backgroundColor: c, borderWidth: 3, borderRadius: 2 };
+    }
     const w = (o.borderWidth && typeof o.borderWidth === 'object' ? Math.max(...Object.values(o.borderWidth)) : o.borderWidth) || 0;
     return {
       borderColor: shown(w ? o.borderColor : o.backgroundColor), backgroundColor: shown(o.backgroundColor),
-      borderWidth: Math.max(w, 3), borderDash: o.borderDash, borderDashOffset: o.borderDashOffset, borderRadius: 2
+      borderWidth: w || 3, borderDash: o.borderDash, borderDashOffset: o.borderDashOffset, borderRadius: 2
+    };
+  },
+
+  /** Opacity of a colour string (1 for a pattern or anything Chart.js can't parse) */
+  _alpha(c) {
+    const k = typeof c === 'string' ? Chart.helpers.color(c) : null;
+    return k && k.valid ? k.rgb.a : 1;
+  },
+
+  /**
+   * How a colour shows in a swatch on a tooltip with background tipBg. A see-through colour is flattened onto the
+   * chart background (what you see on the chart), so the swatch is one even colour. A colour with contrast under
+   * 1.6:1 against the tooltip shows in --on-dark: that's the dark inks (--ink, --ink-2 1.44, --info-ink 1.52,
+   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82, --bar-strong 1.97) keep theirs.
+   */
+  _swatchColour(tipBg) {
+    const color = Chart.helpers.color, tip = color(String(tipBg)), page = color(ChartKit._chartBg).rgb;
+    const lum = ({ r, g, b }) => {
+      const f = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    return c => {
+      const k = typeof c === 'string' ? color(c) : null;
+      if (!k || !k.valid) return c;   // a pattern (the hatch) or gradient
+      const { r, g, b, a } = k.rgb;
+      const mix = (v, p) => Math.round(v * a + p * (1 - a));
+      const flat = a < 1 ? color({ r: mix(r, page.r), g: mix(g, page.g), b: mix(b, page.b), a: 1 }).hexString() : c;
+      if (!tip.valid) return flat;
+      const [x, y] = [lum(color(flat).rgb), lum(tip.rgb)];
+      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) < 1.6 ? ChartKit._onDark : flat;
     };
   },
 
