@@ -43,11 +43,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Home page** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.1 and `docs/DESIGN.md` §5.1, in Simple and Detailed:
   - **Latest bill**:
     - Simple: kWh as the large figure, plus kWh a day and the all-in ¢ per kWh, with chips vs the previous bill and vs the same month last year. When the previous bill was estimated, its chip turns warn and links to Readings (once that page exists).
-    - Detailed: the same facts as sentences.
-  - **Total-due card**: due date and amount. Then either "Nothing carried over", a carried balance (warn) together with this period's charges, or a credit. A carried balance never enters an average.
-  - **Flags**, shown only when true: latest bill estimated (send a reading before the due date), N of M bills estimated, missing bills, new rates (% for the same kWh leaving out fuel and purchased power, with the all-in % in Detailed), and fuel share when fuel is the single biggest line.
-  - **Last 24 bills** chart: kWh bars with estimated bills hatched and corrected bills outlined; the all-in ¢/kWh line with a halo and a labelled endpoint; the rate-change line and band. Detailed adds a subtitle and two notes ("What is a kWh?", "Why the shaded area?").
-  - **Show all bills**: every bill, newest first, with its reading status and a "Doesn't add up" chip on any bill that fails reconciliation.
+    - Detailed: the same facts as sentences. "This one includes whatever that estimate missed" only when the latest bill is an actual reading.
+    - Comparisons come from the loaded bills (a corrected month counts with its rebilled kWh); there is no % against a bill with no kWh, and a bill with no kWh shows "—" for its ¢ per kWh instead of 0.
+  - **Total-due card**: due date and amount. Then either "Nothing carried over", a carried balance (warn) together with this period's charges and where to ask the utility for a payment plan (its customer line from `js/profile-luma.js`, as a phone link), or a credit. A carried balance never enters an average. A bill with no balance shows this period's charges, still with its due date.
+  - **Flags**, shown only when true, in the `docs/VISUAL-DESIGN.md` §8.1 order: latest bill estimated (send a reading before the due date), N of M bills estimated, missing bills, fuel share when fuel is the single biggest line, and new rates for the latest rate change only (% for the same kWh leaving out fuel and purchased power, with the all-in % in Detailed).
+  - **Last 24 bills** chart: kWh bars with estimated bills hatched and corrected bills outlined; the all-in ¢/kWh line with a halo and a labelled endpoint; the rate-change line and band. Detailed adds a subtitle and two notes ("What is a kWh?", "Why the shaded area?", which names every rate change on the chart). A bill with no kWh leaves a gap in the price line.
+  - **Show all bills**: every bill, newest first, with its reading status and a "Doesn't add up" chip on any bill that fails reconciliation (not on other warnings).
+
+### Technical
+- **Formatting** (`js/core.js`): `Fmt.num`, `Fmt.pct` and `Fmt.cents` show "—" for a missing value (null, or a division by zero) instead of a made-up 0, ∞ or NaN. New `Fmt.dir(v)` holds the up/down/same rule that `Fmt.delta`'s arrow and Home's sentences share.
+- **Calculations** (`js/calc.js`): `Calc.comparisons` gives no % change (null) against a bill with no kWh. New `Calc.failsReconcile(warnings)` tells reconciliation failures from other warnings. Both checked in `tools/check_calc.js`.
+
+### Docs
+- **`docs/DESIGN.md` §5.1**: comparisons come from the loaded bills, falling back to the printed comparison; a carried balance points to the utility's customer line for a payment plan; the new-rates flag shows only the latest change.
 
 ---
 
@@ -99,6 +107,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Workflow** (`docs/OPEN-QUESTIONS.md`): one independent PR per feature replaces the single combined PR. Day.js is dropped, PDF import is deferred, light theme only for now (Q19), and the benchmark goes into the Consumption PR (Q21).
 - **Generic storage names** (`CLAUDE.md` §6, `.gitignore`): the naming rule for the database, localStorage keys and export files; the `.gitignore` safety net matches the new export and backup names.
 - **Architect context** (`CLAUDE.md`): the stack now lists Chart.js 4.6.1 + SRI, `Intl` dates and i18n in JS files (so `file://` works); the structure adds the profile, the i18n folder and the new checks; documents the load order, the page slots and the commands to run before a PR.
+
+---
+
+## [0.1.10] — 2026-11-05
+
+### Workflow
+- **New PR layout** (`CLAUDE.md` §0, drafts included): Summary (ending with the suggested version), Root cause (bug fixes), What changed (Files, Behavior, Trade-offs, Found, not fixed), Testing (Automated checks, Not verified, How to reproduce the bug, Manual QA steps) and Check before merging. Sections are `##` headings with `###` subsections, with no `---` separators and no collapsed `<details>` blocks. Merge order (when it matters) and the stacked note (when stacked) go before the Summary. Replaces the 0.1.8 layout.
+- **Test results in the description**: Automated checks opens with the environment, short SHA and passed/total, then a Check / Result / Notes table, replaced in place on each new run. Every PR checks that its version matches `CHANGELOG.md` and `CLAUDE.md` and is next after `master`. The separate `## Test results` comment is dropped.
+- **Behavior notes**: UI PRs include before/after screenshots (Simple and Detailed, both languages); PRs that change what the app stores in the browser say what happens to data already saved.
+- **PR template** `.github/pull_request_template.md`, so GitHub pre-fills the layout.
+- **Owner named as @gitluis** throughout `CLAUDE.md`.
+
+---
+
+## [0.1.9] — 2026-11-04
+
+### Workflow
+- **PR title format** (`CLAUDE.md` §0): every PR title is `vX.Y.Z: Short title`, version first (e.g. `v0.4.0: Home page`). Stacking notes go at the top of the description, not in the title. When a PR is renumbered on sync, the version at the start of its title is updated with the rest.
+
+---
+
+## [0.1.8] — 2026-11-04
+
+### Workflow
+- **PR layout** (`CLAUDE.md` §0, drafts included): the description keeps only why the change exists and what changed — Summary, Cause (bug fixes), What changed, Other context, Not verified, a one-line **Tested:** status linking to the latest results comment, then How to reproduce the bug (bug fixes) and How to test (step by step) as collapsed `<details>` sections, and Please check before merging last. Test results move out of the description into one `## Test results` PR comment per run; old results comments aren't edited. Replaces the 0.1.6 and 0.1.7 section rules.
+
+---
+
+## [0.1.7] — 2026-11-04
+
+### Workflow
+- **Reproduction steps before the testing instructions on bug-fix PRs** (`CLAUDE.md` §0, drafts included): a `## How to reproduce (before this fix)` section, starting from code that still has the bug, with numbered steps that trigger it and what you see versus what you should see. The testing instructions then repeat the same steps on the PR's branch.
 
 ---
 

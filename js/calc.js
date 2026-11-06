@@ -57,6 +57,11 @@ const Calc = {
     return w;
   },
 
+  /** True when a bill's warnings include a reconcile() failure ('total', 'line:…'), not just any warning. */
+  failsReconcile(warnings) {
+    return (warnings || []).some(w => w === 'total' || String(w).indexOf('line:') === 0);
+  },
+
   /* ---------- Effective rows: corrections applied, derived fields added ---------- */
   /**
    * Sorts bills by period start and applies every adjustment: a rebilled period REPLACES the
@@ -380,8 +385,10 @@ const Calc = {
     const ly = rows.find(x => x.ym === Calc.addMonths(r.ym, -12));
     if (ly) lastYear = { kwh: ly.kwh, ym: ly.ym, estimated: ly.readingType === 'estimated' };
     else if (cmp.sameMonthLastYear) lastYear = { kwh: cmp.sameMonthLastYear.kwh, ym: Calc.addMonths(r.ym, -12), estimated: cmp.sameMonthLastYear.readingType === 'estimated', printed: true };
-    if (prev) prev.change = (r.kwh - prev.kwh) / prev.kwh;
-    if (lastYear) lastYear.change = (r.kwh - lastYear.kwh) / lastYear.kwh;
+    // No % change against a bill with no kWh (0, or missing from the printed comparison).
+    const change = base => (base.kwh > 0 && r.kwh != null ? (r.kwh - base.kwh) / base.kwh : null);
+    if (prev) prev.change = change(prev);
+    if (lastYear) lastYear.change = change(lastYear);
     return { prev, lastYear };
   },
 
