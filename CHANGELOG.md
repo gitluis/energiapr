@@ -14,10 +14,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - **kWh a day, by month**: one bar per calendar month (the bill named for it), averaged across years. An estimate and its catch-up are spread evenly over both. The peak month is darker, the AC season (Jun–Oct) is shaded, and each bar shows its value. A dashed benchmark line carries a labelled backing.
   - **First <threshold> kWh vs the rest**: one stacked bar per rate period on a shared scale, with the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo") or "Same price for every kWh". The threshold and rates are read from the bills. Detailed: one card per rate period with a kWh / cost / price table and a sentence, plus a note that riders are flat per kWh.
   - **Show year over year**: each bill vs the bill a year earlier, with chips for estimated, catch-up or corrected bills. Detailed adds kWh a day and compares per day.
-- **Benchmark** (`reference/household-kwh.js`, Q21): 800 kWh a month, the reference residential customer NEPR uses in its bill-impact orders, cited with date and URL. Labelled "NEPR reference home", not "average".
+- **Benchmark** (`reference/household-kwh.js`, Q21): a typical Puerto Rico home, ≈460 kWh a month (≈15.1 kWh a day): EIA's residential sales ÷ residential customers for 2023 and 2024, averaged (owner, 2026-11-06; replaces NEPR's 800-kWh reference home). Labelled "Typical PR home (EIA)", with its caveats in the Detailed note.
 
 ### Docs
-- `docs/OPEN-QUESTIONS.md` Q21 answered (please confirm); `docs/DESIGN.md` §5.2 benchmark wording; `CLAUDE.md` §3 and §7 now say `reference/*` (JS files, so `file://` works).
+- `docs/OPEN-QUESTIONS.md` Q21 decided (EIA 2023–24 average); `docs/DESIGN.md` §5.2 benchmark wording; `CLAUDE.md` §3 and §7 now say `reference/*` (JS files, so `file://` works).
 
 ---
 
