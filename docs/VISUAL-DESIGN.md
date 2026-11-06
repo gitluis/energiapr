@@ -172,6 +172,7 @@ Shared rules:
 - The legend sits outside the plot. Key values are labelled in the chart (e.g. the latest price), not left to hover.
 - **Rate-period boundary**: a dashed `--ink` vertical line, the label "New rates · <Mon YYYY>", and a `--band` fill after it.
 - **Estimated** marks use a 45° hatch (`--est-fill` / `--est-line`). **Corrected** marks get a dashed `--corr` outline.
+- **A hovered bar** gets a thin (1 px) `--ink` outline on every bar chart, and its fill turns a shade darker (a hatch darkens both its colours). The outline is set once for all charts and is drawn inside the bar, so nothing shifts.
 - Below about 760 px, charts **scroll sideways inside their card** instead of shrinking their labels.
 
 | Chart | Tab | Spec |

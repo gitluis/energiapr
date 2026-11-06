@@ -10,6 +10,7 @@ Hover: on desktop, hovers the middle bar of every chart on every page, and of a 
 test chart (so the check runs even before any page has a chart), with and without reduced
 motion. The tooltip must show fully, with the bar listed first, and its swatches must be solid
 (no white ring), visible on the dark tooltip, and different for series of different colours.
+The hovered bar must be drawn with its thin ink outline.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -73,7 +74,14 @@ TOOLTIP_JS = """(cv) => {
   if ((t.labelColors || []).some((s, i) => !(s.borderWidth >= 3 || (own[i] > 0 && s.borderWidth === own[i])))) swatch.push('not solid (white ring)');
   if (sw.includes(key(t.options.backgroundColor))) swatch.push('same colour as the tooltip');
   if (new Set(sw).size < new Set(series).size) swatch.push('series of different colours share a swatch colour');
-  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch };
+  // Hover outline (ChartKit.applyDefaults): every hovered bar is drawn with a 1px --ink border
+  const ink = ChartKit.css('--ink').toLowerCase(), outline = [];
+  c.getActiveElements().forEach(a => {
+    if (c.getDatasetMeta(a.datasetIndex).type !== 'bar') return;
+    const o = a.element.options;
+    if (key(o.borderColor) !== ink || o.borderWidth !== 1) outline.push(`${o.borderWidth}px ${o.borderColor}`);
+  });
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch, outline };
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
@@ -180,7 +188,8 @@ def check_swatch_rules(page, tag, fails):
 
 
 def hover(page, canvas, tag, fails):
-    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches."""
+    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches,
+    and the hovered bar must get its thin ink outline."""
     pt = canvas.evaluate(HOVER_POINT_JS)
     if not pt:
         return
@@ -194,6 +203,7 @@ def hover(page, canvas, tag, fails):
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
+    fails += [f"{tag} hovered bar has no 1px ink outline (border is {got})" for got in tip["outline"]]
 
 
 def hover_test_chart(page, tag, fails):

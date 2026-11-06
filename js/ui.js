@@ -376,6 +376,11 @@ const ChartKit = {
     // so colour fades on hover throw and freeze every animation on the page, the tooltip's included.
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
     else Chart.defaults.animation.duration = 300;
+    // Every bar, on every chart, gets a thin ink outline while hovered, whatever its fill: a plain bar's darker
+    // shade is easy to miss, and the outline reads the same on a hatched (estimated) bar, replacing its own frame.
+    // Like that frame it's open at the axis, and Chart.js draws it inside the bar, so nothing moves.
+    Chart.defaults.elements.bar.hoverBorderColor = ChartKit.css('--ink');
+    Chart.defaults.elements.bar.hoverBorderWidth = 1;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
     ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series too dark to see on the tooltip

@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.4.5] — 2026-11-06
 
+### Technical
+- **Hovered bars get a thin black outline** (`js/ui.js`, `docs/VISUAL-DESIGN.md` §7): `ChartKit.applyDefaults` gives every bar on every chart a 1 px `--ink` border while hovered, so the hovered bar is easy to spot whatever its fill. It's a chart default, so pages added later get it without any code of their own. On an estimated bar it replaces the orange frame while hovered. The outline is drawn inside the bar, open at the axis, and nothing shifts.
+- **Hover check** (`tools/check_app.py`): every hovered bar must be drawn with that outline.
+
 ### Home
 - **Estimated bars darken on hover** (`js/ui.js`, `js/views-home.js`): hovering a plain bar in **Last 24 bills** turns it a shade darker, but an estimated bar stayed the same, because Chart.js can't darken a hatch pattern. Estimated bars now switch to a hover hatch whose fill and stripes are darkened by the same rule Chart.js uses for plain bars (`ChartKit.hoverColor`, `ChartKit.hatch(true)`). Proposal; the look is still to be decided.
 
