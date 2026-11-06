@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.5.0] — 2026-11-06
+
+### Import
+- **PDF import** (Q1): "Add your bills (PDF or .json)" on the empty state, the sample banner and Settings now takes the PDF of a bill (several at once, or dropped anywhere on the page). Each PDF is read on this device and shown on a **review page** (`#/import`, `js/views-import.js`, `js/i18n/import.js`, Import CSS slot in `index.html`) with every figure pre-filled and editable: period and reading, meter readings, reading type, account last 4, one row per charge line (add or remove a line), "Cargos corrientes", balance. The page says whether the lines add up to the cent, lists what the parser couldn't find in plain words, and saves nothing until **Save**. Simple shows the fields; Detailed adds where on the paper bill to check each section. A scan, a password-protected file or a PDF with no charge lines gets a message instead of a bill.
+- **Text extraction** (`js/pdf-text.js`): pdf.js 3.11.174 from jsDelivr, pinned with SRI, loaded only when a PDF is chosen; text items are rebuilt into lines by position. The worker comes from the CDN (pdf.js wraps it) and falls back to the main thread when a worker can't start.
+- **LUMA parser** (`js/parser-luma.js`, pure, runs in Node): keyed on the labels in `docs/BILL-FORMATS.md` (now in `js/profile-luma.js`): "Cargo por Cliente", the two "Cargo por Consumo" tiers, every "Cláusula …" line as `kWh × rate = amount` (unknown clauses kept as `OTHER`), "Cargos corrientes", the "Consumo kWh Días" meter row with its `L`/`E` marker (any other letter → unknown, never guessed), balance lines, the period line or the reading dates, account last 4, tariff, cycle, a fingerprint of the service address, the page-1 comparison, and the cancelled/rebilled pages of a corrected bill into `adjustments[]`. Month/day order is decided per bill (a day above 12, else the order that makes the dates consistent, else US style). Format follows the issue date (F1/F2). Anything missing becomes a `parse:<field>` warning; nothing is silently fixed.
+- **Shared add path** (`js/ui.js`): `UI.importFiles` and `UI.addBills` replace the JSON-only import; the reconciliation, one-account and replace-by-period rules are the same for both routes.
+
+### Technical
+- **Checks**: new `tools/check_parser.js` renders every sample as text in the profile's line layout and parses it back (all 24 round-trip in three date styles; the corrected bill, an unknown clause, a missing "Cargos corrientes", merged columns, stacked dates, unsigned payments, both markers, privacy). `tools/check_app.py` adds `--pdfjs DIR` for offline runs, checks the review page in both languages and levels, and pushes a throwaway text PDF through the real flow (picker → pdf.js → parser → review → Save → Home → reload), plus a non-bill PDF.
+
+### Docs
+- `docs/BILL-FORMATS.md`: what the parser assumes about the layout, to confirm on real bills. `docs/DESIGN.md` §3.2 and `docs/OPEN-QUESTIONS.md`: PDF import is in; `history13` waits for the page-4 layout. `CLAUDE.md`: pdf.js in the stack table, the new files and checks.
+
+---
+
 ## [0.4.0] — 2026-11-03
 
 ### Home

@@ -37,6 +37,19 @@ Tariff covered: **"Servicio Residencial General"** (GRS). Labels are Spanish and
 - If the previous balance is unpaid, page 3 labels the balance **"Balance Pague Inmediatamente"**.
 - Line pattern: `<label>  <kWh> kWh x $<rate>  $<amount>`. Labels are stable Spanish strings. Parser anchors include "Cláusula FCA", "Cargo por Consumo Adicional", "Consumo kWh Días".
 
+### What the parser assumes (v0.5.0; confirm on real bills)
+
+`js/parser-luma.js` works on lines of text rebuilt from pdf.js positions (items at the same height, left to right, joined with a space at each visible gap; two columns at one height merge into one line, so each figure is read right after its label). It assumes:
+
+- **Charge lines** match `<label> <kWh> kWh x $<rate> $<amount>` on one line ("x", "×" or "*"; amounts as `$1,234.56`, `-$12.00`, `($12.00)` or `$12.00 CR`). "Cargo por Cliente" has an amount only. Lines after a "Detalle de los cargos corrientes" heading are this period's; after "Detalle de Cargos Cancelados" / "… Refacturados" they belong to a corrected period. Without that heading, every charge line counts as current.
+- **"Cargos corrientes"** appears with its amount on the same line (page 3, account detail). If not, the sum of the lines is used and a warning is raised.
+- **Meter row**: within a few lines after the "Consumo kWh Días" heading, a line with the two readings followed by the single-letter marker (`L` / `E`), then the constant, the kWh and the days as whole numbers. The reading dates may be on the same line.
+- **Dates**: `mm/dd/yyyy`, `dd/mm/yyyy`, `dd/mmm/yyyy` (Spanish or English month) or "d de mes de yyyy". The order of a numeric date is decided per bill: a day above 12 settles it; otherwise the order that makes period, bill date and due date consistent; otherwise month first. The period comes from a line with "Período" and two dates, else from the reading dates (the previous reading date is the day before the period starts when the printed days say so). "Fecha de factura" and "vencimiento" may carry their date on the same line or the next two.
+- **Account**: the digit run after "Número de cuenta"; only its last 4 digits are kept. "Ciclo", the tariff name and the service address (fingerprinted, never stored) are optional.
+- **Balance**: "Balance anterior" (or "Balance Pague Inmediatamente"), "Pagos", "Ajuste de Factura", "Total a pagar", "Depósito" with the amount on the same line. A payment printed without its sign is made negative when that makes the total add up.
+
+Every miss is a `parse:<field>` warning shown on the review page; the user fills the field in. When a real bill breaks one of these assumptions, record the real layout here first, then change the parser.
+
 ### Line items and riders
 
 Generic role in the design → LUMA label and code (codes as in `CLAUDE.md` §6).

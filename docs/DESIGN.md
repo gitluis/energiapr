@@ -60,6 +60,8 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 **Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free; C is the export/import of the internal model. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
 
+_Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
+
 ### 3.3 Data hygiene the importer must do
 
 - **Duplicate detection**: same account + same period start → treat as re-upload, replace, never double count.

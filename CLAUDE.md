@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.0 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.5.0 — foundation + **Settings** + **Home** + **PDF import**. Consumption and Readings are open as #7 and #8.
 
 ---
 
@@ -110,7 +110,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 |---|---|---|
 | Markup + CSS | Vanilla HTML5 / CSS custom properties | `index.html` only |
 | JavaScript | Vanilla ES2020+ (global scope, no modules) | `js/*.js` |
-| PDF text extraction | pdf.js (pdfjs-dist) | CDN, version pinned + SRI. Decided (Q1); no OCR in v1 |
+| PDF text extraction | pdf.js (pdfjs-dist) 3.11.174 (`build/pdf.min.js` + worker) | jsDelivr, pinned + SRI in `js/pdf-text.js`, loaded only when a PDF is chosen. Decided (Q1); no OCR in v1 |
 | Charts | Chart.js 4.6.1 (`chart.umd.min.js`) | jsDelivr, pinned + SRI. Rate-period lines and bands, the AC-season band, outlines and labels are small in-repo plugins (`ChartKit` in `js/ui.js`); no annotation plugin |
 | Dates | `Intl.DateTimeFormat` + helpers in `js/core.js` | Day.js dropped (owner, 2026-11-03): nothing it adds is needed |
 | Fonts | Atkinson Hyperlegible Next + Mono | Self-hosted `fonts/*.woff2` (SIL OFL), never loaded from Google at runtime (§7) |
@@ -155,13 +155,15 @@ energiapr/
 │   ├── make_samples.py   ← Generates samples/ deterministically
 │   ├── check_samples.py  ← Verifies every sample's arithmetic
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
-│   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone
+│   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text)
+│   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, PDF import flow
 │   └── fetch_fuel_prices.py ← (to write) refreshes fuel-prices/eia-monthly.json from EIA
 └── js/
     ├── core.js           ← State, helpers, lsGet/lsSet, formatting, t()/tHtml()/tl()
     ├── i18n/             ← core.js (shell, definitions) + one file per page
-    ├── profile-luma.js   ← Display facts from the LUMA profile: markers, regulator, channels (no rates)
-    ├── parser-luma.js    ← pdf.js text → bill model (§4 of DESIGN.md)
+    ├── profile-luma.js   ← Facts from the LUMA profile: markers, regulator, channels, printed labels, format dates (no rates)
+    ├── pdf-text.js       ← Loads pdf.js on demand (pinned + SRI) and turns a PDF into lines of text per page
+    ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
     ├── calc.js           ← Pure calculations: tiers, trends, estimation cost, fuel lag
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, tabs, chart helpers, language toggle
@@ -172,10 +174,11 @@ energiapr/
     ├── views-fuel.js
     ├── views-consumers.js
     ├── views-settings.js
+    ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist.
 
@@ -212,7 +215,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings`.
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings | import` (the last two are not tabs).
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>`.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).
@@ -240,14 +243,15 @@ Run before every PR:
 ```
 python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
-python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH for offline runs, --shots DIR
+node tools/check_parser.js       # parser vs the samples rendered as text (layout per docs/BILL-FORMATS.md)
+python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
 ```
 
 Headless browser checks (Playwright, run by the maintainer — not a repo dependency) against `samples/`:
 - load all 24 samples → every view renders without console errors;
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
-- parser: run by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
+- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, and `check_app.py` pushes a throwaway text PDF through the whole flow; neither proves the layout. That is done by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 
 ---
 

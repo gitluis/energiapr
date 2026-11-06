@@ -119,7 +119,7 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
-    return `<section class="card empty">
+    return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
@@ -127,12 +127,15 @@ const UI = {
         <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfSoon'))}</p>
+      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
     </section>`;
   },
   wireEmpty(root) {
     $('[data-action="samples"]', root).addEventListener('click', () => UI.loadSamples());
     $('[data-action="import"]', root).addEventListener('click', () => UI.openImport());
+    const card = $('[data-drop]', root);
+    ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
   },
 
   /* ---------- Data in ---------- */
@@ -147,13 +150,37 @@ const UI = {
   openImport() {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
-    input.addEventListener('change', () => {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'));
-    });
+    input.multiple = true;
+    input.accept = '.pdf,.json,application/pdf,application/json';
+    input.addEventListener('change', () => UI.importFiles(input.files));
     input.click();
+  },
+
+  /**
+   * Files from the picker or a drop: .json goes straight in (an app export or a bill list);
+   * each PDF is read on this device (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the
+   * review page before anything is saved (Q1). Nothing is uploaded anywhere.
+   */
+  importFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    const isJson = f => /\.json$/i.test(f.name) || f.type === 'application/json';
+    const pdfs = files.filter(isPdf), jsons = files.filter(f => !isPdf(f) && isJson(f));
+    if (!pdfs.length && !jsons.length) { UI.toast(t('import.toast.noFiles'), 'warn'); return Promise.resolve(false); }
+    let chain = Promise.resolve();
+    jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
+    if (!pdfs.length) return chain;
+    UI.toast(t('import.reading', { n: pdfs.length }), 'info', 20000);
+    return chain.then(() => PdfText.load()).then(() => {
+      const results = [];
+      let p = Promise.resolve();
+      pdfs.forEach(f => {
+        p = p.then(() => PdfText.extract(f))
+          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
+          .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
+      });
+      return p.then(() => { $('#toast').hidden = true; ImportView.add(results); return true; });
+    }).catch(() => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
   },
 
   /** Accepts a bill array or an app export ({ format, bills }). */
@@ -163,7 +190,15 @@ const UI = {
     const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
     const bills = (list || []).filter(Calc.isBill);
     if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    // Reconciliation warnings are recorded at import, never "fixed" (CLAUDE.md §4).
+    return UI.addBills(bills);
+  },
+
+  /**
+   * Adds bills to the workspace: reconciles each (warnings recorded, never "fixed"), replaces the
+   * samples, keeps one account (Q7), dedupes by id (same period → replace) and saves.
+   * Resolves true when saved, false when refused.
+   */
+  addBills(bills) {
     const checked = bills.map(b => {
       const w = Calc.reconcile(b);
       return w.length ? Object.assign({}, b, { warnings: Array.from(new Set((b.warnings || []).concat(w))) }) : b;
@@ -184,7 +219,7 @@ const UI = {
     const isSample = b => /^sample/.test((b.source && b.source.parserVersion) || '');
     const source = merged.every(isSample) ? 'sample' : 'user';
     return UI.setBills(merged, source).then(() => {
-      const bad = checked.filter(b => b.warnings && b.warnings.length).length;
+      const bad = checked.filter(b => Calc.failsReconcile(b.warnings)).length;
       UI.toast(t('toast.imported', { n: checked.length }) + (bad ? ' ' + t('toast.importWarn', { n: bad }) : ''), bad ? 'warn' : 'ok', 7000);
       return true;
     });
