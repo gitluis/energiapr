@@ -9,7 +9,7 @@ registerView('settings', {
   render(A) {
     const S = SettingsView;
     return `<h2 class="settings-title">${escapeHtml(t('set.title'))}</h2>
-      <div class="settings">${[S.language(), S.level(), S.data(A), S.privacy(), S.about()].join('')}</div>`;
+      <div class="settings">${[S.language(), S.level(), S.data(A), S.fuelData(), S.privacy(), S.about()].join('')}</div>`;
   },
   after(A, root) { SettingsView.wire(root); }
 });
@@ -60,6 +60,16 @@ const SettingsView = {
       </div>
       ${confirm}
       <p class="small muted">${escapeHtml(t('set.data.importNote'))}</p>
+    </section>`;
+  },
+
+  /** The fuel-price data the Fuel Check uses (DESIGN.md §5.7); only when that page's data is loaded. */
+  fuelData() {
+    if (typeof FUEL_PRICES === 'undefined') return '';
+    const m = FUEL_PRICES.months;
+    return `<section class="card set-card stack">
+      <div><h3>${escapeHtml(t('set.fuel.title'))}</h3>
+      <p class="muted">${escapeHtml(t('set.fuel.text', { from: Fmt.monthYear(m[0]), to: Fmt.monthYear(m[m.length - 1]), date: Fmt.date(FUEL_PRICES.fetched_at) }))}</p></div>
     </section>`;
   },
 

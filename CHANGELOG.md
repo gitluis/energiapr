@@ -5,6 +5,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.8.0] — 2026-11-06
+
+### Fuel Check
+- **Fuel Check page** (`js/views-fuel.js`, `js/i18n/fuel.js`, Fuel Check CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.5 and the new `docs/VISUAL-DESIGN.md` §8.5, in Simple and Detailed:
+  - **Key numbers**: the latest fuel charge, its change since the first bill, Brent's change over the same months, and whether the charge follows oil prices (the delay 0–4 months that matches best, in words; needs 12 bills).
+  - **Your fuel charge vs fuel prices**: every line indexed to 100 at the first bill. The fuel charge and Brent by default; "Compare with" toggles add the purchased-power charge, natural gas (Henry Hub), diesel (No. 2) and WTI.
+  - **What the fuel would cost at market prices** ("Estimate"): the fuel charge over a range between an efficient gas plant and an oil plant at each month's prices, with counts of bills inside, above and below it. Every assumption is shown, sourced and editable, with a reset.
+  - **What this can and can't prove**, with links to the regulator and the consumer advocate; **Show the monthly figures**.
+- **Settings**: a "Fuel price data" card with the months covered and when they were checked (`js/views-settings.js`).
+
+### Technical
+- **Fuel prices** (`fuel-prices/eia-monthly.js`): 36 months (Nov 2023 → Oct 2026) of EIA monthly averages for Brent, WTI, New York Harbor No. 2 heating oil and Henry Hub, with provenance; diesel is published through Aug 2026. JavaScript rather than JSON, so the page also works when opened from disk.
+- **Refresh script** (`tools/fetch_fuel_prices.py`): rebuilds that file from FRED, which republishes the EIA series as plain CSV with no key.
+- **Assumptions** (`reference/heat-rates.js`): EIA 2025 tested heat rates (oil steam 10,319, gas combined cycle 7,535 Btu/kWh), residual fuel oil's heat content (6.287 MMBtu/bbl), and why Brent stands in for residual fuel oil, each with its source.
+- **Calculations** (`js/calc.js`): `billMonth`, `riderRate`, `marketAt`, `indexed`, `corr`, `fuelLag` and `impliedFuelCost`, checked in `tools/check_calc.js` (including a rider built two months behind Brent, which must come out as a 2-month delay).
+- **Profile** (`js/profile-luma.js`): Puerto Rico's generation by fuel, fiscal year 2022 (EIA).
+- **Charge-group colours** (`index.html`): the same tokens as Costs, for the fuel and purchased-power lines.
+
+### Docs
+- **`docs/DESIGN.md` §5.5, §5.7, §6, §8**: one chart with toggles instead of two, Brent for residual fuel oil, coal not yet sourced, the estimate as a range, the delay thresholds, fuel data as JavaScript.
+- **`docs/BILL-FORMATS.md`** (LUMA profile, generation mix): sourced shares, which plants burn what, the coal deadline, and why there is no residual price.
+- **`docs/VISUAL-DESIGN.md`**: §8.5 Fuel Check, two charts in §7, the charge-group colours in §5.1. **`CLAUDE.md` §3**: the data files' names.
+- **`docs/OPEN-QUESTIONS.md`**: Q4 (residual and coal) and Q20.
+
+---
+
 ## [0.4.1] — 2026-11-05
 
 ### Technical

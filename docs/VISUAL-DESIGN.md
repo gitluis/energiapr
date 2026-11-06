@@ -1,6 +1,6 @@
 # EnergíaPR — Visual Design
 
-> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings.** Costs, Fuel Check, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
+> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings.** Fuel Check (§8.5) is designed from this system without a mockup (v0.8.0), compared against Home, and approved or revised in its PR. Costs, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
 >
 > This document says how the app *looks and reads*. What each tab computes and why is in `docs/DESIGN.md`; utility wording (labels, reading markers, rider names, contacts) comes from the utility's profile in `docs/BILL-FORMATS.md`. Every figure quoted here comes from the synthetic samples in `samples/`.
 >
@@ -115,8 +115,11 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--corr` / `--corr-ink` / `--corr-card` | `#6B4FA0` / `#553C85` / `#A08BC6` | Corrected: chart outline / text / card dashed border |
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
 | `--sun` | `#F2B53A` | Logo arc only |
+| `--c-base` / `--c-fuel` / `--c-purchased` / `--c-other` / `--c-fixed` | `#2F6DB0` / `#D9542B` / `#16967A` / `#E3A31A` / `#B04A8E` | Charge groups: base energy, fuel rider, purchased-power rider, subsidies and other riders, fixed charge. One colour per piece of the bill on every chart that splits a bill |
 
 Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
+
+The charge-group colours are a categorical set, used in the order listed (the bottom of a stacked bar first). That order passed a colour-blindness check of every neighbouring pair (worst: purchased power next to fuel, ΔE 11.5 for deutan vision, against a target of 8) with every colour inside the lightness band; the fixed charge's magenta sits next to base energy's blue only where a doughnut wraps round, and there a 2 px white gap and labelled amounts separate them. `--c-other` (yellow) is under 3:1 on white, so its amounts are always printed next to it. The fuel colour is a red-orange kept clear of the estimated amber (`--est-line`).
 
 **Dark theme**: Settings offers a theme option, but the dark palette is **not designed yet** (`docs/OPEN-QUESTIONS.md` Q19). Until it is, the app ships light only.
 
@@ -181,8 +184,10 @@ Shared rules:
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two thin horizontal bars (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
+| **Fuel charge vs fuel prices** | Fuel Check | Lines indexed to 100 at the first bill, one y-axis, a dashed `--ink-2` line at 100. Riders in their charge-group colours, 3 px (fuel; purchased power when toggled on); market prices 2 px in ink told apart by dash: Brent solid, natural gas dashed, diesel dotted, WTI dash-dot in `--muted`. Each line's latest index is labelled at its end. No rate-period band (riders aren't part of a rate period). |
+| **Estimate range** | Fuel Check | The fuel rider (3 px, `--c-fuel`) over a `--band` area between the oil-plant line (dashed `--ink-2`) on top and the gas-plant line (dotted `--ink-2`) below, in ¢ per kWh from 0. Bills above the whole range get a dot. |
 
-Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
+Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts, and both Fuel Check charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
 
 ---
 
@@ -220,6 +225,20 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | 5 | Expander **"Show all readings"**: bill, reading, days, kWh, kWh a day, note. | Same, with longer notes. |
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
+
+### 8.5 Fuel Check
+
+Built like Consumption's opening (tiles) and Home's chart card, then supporting cards and an expander.
+
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | **4 stat tiles**: fuel charge on the latest bill (¢ per kWh), its change since the first bill (with from → to), Brent's change over the same months, and "Follows oil prices?" ("2 months behind" with an info chip "Follows closely" / "Follows loosely", "No clear pattern", or "Not yet" under 12 bills). | A hero card like Home's Detailed: eyebrow with the bill range, a lead sentence on the fuel charge, then the oil sentence and the delay sentence (with the correlation). |
+| 2 | **Chart card** "Your fuel charge vs fuel prices": legend of the lines shown, a "Compare with" row of toggle pills (purchased-power charge, natural gas, diesel, WTI; 44 px, `aria-pressed`, each with its line swatch), the chart, footnote "Start = 100. Market prices: U.S. EIA monthly averages, through <month>." | Subtitle, and three notes: why start at 100, why Brent, and which fuels make the island's power (shares from the profile). |
+| 3 | **Estimate card** "What the fuel would cost at market prices" with a neutral "Estimate" chip in the title; chips for bills above (warn), inside (ok) and below (neutral) the range, and "Using your assumptions" (info) once edited; the chart; footnote on what's left out; expander "Show the assumptions": four labelled number fields with units and source links, the Brent note, and "Back to the sourced values". | Subtitle, a lead sentence with the latest bill's charge against the gas and oil plant costs, and three notes: why a range, why it won't match exactly, what would stand out. |
+| 4 | **"What this can and can't prove"**: two lists ("It can show" with an ok icon, "It can't prove" with a warn icon) and where fuel costs are reviewed, with links to the regulator and the consumer advocate. | Same. |
+| 5 | Expander **"Show the monthly figures"**: bill, fuel charge, Brent, natural gas. | Adds the market month, the purchased-power charge, WTI and diesel. |
+
+Settings adds a "Fuel price data" card: the months covered and when they were checked.
 
 ---
 

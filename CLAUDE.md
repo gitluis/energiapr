@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.1 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.8.0 — foundation + **Settings** + **Home** + **Fuel Check**. Consumption and Readings land next, stacked on this branch (#7, #8).
 
 ---
 
@@ -142,11 +142,11 @@ energiapr/
 │   └── BILL-FORMATS.md   ← Utility profiles (v1: LUMA, formats F1/F2), public tariff rates only
 ├── fonts/                ← Self-hosted Atkinson Hyperlegible Next + Mono (woff2, OFL licence file)
 ├── fuel-prices/
-│   └── eia-monthly.json  ← EIA monthly fuel series, 36 months (source, series_id, fetched_at)
-├── reference/            ← Cited reference numbers (each row has source + date)
+│   └── eia-monthly.js    ← EIA monthly fuel series, 36 months (source, eia_series, fetched_at); JS so file:// works
+├── reference/            ← Cited reference numbers (each row has source + date); JS so file:// works
 │   ├── appliances.json   ← PR appliance table (typical watts, hours)
 │   ├── household-kwh.json ← Typical PR household monthly kWh
-│   └── heat-rates.json   ← Generation heat-rate and fuel-cost assumptions
+│   └── heat-rates.js     ← Generation heat-rate and fuel-cost assumptions
 ├── samples/
 │   ├── README.md
 │   ├── bills.json        ← All 24 synthetic bills (Oct 2024 → Oct 2026, both formats), one array
@@ -156,7 +156,7 @@ energiapr/
 │   ├── check_samples.py  ← Verifies every sample's arithmetic
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone
-│   └── fetch_fuel_prices.py ← (to write) refreshes fuel-prices/eia-monthly.json from EIA
+│   └── fetch_fuel_prices.py ← refreshes fuel-prices/eia-monthly.js (EIA series, read from FRED)
 └── js/
     ├── core.js           ← State, helpers, lsGet/lsSet, formatting, t()/tHtml()/tl()
     ├── i18n/             ← core.js (shell, definitions) + one file per page

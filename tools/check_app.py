@@ -41,6 +41,11 @@ EXPECT = {
         "en": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
         "es": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
     },
+    # Fuel Check: the latest bill's fuel charge in ¢ per kWh
+    "fuel": {
+        "en": [f"{next(c['rate'] for c in LATEST['charges']['clauses'] if c['code'] == 'FCA') * 100:.2f}¢"],
+        "es": [f"{next(c['rate'] for c in LATEST['charges']['clauses'] if c['code'] == 'FCA') * 100:.2f}¢"],
+    },
 }
 
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars); null if none.

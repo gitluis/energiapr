@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.4.1">
+<html lang="en" data-version="0.8.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,6 +53,12 @@
   --season-ink: #6B4A00;
   --sun: #F2B53A;
   --on-dark: #FFFFFF;
+  /* Charge groups: one colour per piece of the bill, in the validated order base, fuel, purchased, other, fixed (VISUAL-DESIGN.md §5.1) */
+  --c-base: #2F6DB0;
+  --c-fuel: #D9542B;
+  --c-purchased: #16967A;
+  --c-other: #E3A31A;
+  --c-fixed: #B04A8E;
 
   --font: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
@@ -332,6 +338,50 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* [view-css:readings] */
 /* [/view-css:readings] */
 
+/* [view-css:fuel] */
+.sw-c-fuel { background: var(--c-fuel); }
+.sw-c-purchased { background: var(--c-purchased); }
+.sw-dot { height: 0; border-top: 2px dotted var(--ink); width: 18px; border-radius: 0; }
+.sw-dashdot { height: 0; width: 18px; border-radius: 0; border-top: 2px solid var(--muted);
+  -webkit-mask: linear-gradient(90deg, #000 0 8px, transparent 8px 10px, #000 10px 12px, transparent 12px 14px, #000 14px);
+  mask: linear-gradient(90deg, #000 0 8px, transparent 8px 10px, #000 10px 12px, transparent 12px 14px, #000 14px); }
+.sw-range { background: var(--band); border-top: 2px dashed var(--ink-2); border-bottom: 2px dotted var(--ink-2); border-radius: 0; }
+.fuel-hero { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
+.fuel-hero .lead { font-size: 30px; font-weight: 500; line-height: 1.25; }
+.fuel-hero .lead strong { font-weight: 800; }
+.fuel-hero .second { font-size: 22px; font-weight: 400; line-height: 1.4; color: var(--ink-2); }
+.fuel-hero .second strong { font-weight: 700; color: var(--ink); }
+@media (max-width: 640px) { .fuel-hero .lead { font-size: 24px; } .fuel-hero .second { font-size: 18px; } }
+.toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.toggles-label { font-size: 14px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+.toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--control);
+  border-radius: var(--r-pill); background: var(--bg); color: var(--ink-2); font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.toggle:hover { background: var(--surface-2); }
+.toggle[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ink); }
+.est-card .card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.est-lead { font-size: 18px; line-height: 1.5; color: var(--ink-2); margin-bottom: 12px; }
+.est-lead strong { color: var(--ink); }
+.est-chips { margin-bottom: 12px; }
+.est-more { margin-top: 16px; }
+.assume-card { display: flex; flex-direction: column; gap: 14px; }
+.assume-grid { display: grid; gap: 16px 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.assume { display: flex; flex-direction: column; gap: 6px; }
+.assume-label { font-weight: 700; font-size: 15px; }
+.assume-input { display: flex; align-items: center; gap: 8px; }
+.assume-input input {
+  width: 9em; min-height: 44px; padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r-tile);
+  font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg);
+}
+.prove-card { display: flex; flex-direction: column; gap: 14px; }
+.prove-cols { display: grid; gap: 16px 32px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.prove-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+.prove-h.ok { color: var(--ok-ink); }
+.prove-h.warn { color: var(--warn-ink); }
+.prove-cols ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); font-size: 15px; }
+/* [/view-css:fuel] */
+
 </style>
 </head>
 <body>
@@ -384,6 +434,13 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 <!-- [view:readings] -->
 <!-- [/view:readings] -->
+
+<!-- [view:fuel] -->
+<script src="fuel-prices/eia-monthly.js"></script>
+<script src="reference/heat-rates.js"></script>
+<script src="js/i18n/fuel.js"></script>
+<script src="js/views-fuel.js"></script>
+<!-- [/view:fuel] -->
 
 <script src="js/init.js"></script>
 </body>
