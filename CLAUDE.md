@@ -60,7 +60,7 @@ When a new commit changes the steps or results, edit those sections in place.
 
 - **Every new PR is independent.** Branch from the latest `master` and target `master`. Never base a new PR on another open PR's branch.
 - **When a change needs code from an unmerged PR, wait for that PR to merge,** then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
-- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, and note his confirmation at the top of the PR description.
+- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, then add the stacked note and the merge order at the top of the PR description.
 - **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless @gitluis asks.
 
 ### Stacked PRs (only when @gitluis has approved the stack)
