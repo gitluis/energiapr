@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.6 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.4.4 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
 
 ---
 
