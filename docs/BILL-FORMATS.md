@@ -37,7 +37,7 @@ Tariff covered: **"Servicio Residencial General"** (GRS). Labels are Spanish and
 - If the previous balance is unpaid, page 3 labels the balance **"Balance Pague Inmediatamente"**.
 - Line pattern: `<label>  <kWh> kWh x $<rate>  $<amount>`. Labels are stable Spanish strings. Parser anchors include "Cláusula FCA", "Cargo por Consumo Adicional", "Consumo kWh Días".
 
-### What the parser assumes (v0.6.0; confirm on real bills)
+### What the parser assumes (v0.5.0; confirm on real bills)
 
 `js/parser-luma.js` works on lines of text rebuilt from pdf.js positions (items at the same height, left to right, joined with a space at each visible gap; two columns at one height merge into one line, so each figure is read right after its label). It assumes:
 
