@@ -6,7 +6,7 @@ width: loads the sample bills, opens the page and fails on any console error, pa
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
 scrolls sideways. Page-specific expectations below run only when that page exists.
 
-Hover: on desktop, hovers the middle bar of every chart on every page, and of a throwaway
+Hover: on desktop, hovers the middle bar (or doughnut slice) of every chart on every page, and of a throwaway
 test chart (so the check runs even before any page has a chart), with and without reduced
 motion. The tooltip must show fully, with the bar listed first, and its swatches must be solid
 (no white ring), visible on the dark tooltip, and different for series of different colours.
@@ -41,6 +41,11 @@ EXPECT = {
         "en": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
         "es": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
     },
+    # Costs: the latest bill's charges, in the breakdown's total
+    "costs": {
+        "en": [f"${LATEST['charges']['current']:,.2f}"],
+        "es": [f"${LATEST['charges']['current']:,.2f}"],
+    },
 }
 
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars); null if none.
@@ -54,7 +59,9 @@ HOVER_POINT_JS = """(cv) => {
   const r = cv.getBoundingClientRect();
   if (!r.width || !r.height) return null;
   const el = m.data[Math.floor(m.data.length / 2)];
-  return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
+  // A bar: halfway up. A doughnut slice: its middle (its x, y is the doughnut's centre, the empty hole). A point: itself.
+  const p = m.type === 'bar' ? { x: el.x, y: (el.y + el.base) / 2 } : (el.tooltipPosition ? el.tooltipPosition(true) : el);
+  return { x: r.left + p.x, y: r.top + p.y };
 }"""
 
 # Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its

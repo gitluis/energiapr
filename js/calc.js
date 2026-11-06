@@ -348,6 +348,118 @@ const Calc = {
     });
   },
 
+  /* ---------- Costs ---------- */
+  /**
+   * The five pieces a bill's charges are grouped into, in chart order (bottom of a stacked bar first).
+   * They mirror the breakdown pie a bill may print (LUMA's "Desglose" uses the same five), so users can
+   * reconcile with paper. The order is also the validated colour order (VISUAL-DESIGN.md §5.1).
+   */
+  COST_GROUPS: ['base', 'fuel', 'purchased', 'other', 'fixed'],
+
+  costGroup(code) {
+    if (code === 'CUSTOMER') return 'fixed';
+    if (code === 'TIER1' || code === 'TIER2') return 'base';
+    if (code === 'FCA') return 'fuel';
+    if (code === 'PPCA') return 'purchased';
+    return 'other';
+  },
+
+  /** A bill's charges by group. "moving" = fuel + purchased power, the two riders reset every quarter. */
+  breakdown(row) {
+    const g = {};
+    Calc.COST_GROUPS.forEach(k => { g[k] = 0; });
+    Calc.lines(row.charges).forEach(l => { g[Calc.costGroup(l.code)] += l.amount; });
+    Calc.COST_GROUPS.forEach(k => { g[k] = Calc.round2(g[k]); });
+    const moving = Calc.round2(g.fuel + g.purchased);
+    return { groups: g, total: row.current, moving, movingShare: row.current ? moving / row.current : null };
+  },
+
+  /** Key of a line in the cost tables: both base-energy tiers are one item; unknown riders keep their label. */
+  _itemKey(l) {
+    if (l.code === 'TIER1' || l.code === 'TIER2') return 'BASE';
+    return l.code === 'OTHER' ? 'OTHER:' + (l.label || '') : l.code;
+  },
+
+  /**
+   * Every line item that appears on at least one bill, in bill order, with its rate on each bill (null when the
+   * bill doesn't have it), its amounts, and the bill it started or ended on. The fixed charge's "rate" is its
+   * amount. Base energy keeps tier 1 in values and tier 2 in t2 (null when a bill had no kWh above the threshold).
+   */
+  lineItems(rows) {
+    const items = {}, order = [];
+    const blank = () => rows.map(() => null);
+    rows.forEach((r, i) => {
+      Calc.lines(r.charges).forEach(l => {
+        const k = Calc._itemKey(l);
+        if (!items[k]) {
+          items[k] = { key: k, code: k === 'BASE' ? 'BASE' : l.code, label: l.label || null, group: Calc.costGroup(l.code),
+            perKwh: l.code !== 'CUSTOMER', values: blank(), t2: blank(), amounts: rows.map(() => 0), present: rows.map(() => false) };
+          order.push(k);
+        }
+        const it = items[k];
+        if (l.code === 'TIER2') { if (l.kwh > 0) it.t2[i] = l.rate; }
+        else it.values[i] = l.code === 'CUSTOMER' ? l.amount : l.rate;
+        it.amounts[i] = Calc.round2(it.amounts[i] + l.amount);
+        it.present[i] = true;
+      });
+    });
+    return order.map(k => {
+      const it = items[k];
+      const idx = it.present.map((p, i) => (p ? i : -1)).filter(i => i >= 0);
+      it.first = idx[0];
+      it.last = idx[idx.length - 1];
+      it.n = idx.length;
+      it.started = it.first > 0 ? rows[it.first] : null;          // absent from the earlier bills
+      it.ended = it.last < rows.length - 1 ? rows[it.last] : null; // absent from the later bills
+      it.latest = it.values[it.last];
+      it.latestT2 = it.t2[it.last];
+      it.avgAmount = Calc.mean(idx.map(i => it.amounts[i]));
+      // Per-kWh items: kWh-weighted average price (amounts ÷ kWh); the fixed charge: its average amount.
+      const kwh = Calc.sum(idx.map(i => rows[i].kwh));
+      it.avgRate = it.perKwh ? (kwh ? Calc.sum(idx.map(i => it.amounts[i])) / kwh : null) : it.avgAmount;
+      return it;
+    });
+  },
+
+  /** Every line on either of two bills, with its rate on each (null when absent): the "What changed" table. */
+  compareRates(a, b) {
+    const val = l => (l ? (l.code === 'CUSTOMER' ? l.amount : l.rate) : null);
+    const map = r => {
+      const m = {};
+      Calc.lines(r.charges).forEach(l => { m[Calc._itemKey(l) + (l.code === 'TIER2' ? '2' : '')] = l; });
+      return m;
+    };
+    const A = map(a), B = map(b), keys = [];
+    [a, b].forEach(r => Calc.lines(r.charges).forEach(l => {
+      const k = Calc._itemKey(l) + (l.code === 'TIER2' ? '2' : '');
+      if (keys.indexOf(k) < 0) keys.push(k);
+    }));
+    return keys.map(k => {
+      const x = A[k], y = B[k], l = y || x;
+      return { code: l.code, label: l.label || null, perKwh: l.code !== 'CUSTOMER', before: val(x), after: val(y),
+        moves: Calc.RIDERS_THAT_MOVE.indexOf(l.code) >= 0 };
+    });
+  },
+
+  /**
+   * A bill whose period started before a rate change's effective date but was billed wholly at the new rates:
+   * what a day-by-day split would have charged instead. The fixed charge, base energy (its threshold too) and the
+   * riders that don't move quarterly are split by days between the previous bill's rates and this bill's;
+   * fuel and purchased power are left as billed, since they change every quarter anyway.
+   */
+  switchover(row, prevRow, effective, threshold, periods) {
+    if (!row || !prevRow || !effective || !(row.start < effective && effective <= row.end)) return null;
+    const dOld = Calc.daysBetween(row.start, effective), dNew = row.days - dOld;
+    if (dOld <= 0 || dNew <= 0) return null;
+    const kOld = Math.round(row.kwh * dOld / row.days), kNew = row.kwh - kOld;
+    const ex = Calc.RIDERS_THAT_MOVE;
+    const part = (rates, k, d) => Calc.priceAt(Object.assign({}, rates, { customer: rates.customer * d / row.days }),
+      k, threshold == null ? null : threshold * d / row.days, ex);
+    const split = Calc.round2(part(Calc.ratesOf(prevRow, periods), kOld, dOld) + part(Calc.ratesOf(row, periods), kNew, dNew));
+    const charged = Calc.priceAt(Calc.ratesOf(row, periods), row.kwh, threshold, ex);
+    return { daysBefore: dOld, daysAfter: dNew, effective, charged, split, diff: Calc.round2(charged - split) };
+  },
+
   /* ---------- Home ---------- */
   /** Fuel rider share of a bill's charges, and whether it is the single biggest line. */
   fuelShare(row) {
