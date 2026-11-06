@@ -379,7 +379,8 @@ const ChartKit = {
     ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series drawn in the tooltip's own colour
     Chart.defaults.plugins.tooltip.titleFont = { family: ChartKit.fontMono(), weight: '600' };
     Chart.defaults.plugins.tooltip.bodyFont = { family: ChartKit.fontMono() };
-    // The bar under the pointer comes first, then lines, each in dataset order
+    // Bars before lines, then dataset order; a chart's `order` sets only drawing order. With one bar per
+    // index (Home) the hovered bar comes first; stacked bars list every segment in dataset order.
     Chart.defaults.plugins.tooltip.itemSort = (a, b) => ChartKit._isBar(b) - ChartKit._isBar(a) || a.datasetIndex - b.datasetIndex;
     Chart.defaults.plugins.tooltip.callbacks.labelColor = ChartKit.tooltipSwatch;
     Chart.defaults.maintainAspectRatio = false;
