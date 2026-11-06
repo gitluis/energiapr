@@ -11,24 +11,23 @@ window.Reference = Reference;
 Reference.householdKwh = {
   rows: [
     {
-      id: 'nepr-reference-home',
-      kwhPerMonth: 800,
-      what: 'The monthly consumption the Puerto Rico Energy Bureau (NEPR) uses for an unsubsidised residential customer when it reports the bill impact of its quarterly fuel and purchased-power orders. A reference value used in regulatory orders, not a measured island-wide average.',
-      source: 'Negociado de Energía de Puerto Rico, Resolución y Orden, case NEPR-MI-2020-0001 (quarterly reconciliation), as reported by Metro Puerto Rico',
-      url: 'https://www.metro.pr/noticias/2026/09/30/negociado-de-energia-aprueba-aumento-de-42-en-la-factura-de-luz-de-un-cliente-residencial/',
-      date: '2026-09-30',
-      alsoSeen: [
-        {
-          source: 'Negociado de Energía de Puerto Rico, Resolución y Orden for Apr–Jun 2026, as reported by WAPA.tv',
-          url: 'https://wapa.tv/noticias/locales/m-s-cara-la-factura-de-luz-a-partir-de-abril-negociado-de-energ-a/article_361973fe-33ac-4c5d-a4f7-1af0572988fd.html',
-          date: '2026-03-27'
-        }
+      id: 'eia-pr-residential-2023-2024',
+      // Mean of the two years' kWh per residential customer a month: 2023 ≈ 447.2, 2024 ≈ 472.9 → ≈ 460.
+      // tools/check_calc.js recomputes it from the figures below.
+      kwhPerMonth: 460,
+      what: 'Electricity sold per Puerto Rico residential customer, 2023 and 2024 averaged: each year, residential sales ÷ residential customers ÷ 12. It is billed sales, so homes with rooftop solar pull it down, and every residential account counts, small apartments included. Derived from two EIA figures; not an average EIA publishes.',
+      years: [
+        { year: 2023, salesMWh: 7402045, customers: 1379341 },
+        { year: 2024, salesMWh: 7853014, customers: 1383774 }
       ],
-      retrieved: '2026-11-03'
+      source: 'U.S. Energy Information Administration, Electric Power Annual: Puerto Rico Table 12.2 (sales to ultimate customers by sector, MWh) and Table 12.1 (number of ultimate customers by sector)',
+      url: 'https://www.eia.gov/electricity/annual/html/epa_12_02.html',
+      url2: 'https://www.eia.gov/electricity/annual/html/epa_12_01.html',
+      retrieved: '2026-11-06'
     }
   ],
-  /** The row the Consumption chart draws. */
-  benchmark: 'nepr-reference-home',
+  /** The row the Consumption chart draws (owner, 2026-11-06: the EIA 2023–24 average, replacing NEPR's 800-kWh reference home). */
+  benchmark: 'eia-pr-residential-2023-2024',
   /** Days in an average month, to turn kWh a month into kWh a day. */
   daysPerMonth: 365.25 / 12
 };

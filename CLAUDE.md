@@ -145,7 +145,7 @@ energiapr/
 │   └── eia-monthly.json  ← EIA monthly fuel series, 36 months (source, series_id, fetched_at)
 ├── reference/            ← Cited reference numbers (each row has source + date)
 │   ├── appliances.json   ← PR appliance table (typical watts, hours)
-│   ├── household-kwh.js  ← Benchmark consumption: NEPR's 800-kWh reference home (JS so `file://` works)
+│   ├── household-kwh.js  ← Benchmark consumption: EIA 2023–24 average per PR home, ≈460 kWh a month (JS so `file://` works)
 │   └── heat-rates.json   ← Generation heat-rate and fuel-cost assumptions
 ├── samples/
 │   ├── README.md
