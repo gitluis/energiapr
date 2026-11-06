@@ -4,7 +4,7 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Also checks the header (phone menu, sample tag, Simple | Detailed dropdown,
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, Simple | Detailed dropdown,
 definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
@@ -115,10 +115,10 @@ def main():
                         page.click("#nav-toggle")
                     elif size == "phone":
                         fails.append(f"[{size} {lang} {level}] no menu button")
-                    # sample tag: short label, the count on hover
-                    tip = page.get_attribute(".sample-tag", "title") or ""
+                    # data tag: "Example bills" with an amber dot, the count on hover
+                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
                     if str(len(BILLS)) not in tip:
-                        fails.append(f"[{size} {lang} {level}] sample tag tooltip is {tip!r}")
+                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
                     if page.locator("#lang-btn, #banner").count():
                         fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
                     # Simple | Detailed dropdown: opens, switches, closes
@@ -144,6 +144,19 @@ def main():
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
+            page.wait_for_selector(".data-tag.is-yours", state="attached")
+            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            label = page.text_content("#controls [data-action=import]").strip()
+            cls = page.get_attribute("#controls [data-action=import]", "class")
+            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+                fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
+            page.evaluate("UI.setBills([], null)")
+            page.wait_for_selector(".data-tag", state="detached")
+            label = page.text_content("#controls [data-action=import]").strip()
+            if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
+                fails.append(f"[{size}] empty header: button {label!r}")
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")

@@ -30,7 +30,6 @@
   --axis: #9AA9B6;
   --surface-2: #F2F5F7;
   --band: #EEF2F6;
-  --banner: #E2EAF1;
   --accent: #1F5C9E;
   --accent-hover: #14406F;
   --bar: #2F6DB0;
@@ -46,6 +45,7 @@
   --info-ink: #173F66;
   --ok-bg: #E5F4EA;
   --ok-ink: #1D5E33;
+  --ok-dot: #2E9150;
   --corr: #6B4FA0;
   --corr-ink: #553C85;
   --corr-card: #A08BC6;
@@ -108,8 +108,12 @@ button { font: inherit; color: inherit; }
 .tab:hover span { background: var(--surface-2); color: var(--ink); }
 .tab.is-active span { background: var(--ink); color: var(--on-dark); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; position: relative; }
-.sample-tag { font-size: 14px; font-weight: 600; cursor: default; color: var(--ink-2); background: var(--banner); border-radius: var(--r-pill); padding: 0 12px; line-height: 30px; display: inline-block; white-space: nowrap; }
-.btn.compact { min-height: var(--ctl); padding: 0 14px; font-size: 14px; }
+.data-tag { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: default; }
+.data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.data-tag.is-example .dot { background: var(--est-line); }
+.data-tag.is-yours .dot { background: var(--ok-dot); }
+.btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 6px; }
+.btn.compact .ico { width: 16px; height: 16px; stroke-width: 2.4; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);

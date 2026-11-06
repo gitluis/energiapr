@@ -1,5 +1,5 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, sample tag, Add your bills, Simple | Detailed menu,
+ * View registry and router, header (tabs, data tag, Add bills, Simple | Detailed menu,
  * definitions, settings, phone menu), definitions panel, shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
@@ -84,13 +84,19 @@ const UI = {
     const settings = Views.settings
       ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
       : '';
-    const sample = State.source === 'sample' && State.bills.length;
-    const sampleTip = sample ? t('shell.sampleTip', { n: State.bills.length }) : '';
+    // Whose data is on screen: example bills (amber dot) or the user's own (green dot). Nothing loaded: no tag.
+    const n = State.bills.length;
+    const example = State.source === 'sample';
+    const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" title="${escapeAttr(tagTip)}"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span></span>` : '';
+    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
+    const own = n && !example;
+    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : '';
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
     $('#controls').innerHTML = `
-      ${sample ? `<span class="sample-tag" title="${escapeAttr(sampleTip)}">${escapeHtml(t('shell.sample'))}<span class="sr-only">: ${escapeHtml(sampleTip)}</span></span>` : ''}
-      ${State.loaded ? `<button type="button" class="btn primary compact" data-action="import">${escapeHtml(t('shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : ''}
+      ${tag}
+      ${add}
       <div class="menu-wrap">
         <button type="button" class="menu-btn" id="level-btn" aria-haspopup="menu" aria-expanded="${UI._menuOpen}" aria-controls="level-menu"
           aria-label="${escapeAttr(t('shell.level') + ': ' + t('shell.' + lvl))}" title="${escapeAttr(t('shell.level'))}">${escapeHtml(t('shell.' + lvl))}${UI.icon('chevron')}</button>
@@ -271,6 +277,7 @@ const UI = {
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
       ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
       chevron: '<path d="m6 9 6 6 6-6"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
       check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',

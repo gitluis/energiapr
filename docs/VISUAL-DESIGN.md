@@ -18,7 +18,7 @@
    - **"Show …" expanders** hold the full tables.
 4. **State is encoded in form, not only in colour.** Estimated = hatched; corrected = dashed violet outline; a new rate period = dashed vertical line plus a shaded band; good / warning / info = chip colour plus an icon.
 5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadow in the app is on the floating definitions panel.
-6. **Sample data is always labelled** with a "Sample data" tag in the header while it is loaded.
+6. **The header always says whose data is on screen**: an "Example bills" tag while the synthetic samples are loaded, a "Your bills" tag once the user's own are.
 
 ---
 
@@ -74,7 +74,12 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 
 1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
 2. **Tabs**: Home · Consumption · Readings · Costs · Fuel Check · Big Consumers. The active tab is an ink pill with white text. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
-3. **Controls**, right-aligned: the **"Sample data" tag** (only while sample data is loaded; hovering it shows "N sample bills"), the primary **"Add your bills"** button, a thin divider, the **Simple | Detailed** dropdown (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
+3. **Controls**, right-aligned:
+   - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
+   - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
+   - a thin divider, the **Simple | Detailed** dropdown (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
+
+**Wording**: the synthetic samples are called **example bills** everywhere the user reads ("Try with example bills", "Load example bills"). "Upload" is avoided: nothing leaves the browser.
 
 There is no language control in the header: the language is set in Settings, and a first visit follows the browser (Spanish when its first language is Spanish, English otherwise).
 
@@ -104,7 +109,6 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--axis` | `#9AA9B6` | Chart baseline |
 | `--surface-2` | `#F2F5F7` | Subtle fills: bar tracks, callouts, the panel's close button |
 | `--band` | `#EEF2F6` | New-rate-period band, neutral chip |
-| `--banner` | `#E2EAF1` | "Sample data" tag |
 | `--accent` | `#1F5C9E` | Brand blue: links, the headline kWh figure, primary button, focus ring |
 | `--accent-hover` | `#14406F` | Link hover |
 | `--bar` | `#2F6DB0` | kWh bars (actual) |
@@ -115,6 +119,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
+| `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
 | `--ok-bg` / `--ok-ink` | `#E5F4EA` / `#1D5E33` | Good-news chips ("Nothing carried over", "Actual", credits) |
 | `--corr` / `--corr-ink` / `--corr-card` | `#6B4FA0` / `#553C85` / `#A08BC6` | Corrected: chart outline / text / card dashed border |
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
