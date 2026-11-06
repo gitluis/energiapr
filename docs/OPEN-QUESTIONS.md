@@ -19,7 +19,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q11 | Name & versions | **EnergíaPR**, hosted at `github.com/gitluis/energiapr`; 0.x until the first usable release, then 1.0.0. |
 | Q12 | AI tab | **Never.** |
 | Q13 | Net metering / solar | Not raised; stays **out of scope for v1**. |
-| Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. |
+| Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. _Revised 2026-11-06, see Q22._ |
 | — | Samples | **Shift to Oct 2024 → Oct 2026** so both bill formats are covered, incl. an estimated reading in the new format followed by a catch-up. |
 
 ## Decided — 2026-11-03 (owner, in chat)
@@ -31,6 +31,12 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | — | Rules shown in the locked mockups | Proposed while designing and carried by the locked design; the owner can still revise them. **Rate-change flag** % leaves out the fuel and purchased-power riders. **Seasonality** spreads an estimate and its catch-up evenly. **Every estimate → actual pair** is shown, with no 1.4× threshold. **Estimation cost** uses one method: an even daily split priced at each bill's own rates. Folded into `docs/DESIGN.md` §5.1–5.3 and §6. |
 | — | Workflow | _Superseded the same day:_ the visual-design docs first waited on branch `feat-home-consumption-readings` for one combined PR. **Now one independent PR per feature**: a foundation PR (shell, data, calculations), then Settings, Home, Consumption and Readings, each branched from `master`. The visual-design docs went in first as their own PRs, one per tab (#10, #11, #12). **No stacked PRs** without the owner's explicit OK (`CLAUDE.md` §0). |
 | — | Stack | **Day.js dropped**; dates use `Intl`. **PDF import deferred** to its own later PR: until then bills come from the samples or a JSON import. |
+
+## Decided — 2026-11-06 (owner, in chat)
+
+| # | Question | Decision |
+|---|---|---|
+| Q22 | Duplicates and what identifies a bill | **Fingerprints, and nothing identifying stored.** A bill fingerprint (utility profile + account key + period start + period end) recognises a bill already added; a content fingerprint (kWh, this period's charges, reading type) tells a corrected or reissued bill from a plain duplicate, and the user is asked before a changed bill replaces the stored one. The account key is derived from the **full account number** (owner's choice over the last 4 digits) with a per-browser salt; the number is discarded. This **replaces Q14**: no last-4, no address hash, no meter number, no file name. The key is a pseudonym, not anonymous, so it never leaves the browser. See `docs/DESIGN.md` §3.3. |
 
 ## Still open
 
