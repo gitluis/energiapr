@@ -106,7 +106,11 @@ function isDetailed() { return State.detailLevel === 'detailed'; }
 
 /* ---------- Formatting (Intl, active locale, USD) ---------- */
 const Fmt = {
+  /** "—" for a value that doesn't exist (null, or a division by zero), never a made-up 0 */
+  NONE: '—',
+  _ok(v) { return v != null && isFinite(v); },
   num(v, digits) {
+    if (!Fmt._ok(v)) return Fmt.NONE;
     const d = digits == null ? 0 : digits;
     return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
   },
@@ -117,15 +121,23 @@ const Fmt = {
     return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD', maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(v);
   },
   /** $/kWh → "27.6¢" */
-  cents(ratePerKwh, digits) { return Fmt.num(ratePerKwh * 100, digits == null ? 1 : digits) + '¢'; },
+  cents(ratePerKwh, digits) {
+    return Fmt._ok(ratePerKwh) ? Fmt.num(ratePerKwh * 100, digits == null ? 1 : digits) + '¢' : Fmt.NONE;
+  },
   pct(v, digits) {
+    if (!Fmt._ok(v)) return Fmt.NONE;
     return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: digits || 0, minimumFractionDigits: digits || 0 }).format(v);
+  },
+  /** Direction of a change as shown (whole %): 'up' | 'down' | 'same', or null when there is none */
+  dir(v) {
+    if (!Fmt._ok(v)) return null;
+    return Math.round(v * 100) === 0 ? 'same' : (v > 0 ? 'up' : 'down');
   },
   /** Absolute % with an arrow: ↑ 26% / ↓ 4% / → 0% */
   delta(v) {
-    if (v == null || !isFinite(v)) return '—';
-    const arrow = Math.round(v * 100) === 0 ? '→' : (v > 0 ? '↑' : '↓');
-    return arrow + ' ' + Fmt.pct(Math.abs(v));
+    const d = Fmt.dir(v);
+    if (!d) return Fmt.NONE;
+    return { up: '↑', down: '↓', same: '→' }[d] + ' ' + Fmt.pct(Math.abs(v));
   },
   _d(iso) { return new Date(iso + 'T00:00:00Z'); },
   /** English month names come capitalised; Spanish ones stay lowercase, as written mid-sentence. */
