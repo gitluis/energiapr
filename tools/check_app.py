@@ -118,6 +118,48 @@ def open_page(browser, args, errors, **ctx_opts):
     return ctx, page
 
 
+# What ChartKit.tooltipSwatch gives kinds of series no page draws yet, on throwaway charts: a pie slice shows its fill,
+# not its white separator border; a band with no visible stroke shows its fill, flattened to one even colour; a line
+# too dark for the tooltip (--ink-2) shows in --on-dark, while a dark colour with a hue (--bar-strong) keeps it;
+# a dashed line keeps its dash. Returns what's wrong.
+SWATCH_RULES_JS = """() => {
+  const css = ChartKit.css, lc = v => String(v).toLowerCase(), onDark = lc(css('--on-dark')), bad = [];
+  const mk = cfg => {
+    const d = document.createElement('div');
+    d.className = 'swatch-test';
+    d.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:200px';
+    d.innerHTML = '<canvas></canvas>';
+    document.body.appendChild(d);
+    return new Chart(d.firstChild, { ...cfg, options: { animation: false } });
+  };
+  const sw = (chart, datasetIndex) => ChartKit.tooltipSwatch({ chart, datasetIndex, dataIndex: 0 });
+  const pie = mk({ type: 'doughnut', data: { labels: ['a', 'b'], datasets: [{ data: [3, 2], backgroundColor: [css('--bar'), css('--est-line')] }] } });
+  let s = sw(pie, 0);
+  if (lc(s.borderColor) !== lc(css('--bar')) || lc(s.backgroundColor) !== lc(css('--bar'))) bad.push(`pie slice isn't its own fill (${s.borderColor} around ${s.backgroundColor})`);
+  const lines = mk({ type: 'line', data: { labels: ['a', 'b'], datasets: [
+    { data: [2, 3], fill: '+1', borderWidth: 0, borderColor: 'transparent', backgroundColor: 'rgba(196,118,18,0.25)' },
+    { data: [1, 2], borderWidth: 0, borderColor: 'transparent' },
+    { data: [3, 4], borderColor: css('--ink-2') },
+    { data: [4, 5], borderColor: css('--bar'), borderDash: [6, 4] }
+  ] } });
+  s = sw(lines, 0);
+  const band = Chart.helpers.color(String(s.backgroundColor));
+  if (!band.valid || band.rgb.a !== 1 || lc(s.backgroundColor) === onDark) bad.push(`fill-only band isn't its flattened fill (${s.backgroundColor})`);
+  if (lc(sw(lines, 2).backgroundColor) !== onDark) bad.push('--ink-2 line isn\\'t shown in --on-dark');
+  if (!(sw(lines, 3).borderDash || []).length) bad.push('dashed line lost its dash');
+  const bars = mk({ type: 'bar', data: { labels: ['a'], datasets: [{ data: [3], backgroundColor: css('--bar-strong') }] } });
+  if (lc(sw(bars, 0).backgroundColor) !== lc(css('--bar-strong'))) bad.push('--bar-strong bar lost its colour');
+  [pie, lines, bars].forEach(c => c.destroy());
+  document.querySelectorAll('.swatch-test').forEach(d => d.remove());
+  return bad;
+}"""
+
+
+def check_swatch_rules(page, tag, fails):
+    """Tooltip swatch rules for series no page draws yet (SWATCH_RULES_JS)."""
+    fails += [f"{tag} tooltip swatch rule: {why}" for why in page.evaluate(SWATCH_RULES_JS)]
+
+
 def hover(page, canvas, tag, fails):
     """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches."""
     pt = canvas.evaluate(HOVER_POINT_JS)
@@ -175,6 +217,7 @@ def main():
                 fails.append(f"[{size}] Chart.js did not load")
             if charts and size == "desktop":
                 hover_test_chart(page, f"[{size}]", fails)
+                check_swatch_rules(page, f"[{size}]", fails)
 
             for lang in ["en", "es"]:
                 for level in ["simple", "detailed"]:
