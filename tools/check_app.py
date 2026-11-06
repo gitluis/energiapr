@@ -12,8 +12,10 @@ motion. The tooltip must show fully, with the bar listed first, and its swatches
 (no white ring), visible on the dark tooltip, and different for series of different colours.
 
 Draw: every chart on every page, at both widths, must actually draw: something on its canvas,
-and every bar and point at its final position (not stuck mid-animation). After the hover, a
-second test chart must draw too, so a hover that breaks every later chart is caught.
+and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A
+canvas that isn't on screen (hidden, or no size) is skipped. After the hover, a second test
+chart must draw too, so a hover that breaks every later chart is caught; the test chart must
+have been hovered, so this can't pass without testing anything.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -30,7 +32,7 @@ import re
 import sys
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
@@ -101,22 +103,24 @@ TEST_CHART_JS = """() => {
 
 REMOVE_TEST_CHART_JS = "() => { UI.destroyCharts(); $('#hover-test').remove(); }"
 
-# Why a chart isn't drawn, or null if it is. Skips a canvas that isn't on screen (no size).
+# Why a chart isn't drawn, or null if it is. Skips a canvas that isn't on screen (hidden or no size), chart or not.
+# "Stuck" means an animation on any property is still going: bar heights and point positions, pie slice angles.
+# Returns what went wrong instead of throwing, so the rest of the run still reports.
 NOT_DRAWN_JS = """(cv) => {
-  const c = Chart.getChart(cv);
-  if (!c) return 'has no chart';
-  if (!cv.width || !cv.height || !cv.offsetParent) return null;
-  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-  let painted = false;
-  for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
-  if (!painted) return 'is blank';
-  for (const m of c.getSortedVisibleDatasetMetas()) {
-    for (const el of m.data) {
-      const now = el.getProps(['x', 'y']), end = el.getProps(['x', 'y'], true);
-      if (Math.abs(now.x - end.x) > 0.5 || Math.abs(now.y - end.y) > 0.5) return 'is stuck mid-animation';
-    }
+  try {
+    if (!cv.width || !cv.height || !cv.offsetParent) return null;
+    const c = Chart.getChart(cv);
+    if (!c) return 'has no chart';
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let painted = false;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
+    if (!painted) return 'is blank';
+    const animating = el => Object.values(el.$animations || {}).some(a => a.active());
+    if (Chart.animator.running(c) || c.getSortedVisibleDatasetMetas().some(m => m.data.some(animating))) return 'is stuck mid-animation';
+    return null;
+  } catch (e) {
+    return `could not be checked (${e.message})`;
   }
-  return null;
 }"""
 
 
@@ -204,10 +208,11 @@ def check_swatch_rules(page, tag, fails):
 
 
 def hover(page, canvas, tag, fails):
-    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches."""
+    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches.
+    Returns False if there was nothing to hover (no chart, no bars or points, or off screen)."""
     pt = canvas.evaluate(HOVER_POINT_JS)
     if not pt:
-        return
+        return False
     page.evaluate("() => { const t = $('#toast'); if (t) t.hidden = true; }")   # a toast must not cover the bar
     page.mouse.move(pt["x"], pt["y"])
     page.wait_for_timeout(700)                                  # tooltip fade + move
@@ -218,24 +223,28 @@ def hover(page, canvas, tag, fails):
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
+    return True
 
 
 def check_drawn(page, canvas, tag, fails):
-    """The chart must be drawn once its animation is over; waits up to ~1.5 s for it."""
-    why = None
-    for _ in range(6):
-        why = canvas.evaluate(NOT_DRAWN_JS)
-        if not why:
-            return
-        page.wait_for_timeout(250)
-    fails.append(f"{tag} {why}")
+    """The chart must be drawn once its animation is over; waits up to 1.5 s for it."""
+    try:
+        page.wait_for_function(f"cv => !({NOT_DRAWN_JS})(cv)", arg=canvas, timeout=1500)
+    except PlaywrightError as e:                                # timed out, or the canvas went away
+        try:
+            why = canvas.evaluate(NOT_DRAWN_JS)
+        except PlaywrightError:
+            why = f"could not be checked ({e.message.splitlines()[0]})"
+        if why:
+            fails.append(f"{tag} {why}")
 
 
 def hover_test_chart(page, tag, fails):
     """Hover check on a throwaway chart, then a second one must still draw; both removed afterwards."""
     page.evaluate(TEST_CHART_JS)
     page.wait_for_timeout(400)                                  # first-draw animation
-    hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails)
+    if not hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails):
+        fails.append(f"{tag} test chart could not be hovered (no chart on it)")
     page.evaluate(REMOVE_TEST_CHART_JS)
     page.evaluate(TEST_CHART_JS)
     check_drawn(page, page.query_selector("#hover-test-chart"), f"{tag} test chart drawn after a hover", fails)
@@ -267,7 +276,10 @@ def main():
             page.reload()
             page.wait_for_selector("[data-action=samples]")
             page.click("[data-action=samples]")
-            page.wait_for_function("State.bills.length === %d" % len(BILLS))
+            # The bills are set before they're saved, and the page renders only once the save is done, then shows
+            # this toast. Waiting for it means that render can't destroy the test chart below.
+            page.wait_for_function("n => State.bills.length === n && !$('#toast').hidden"
+                                   " && $('#toast').textContent === t('toast.samplesLoaded', { n })", arg=len(BILLS))
             registered = page.evaluate("Object.keys(Views)")
             charts = page.evaluate("typeof Chart") == "function"
             if not charts:
@@ -293,13 +305,13 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
-                        if charts:
-                            for i, canvas in enumerate(page.query_selector_all("main canvas")):
-                                check_drawn(page, canvas, f"{tag} chart {i + 1}", fails)
+                        canvases = page.query_selector_all("main canvas") if charts else []
+                        for i, canvas in enumerate(canvases):
+                            check_drawn(page, canvas, f"{tag} chart {i + 1}", fails)
                         if shots:
                             page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
-                        if charts and size == "desktop":
-                            for i, canvas in enumerate(page.query_selector_all("main canvas")):
+                        if size == "desktop":
+                            for i, canvas in enumerate(canvases):
                                 hover(page, canvas, f"{tag} chart {i + 1}", fails)
                     # definitions panel opens and closes
                     page.click("#defs-btn")
@@ -319,7 +331,7 @@ def main():
         errors = []
         ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
         page.goto(base)
-        page.wait_for_function("typeof UI === 'object'")
+        page.wait_for_function("typeof UI === 'object' && State.loaded")   # boot's render after reading the bills
         if page.evaluate("typeof Chart") == "function":
             hover_test_chart(page, "[desktop reduced-motion]", fails)
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
