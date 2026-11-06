@@ -57,7 +57,8 @@ HOVER_POINT_JS = """(cv) => {
   return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
 }"""
 
-# Tooltip state, plus what is wrong with its swatches: a white ring (stroke under 3px, see ChartKit.tooltipSwatch),
+# Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its
+# own border; see ChartKit.tooltipSwatch),
 # a swatch in the tooltip's own colour, or series of different colours sharing one swatch colour.
 TOOLTIP_JS = """(cv) => {
   const c = Chart.getChart(cv), t = c.tooltip, pts = t.dataPoints || [];
@@ -67,7 +68,9 @@ TOOLTIP_JS = """(cv) => {
   const series = pts.map(d => { const m = c.getDatasetMeta(d.datasetIndex);
     return key(m.dataset ? m.dataset.options.borderColor : m.controller.getStyle(d.dataIndex).backgroundColor); });
   const swatch = [];
-  if ((t.labelColors || []).some(s => !(s.borderWidth >= 3))) swatch.push('not solid (white ring)');
+  const own = pts.map(d => { const m = c.getDatasetMeta(d.datasetIndex), w = m.type === 'bar' ? m.controller.getStyle(d.dataIndex).borderWidth : 0;
+    return (w && typeof w === 'object' ? Math.max(...Object.values(w)) : w) || 0; });
+  if ((t.labelColors || []).some((s, i) => !(s.borderWidth >= 3 || (own[i] > 0 && s.borderWidth === own[i])))) swatch.push('not solid (white ring)');
   if (sw.includes(key(t.options.backgroundColor))) swatch.push('same colour as the tooltip');
   if (new Set(sw).size < new Set(series).size) swatch.push('series of different colours share a swatch colour');
   return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch };
@@ -121,7 +124,8 @@ def open_page(browser, args, errors, **ctx_opts):
 # What ChartKit.tooltipSwatch gives kinds of series no page draws yet, on throwaway charts: a pie slice shows its fill,
 # not its white separator border; a band with no visible stroke shows its fill, flattened to one even colour; a line
 # too dark for the tooltip (--ink-2) shows in --on-dark, while a dark colour with a hue (--bar-strong) keeps it;
-# a dashed line keeps its dash. Returns what's wrong.
+# a dashed line keeps its dash; a bar with its own border keeps it (like the legend), one without gets a 3px stroke.
+# Returns what's wrong.
 SWATCH_RULES_JS = """() => {
   const css = ChartKit.css, lc = v => String(v).toLowerCase(), onDark = lc(css('--on-dark')), bad = [];
   const mk = cfg => {
@@ -147,8 +151,15 @@ SWATCH_RULES_JS = """() => {
   if (!band.valid || band.rgb.a !== 1 || lc(s.backgroundColor) === onDark) bad.push(`fill-only band isn't its flattened fill (${s.backgroundColor})`);
   if (lc(sw(lines, 2).backgroundColor) !== onDark) bad.push('--ink-2 line isn\\'t shown in --on-dark');
   if (!(sw(lines, 3).borderDash || []).length) bad.push('dashed line lost its dash');
-  const bars = mk({ type: 'bar', data: { labels: ['a'], datasets: [{ data: [3], backgroundColor: css('--bar-strong') }] } });
-  if (lc(sw(bars, 0).backgroundColor) !== lc(css('--bar-strong'))) bad.push('--bar-strong bar lost its colour');
+  const bars = mk({ type: 'bar', data: { labels: ['a'], datasets: [
+    { data: [3], backgroundColor: css('--bar-strong') },
+    { data: [2], backgroundColor: css('--est-fill'), borderColor: css('--est-line'), borderWidth: 1.5 }
+  ] } });
+  s = sw(bars, 0);
+  if (lc(s.backgroundColor) !== lc(css('--bar-strong'))) bad.push('--bar-strong bar lost its colour');
+  if (s.borderWidth !== 3) bad.push(`borderless bar's stroke is ${s.borderWidth}px, not 3px`);
+  s = sw(bars, 1);
+  if (s.borderWidth !== 1.5 || lc(s.borderColor) !== lc(css('--est-line'))) bad.push(`bordered bar didn't keep its 1.5px ${css('--est-line')} border (${s.borderWidth}px ${s.borderColor})`);
   [pie, lines, bars].forEach(c => c.destroy());
   document.querySelectorAll('.swatch-test').forEach(d => d.remove());
   return bad;

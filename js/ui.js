@@ -373,7 +373,7 @@ const ChartKit = {
     // Change only the duration. Replacing Chart.defaults.animation drops its other keys (type, fn…),
     // so colour fades on hover throw and freeze every animation on the page, the tooltip's included.
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
-    else if (Chart.defaults.animation) Chart.defaults.animation.duration = 300;
+    else Chart.defaults.animation.duration = 300;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
     ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series too dark to see on the tooltip
@@ -396,8 +396,10 @@ const ChartKit = {
    * - A bar shows its fill (hatch included) and border. A pie or doughnut slice shows its fill only: its border
    *   just separates slices.
    * - Colours go through _swatchColour: see-through ones flattened, ones too dark for the tooltip in --on-dark.
-   * Chart.js fills the box white, strokes it, then insets the colour 1px: a 3px stroke covers that white ring (2px
-   * still leaves an anti-aliased seam).
+   * Chart.js fills the box white, strokes it, then insets the colour 1px. A swatch with no border of its own gets a
+   * 3px stroke in its colour, which covers that white ring (2px still leaves an anti-aliased seam). A bar with its
+   * own border keeps that width, as in the legend (an estimated bar's 1.5px frame); the ring barely shows against a
+   * light fill like the hatch.
    */
   tooltipSwatch(item) {
     const meta = item.chart.getDatasetMeta(item.datasetIndex);
@@ -417,7 +419,7 @@ const ChartKit = {
     const w = (o.borderWidth && typeof o.borderWidth === 'object' ? Math.max(...Object.values(o.borderWidth)) : o.borderWidth) || 0;
     return {
       borderColor: shown(w ? o.borderColor : o.backgroundColor), backgroundColor: shown(o.backgroundColor),
-      borderWidth: Math.max(w, 3), borderDash: o.borderDash, borderDashOffset: o.borderDashOffset, borderRadius: 2
+      borderWidth: w || 3, borderDash: o.borderDash, borderDashOffset: o.borderDashOffset, borderRadius: 2
     };
   },
 
