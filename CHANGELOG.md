@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fuel Check
 - **Fuel Check page** (`js/views-fuel.js`, `js/i18n/fuel.js`, Fuel Check CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.5 and the new `docs/VISUAL-DESIGN.md` §8.5, in Simple and Detailed:
   - **Key numbers**: the latest fuel charge, its change since the first bill, Brent's change over the same months, and whether the charge follows oil prices (the delay 0–4 months that matches best, in words; needs 12 bills).
-  - **Your fuel charge vs fuel prices**: every line indexed to 100 at the first bill. The fuel charge and Brent by default; "Compare with" toggles add the purchased-power charge, natural gas (Henry Hub), diesel (No. 2) and WTI.
+  - **Your fuel charge vs fuel prices**: every line indexed to 100 at the first bill. The fuel charge and Brent by default; "Compare with" toggles add the purchased-power charge, natural gas (Henry Hub), diesel (No. 2) and WTI. A "Why Brent crude?" note under the chart, in Simple and Detailed, says Brent stands in for the residual fuel oil the plants burn.
   - **What the fuel would cost at market prices** ("Estimate"): the fuel charge over a range between an efficient gas plant and an oil plant at each month's prices, with counts of bills inside, above and below it. Every assumption is shown, sourced and editable, with a reset.
   - **What this can and can't prove**, with links to the regulator and the consumer advocate; **Show the monthly figures**.
 - **Settings**: a "Fuel price data" card with the months covered and when they were checked (`js/views-settings.js`).

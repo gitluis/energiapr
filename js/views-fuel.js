@@ -119,11 +119,12 @@ const FuelView = {
       `<button type="button" class="toggle" data-fuel-toggle="${id}" aria-pressed="${!!FuelView._show[id]}">
         <span class="sw sw-${FuelView.legendKind(id)}" aria-hidden="true"></span>${escapeHtml(FuelView.name(id))}</button>`).join('');
     const legend = lines.map(l => ({ label: FuelView.name(l.id), kind: FuelView.legendKind(l.id) }));
-    let notes = '';
+    // "Why Brent?" shows in both levels (owner, 2026-11-06): Brent stands in for the residual fuel oil the plants burn.
+    const note = (k, vars) => `<div class="note"><h3>${escapeHtml(t('fuel.note.' + k + '.title'))}</h3><p>${escapeHtml(t('fuel.note.' + k + '.text', vars))}</p></div>`;
+    let notes = note('brent');
     if (isDetailed()) {
       const mix = Profile.generationMix;
-      const note = (k, vars) => `<div class="note"><h3>${escapeHtml(t('fuel.note.' + k + '.title'))}</h3><p>${escapeHtml(t('fuel.note.' + k + '.text', vars))}</p></div>`;
-      notes = note('index') + note('brent') +
+      notes = note('index') + notes +
         (mix ? note('mix', { year: mix.fiscalYear, gas: mix.shares.gas, oil: mix.shares.oil, coal: mix.shares.coal, renewables: mix.shares.renewables }) : '');
     }
     const last = rows[rows.length - 1];
