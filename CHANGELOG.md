@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.5.0] — 2026-11-03
+## [0.6.0] — 2026-11-06
 
 ### Consumption
 - **Consumption page** (`js/views-consumption.js`, `js/i18n/consumption.js`, Consumption CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.2 and `docs/DESIGN.md` §5.2, in Simple and Detailed:
