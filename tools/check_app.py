@@ -4,7 +4,8 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Page-specific expectations below run only when that page exists.
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 Hover: on desktop, hovers the middle bar of every chart on every page, and of a throwaway
 test chart (so the check runs even before any page has a chart), with and without reduced
@@ -265,6 +266,30 @@ def main():
                         if charts and size == "desktop":
                             for i, canvas in enumerate(page.query_selector_all("main canvas")):
                                 hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                    # header: on phones the controls sit under the menu button
+                    if page.is_visible("#nav-toggle"):
+                        if page.is_visible("#defs-btn"):
+                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        page.click("#nav-toggle")
+                    elif size == "phone":
+                        fails.append(f"[{size} {lang} {level}] no menu button")
+                    # data tag: "Example bills" with an amber dot, the count on hover
+                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
+                    if str(len(BILLS)) not in tip:
+                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if page.locator("#lang-btn, #banner").count():
+                        fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
+                    # "More detail" switch: reflects the level and toggles it
+                    want = "true" if level == "detailed" else "false"
+                    other = "simple" if level == "detailed" else "detailed"
+                    if page.get_attribute("#level-btn", "aria-checked") != want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch does not show {level}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-checked") == want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change the level to {other}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != level:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change back")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -273,10 +298,51 @@ def main():
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
 
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Settings has the same switch
+            if "settings" in registered:
+                page.goto(f"{base}#/settings")
+                page.wait_for_selector("#set-level-btn")
+                before = page.evaluate("State.detailLevel")
+                page.click("#set-level-btn")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
+                    fails.append(f"[{size}] the Settings More detail switch does not match the header's")
+                page.click("#set-level-btn")
+                # the language control is styled (a pill, not bare browser buttons)
+                if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
+                    fails.append(f"[{size}] the Settings language control has lost its styles")
+            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
+            page.wait_for_selector(".data-tag.is-yours", state="attached")
+            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            label = page.text_content("#controls [data-action=import]").strip()
+            cls = page.get_attribute("#controls [data-action=import]", "class")
+            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+                fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
+            page.evaluate("UI.setBills([], null)")
+            page.wait_for_selector(".data-tag", state="detached")
+            label = page.text_content("#controls [data-action=import]").strip()
+            if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
+                fails.append(f"[{size}] empty header: button {label!r}")
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
+            ctx.close()
+        # First visit: the language follows the browser; a saved choice wins on later visits.
+        for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
+            ctx = browser.new_context(locale=locale)
+            page = ctx.new_page()
+            page.goto(base)
+            got = page.evaluate("State.lang")
+            if got != want or page.get_attribute("html", "lang") != want:
+                fails.append(f"[first visit {locale}] language is {got!r}, expected {want!r}")
+            if locale == "es-PR":
+                page.evaluate("setLang('en')")
+                page.reload()
+                if page.evaluate("State.lang") != "en":
+                    fails.append("[first visit es-PR] a saved language did not win over the browser's")
             ctx.close()
 
         # Reduced motion turns chart animations off; the tooltip must still show

@@ -135,7 +135,7 @@ const FuelView = {
       legend,
       bodyHtml: `<div class="toggles" role="group" aria-label="${escapeAttr(t('fuel.compare'))}"><span class="toggles-label">${escapeHtml(t('fuel.compare'))}</span>${toggles}</div>` +
         UI.chartBox('fuel-chart', t('fuel.chart.aria', { n: rows.length, from: Fmt.monthYear(rows[0].ym), to: Fmt.monthYear(last.ym),
-          rider: Fmt.num(fca.index[fca.index.length - 1]) }), 320),
+          rider: Fmt.num(fca.index[fca.index.length - 1]) }), 380),
       footnote: escapeHtml(t('fuel.chart.footnote', { last: Fmt.monthYear(FuelView.lastMonth()) })),
       notesHtml: notes
     });
@@ -180,7 +180,7 @@ const FuelView = {
       </div>
       ${lead}
       ${chips.length ? `<div class="chips est-chips">${chips.join('')}</div>` : ''}
-      ${UI.chartBox('fuel-est', t('fuel.est.aria', { n: E.n, inside: E.inside, above: E.above }), 280)}
+      ${UI.chartBox('fuel-est', t('fuel.est.aria', { n: E.n, inside: E.inside, above: E.above }), 340)}
       <p class="footnote">${escapeHtml(t('fuel.est.footnote'))}</p>
       ${notes ? `<div class="notes">${notes}</div>` : ''}
       <div class="est-more">${UI.expander('fuel-assume', t('fuel.est.show'), t('fuel.est.hide'), FuelView.assumptionsForm(E.a))}</div>

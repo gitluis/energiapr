@@ -112,6 +112,12 @@ const ic = Calc.impliedFuelCost(123.93, 2.99, asm);
 check('estimate at Oct 2026 prices: oil plant ≈ 20.3¢, gas plant ≈ 2.25¢ per kWh', near(ic.oil, 0.2034, 0.0001) && near(ic.gas, 0.02253, 0.00001) && ic.low === ic.gas,
   (ic.oil * 100).toFixed(2) + '¢, ' + (ic.gas * 100).toFixed(3) + '¢');
 check('gas shipping adds to the gas plant only', near(Calc.impliedFuelCost(123.93, 2.99, Object.assign({}, asm, { gasShipping: 5 })).gas, (2.99 + 5) * 7535 / 1e6, 1e-9));
+// Consumption benchmark (Q21): the stored kWh a month must match EIA's sales ÷ customers, the two years averaged.
+const HK = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'household-kwh.js'), 'utf8') + '\nReference.householdKwh', { window: {} });
+const bench = HK.rows.find(r => r.id === HK.benchmark);
+const derived = Calc.mean(bench.years.map(y => y.salesMWh * 1000 / y.customers / 12));
+check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derived) === bench.kwhPerMonth && bench.kwhPerMonth === 460,
+  derived.toFixed(1) + ' kWh/mo, ' + (bench.kwhPerMonth / HK.daysPerMonth).toFixed(2) + ' kWh/day');
 
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');
 process.exit(fails ? 1 : 0);
