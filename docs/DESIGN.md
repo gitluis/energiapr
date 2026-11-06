@@ -4,7 +4,7 @@
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Costs was designed from the same system (v0.7.0) and is approved in its PR. The other tabs get their visual pass later.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Costs was designed from the same system (vX.Y.Z) and is approved in its PR. The other tabs get their visual pass later.
 
 ---
 
