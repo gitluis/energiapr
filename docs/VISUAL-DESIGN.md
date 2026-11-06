@@ -1,6 +1,6 @@
 # EnergíaPR — Visual Design
 
-> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings.** Costs, Fuel Check, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
+> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings.** Big Consumers (§8.6) is designed from this system without a mockup (v0.9.0), compared against Home, and approved or revised in its PR. Costs, Fuel Check and Settings are not designed yet; when they are, they reuse this system.
 >
 > This document says how the app *looks and reads*. What each tab computes and why is in `docs/DESIGN.md`; utility wording (labels, reading markers, rider names, contacts) comes from the utility's profile in `docs/BILL-FORMATS.md`. Every figure quoted here comes from the synthetic samples in `samples/`.
 >
@@ -181,6 +181,7 @@ Shared rules:
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two thin horizontal bars (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
+| **Appliance bars** | Big Consumers | One 14 px pill per appliance on a `--surface-2` track, in `--bar`, its length the row's kWh a month over the biggest ticked row's. Updates live as the hours change. |
 
 Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
 
@@ -220,6 +221,14 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | 5 | Expander **"Show all readings"**: bill, reading, days, kWh, kWh a day, note. | Same, with longer notes. |
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
+
+### 8.6 Big Consumers
+
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | **4 stat tiles**: your price (¢ per kWh, all-in, with the bill's month), your usual month (kWh, from the last 12 bills), the biggest one here (its name at 24 px and $ a month), and these together (% of the usual month, with the kWh). The last two update live. | A hero card like Home's Detailed: the biggest appliance as a lead sentence, then what the ticked ones add up to. |
+| 2 | **List card** "What uses the most" with a "Back to typical" button (disabled until something changes). One row per appliance: a 22 px tick with the name and its watts (and what they're for), the bar, "$ a month" with "kWh · % of your usual month" under it; then "Hours a day" with a range slider (44 px tall) and its value ("6.4 h a day", "23 min a day"), or one muted line for a row without a slider. Unticked rows are muted, say "Not in my home", disable their slider and go last. Footnote: typical use is U.S. homes', and the price used. On phones each row stacks. | Each row adds its typical yearly use (and the hours that gives) and, where sourced, a tip on an info-tinted line; two notes: where the numbers come from, and why they won't match the bill. |
+| 3 | Expander **"Show the sources"**: appliance, watts (with source link), kWh a year (with source link), typical hours a day; then the source list. | Same. |
 
 ---
 

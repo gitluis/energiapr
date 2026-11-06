@@ -79,7 +79,7 @@ const SettingsView = {
     </section>`;
   },
 
-  hasSettings() { return lsGet('lang', null) != null || lsGet('detailLevel', null) != null; },
+  hasSettings() { return lsGet('lang', null) != null || lsGet('detailLevel', null) != null || lsGet('applianceUse', null) != null; },
 
   wire(root) {
     $$('[data-set-lang]', root).forEach(b => b.addEventListener('click', () => setLang(b.getAttribute('data-set-lang'))));

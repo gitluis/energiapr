@@ -224,6 +224,27 @@ const Calc = {
     return out;
   },
 
+  /* ---------- Big Consumers ---------- */
+  DAYS_PER_MONTH: 365 / 12,
+
+  /** Hours a day at full power that give an appliance its typical yearly use: kWh/yr ÷ 365 × 1000 ÷ watts. */
+  applianceDefaultHours(a) {
+    return a.watts ? a.kwhYear / 365 * 1000 / a.watts : null;
+  },
+
+  /** kWh a month: watts × hours a day when hours are set (and the appliance has watts), else its typical use. */
+  applianceKwhMonth(a, hours) {
+    if (hours == null || !a.watts || !a.slider) return a.kwhYear / 12;
+    return a.watts * hours * Calc.DAYS_PER_MONTH / 1000;
+  },
+
+  /** kWh in a usual month: the last 12 bills' kWh ÷ their days × days in an average month. */
+  usualMonthKwh(rows) {
+    const rs = rows.slice(-12);
+    const days = Calc.sum(rs.map(r => r.days));
+    return days ? Calc.sum(rs.map(r => r.kwh)) / days * Calc.DAYS_PER_MONTH : null;
+  },
+
   /* ---------- Estimated readings ---------- */
   /**
    * Every estimated bill followed by an actual one is a pair (no threshold, DESIGN.md §5.3).

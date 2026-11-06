@@ -41,6 +41,11 @@ EXPECT = {
         "en": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
         "es": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
     },
+    # Big Consumers: priced at the latest bill's all-in ¢ per kWh, as Home shows it
+    "consumers": {
+        "en": [f"{LATEST['charges']['current'] / LATEST['kwh'] * 100:.1f}¢"],
+        "es": [f"{LATEST['charges']['current'] / LATEST['kwh'] * 100:.1f}¢"],
+    },
 }
 
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars); null if none.

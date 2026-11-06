@@ -88,5 +88,20 @@ check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].
 
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
 
+// Big Consumers (DESIGN.md §5.6): cited reference rows, hours ↔ kWh, the usual month.
+const AP = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'appliances.js'), 'utf8') + '\nAPPLIANCES', {});
+check('every appliance has a typical yearly use and a cited source', AP.items.length === 12 &&
+  AP.items.every(a => a.kwhYear > 0 && AP.sources[a.kwhSource] && (!a.watts || AP.sources[a.wattsSource])));
+const ac = AP.items.find(a => a.id === 'airConditioner');
+const h0 = Calc.applianceDefaultHours(ac);
+check('air conditioner: typical use = about 6.4 h a day at 1,000 W', near(h0, 6.35, 0.01), h0.toFixed(2) + ' h');
+check('typical hours give back the typical kWh a month', AP.items.filter(a => a.slider).every(a =>
+  near(Calc.applianceKwhMonth(a, Calc.applianceDefaultHours(a)), a.kwhYear / 12, 1e-9)));
+check('doubling the hours doubles the kWh', near(Calc.applianceKwhMonth(ac, 2 * h0), 2 * ac.kwhYear / 12, 1e-9));
+const fr = AP.items.find(a => a.id === 'fridge');
+check('no-slider rows ignore hours (fridge, lights, pool pump)', Calc.applianceKwhMonth(fr, 24) === fr.kwhYear / 12 && !fr.slider);
+const um = Calc.usualMonthKwh(A.rows);
+check('usual month from the last 12 bills ≈ 1,332 kWh', near(um, 1332, 0.5), um.toFixed(1));
+
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');
 process.exit(fails ? 1 : 0);

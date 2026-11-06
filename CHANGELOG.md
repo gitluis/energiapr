@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.9.0] — 2026-11-06
+
+### Big Consumers
+- **Big Consumers page** (`js/views-consumers.js`, `js/i18n/consumers.js`, Big Consumers CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.6 and the new `docs/VISUAL-DESIGN.md` §8.6, in Simple and Detailed:
+  - **Key numbers**: your price (the latest bill's all-in ¢ per kWh), your usual month, the biggest appliance you have, and what the ones you have add up to.
+  - **What uses the most**: 12 appliances, each with a "have it" tick, its watts, a bar of its kWh a month, $ a month at your price and its share of your usual month. Hours a day can be set with a slider, starting from typical use; the totals update as you drag. **Back to typical** resets them.
+  - **Show the sources**: every figure with its source.
+- **Saved data**: the hours and ticks are kept in this browser (`utility-bills.applianceUse`), removed by Settings → Clear everything, which now also counts them when deciding whether there is anything to clear (`js/views-settings.js`). Nothing saved before is touched.
+
+### Technical
+- **Appliance reference** (`reference/appliances.js`): typical yearly use from EIA RECS 2020 (U.S. homes; Puerto Rico isn't surveyed) and watts from the UPRM extension guide (2025) or Virginia Cooperative Extension, each with its source.
+- **Calculations** (`js/calc.js`): `applianceDefaultHours`, `applianceKwhMonth`, `usualMonthKwh`, checked in `tools/check_calc.js`.
+
+### Docs
+- **`docs/DESIGN.md` §5.6, §6, §8**; **`docs/VISUAL-DESIGN.md`** §7 and §8.6; **`docs/OPEN-QUESTIONS.md`** Q6 and Q20; **`CLAUDE.md` §3**.
+
+---
+
 ## [0.4.1] — 2026-11-05
 
 ### Technical

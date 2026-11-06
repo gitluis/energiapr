@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.1 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.9.0 — foundation + **Settings** + **Home** + **Big Consumers**. Consumption and Readings land next, stacked on this branch (#7, #8).
 
 ---
 
@@ -144,7 +144,7 @@ energiapr/
 ├── fuel-prices/
 │   └── eia-monthly.json  ← EIA monthly fuel series, 36 months (source, series_id, fetched_at)
 ├── reference/            ← Cited reference numbers (each row has source + date)
-│   ├── appliances.json   ← PR appliance table (typical watts, hours)
+│   ├── appliances.js     ← Appliance table (typical watts, yearly use; JS so file:// works)
 │   ├── household-kwh.json ← Typical PR household monthly kWh
 │   └── heat-rates.json   ← Generation heat-rate and fuel-cost assumptions
 ├── samples/

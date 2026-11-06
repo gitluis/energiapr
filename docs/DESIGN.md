@@ -4,7 +4,7 @@
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. The other tabs get their visual pass later.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Big Consumers was designed from the same system (v0.9.0) and is approved in its PR. The other tabs get their visual pass later.
 
 ---
 
@@ -197,11 +197,15 @@ Fuel data is **stored in the repo** (`fuel-prices/eia-monthly.json`, 36 months, 
 
 ### 5.6 Big Consumers (separate tab)
 
-Static reference table of the **top 10 electricity users in a Puerto Rico home**, computed at the **user's own all-in $/kWh** from their bills (falls back to the island average when no bills are loaded):
+Reference list of the **appliances that use the most electricity in a home**, priced at the **user's own all-in $/kWh** (the latest bill's, the figure Home shows):
 
-| Appliance | Typical watts | Typical hours/day (PR) | kWh/month | $/month at your rate | Share of your average bill |
+| Appliance (tick if you have it) | Typical watts | Hours a day (slider) | kWh/month | $/month at your price | Share of your usual month |
 
-Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, electric water heater, refrigerator, clothes dryer, electric stove/oven, pool pump, washing machine, lighting, TV/entertainment, desktop computers. Each row has a one-line saving tip. Sort by $/month. A slider "hours per day" per row lets the user personalise.
+- **Key numbers** (Simple: four tiles; Detailed: sentences): your price, your usual month (the last 12 bills' kWh ÷ their days × 365/12), the biggest one ticked, and what the ticked ones add up to as a share of your usual month.
+- **The list**: 12 appliances with a cited typical yearly use: electric water heater, pool pump, air conditioner (12,000 BTU mini-split), dehumidifier, clothes dryer, lights, refrigerator, electric stove and oven, ceiling fan, TV, microwave, washing machine. Desktop computers are left out: no sourced typical use was found. Each row has a "have it" tick (pool pump and dehumidifier start unticked), a bar of its kWh a month against the biggest ticked row, $ a month and share of the usual month. Unticked rows sit at the end.
+- **Hours a day** (slider, 0–24 h) where hours describe the appliance; it starts at the hours that give the typical yearly use at the row's watts (`kWh/yr ÷ 365 × 1000 ÷ watts`). The fridge (cycles on its own), lights (the whole home) and the pool pump (no sourced wattage) show their typical use with no slider. What the person sets is kept in the browser (`lsSet('applianceUse')`) and removed by Clear everything; "Back to typical" resets it.
+- **Sources (Q6)**: no official Puerto Rico table of yearly use per appliance was found, so typical use is the U.S. average for homes that have the appliance (EIA RECS 2020; Puerto Rico isn't surveyed), said on the page — Puerto Rico homes may run air conditioning more. Watts come from the University of Puerto Rico–Mayagüez extension guide (2025) where it lists the appliance, otherwise the Virginia Cooperative Extension guide (low end of its range). Each is in `reference/appliances.js` with its source, and "Show the sources" lists them.
+- **Saving tips** only where a source gives one (Detailed): air conditioner and water heater (CARILEC's Caribbean household tips), lights (U.S. DOE).
 
 ### 5.7 Settings
 
@@ -225,6 +229,8 @@ Language, detail level (Simple / Detailed, same setting as the header switch), t
 | Seasonality | mean kWh/day per calendar month; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | |
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
 | Fuel lag | argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag}) | Needs ≥ 12 bills to show |
+| Appliance kWh/month | `watts × hours × 365/12 / 1000`; default hours `kWhYear / 365 × 1000 / watts`; rows without a slider `kWhYear / 12` | Big Consumers, §5.6 |
+| Usual month | last 12 bills: `Σ kWh / Σ days × 365/12` | Big Consumers share |
 
 ---
 
@@ -253,7 +259,7 @@ Utilities change their rates and sometimes their bill layout; each observed form
 | Dataset | Source | Stored where | Refresh |
 |---|---|---|---|
 | Crude (Brent, WTI), No. 2 diesel, No. 6 residual, Henry Hub, coal | EIA open data (monthly) | `fuel-prices/eia-monthly.json` (committed, with `source`, `series_id`, `fetched_at`) | `tools/fetch_fuel_prices.py` run by the maintainer; app never fetches at runtime (keeps it offline and privacy-clean). Optional "check for newer data" button later. |
-| Typical Puerto Rico household kWh, appliance table | The utility's consumption calculator, EIA RECS, DOE | `reference/household-kwh.json`, `reference/appliances.json`, with citations per row | Manual |
+| Typical Puerto Rico household kWh, appliance table | The utility's consumption calculator, EIA RECS, DOE; for appliances (v0.9.0): EIA RECS 2020 yearly use, UPRM and Virginia Cooperative Extension watts | `reference/household-kwh.json`, `reference/appliances.js` (JavaScript, so the app also works from disk), with citations per row | Manual |
 | Line-item and rider explainers | Regulator orders, the bill's explanatory page, consumer-rights law (per profile) | `js/i18n/*.json` content | Manual, cite |
 
 No fabricated numbers: every reference value carries a source URL and date, visible in the UI on hover/tap.

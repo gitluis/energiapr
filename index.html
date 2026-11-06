@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.4.1">
+<html lang="en" data-version="0.9.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -332,6 +332,47 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* [view-css:readings] */
 /* [/view-css:readings] */
 
+/* [view-css:consumers] */
+.cons-tile-name { font-size: 24px; line-height: 1.15; }
+.level-detailed .cons-tile-name { font-size: 24px; }
+.cons-hero { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
+.cons-hero .lead { font-size: 30px; font-weight: 500; line-height: 1.25; }
+.cons-hero .lead strong { font-weight: 800; }
+.cons-hero .second { font-size: 22px; font-weight: 400; line-height: 1.4; color: var(--ink-2); }
+.cons-hero .second strong { font-weight: 700; color: var(--ink); }
+@media (max-width: 640px) { .cons-hero .lead { font-size: 24px; } .cons-hero .second { font-size: 18px; } }
+.cons-card .card-head .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.cons-list { list-style: none; margin: 0; padding: 0; }
+.cons-row { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.cons-row:last-child { border-bottom: 0; }
+.cons-main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) 240px; align-items: center; gap: 8px 20px; }
+@media (max-width: 720px) { .cons-main { grid-template-columns: 1fr; } }
+.cons-have { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; min-height: 44px; }
+.cons-have input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+.cons-have > span { display: flex; flex-direction: column; gap: 2px; }
+.cons-name { font-weight: 700; font-size: 16px; }
+.cons-bar-wrap { height: 14px; background: var(--surface-2); border-radius: var(--r-pill); overflow: hidden; }
+.cons-bar { display: block; height: 100%; background: var(--bar); border-radius: var(--r-pill); transition: width .15s; }
+.cons-figs { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+@media (max-width: 720px) { .cons-figs { align-items: flex-start; text-align: left; } }
+.cons-cost { font-weight: 800; font-size: 17px; }
+.cons-row.is-off .cons-name, .cons-row.is-off .cons-cost { color: var(--muted); }
+.cons-row.is-off .cons-cost { font-weight: 600; }
+.cons-hours { display: grid; grid-template-columns: auto minmax(120px, 1fr) 7.5em; align-items: center; gap: 12px; padding-left: 34px; }
+@media (max-width: 720px) { .cons-hours { padding-left: 0; grid-template-columns: 1fr 7em; } .cons-hours-label { grid-column: 1 / -1; } }
+.cons-hours-label { font-size: 14px; font-weight: 600; color: var(--muted); }
+.cons-hours input[type=range] { width: 100%; min-height: 44px; accent-color: var(--accent); cursor: pointer; }
+.cons-hours input[type=range]:disabled { cursor: not-allowed; opacity: .45; }
+.cons-hours-val { font-weight: 700; font-size: 15px; text-align: right; }
+.cons-fixed { padding-left: 34px; }
+.cons-row > .small.muted { padding-left: 34px; }
+@media (max-width: 720px) { .cons-fixed, .cons-row > .small.muted { padding-left: 0; } }
+.cons-tip { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; margin-left: 34px; border-radius: var(--r-tile); background: var(--info-bg); color: var(--info-ink); }
+@media (max-width: 720px) { .cons-tip { margin-left: 0; } }
+.src-list { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .cons-bar { transition: none; } }
+/* [/view-css:consumers] */
+
 </style>
 </head>
 <body>
@@ -384,6 +425,12 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 <!-- [view:readings] -->
 <!-- [/view:readings] -->
+
+<!-- [view:consumers] -->
+<script src="reference/appliances.js"></script>
+<script src="js/i18n/consumers.js"></script>
+<script src="js/views-consumers.js"></script>
+<!-- [/view:consumers] -->
 
 <script src="js/init.js"></script>
 </body>
