@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.5.0] — 2026-11-06
+## [0.4.8] — 2026-11-06
 
 ### Importing bills
 - **A bill you already added is recognised** (`js/fingerprint.js`, `UI.importText` in `js/ui.js`). Every bill gets a **bill fingerprint** (utility profile + account key + period start + period end) and a **content fingerprint** (kWh, this period's charges, reading type), both SHA-256.
