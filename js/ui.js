@@ -363,6 +363,8 @@ const UI = {
 const ChartKit = {
   css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
   fontMono() { return ChartKit.css('--font-mono'); },
+  /** Chart.js's hover shade of a colour, the one a plain bar turns on hover (the colour itself without Chart.js) */
+  hoverColor(c) { return typeof Chart !== 'undefined' ? Chart.helpers.getHoverColor(c) : c; },
 
   applyDefaults() {
     if (typeof Chart === 'undefined') return;
@@ -379,13 +381,14 @@ const ChartKit = {
   },
 
   /** 45° hatch: est-fill background, est-line strokes */
-  hatch() {
+  hatch(hover) {
+    const shade = v => (hover ? ChartKit.hoverColor(v) : v);   // hover: both colours a shade darker, as a plain bar gets
     const c = document.createElement('canvas');
     c.width = c.height = 8;
     const x = c.getContext('2d');
-    x.fillStyle = ChartKit.css('--est-fill');
+    x.fillStyle = shade(ChartKit.css('--est-fill'));
     x.fillRect(0, 0, 8, 8);
-    x.strokeStyle = ChartKit.css('--est-line');
+    x.strokeStyle = shade(ChartKit.css('--est-line'));
     x.lineWidth = 1.6;
     x.beginPath();
     x.moveTo(0, 8); x.lineTo(8, 0);

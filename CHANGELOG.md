@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.5] — 2026-11-06
+
+### Home
+- **Estimated bars darken on hover** (`js/ui.js`, `js/views-home.js`): hovering a plain bar in **Last 24 bills** turns it a shade darker, but an estimated bar stayed the same, because Chart.js can't darken a hatch pattern. Estimated bars now switch to a hover hatch whose fill and stripes are darkened by the same rule Chart.js uses for plain bars (`ChartKit.hoverColor`, `ChartKit.hatch(true)`). Proposal; the look is still to be decided.
+
+---
+
 ## [0.4.0] — 2026-11-03
 
 ### Home
