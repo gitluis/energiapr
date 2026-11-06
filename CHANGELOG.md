@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **New question dialog** (`UI.ask`, `<dialog id="ask">` and `.ask` styles in `index.html`): one question, two answers, Esc = the safe answer.
 
 ### Privacy
-- **Nothing that identifies you is stored any more** (Q22, replacing Q14). The last 4 digits of the account, the service-address hash, the meter number and the source file name are gone from the bill model. `Fingerprint.intake` keeps only a whitelist of account and meter fields and drops names and addresses.
+- **Nothing that identifies you is stored any more** (Q24, replacing Q14). The last 4 digits of the account, the service-address hash, the meter number and the source file name are gone from the bill model. `Fingerprint.intake` keeps only a whitelist of account and meter fields and drops names and addresses.
 - **Account key instead of account digits**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations, Web Crypto) and a random salt created in this browser, then discarded. The key is a pseudonym, not anonymous data, so the key, the salt and the fingerprints never leave the browser: **exports leave them out** (`Fingerprint.forExport`), and Clear everything deletes them.
 - **One account per workspace** now compares account keys. The "different account" message no longer shows any digits.
 - **Settings → Privacy** and the import note say what is and isn't kept, in both languages.
@@ -32,7 +32,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Checks**: new `tools/check_fingerprint.js` (36 checks). `tools/check_app.py` gains the import flow: duplicates, a changed bill kept and replaced, Esc, a second account, samples kept apart, storage and exports searched for identifying values, a reload, Clear everything and bills from an earlier version.
 
 ### Docs
-- **`docs/DESIGN.md`** §3.3 (duplicates, accounts, redaction) and §4 (bill model: `account.key`, `fingerprint`; no file name, last-4, address hash or meter number). **`docs/OPEN-QUESTIONS.md`**: Q22 recorded, Q14 marked revised. **`CLAUDE.md`** §3, §4, §6, §8. **`README.md`**: the privacy line.
+- **`docs/DESIGN.md`** §3.3 (duplicates, accounts, redaction) and §4 (bill model: `account.key`, `fingerprint`; no file name, last-4, address hash or meter number). **`docs/OPEN-QUESTIONS.md`**: Q24 recorded, Q14 marked revised. **`CLAUDE.md`** §3, §4, §6, §8. **`README.md`**: the privacy line.
 ## [0.4.1] — 2026-11-05
 
 ### Technical

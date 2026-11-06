@@ -19,7 +19,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q11 | Name & versions | **EnergíaPR**, hosted at `github.com/gitluis/energiapr`; 0.x until the first usable release, then 1.0.0. |
 | Q12 | AI tab | **Never.** |
 | Q13 | Net metering / solar | Not raised; stays **out of scope for v1**. |
-| Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. _Revised 2026-11-06, see Q22._ |
+| Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. _Revised 2026-11-06, see Q24._ |
 | — | Samples | **Shift to Oct 2024 → Oct 2026** so both bill formats are covered, incl. an estimated reading in the new format followed by a catch-up. |
 
 ## Decided — 2026-11-03 (owner, in chat)
@@ -36,7 +36,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 
 | # | Question | Decision |
 |---|---|---|
-| Q22 | Duplicates and what identifies a bill | **Fingerprints, and nothing identifying stored.** A bill fingerprint (utility profile + account key + period start + period end) recognises a bill already added; a content fingerprint (kWh, this period's charges, reading type) tells a corrected or reissued bill from a plain duplicate, and the user is asked before a changed bill replaces the stored one. The account key is derived from the **full account number** (owner's choice over the last 4 digits) with a per-browser salt; the number is discarded. This **replaces Q14**: no last-4, no address hash, no meter number, no file name. The key is a pseudonym, not anonymous, so it never leaves the browser. See `docs/DESIGN.md` §3.3. |
+| Q24 | Duplicates and what identifies a bill | **Fingerprints, and nothing identifying stored.** A bill fingerprint (utility profile + account key + period start + period end) recognises a bill already added; a content fingerprint (kWh, this period's charges, reading type) tells a corrected or reissued bill from a plain duplicate, and the user is asked before a changed bill replaces the stored one. The account key is derived from the **full account number** (owner's choice over the last 4 digits) with a per-browser salt; the number is discarded. This **replaces Q14**: no last-4, no address hash, no meter number, no file name. The key is a pseudonym, not anonymous, so it never leaves the browser. See `docs/DESIGN.md` §3.3. |
 
 ## Still open
 
