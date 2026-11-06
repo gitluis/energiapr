@@ -14,6 +14,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.0] — 2026-11-03
+
+### Home
+- **Home page** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.1 and `docs/DESIGN.md` §5.1, in Simple and Detailed:
+  - **Latest bill**:
+    - Simple: kWh as the large figure, plus kWh a day and the all-in ¢ per kWh, with chips vs the previous bill and vs the same month last year. When the previous bill was estimated, its chip turns warn and links to Readings (once that page exists).
+    - Detailed: the same facts as sentences.
+  - **Total-due card**: due date and amount. Then either "Nothing carried over", a carried balance (warn) together with this period's charges, or a credit. A carried balance never enters an average.
+  - **Flags**, shown only when true: latest bill estimated (send a reading before the due date), N of M bills estimated, missing bills, new rates (% for the same kWh leaving out fuel and purchased power, with the all-in % in Detailed), and fuel share when fuel is the single biggest line.
+  - **Last 24 bills** chart: kWh bars with estimated bills hatched and corrected bills outlined; the all-in ¢/kWh line with a halo and a labelled endpoint; the rate-change line and band. Detailed adds a subtitle and two notes ("What is a kWh?", "Why the shaded area?").
+  - **Show all bills**: every bill, newest first, with its reading status and a "Doesn't add up" chip on any bill that fails reconciliation.
+
+---
+
 ## [0.3.0] — 2026-11-03
 
 ### Settings
