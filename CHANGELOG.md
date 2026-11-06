@@ -33,6 +33,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Docs
 - **`docs/DESIGN.md`** §3.3 (duplicates, accounts, redaction) and §4 (bill model: `account.key`, `fingerprint`; no file name, last-4, address hash or meter number). **`docs/OPEN-QUESTIONS.md`**: Q22 recorded, Q14 marked revised. **`CLAUDE.md`** §3, §4, §6, §8. **`README.md`**: the privacy line.
+## [0.4.1] — 2026-11-05
+
+### Technical
+- **Chart tooltips show on hover again** (`js/ui.js`): `ChartKit.applyDefaults` replaced Chart.js's whole animation settings with `{ duration: 300 }`, which dropped the setting that tells Chart.js a value is a colour. Hovering a bar starts a colour fade, which threw (`this._fn is not a function`) and froze every animation on the page, so the tooltip stuck almost invisible. Only the duration is changed now; reduced motion still turns animations off.
+- **Tooltip order and swatches** (`js/ui.js`): every chart's tooltip lists bars before lines, then in dataset order, so on Home the hovered bar comes first. Each row's swatch is a solid square in the colour the series shows on the chart: a line's stroke (dash included), or its fill when it has no visible stroke, like a shaded band; a bar's fill (hatch included) and border; a pie slice's fill, without its white separator. See-through colours are flattened onto the chart's background. A colour too dark to see on the dark tooltip (contrast under 1.6:1, like Home's ink price line or `--ink-2`) gets a white square instead, so it doesn't vanish. Before, lines showed an outlined box, and Chart.js left a thin white ring inside every swatch. A 3 px border in the swatch's own colour now covers it; a bar with a border of its own, like an estimated bar, keeps that border, as in the legend.
+- **Hover check** (`tools/check_app.py`): on desktop, hovers the middle bar of every chart on every page and of a throwaway test chart, with and without reduced motion. Fails if the tooltip doesn't fully show, doesn't list the bar first, or has a swatch with a white ring, in the tooltip's own colour, or shared by series of different colours (the test chart has two lines of different colours). A swatch-rules check builds throwaway pie, band and line charts to check the rules above for kinds of series no page draws yet.
 
 ---
 
