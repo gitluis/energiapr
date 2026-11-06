@@ -4,7 +4,7 @@
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Big Consumers was designed from the same system (v0.9.0) and is approved in its PR. The other tabs get their visual pass later.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Big Consumers was designed from the same system (vX.Y.Z) and is approved in its PR. The other tabs get their visual pass later.
 
 ---
 
@@ -259,7 +259,7 @@ Utilities change their rates and sometimes their bill layout; each observed form
 | Dataset | Source | Stored where | Refresh |
 |---|---|---|---|
 | Crude (Brent, WTI), No. 2 diesel, No. 6 residual, Henry Hub, coal | EIA open data (monthly) | `fuel-prices/eia-monthly.json` (committed, with `source`, `series_id`, `fetched_at`) | `tools/fetch_fuel_prices.py` run by the maintainer; app never fetches at runtime (keeps it offline and privacy-clean). Optional "check for newer data" button later. |
-| Typical Puerto Rico household kWh, appliance table | The utility's consumption calculator, EIA RECS, DOE; for appliances (v0.9.0): EIA RECS 2020 yearly use, UPRM and Virginia Cooperative Extension watts | `reference/household-kwh.json`, `reference/appliances.js` (JavaScript, so the app also works from disk), with citations per row | Manual |
+| Typical Puerto Rico household kWh, appliance table | The utility's consumption calculator, EIA RECS, DOE; for appliances (vX.Y.Z): EIA RECS 2020 yearly use, UPRM and Virginia Cooperative Extension watts | `reference/household-kwh.json`, `reference/appliances.js` (JavaScript, so the app also works from disk), with citations per row | Manual |
 | Line-item and rider explainers | Regulator orders, the bill's explanatory page, consumer-rights law (per profile) | `js/i18n/*.json` content | Manual, cite |
 
 No fabricated numbers: every reference value carries a source URL and date, visible in the UI on hover/tap.
