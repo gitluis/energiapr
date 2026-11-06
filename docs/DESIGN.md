@@ -141,7 +141,7 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
   - avg kWh in tier 1, avg kWh in tier 2, avg total;
   - avg $ in tier 1, avg $ in tier 2, avg $ both;
   - the tier-2 premium in plain words, read from the rates: e.g. "every kWh above <threshold> cost ~0.6¢ more in the base charge", or, when both tiers share one rate, "there is no extra price above <threshold> kWh: every kWh costs the same base rate". The split stays visible as long as the bill prints it.
-- Benchmark line: a cited reference consumption for a Puerto Rico home (Q6, Q21), drawn in kWh a day. v1 uses the 800-kWh-a-month home NEPR uses in its orders, labelled as NEPR's reference, not as an average (`reference/household-kwh.js`).
+- Benchmark line: a cited reference consumption for a Puerto Rico home (Q6, Q21), drawn in kWh a day. v1 uses EIA's 2023–24 average per residential customer, ≈460 kWh a month (≈15.1 kWh a day): each year's residential sales ÷ residential customers, the two years averaged, labelled "Typical PR home (EIA)" with its caveats (billed sales, so rooftop solar pulls it down; every account counts) (`reference/household-kwh.js`).
 
 ### 5.3 Readings (estimated vs actual)
 
