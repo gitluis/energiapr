@@ -114,9 +114,9 @@ const SettingsView = {
       State.bills = [];
       State.source = null;
       State.billOverrides = {};
-      State.lang = 'en';
+      State.lang = browserLang();   // back to the first-visit language
       State.detailLevel = 'simple';
-      document.documentElement.lang = 'en';
+      document.documentElement.lang = State.lang;
       UI._open = {};
       UI.render();
       UI.toast(t('set.data.cleared'), 'ok');

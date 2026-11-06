@@ -4,7 +4,8 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Page-specific expectations below run only when that page exists.
+scrolls sideways. Also checks the header (phone menu, sample tag, Simple | Detailed dropdown,
+definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -107,6 +108,32 @@ def main():
                             fails.append(f"{tag} page scrolls sideways")
                         if shots:
                             page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
+                    # header: on phones the controls sit under the menu button
+                    if page.is_visible("#nav-toggle"):
+                        if page.is_visible("#defs-btn"):
+                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        page.click("#nav-toggle")
+                    elif size == "phone":
+                        fails.append(f"[{size} {lang} {level}] no menu button")
+                    # sample tag: short label, the count on hover
+                    tip = page.get_attribute(".sample-tag", "title") or ""
+                    if str(len(BILLS)) not in tip:
+                        fails.append(f"[{size} {lang} {level}] sample tag tooltip is {tip!r}")
+                    if page.locator("#lang-btn, #banner").count():
+                        fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
+                    # Simple | Detailed dropdown: opens, switches, closes
+                    other = "simple" if level == "detailed" else "detailed"
+                    page.click("#level-btn")
+                    if page.is_hidden("#level-menu"):
+                        fails.append(f"[{size} {lang} {level}] detail-level menu did not open")
+                    page.click(f"#level-menu [data-level={other}]")
+                    if page.evaluate("State.detailLevel") != other or not page.is_hidden("#level-menu"):
+                        fails.append(f"[{size} {lang} {level}] detail-level menu did not switch to {other}")
+                    page.click("#level-btn")
+                    page.keyboard.press("Escape")
+                    if not page.is_hidden("#level-menu"):
+                        fails.append(f"[{size} {lang} {level}] Esc did not close the detail-level menu")
+                    page.evaluate(f"setDetailLevel('{level}')")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -115,10 +142,26 @@ def main():
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
 
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"[{size}] page scrolls sideways with the header menu open")
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
+            ctx.close()
+        # First visit: the language follows the browser; a saved choice wins on later visits.
+        for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
+            ctx = browser.new_context(locale=locale)
+            page = ctx.new_page()
+            page.goto(base)
+            got = page.evaluate("State.lang")
+            if got != want or page.get_attribute("html", "lang") != want:
+                fails.append(f"[first visit {locale}] language is {got!r}, expected {want!r}")
+            if locale == "es-PR":
+                page.evaluate("setLang('en')")
+                page.reload()
+                if page.evaluate("State.lang") != "en":
+                    fails.append("[first visit es-PR] a saved language did not win over the browser's")
             ctx.close()
         browser.close()
     httpd.shutdown()

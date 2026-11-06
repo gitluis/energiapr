@@ -101,7 +101,7 @@ const ConsumptionView = {
       legend,
       bodyHtml: UI.chartBox('cons-season', t('cons.season.aria', {
         peak: ConsumptionView.monthLong(d.peak.m), peakV: Fmt.num(d.peak.value, 1), low: ConsumptionView.monthLong(d.low.m), lowV: Fmt.num(d.low.value, 1)
-      }), 300),
+      }), 380),
       footnote: isDetailed() ? '' : escapeHtml(foot),
       notesHtml: notes
     });
@@ -118,11 +118,11 @@ const ConsumptionView = {
         datasets: [{
           data: vals,
           backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--bar-strong') : ChartKit.css('--bar'))),
-          borderRadius: 5, maxBarThickness: 48
+          borderRadius: 5, maxBarThickness: 64
         }]
       },
       options: {
-        layout: { padding: { top: 28 } },
+        layout: { padding: { top: 32, right: 8 } },
         scales: {
           x: { grid: { display: false }, border: { color: ChartKit.css('--axis') } },
           y: { beginAtZero: true, suggestedMax: Math.ceil(top * 1.12), border: { display: false },

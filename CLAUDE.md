@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.6.0 — foundation + **Settings**, **Home**, **Consumption** and **Readings**.
+**Current version:** v0.6.1 — foundation + **Settings**, **Home**, **Consumption** and **Readings**, with the compact header and wider page.
 
 ---
 
@@ -115,7 +115,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | Dates | `Intl.DateTimeFormat` + helpers in `js/core.js` | Day.js dropped (owner, 2026-11-03): nothing it adds is needed |
 | Fonts | Atkinson Hyperlegible Next + Mono | Self-hosted `fonts/*.woff2` (SIL OFL), never loaded from Google at runtime (§7) |
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
-| i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | English default. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
+| i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | A first visit opens in Spanish when the browser's first language is Spanish, in English otherwise (`browserLang()` in `js/core.js`); the choice made in Settings is saved and wins after that. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
 **No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
@@ -164,7 +164,7 @@ energiapr/
     ├── parser-luma.js    ← pdf.js text → bill model (§4 of DESIGN.md)
     ├── calc.js           ← Pure calculations: tiers, trends, estimation cost, fuel lag
     ├── db.js             ← IndexedDB layer
-    ├── ui.js             ← View registry, tabs, chart helpers, language toggle
+    ├── ui.js             ← View registry, header (tabs, Simple \| Detailed menu, phone menu), chart helpers
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
@@ -191,7 +191,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Reading type** comes from the page-3 meter marker (`L` actual, `E` estimated, anything else `unknown`). Page 4 encodes it by colour only, so do not infer it from text there. "Ajustado" is not a reading type: it is a cancelled-and-rebilled period (`adjustments[]`), whose rebilled figures **replace** the original bill and are never added to it.
 - **Arithmetic must reconcile.** Σ line items = current charges (±$0.01). A bill that does not reconcile is saved with `warnings[]` and flagged in the UI; it is never silently "fixed".
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
-- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. Jargon (kWh, rider, FCA) is defined in the **?** definitions panel; Detailed copy may also explain it inline.
+- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. Jargon (kWh, rider, FCA) is defined in the definitions panel (book icon in the header); Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Fuel prices are committed to `fuel-prices/` and cited reference numbers to `reference/`; fuel prices are refreshed by a maintainer script, reference numbers by hand.
 - **Privacy by default** (Q14). Store account last-4 and a hash of the service address; discard the customer name, full account number and address at parse time.
 - **One account per workspace** (Q7); warn when a second account number appears.

@@ -32,6 +32,13 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | — | Workflow | _Superseded the same day:_ the visual-design docs first waited on branch `feat-home-consumption-readings` for one combined PR. **Now one independent PR per feature**: a foundation PR (shell, data, calculations), then Settings, Home, Consumption and Readings, each branched from `master`. The visual-design docs went in first as their own PRs, one per tab (#10, #11, #12). **No stacked PRs** without the owner's explicit OK (`CLAUDE.md` §0). |
 | — | Stack | **Day.js dropped**; dates use `Intl`. **PDF import deferred** to its own later PR: until then bills come from the samples or a JSON import. |
 
+## Decided — 2026-11-05 (owner, in chat)
+
+| # | Question | Decision |
+|---|---|---|
+| Q22 | Header, width and chart room | **Revises Q17 and Q18.** Page 1400 px wide. Compact header: active-tab pill as tall as the logo; **Simple \| Detailed** is a dropdown; the definitions button is a book icon beside Settings; the sample banner is gone, with a "Sample data" tag (hover: "N sample bills") and **Add your bills** in the header; a menu button on phones. Charts on Home, Consumption and Readings get more room, and the "New rates" legend swatch is redrawn. Recorded in `docs/VISUAL-DESIGN.md` §4 and §7. |
+| Q23 | Where is the language set, and what is the default? | **In Settings only** (no header toggle). **A first visit follows the browser**: Spanish when its first language is Spanish, English otherwise. A saved choice wins afterwards; Clear everything goes back to the browser's language. |
+
 ## Still open
 
 | # | Question | Why it matters | Status |

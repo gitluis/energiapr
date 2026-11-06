@@ -5,6 +5,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.6.1] — 2026-11-05
+
+### Shell
+- **Wider page** — content width 1168 → 1400 px for the header, pages and footer (`--page` in `index.html`); cards get slightly more padding.
+- **Compact header** (`index.html`, `js/ui.js`) — about 52 px tall instead of 68. The active tab's pill is as tall as the logo (30 px) while each tab keeps a 44 px hit area. Controls are 36 px with a mouse and 44 px on touch screens.
+- **Simple | Detailed is a dropdown** — the button shows the current level; the menu lists both with a one-line description and a check on the current one. Esc or a click outside closes it.
+- **Sample banner removed** — a "Sample data" tag (hover: "N sample bills") and the **Add your bills** button now sit in the header. Add your bills shows whenever bills are loaded or the app is empty, not only with sample data.
+- **Definitions button** — a book icon next to Settings replaces the round "?"; the panel is placed from the header's real height.
+- **Language** — the header toggle is gone; Settings is the only place to change it. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise (`browserLang()` in `js/core.js`); a saved choice wins afterwards, and Clear everything returns to the browser's language.
+- **Phone menu** — at 760 px and narrower the tabs and controls fold under a menu button.
+
+### Charts
+- **More room** — Home's *Last 24 bills* and Consumption's *kWh a day, by month* are 380 px tall with wider bars; the 425-kWh bars are 44 px tall with more space between rows; Readings' timeline cells are 64 px tall with larger figures; the catch-up mini bars are 20 px tall. Legends are 14 px (`js/views-home.js`, `js/views-consumption.js`, `js/views-readings.js`, `index.html`).
+- **"New rates" legend swatch** — redrawn as a dashed line with the shaded band beside it, matching the chart.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §2–§4, §7 and §9, `docs/DESIGN.md` and `docs/OPEN-QUESTIONS.md` (Q22, Q23) record the revised header, width, chart sizes and language rule.
+
+### Technical
+- `tools/check_app.py` — checks the phone menu, the sample tag, the Simple | Detailed dropdown and the first-visit language (es-PR, es-US, en-US, fr-FR).
+- Text keys: `banner.*` and `shell.langSwitch` removed; `shell.sample`, `shell.sampleTip`, `shell.add`, `shell.menu`, `shell.simpleHint`, `shell.detailedHint` added (`js/i18n/core.js`).
+
+---
+
 ## [0.6.0] — 2026-11-03
 
 ### Readings

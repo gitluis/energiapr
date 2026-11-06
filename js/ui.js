@@ -1,6 +1,6 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, Simple | Detailed, ?, language, settings),
- * sample banner, definitions panel, shared components and chart helpers
+ * View registry and router, header (tabs, sample tag, Add your bills, Simple | Detailed menu,
+ * definitions, settings, phone menu), definitions panel, shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
 'use strict';
@@ -22,6 +22,8 @@ const UI = {
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
+  _menuOpen: false,   // Simple | Detailed dropdown
+  _navOpen: false,    // phone menu
 
   /* ---------- Analysis cache ---------- */
   analysis() {
@@ -43,7 +45,6 @@ const UI = {
   render() {
     State.view = UI.route();
     UI.renderHeader();
-    UI.renderBanner();
     UI.renderView();
     UI.renderFooter();
     if (UI._panelOpen) UI.renderPanel();
@@ -77,40 +78,62 @@ const UI = {
   renderHeader() {
     const tabs = TAB_ORDER.filter(id => Views[id] && Views[id].tab).map(id => {
       const active = State.view === id;
-      return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.' + id))}</a>`;
+      return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page"' : ''}><span>${escapeHtml(t('tab.' + id))}</span></a>`;
     }).join('');
     const lvl = State.detailLevel;
     const settings = Views.settings
       ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
       : '';
+    const sample = State.source === 'sample' && State.bills.length;
+    const sampleTip = sample ? t('shell.sampleTip', { n: State.bills.length }) : '';
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
     $('#controls').innerHTML = `
-      <div class="seg" role="group" aria-label="${escapeAttr(t('shell.level'))}">
-        <button type="button" data-level="simple" aria-pressed="${lvl === 'simple'}">${escapeHtml(t('shell.simple'))}</button>
-        <button type="button" data-level="detailed" aria-pressed="${lvl === 'detailed'}">${escapeHtml(t('shell.detailed'))}</button>
+      ${sample ? `<span class="sample-tag" title="${escapeAttr(sampleTip)}">${escapeHtml(t('shell.sample'))}<span class="sr-only">: ${escapeHtml(sampleTip)}</span></span>` : ''}
+      ${State.loaded ? `<button type="button" class="btn primary compact" data-action="import">${escapeHtml(t('shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : ''}
+      <div class="menu-wrap">
+        <button type="button" class="menu-btn" id="level-btn" aria-haspopup="menu" aria-expanded="${UI._menuOpen}" aria-controls="level-menu"
+          aria-label="${escapeAttr(t('shell.level') + ': ' + t('shell.' + lvl))}" title="${escapeAttr(t('shell.level'))}">${escapeHtml(t('shell.' + lvl))}${UI.icon('chevron')}</button>
+        <div class="menu" id="level-menu" role="menu" aria-label="${escapeAttr(t('shell.level'))}"${UI._menuOpen ? '' : ' hidden'}>
+          ${['simple', 'detailed'].map(l => `<button type="button" role="menuitemradio" aria-checked="${l === lvl}" data-level="${l}">${UI.icon('check')}<strong>${escapeHtml(t('shell.' + l))}</strong><small>${escapeHtml(t('shell.' + l + 'Hint'))}</small></button>`).join('')}
+        </div>
       </div>
-      <button type="button" class="icon-btn round" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
-        aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">?</button>
-      <button type="button" class="lang-btn" id="lang-btn" aria-label="${escapeAttr(t('shell.langSwitch'))}">
-        ${UI.icon('globe')}<span class="${State.lang === 'en' ? 'on' : ''}">EN</span><span class="dot" aria-hidden="true">·</span><span class="${State.lang === 'es' ? 'on' : ''}">ES</span>
-      </button>
+      <button type="button" class="icon-btn" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
+        aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
       ${settings}`;
-    $$('[data-level]', $('#controls')).forEach(b => b.addEventListener('click', () => setDetailLevel(b.getAttribute('data-level'))));
+    const imp = $('[data-action="import"]', $('#controls'));
+    if (imp) imp.addEventListener('click', () => UI.openImport());
+    $('#level-btn').addEventListener('click', () => UI.toggleLevelMenu());
+    $$('[data-level]', $('#level-menu')).forEach(b => b.addEventListener('click', () => {
+      UI._menuOpen = false;
+      setDetailLevel(b.getAttribute('data-level'));
+      $('#level-btn').focus();
+    }));
     $('#defs-btn').addEventListener('click', () => UI.togglePanel());
-    $('#lang-btn').addEventListener('click', () => setLang(State.lang === 'en' ? 'es' : 'en'));
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
+    // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
+    const nav = $('#nav-toggle');
+    nav.innerHTML = UI.icon(UI._navOpen ? 'close' : 'menu');
+    nav.setAttribute('aria-label', t('shell.menu'));
+    nav.setAttribute('aria-expanded', String(UI._navOpen));
+    $('.header').classList.toggle('is-open', UI._navOpen);
   },
 
-  renderBanner() {
-    const el = $('#banner');
-    if (State.source !== 'sample' || !State.bills.length) { el.hidden = true; el.innerHTML = ''; return; }
-    el.hidden = false;
-    el.innerHTML = `<div class="banner-in">
-      <span>${tHtml('banner.sample', { n: State.bills.length })}</span>
-      <button type="button" class="btn primary" data-action="import">${escapeHtml(t('banner.add'))}</button>
-    </div>`;
-    $('[data-action="import"]', el).addEventListener('click', () => UI.openImport());
+  /** Simple | Detailed dropdown. refocus: return focus to its button (Esc). */
+  toggleLevelMenu(force, refocus) {
+    UI._menuOpen = force == null ? !UI._menuOpen : force;
+    const btn = $('#level-btn'), menu = $('#level-menu');
+    if (!btn || !menu) return;
+    btn.setAttribute('aria-expanded', String(UI._menuOpen));
+    menu.hidden = !UI._menuOpen;
+    if (UI._menuOpen) $('[aria-checked="true"]', menu).focus();
+    else if (refocus) btn.focus();
+  },
+
+  toggleNav(force) {
+    UI._navOpen = force == null ? !UI._navOpen : force;
+    if (!UI._navOpen) UI._menuOpen = false;
+    UI.renderHeader();
   },
 
   renderFooter() {
@@ -222,6 +245,7 @@ const UI = {
     }).join('');
     const p = $('#defs-panel');
     p.hidden = false;
+    p.style.top = ($('.header').offsetHeight + 6) + 'px';   // the header's height changes when it wraps or the phone menu is open
     p.innerHTML = `<div class="panel-head"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
       <button type="button" class="icon-btn round soft" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">×</button></div>
       <dl class="defs">${items}</dl>`;
@@ -247,6 +271,10 @@ const UI = {
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
       ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
       chevron: '<path d="m6 9 6 6 6-6"/>',
+      check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+      menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+      close: '<path d="M6 6l12 12M18 6 6 18"/>',
+      book: '<path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.3.4-8 1.7zM12 6.5v13.4"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
