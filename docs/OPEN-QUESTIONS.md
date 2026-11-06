@@ -32,6 +32,12 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | — | Workflow | _Superseded the same day:_ the visual-design docs first waited on branch `feat-home-consumption-readings` for one combined PR. **Now one independent PR per feature**: a foundation PR (shell, data, calculations), then Settings, Home, Consumption and Readings, each branched from `master`. The visual-design docs went in first as their own PRs, one per tab (#10, #11, #12). **No stacked PRs** without the owner's explicit OK (`CLAUDE.md` §0). |
 | — | Stack | **Day.js dropped**; dates use `Intl`. **PDF import deferred** to its own later PR: until then bills come from the samples or a JSON import. |
 
+## Decided — 2026-11-06 (owner, in chat)
+
+| # | Question | Decision |
+|---|---|---|
+| — | Repository visibility (updates Q9, Q10) | **Private repository on GitHub Pro.** Pro keeps the `master` ruleset enforced on a private repository (on Free it would stay saved but not enforced) and allows GitHub Pages from it. The Pages site itself is public; bills never reach it. Q9 (Pages from `master`) and Q10 (protected `master`) stand. |
+
 ## Still open
 
 | # | Question | Why it matters | Status |
