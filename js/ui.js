@@ -376,24 +376,39 @@ const ChartKit = {
     else if (Chart.defaults.animation) Chart.defaults.animation.duration = 300;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
+    ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series drawn in the tooltip's own colour
     Chart.defaults.plugins.tooltip.titleFont = { family: ChartKit.fontMono(), weight: '600' };
     Chart.defaults.plugins.tooltip.bodyFont = { family: ChartKit.fontMono() };
-    // The bar under the pointer comes first, then lines, each in dataset order
+    // Bars before lines, then dataset order; a chart's `order` sets only drawing order. With one bar per
+    // index (Home) the hovered bar comes first; stacked bars list every segment in dataset order.
     Chart.defaults.plugins.tooltip.itemSort = (a, b) => ChartKit._isBar(b) - ChartKit._isBar(a) || a.datasetIndex - b.datasetIndex;
     Chart.defaults.plugins.tooltip.callbacks.labelColor = ChartKit.tooltipSwatch;
     Chart.defaults.maintainAspectRatio = false;
   },
 
-  _isBar(item) { return (item.dataset.type || item.chart.config.type) === 'bar' ? 1 : 0; },
+  _isBar(item) { return item.chart.getDatasetMeta(item.datasetIndex).type === 'bar' ? 1 : 0; },
 
-  /** Tooltip swatch: bars keep their own fill (hatch included); lines get a solid light square, readable on the dark tooltip */
+  /**
+   * Tooltip swatch: a solid square in the series' own colour, so each row matches its line, bar or slice.
+   * A line shows its stroke; a bar or slice its fill (hatch included) and border. A series drawn in the
+   * tooltip's own colour (the ink price line) shows in --on-dark, or it would vanish.
+   * Chart.js fills the box white, strokes it, then insets the colour 1px: a 3px stroke covers that white ring (2px
+   * still leaves an anti-aliased seam).
+   */
   tooltipSwatch(item) {
-    if (!ChartKit._isBar(item)) {
-      const c = ChartKit.css('--on-dark');
-      return { borderColor: c, backgroundColor: c, borderWidth: 0, borderRadius: 2 };
+    const meta = item.chart.getDatasetMeta(item.datasetIndex);
+    const tipBg = String(item.chart.tooltip.options.backgroundColor).toLowerCase();
+    const shown = c => (typeof c === 'string' && c.toLowerCase() === tipBg ? ChartKit._onDark : c);
+    if (meta.dataset) {   // a line: its dataset element is the line itself
+      const c = shown(meta.dataset.options.borderColor);
+      return { borderColor: c, backgroundColor: c, borderWidth: 3, borderRadius: 2 };
     }
-    const o = item.chart.getDatasetMeta(item.datasetIndex).controller.getStyle(item.dataIndex);
-    return { borderColor: o.borderColor, backgroundColor: o.backgroundColor, borderWidth: o.borderWidth, borderRadius: 2 };
+    const o = meta.controller.getStyle(item.dataIndex);
+    const w = (o.borderWidth && typeof o.borderWidth === 'object' ? Math.max(...Object.values(o.borderWidth)) : o.borderWidth) || 0;
+    return {
+      borderColor: shown(w ? o.borderColor : o.backgroundColor), backgroundColor: shown(o.backgroundColor),
+      borderWidth: Math.max(w, 3), borderDash: o.borderDash, borderDashOffset: o.borderDashOffset, borderRadius: 2
+    };
   },
 
   /** 45° hatch: est-fill background, est-line strokes */
