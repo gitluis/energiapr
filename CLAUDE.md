@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.3.0 — foundation + **Settings**. Home, Consumption and Readings land as independent PRs.
+**Current version:** v0.3.1 — foundation + **Settings**. Home, Consumption and Readings land as independent PRs.
 
 ---
 
@@ -13,7 +13,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### One branch and one PR per change
 
 - **New features, bug fixes and major feature changes each get their own branch and PR.** Don't bundle a bug fix into a feature PR.
-- **Minor changes may be grouped** into one branch/PR — typos, doc wording, small refactors, version/changelog housekeeping.
+- **Minor changes may be grouped** into one branch/PR — typos, doc wording, refactors under the 70% line (§9), version/changelog housekeeping.
 - **Revisions requested in review go on that PR's own branch**, not into a new PR.
 - **Never commit directly to `master`.** Never force-push a branch with an open PR.
 - **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`.
@@ -262,4 +262,14 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-Bump the **patch** version for bug fixes, documentation and other minor changes, the **minor** version for new features, and the **major** version for architectural changes. A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+Versions are `vX.Y.Z`. Pick the bump from the biggest change in the PR:
+
+- **Patch (Z)** — bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
+- **Minor (Y)** — new features. Resets Z. Example: v0.4.2 → v0.5.0.
+- **Major (X)** — major changes: a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
+
+"The code" is the app's own code (`index.html` and `js/`), measured in lines; docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count toward the 70%.
+
+**Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
+
+A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.

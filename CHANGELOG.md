@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.3.1] — 2026-11-05
+
+### Workflow
+- **Versioning rules** (`CLAUDE.md` §9): the bump follows the biggest change in the PR. **Patch (Z)** for bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. **Minor (Y)** for new features, resetting Z. **Major (X)** for major changes, meaning a refactor of at least 70% of the app's own code (`index.html` and `js/`, in lines), a redesign or a shift in the app's idea, resetting Y and Z. Replaces "major for architectural changes".
+- **Before 1.0.0** (`CLAUDE.md` §9, `docs/OPEN-QUESTIONS.md` Q11): 1.0.0 stays reserved for the first usable release; until then a major change bumps the minor version.
+- **Grouping** (`CLAUDE.md` §0): "small refactors" in the list of minor changes that may share a PR now reads "refactors under the 70% line".
+
+---
+
 ## [0.3.0] — 2026-11-03
 
 ### Settings
