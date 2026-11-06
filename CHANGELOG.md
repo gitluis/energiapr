@@ -11,11 +11,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Home page** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.1 and `docs/DESIGN.md` §5.1, in Simple and Detailed:
   - **Latest bill**:
     - Simple: kWh as the large figure, plus kWh a day and the all-in ¢ per kWh, with chips vs the previous bill and vs the same month last year. When the previous bill was estimated, its chip turns warn and links to Readings (once that page exists).
-    - Detailed: the same facts as sentences.
-  - **Total-due card**: due date and amount. Then either "Nothing carried over", a carried balance (warn) together with this period's charges, or a credit. A carried balance never enters an average.
-  - **Flags**, shown only when true: latest bill estimated (send a reading before the due date), N of M bills estimated, missing bills, new rates (% for the same kWh leaving out fuel and purchased power, with the all-in % in Detailed), and fuel share when fuel is the single biggest line.
-  - **Last 24 bills** chart: kWh bars with estimated bills hatched and corrected bills outlined; the all-in ¢/kWh line with a halo and a labelled endpoint; the rate-change line and band. Detailed adds a subtitle and two notes ("What is a kWh?", "Why the shaded area?").
-  - **Show all bills**: every bill, newest first, with its reading status and a "Doesn't add up" chip on any bill that fails reconciliation.
+    - Detailed: the same facts as sentences. "This one includes whatever that estimate missed" only when the latest bill is an actual reading.
+    - Comparisons come from the loaded bills (a corrected month counts with its rebilled kWh); there is no % against a bill with no kWh, and a bill with no kWh shows "—" for its ¢ per kWh instead of 0.
+  - **Total-due card**: due date and amount. Then either "Nothing carried over", a carried balance (warn) together with this period's charges and where to ask the utility for a payment plan (its customer line from `js/profile-luma.js`, as a phone link), or a credit. A carried balance never enters an average. A bill with no balance shows this period's charges, still with its due date.
+  - **Flags**, shown only when true, in the `docs/VISUAL-DESIGN.md` §8.1 order: latest bill estimated (send a reading before the due date), N of M bills estimated, missing bills, fuel share when fuel is the single biggest line, and new rates for the latest rate change only (% for the same kWh leaving out fuel and purchased power, with the all-in % in Detailed).
+  - **Last 24 bills** chart: kWh bars with estimated bills hatched and corrected bills outlined; the all-in ¢/kWh line with a halo and a labelled endpoint; the rate-change line and band. Detailed adds a subtitle and two notes ("What is a kWh?", "Why the shaded area?", which names every rate change on the chart). A bill with no kWh leaves a gap in the price line.
+  - **Show all bills**: every bill, newest first, with its reading status and a "Doesn't add up" chip on any bill that fails reconciliation (not on other warnings).
+
+### Technical
+- **Formatting** (`js/core.js`): `Fmt.num`, `Fmt.pct` and `Fmt.cents` show "—" for a missing value (null, or a division by zero) instead of a made-up 0, ∞ or NaN. New `Fmt.dir(v)` holds the up/down/same rule that `Fmt.delta`'s arrow and Home's sentences share.
+- **Calculations** (`js/calc.js`): `Calc.comparisons` gives no % change (null) against a bill with no kWh. New `Calc.failsReconcile(warnings)` tells reconciliation failures from other warnings. Both checked in `tools/check_calc.js`.
+
+### Docs
+- **`docs/DESIGN.md` §5.1**: comparisons come from the loaded bills, falling back to the printed comparison; a carried balance points to the utility's customer line for a payment plan; the new-rates flag shows only the latest change.
 
 ---
 

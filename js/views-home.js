@@ -21,6 +21,12 @@ const HomeView = {
     return (v > 0.00005 ? '+' : (v < -0.00005 ? '−' : '')) + s;
   },
   href(view) { return Views[view] ? '#/' + view : null; },
+  /** "Jan 2025 and Jul 2026" / "ene 2025 y jul 2026" */
+  list(items) {
+    return typeof Intl.ListFormat === 'function'
+      ? new Intl.ListFormat(locale(), { type: 'conjunction' }).format(items)
+      : items.join(', ');
+  },
 
   /* ---------- 1. Hero + total due ---------- */
   hero(A) {
@@ -30,24 +36,26 @@ const HomeView = {
     const owed = Calc.owed(r);
     const month = Fmt.monthYear(r.ym);
     const readings = HomeView.href('readings');
+    const eyebrow = `<div class="eyebrow">${escapeHtml(t('home.eyebrow', { month, days: t('unit.days', { n: r.days }) }))}</div>`;
+    const label = escapeAttr(t('home.heroLabel', { month }));
 
     let left;
     if (!isDetailed()) {
       const chips = [];
       if (cmp.prev) {
-        const txt = t('home.vsPrev', { delta: Fmt.delta(cmp.prev.change), month: Fmt.month(cmp.prev.ym) });
+        const txt = t('home.simple.vsPrev', { delta: Fmt.delta(cmp.prev.change), month: Fmt.month(cmp.prev.ym) });
         chips.push(cmp.prev.estimated
-          ? UI.chip(txt + ' · ' + t('home.prevEstimated', { month: Fmt.month(cmp.prev.ym) }), 'warn', { href: readings, icon: 'warn' })
+          ? UI.chip(txt + ' · ' + t('home.simple.prevEstimated', { month: Fmt.month(cmp.prev.ym) }), 'warn', { href: readings, icon: 'warn' })
           : UI.chip(txt, 'neutral'));
       }
-      if (cmp.lastYear) chips.push(UI.chip(t('home.vsLastYear', { delta: Fmt.delta(cmp.lastYear.change), month: Fmt.monthYear(cmp.lastYear.ym) }), 'neutral'));
-      left = `<section class="card home-hero" aria-label="${escapeAttr(t('home.heroLabel', { month }))}">
-        <div class="eyebrow">${escapeHtml(t('home.eyebrow', { month, days: t('unit.days', { n: r.days }) }))}</div>
+      if (cmp.lastYear) chips.push(UI.chip(t('home.simple.vsLastYear', { delta: Fmt.delta(cmp.lastYear.change), month: Fmt.monthYear(cmp.lastYear.ym) }), 'neutral'));
+      left = `<section class="card home-hero" aria-label="${label}">
+        ${eyebrow}
         <div class="hero-figs">
           <div class="hero-main"><span class="hero-kwh fig">${escapeHtml(Fmt.num(r.kwh))}</span><span class="hero-unit">${escapeHtml(t('unit.kwh'))}</span></div>
           <div class="hero-side">
             <div><span class="hero-side-fig fig">${escapeHtml(Fmt.num(r.kwhDay, 1))}</span> <span class="muted">${escapeHtml(t('unit.kwhDay'))}</span></div>
-            <div><span class="hero-side-fig fig">${escapeHtml(Fmt.cents(r.allIn))}</span> <span class="muted">${escapeHtml(t('home.centsAllIn'))}</span></div>
+            <div><span class="hero-side-fig fig">${escapeHtml(Fmt.cents(r.allIn))}</span> <span class="muted">${escapeHtml(t('home.simple.centsAllIn'))}</span></div>
           </div>
         </div>
         ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
@@ -56,74 +64,86 @@ const HomeView = {
       const s = [];
       s.push(`<p class="lead">${tHtml('home.detailed.lead', { kwh: Fmt.num(r.kwh), month, perDay: Fmt.num(r.kwhDay, 1) })}</p>`);
       const more = [];
-      if (cmp.prev) more.push(tHtml('home.detailed.vsPrev.' + HomeView.dir(cmp.prev.change), { pct: Fmt.pct(Math.abs(cmp.prev.change)), month: Fmt.monthYear(cmp.prev.ym) }));
-      if (cmp.lastYear) more.push(tHtml('home.detailed.vsLy.' + HomeView.dir(cmp.lastYear.change), { pct: Fmt.pct(Math.abs(cmp.lastYear.change)), month: Fmt.monthYear(cmp.lastYear.ym) }));
+      // A comparison is a sentence only when there is a % to give (no ∞ or NaN against a 0-kWh bill).
+      const compare = (c, key) => {
+        const d = Fmt.dir(c.change);
+        if (d) more.push(tHtml(key + '.' + d, { pct: Fmt.pct(Math.abs(c.change)), month: Fmt.monthYear(c.ym) }));
+      };
+      if (cmp.prev) compare(cmp.prev, 'home.detailed.vsPrev');
+      if (cmp.lastYear) compare(cmp.lastYear, 'home.detailed.vsLy');
       if (cmp.prev && cmp.prev.estimated) {
-        more.push(tHtml('home.detailed.prevEstimated', { month: Fmt.monthYear(cmp.prev.ym) }) +
+        // Only an actual reading catches up what the estimate missed (DESIGN.md §5.3).
+        const key = r.readingType === 'actual' ? 'home.detailed.prevEstimated' : 'home.detailed.prevEstimatedNoCatchUp';
+        more.push(tHtml(key, { month: Fmt.monthYear(cmp.prev.ym) }) +
           (readings ? ` <a href="${readings}">${escapeHtml(t('home.detailed.seeReadings'))}</a>` : ''));
       }
-      more.push(tHtml('home.detailed.charges', { amount: Fmt.money(r.current), cents: Fmt.cents(r.allIn) }));
+      more.push(r.allIn == null
+        ? tHtml('home.detailed.chargesNoKwh', { amount: Fmt.money(r.current) })
+        : tHtml('home.detailed.charges', { amount: Fmt.money(r.current), cents: Fmt.cents(r.allIn) }));
       s.push(`<p class="second">${more.join(' ')}</p>`);
-      left = `<section class="card home-hero detailed" aria-label="${escapeAttr(t('home.heroLabel', { month }))}">
-        <div class="eyebrow">${escapeHtml(t('home.eyebrow', { month, days: t('unit.days', { n: r.days }) }))}</div>${s.join('')}</section>`;
+      left = `<section class="card home-hero detailed" aria-label="${label}">${eyebrow}${s.join('')}</section>`;
     }
     return `<div class="home-top">${left}${HomeView.totalCard(r, owed)}</div>`;
   },
 
-  dir(v) { return Math.round(v * 100) === 0 ? 'same' : (v > 0 ? 'up' : 'down'); },
-
   totalCard(r, owed) {
-    const due = r.due ? t('home.total.eyebrowDue', { date: Fmt.date(r.due) }) : t('home.total.eyebrow');
     if (!owed) {
-      return `<section class="card total-card"><div class="eyebrow">${escapeHtml(t('home.total.charges'))}</div>
+      // No balance on the bill: its charges, still with the due date when the bill has one.
+      const eyebrow = r.due ? t('home.total.chargesDue', { date: Fmt.date(r.due) }) : t('home.total.charges');
+      return `<section class="card total-card"><div class="eyebrow">${escapeHtml(eyebrow)}</div>
         <div class="total-fig fig">${escapeHtml(Fmt.money(r.current))}</div></section>`;
     }
-    let line;
-    if (Math.abs(owed.carried) < 0.005) {
-      line = isDetailed()
-        ? `<p class="total-line tone-ok">${UI.icon('ok')}<span>${tHtml('home.detailed.total.nothing')}</span></p>`
-        : `<p class="total-line tone-ok">${UI.icon('ok')}<span>${escapeHtml(t('home.total.nothingCarried'))}</span></p>`;
-    } else if (owed.carried > 0) {
-      line = isDetailed()
-        ? `<p class="total-line tone-warn">${UI.icon('warn')}<span>${tHtml('home.detailed.total.carried', { carried: Fmt.money(owed.carried), total: Fmt.money(owed.total) })}</span></p>`
-        : `<p class="total-line tone-warn">${UI.icon('warn')}<span>${escapeHtml(t('home.total.carried', { amount: Fmt.money(owed.carried) }))}</span></p>
-           <p class="small muted">${escapeHtml(t('home.total.thisPeriod', { amount: Fmt.money(r.raw.charges.current) }))}</p>`;
-    } else {
-      line = isDetailed()
-        ? `<p class="total-line tone-ok">${UI.icon('ok')}<span>${tHtml('home.detailed.total.credit', { credit: Fmt.money(-owed.carried), total: Fmt.money(owed.total) })}</span></p>`
-        : `<p class="total-line tone-ok">${UI.icon('ok')}<span>${escapeHtml(t('home.total.credit', { amount: Fmt.money(-owed.carried) }))}</span></p>
-           <p class="small muted">${escapeHtml(t('home.total.thisPeriod', { amount: Fmt.money(r.raw.charges.current) }))}</p>`;
+    const due = r.due ? t('home.total.eyebrowDue', { date: Fmt.date(r.due) }) : t('home.total.eyebrow');
+    const kind = Math.abs(owed.carried) < 0.005 ? 'nothing' : (owed.carried > 0 ? 'carried' : 'credit');
+    const warn = kind === 'carried';
+    let lines = `<p class="total-line tone-${warn ? 'warn' : 'ok'}">${UI.icon(warn ? 'warn' : 'ok')}<span>${
+      tlHtml('home', 'total.' + kind, { amount: Fmt.money(Math.abs(owed.carried)), total: Fmt.money(owed.total) })}</span></p>`;
+    if (kind !== 'nothing' && !isDetailed()) {
+      lines += `<p class="small muted">${escapeHtml(t('home.simple.total.thisPeriod', { amount: Fmt.money(r.raw.charges.current) }))}</p>`;
     }
+    if (warn) lines += HomeView.paymentPlan();
     return `<section class="card total-card">
       <div class="eyebrow">${escapeHtml(due)}</div>
       <div class="total-fig fig">${escapeHtml(Fmt.money(owed.total))}</div>
-      ${line}
+      ${lines}
     </section>`;
   },
 
-  /* ---------- 2. Flags (only when true) ---------- */
+  /** Where to ask for a payment plan, next to a carried balance (DESIGN.md §5.1): the utility's customer line. */
+  paymentPlan() {
+    const phone = Profile.readingChannels && Profile.readingChannels.phone;
+    if (!phone) return '';
+    return `<p class="small">${escapeHtml(t('home.total.paymentPlan', { utility: Profile.utility }))}
+      <a href="tel:+${escapeAttr(phone.replace(/\D/g, ''))}">${escapeHtml(phone)}</a></p>`;
+  },
+
+  /* ---------- 2. Flags (only when true), in VISUAL-DESIGN.md §8.1 order: estimated · fuel share · rate change ---------- */
   flags(A) {
-    const L = State.detailLevel, out = [];
+    const out = [];
     const readings = HomeView.href('readings');
     const r = A.latest;
     if (r.readingType === 'estimated') {
-      out.push(UI.flag(tHtml('home.flag.latestEstimated', { date: r.due ? Fmt.date(r.due) : '—' }), 'warn', readings));
+      out.push(UI.flag(r.due
+        ? tHtml('home.flag.latestEstimated', { date: Fmt.date(r.due) })
+        : tHtml('home.flag.latestEstimatedNoDate'), 'warn', readings));
     }
     if (A.estimated.length) {
-      const html = tHtml('home.' + L + '.flag.estimated', { n: A.estimated.length, total: A.rows.length }) +
-        (L === 'detailed' && readings ? ' ' + escapeHtml(t('home.detailed.flag.seeReadings')) : '');
+      const html = tlHtml('home', 'flag.estimated', { n: A.estimated.length, total: A.rows.length }) +
+        (isDetailed() && readings ? ' ' + escapeHtml(t('home.detailed.flag.seeReadings')) : '');
       out.push(UI.flag(html, 'warn', readings));
     }
     A.gaps.forEach(g => {
-      out.push(UI.flag(tHtml('home.' + L + '.flag.gap', { months: g.missing.map(Fmt.monthYear).join(', '), n: g.missing.length }), 'warn'));
-    });
-    A.rateChanges.forEach(rc => {
-      out.push(UI.flag(tHtml('home.' + L + '.flag.rate.' + (rc.pct >= 0 ? 'up' : 'down'), {
-        month: Fmt.monthYear(rc.row.ym), pct: HomeView.signedPct(rc.pct), pctAbs: Fmt.pct(Math.abs(rc.pct), 1), pctAll: HomeView.signedPct(rc.pctAll)
-      }), 'info'));
+      out.push(UI.flag(tlHtml('home', 'flag.gap', { months: HomeView.list(g.missing.map(m => Fmt.monthYear(m))), n: g.missing.length }), 'warn'));
     });
     const fuel = Calc.fuelShare(r);
-    if (fuel && fuel.biggest) out.push(UI.flag(tHtml('home.' + L + '.flag.fuel', { pct: Fmt.pct(fuel.share) }), 'info'));
+    if (fuel && fuel.biggest) out.push(UI.flag(tlHtml('home', 'flag.fuel', { pct: Fmt.pct(fuel.share) }), 'info'));
+    // Only the latest rate change: "new rates since <month>" holds until the next change.
+    const rc = A.rateChanges[A.rateChanges.length - 1];
+    if (rc) {
+      out.push(UI.flag(tlHtml('home', 'flag.rate.' + (rc.pct >= 0 ? 'up' : 'down'), {
+        month: Fmt.monthYear(rc.row.ym), pct: HomeView.signedPct(rc.pct), pctAbs: Fmt.pct(Math.abs(rc.pct), 1), pctAll: HomeView.signedPct(rc.pctAll)
+      }), 'info'));
+    }
     return out.length ? `<section class="flags" aria-label="${escapeAttr(t('home.flagsLabel'))}">${out.join('')}</section>` : '';
   },
 
@@ -133,17 +153,18 @@ const HomeView = {
   chartCard(A) {
     const rows = HomeView.chartRows(A);
     const r = A.latest;
+    const marks = ChartKit.periodMarks(A, rows);   // the same rate-change marks drawChart draws
     const legend = [{ label: t('home.legend.kwh'), kind: 'bar' }];
     if (rows.some(x => x.readingType === 'estimated')) legend.push({ label: t('status.estimated'), kind: 'est' });
     if (rows.some(x => x.corrected)) legend.push({ label: t('status.corrected'), kind: 'corr' });
     legend.push({ label: t('home.legend.price'), kind: 'line' });
-    const marks = A.rateChanges.filter(rc => rows.indexOf(rc.row) > 0);
-    if (marks.length) legend.push({ label: t('home.legend.newRates'), kind: 'band' });
+    if (marks.at.length) legend.push({ label: t('home.legend.newRates'), kind: 'band' });
     let notes = '';
     if (isDetailed()) {
       notes = `<div class="note"><h3>${escapeHtml(t('home.note.kwh.title'))}</h3><p>${escapeHtml(t('home.note.kwh.text'))}</p></div>`;
-      if (marks.length) {
-        notes += `<div class="note"><h3>${escapeHtml(t('home.note.band.title'))}</h3><p>${escapeHtml(t('home.note.band.text', { month: Fmt.monthYear(marks[0].row.ym) }))}</p></div>`;
+      if (marks.at.length) {
+        const months = HomeView.list(marks.at.map(i => Fmt.monthYear(rows[i].ym)));
+        notes += `<div class="note"><h3>${escapeHtml(t('home.note.band.title'))}</h3><p>${escapeHtml(t('home.note.band.text', { months }))}</p></div>`;
       }
     }
     return UI.card({
@@ -151,18 +172,21 @@ const HomeView = {
       subtitle: isDetailed() ? escapeHtml(t('home.chart.sub')) : '',
       legend,
       bodyHtml: UI.chartBox('home-chart', t('home.chart.aria', { n: rows.length, kwh: Fmt.num(r.kwh), cents: Fmt.cents(r.allIn) }), 320),
-      footnote: isDetailed() ? '' : escapeHtml(t('home.chart.footnote')),
+      footnote: isDetailed() ? '' : escapeHtml(t('home.simple.chart.footnote')),
       notesHtml: notes
     });
   },
 
   drawChart(A) {
     const rows = HomeView.chartRows(A);
+    const last = rows[rows.length - 1];
     const hatch = ChartKit.hatch();
     const bar = ChartKit.css('--bar');
+    const estLine = ChartKit.css('--est-line');
     const yms = rows.map(r => r.ym);
     const marks = ChartKit.periodMarks(A, rows);
-    const price = rows.map(r => +(r.allIn * 100).toFixed(2));
+    // A bill with no kWh has no price: a gap in the line, not a point at 0¢.
+    const price = rows.map(r => (r.allIn == null ? null : +(r.allIn * 100).toFixed(2)));
     UI.chart('home-chart', {
       type: 'bar',
       data: {
@@ -171,7 +195,7 @@ const HomeView = {
           {
             type: 'bar', label: t('home.legend.kwh'), data: rows.map(r => r.kwh), yAxisID: 'y', order: 3,
             backgroundColor: rows.map(r => (r.readingType === 'estimated' ? hatch : bar)),
-            borderColor: rows.map(r => (r.readingType === 'estimated' ? ChartKit.css('--est-line') : bar)),
+            borderColor: rows.map(r => (r.readingType === 'estimated' ? estLine : bar)),
             borderWidth: rows.map(r => (r.readingType === 'estimated' ? 1.5 : 0)),
             borderRadius: 4, maxBarThickness: 34
           },
@@ -199,7 +223,7 @@ const HomeView = {
         },
         plugins: {
           tooltip: {
-            filter: item => item.datasetIndex !== 1,
+            filter: item => item.datasetIndex !== 1 && item.raw != null,
             callbacks: {
               title: items => Fmt.monthYear(yms[items[0].dataIndex]),
               label: item => item.datasetIndex === 0
@@ -209,7 +233,7 @@ const HomeView = {
           },
           epRatePeriods: marks,
           epOutline: { indices: rows.map((r, i) => (r.corrected ? i : -1)).filter(i => i >= 0), datasetIndex: 0 },
-          epEndLabel: { datasetIndex: 2, text: Fmt.cents(rows[rows.length - 1].allIn) }
+          epEndLabel: { datasetIndex: 2, text: last.allIn == null ? '' : Fmt.cents(last.allIn) }
         }
       },
       plugins: [ChartKit.ratePeriods, ChartKit.outline, ChartKit.endLabel]
@@ -228,7 +252,8 @@ const HomeView = {
       escapeHtml(Fmt.num(r.days)),
       escapeHtml(Fmt.num(r.kwh)),
       escapeHtml(Fmt.num(r.kwhDay, 1)),
-      UI.statusChip(r) + (r.warnings && r.warnings.length ? ' ' + UI.chip(t('status.warning'), 'warn') : ''),
+      // "Doesn't add up" only for a failed reconciliation, not for any warning (CLAUDE.md §4).
+      UI.statusChip(r) + (Calc.failsReconcile(r.warnings) ? ' ' + UI.chip(t('status.warning'), 'warn') : ''),
       escapeHtml(Fmt.money(r.current)),
       escapeHtml(Fmt.cents(r.allIn))
     ]);
