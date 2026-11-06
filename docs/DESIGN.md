@@ -121,14 +121,14 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
 
 ### 5.1 Home (Overview)
 
-- "You used **N kWh** last month (**about X kWh a day**). That is **↑/↓ Y% vs the previous month** and **↑/↓ Z% vs the same month last year**." (Straight from the bill's printed comparison when there is one — no inference needed.)
+- "You used **N kWh** last month (**about X kWh a day**). That is **↑/↓ Y% vs the previous month** and **↑/↓ Z% vs the same month last year**." Compared with the loaded bills, so a corrected month counts with its rebilled kWh (§4: the rebilled period replaces the original); the bill's printed comparison is used only when that bill isn't loaded. No % is given against a bill with no kWh.
 - "This period's charges were **$T**, which works out to **$R per kWh** all-in." Always this period's charges, never the total due.
-- **Total owed shown separately** when it differs: "You also have **$P** carried over from earlier bills, so the total due is **$D**." Plain, non-judgmental, with a link to the utility's payment-plan info. A carried balance never feeds consumption or cost averages.
+- **Total owed shown separately** when it differs: "You also have **$P** carried over from earlier bills, so the total due is **$D**." Plain, non-judgmental, with where to ask the utility for a payment plan: its customer line from the utility profile, as a phone link. A carried balance never feeds consumption or cost averages.
 - **Plain-language flags**, only shown when true:
   - "⚠ One or more of your bills was *estimated*, not read." → links to Readings tab
   - "⚠ There is a gap in your bills (missing: …)."
   - "ℹ Fuel cost is **X%** of your bill — the single biggest piece."
-  - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
+  - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data; only the latest change, since "new rates since <month>" holds until the next one). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
 - Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more.
 - A tiny "What is a kWh?" explainer: *one kWh = running a 1,000-watt appliance (a hair dryer) for one hour.*
 

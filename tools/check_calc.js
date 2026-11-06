@@ -60,6 +60,15 @@ check('F2 has no tier premium', tiers[1].premium === 0);
 const cmp = Calc.comparisons(A.rows, A.rows.length - 1);
 check('latest vs previous bill ≈ +55%, previous was estimated', near(cmp.prev.change, 0.548, 0.001) && cmp.prev.estimated, (cmp.prev.change * 100).toFixed(1) + '%');
 check('latest vs same month last year ≈ +26%', near(cmp.lastYear.change, 0.262, 0.001), (cmp.lastYear.change * 100).toFixed(1) + '%');
+// A previous bill with 0 kWh gives no % change (null), never Infinity or NaN.
+const zeroRows = Calc.rows(bills.map(b => (b.id === A.rows[A.rows.length - 2].id ? Object.assign({}, b, { kwh: 0 }) : b)));
+const zeroCmp = Calc.comparisons(zeroRows, zeroRows.length - 1);
+check('no % change against a 0-kWh previous bill', zeroCmp.prev.change === null && near(zeroCmp.lastYear.change, 0.262, 0.001), String(zeroCmp.prev.change));
+
+// "Doesn't add up" is only a reconcile() failure, not any warning.
+check('failsReconcile: reconcile codes only',
+  Calc.failsReconcile(['total']) && Calc.failsReconcile(['line:FCA']) && !Calc.failsReconcile(['parse:comparison-missing']) &&
+  !Calc.failsReconcile([]) && !Calc.failsReconcile(undefined));
 
 // Totals owed: two carried balances in the samples (bills ending Jul 2025 and Jul 2026 unpaid).
 const carried = A.rows.map(r => Calc.owed(r)).filter(o => o && o.carried > 0.005);

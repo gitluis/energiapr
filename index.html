@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.3.0">
+<html lang="en" data-version="0.4.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -303,6 +303,27 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* [/view-css:settings] */
 
 /* [view-css:home] */
+.home-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+@media (max-width: 860px) { .home-top { grid-template-columns: 1fr; } }
+.home-hero { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
+.hero-figs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 36px; }
+.hero-main { display: flex; align-items: baseline; gap: 8px; }
+.hero-kwh { font-size: 56px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: -.01em; }
+.hero-unit { font-size: 20px; font-weight: 700; color: var(--muted); }
+.hero-side { display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px; font-size: 15px; }
+.hero-side-fig { font-size: 22px; font-weight: 800; }
+.home-hero .lead { font-size: 30px; font-weight: 500; line-height: 1.25; }
+.home-hero .lead strong { font-weight: 800; }
+.home-hero .second { font-size: 22px; font-weight: 400; line-height: 1.4; color: var(--ink-2); }
+.home-hero .second strong { font-weight: 700; color: var(--ink); }
+@media (max-width: 640px) { .home-hero .lead { font-size: 24px; } .home-hero .second { font-size: 18px; } .hero-kwh { font-size: 48px; } }
+.total-card { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; }
+.total-fig { font-size: 40px; font-weight: 800; line-height: 1.05; }
+.level-detailed .total-fig { font-size: 44px; }
+.total-line { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; font-weight: 600; padding: 8px 12px; border-radius: var(--r-tile); }
+.level-detailed .total-line { font-weight: 400; }
+.total-line.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.total-line.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
 /* [/view-css:home] */
 
 /* [view-css:consumption] */
@@ -354,6 +375,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <!-- [/view:settings] -->
 
 <!-- [view:home] -->
+<script src="js/i18n/home.js"></script>
+<script src="js/views-home.js"></script>
 <!-- [/view:home] -->
 
 <!-- [view:consumption] -->
