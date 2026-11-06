@@ -171,7 +171,7 @@ const HomeView = {
       title: t('home.chart.title', { n: rows.length }),
       subtitle: isDetailed() ? escapeHtml(t('home.chart.sub')) : '',
       legend,
-      bodyHtml: UI.chartBox('home-chart', t('home.chart.aria', { n: rows.length, kwh: Fmt.num(r.kwh), cents: Fmt.cents(r.allIn) }), 320),
+      bodyHtml: UI.chartBox('home-chart', t('home.chart.aria', { n: rows.length, kwh: Fmt.num(r.kwh), cents: Fmt.cents(r.allIn) }), 380),
       footnote: isDetailed() ? '' : escapeHtml(t('home.simple.chart.footnote')),
       notesHtml: notes
     });
@@ -197,7 +197,7 @@ const HomeView = {
             backgroundColor: rows.map(r => (r.readingType === 'estimated' ? hatch : bar)),
             borderColor: rows.map(r => (r.readingType === 'estimated' ? estLine : bar)),
             borderWidth: rows.map(r => (r.readingType === 'estimated' ? 1.5 : 0)),
-            borderRadius: 4, maxBarThickness: 34
+            borderRadius: 4, maxBarThickness: 40, categoryPercentage: 0.72
           },
           {
             type: 'line', label: '', data: price, yAxisID: 'y2', order: 2,
@@ -212,7 +212,7 @@ const HomeView = {
         ]
       },
       options: {
-        layout: { padding: { top: 26, right: 8 } },
+        layout: { padding: { top: 30, right: 8 } },
         interaction: { mode: 'index', intersect: false },
         scales: {
           x: { grid: { display: false }, border: { color: ChartKit.css('--axis') }, ticks: { autoSkip: false, maxRotation: 0, callback: ChartKit.monthTicks(yms) } },

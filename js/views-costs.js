@@ -153,7 +153,7 @@ const CostsView = {
       title: t('costs.chart.title', { n: rows.length }),
       subtitle: isDetailed() ? escapeHtml(t('costs.chart.sub')) : '',
       legend,
-      bodyHtml: UI.chartBox('costs-chart', t('costs.chart.aria', { n: rows.length, month: Fmt.monthYear(last.ym), total: Fmt.money(last.current) }), 320),
+      bodyHtml: UI.chartBox('costs-chart', t('costs.chart.aria', { n: rows.length, month: Fmt.monthYear(last.ym), total: Fmt.money(last.current) }), 380),
       footnote: escapeHtml(t('costs.chart.footnote')),
       notesHtml: notes
     });
@@ -412,7 +412,7 @@ const CostsView = {
       type: 'bar', label: CostsView.groupName(g), data: parts.map(p => p[g]),
       backgroundColor: CostsView.color(g), borderColor: bg,
       borderWidth: { top: k === top ? 0 : 2, left: 0, right: 0, bottom: 0 }, borderSkipped: false,
-      borderRadius: k === top ? { topLeft: 4, topRight: 4 } : 0, maxBarThickness: 34, stack: 'bill'
+      borderRadius: k === top ? { topLeft: 4, topRight: 4 } : 0, maxBarThickness: 40, categoryPercentage: 0.72, stack: 'bill'
     }));
     // The corrected outline wraps the whole stack: from the top piece's top to the bottom piece's base.
     const stackOutline = {

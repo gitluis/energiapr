@@ -109,6 +109,12 @@ const sw = Calc.switchover(rc.row, rc.prevRow, '2026-07-01', A.threshold, A.peri
 check('switchover: 19 of 30 days before Jul 1, a day split ≈ $5.47 less', sw && sw.daysBefore === 19 && sw.daysAfter === 11 && sw.diff === 5.47,
   sw && (sw.daysBefore + '/' + (sw.daysBefore + sw.daysAfter) + ' days, ' + sw.diff));
 check('no switchover for a bill that starts after the change', Calc.switchover(A.latest, A.rows[A.rows.length - 2], '2026-07-01', A.threshold, A.periods) === null);
+// Consumption benchmark (Q21): the stored kWh a month must match EIA's sales ÷ customers, the two years averaged.
+const HK = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'household-kwh.js'), 'utf8') + '\nReference.householdKwh', { window: {} });
+const bench = HK.rows.find(r => r.id === HK.benchmark);
+const derived = Calc.mean(bench.years.map(y => y.salesMWh * 1000 / y.customers / 12));
+check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derived) === bench.kwhPerMonth && bench.kwhPerMonth === 460,
+  derived.toFixed(1) + ' kWh/mo, ' + (bench.kwhPerMonth / HK.daysPerMonth).toFixed(2) + ' kWh/day');
 
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');
 process.exit(fails ? 1 : 0);

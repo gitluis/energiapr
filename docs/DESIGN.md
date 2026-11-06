@@ -28,9 +28,9 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 |---|---|
 | **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
-| **Bilingual, English default** | Every visible string goes through `t(key)`. Spanish/English toggle icon in the header, persisted. |
+| **Bilingual** | Every visible string goes through `t(key)`. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise; the language is then changed in Settings and persisted. |
 | **Hosting** | GitHub Pages from `master`, plus opening `index.html` locally as a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
-| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch (**Simple \| Detailed**, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A **?** panel defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
+| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `fuel-prices/` and `reference/` hold public, cited data only. |
 
 ---
@@ -117,7 +117,7 @@ Rider codes are an **open enum** — the parser keeps any rider line it does not
 
 ## 5. The tabs
 
-Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the **?** definitions panel (`docs/VISUAL-DESIGN.md` §3).
+Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
 
 ### 5.1 Home (Overview)
 
@@ -141,7 +141,7 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
   - avg kWh in tier 1, avg kWh in tier 2, avg total;
   - avg $ in tier 1, avg $ in tier 2, avg $ both;
   - the tier-2 premium in plain words, read from the rates: e.g. "every kWh above <threshold> cost ~0.6¢ more in the base charge", or, when both tiers share one rate, "there is no extra price above <threshold> kWh: every kWh costs the same base rate". The split stays visible as long as the bill prints it.
-- Benchmark line: typical Puerto Rico residential monthly kWh (sourced; see Q6).
+- Benchmark line: a cited reference consumption for a Puerto Rico home (Q6, Q21), drawn in kWh a day. v1 uses EIA's 2023–24 average per residential customer, ≈460 kWh a month (≈15.1 kWh a day): each year's residential sales ÷ residential customers, the two years averaged, labelled "Typical PR home (EIA)" with its caveats (billed sales, so rooftop solar pulls it down; every account counts) (`reference/household-kwh.js`).
 
 ### 5.3 Readings (estimated vs actual)
 
@@ -207,7 +207,7 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
 ### 5.7 Settings
 
-Language, detail level (Simple / Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
+Language (the only place to change it), More detail (on = Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
 
 ---
 
@@ -267,7 +267,7 @@ No fabricated numbers: every reference value carries a source URL and date, visi
 ## 9. Internationalisation
 
 - `js/i18n/en.json`, `js/i18n/es.json`; `t('key', {vars})` with ICU-style plurals for the few cases that need them.
-- Default `en`; toggle is a flag/globe icon top-right; choice stored in localStorage.
+- A first visit follows the browser (`es` when its first language is Spanish, `en` otherwise); the language is changed in Settings; the choice is stored in localStorage.
 - Numbers/dates use `Intl.NumberFormat` / `Intl.DateTimeFormat` with the active locale (`en-PR` / `es-PR`); currency always USD.
 - Bill labels stay in the bill's own language in the parser (that is what the PDF says) and are mapped to i18n keys for display.
 

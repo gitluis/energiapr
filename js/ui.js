@@ -1,6 +1,6 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, Simple | Detailed, ?, language, settings),
- * sample banner, definitions panel, shared components and chart helpers
+ * View registry and router, header (tabs, data tag, Add bills, More detail switch,
+ * definitions, settings, phone menu), definitions panel, shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
 'use strict';
@@ -22,6 +22,7 @@ const UI = {
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
+  _navOpen: false,    // phone menu
 
   /* ---------- Analysis cache ---------- */
   analysis() {
@@ -43,7 +44,6 @@ const UI = {
   render() {
     State.view = UI.route();
     UI.renderHeader();
-    UI.renderBanner();
     UI.renderView();
     UI.renderFooter();
     if (UI._panelOpen) UI.renderPanel();
@@ -77,40 +77,59 @@ const UI = {
   renderHeader() {
     const tabs = TAB_ORDER.filter(id => Views[id] && Views[id].tab).map(id => {
       const active = State.view === id;
-      return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.' + id))}</a>`;
+      return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page"' : ''}><span>${escapeHtml(t('tab.' + id))}</span></a>`;
     }).join('');
-    const lvl = State.detailLevel;
     const settings = Views.settings
       ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
       : '';
+    // Whose data is on screen: example bills (amber dot) or the user's own (green dot). Nothing loaded: no tag.
+    const n = State.bills.length;
+    const example = State.source === 'sample';
+    const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" title="${escapeAttr(tagTip)}"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span></span>` : '';
+    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
+    const own = n && !example;
+    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : '';
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
     $('#controls').innerHTML = `
-      <div class="seg" role="group" aria-label="${escapeAttr(t('shell.level'))}">
-        <button type="button" data-level="simple" aria-pressed="${lvl === 'simple'}">${escapeHtml(t('shell.simple'))}</button>
-        <button type="button" data-level="detailed" aria-pressed="${lvl === 'detailed'}">${escapeHtml(t('shell.detailed'))}</button>
-      </div>
-      <button type="button" class="icon-btn round" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
-        aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">?</button>
-      <button type="button" class="lang-btn" id="lang-btn" aria-label="${escapeAttr(t('shell.langSwitch'))}">
-        ${UI.icon('globe')}<span class="${State.lang === 'en' ? 'on' : ''}">EN</span><span class="dot" aria-hidden="true">·</span><span class="${State.lang === 'es' ? 'on' : ''}">ES</span>
-      </button>
+      ${tag}
+      ${add}
+      ${UI.levelSwitch('level-btn')}
+      <button type="button" class="icon-btn" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
+        aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
       ${settings}`;
-    $$('[data-level]', $('#controls')).forEach(b => b.addEventListener('click', () => setDetailLevel(b.getAttribute('data-level'))));
+    const imp = $('[data-action="import"]', $('#controls'));
+    if (imp) imp.addEventListener('click', () => UI.openImport());
+    UI.wireLevelSwitch($('#level-btn'));
     $('#defs-btn').addEventListener('click', () => UI.togglePanel());
-    $('#lang-btn').addEventListener('click', () => setLang(State.lang === 'en' ? 'es' : 'en'));
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
+    // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
+    const nav = $('#nav-toggle');
+    nav.innerHTML = UI.icon(UI._navOpen ? 'close' : 'menu');
+    nav.setAttribute('aria-label', t('shell.menu'));
+    nav.setAttribute('aria-expanded', String(UI._navOpen));
+    $('.header').classList.toggle('is-open', UI._navOpen);
   },
 
-  renderBanner() {
-    const el = $('#banner');
-    if (State.source !== 'sample' || !State.bills.length) { el.hidden = true; el.innerHTML = ''; return; }
-    el.hidden = false;
-    el.innerHTML = `<div class="banner-in">
-      <span>${tHtml('banner.sample', { n: State.bills.length })}</span>
-      <button type="button" class="btn primary" data-action="import">${escapeHtml(t('banner.add'))}</button>
-    </div>`;
-    $('[data-action="import"]', el).addEventListener('click', () => UI.openImport());
+  /** "More detail" on/off switch: off = Simple (the default), on = Detailed. Used in the header and in Settings (hideLabel: the card's heading already names it). */
+  levelSwitch(id, hideLabel) {
+    const on = isDetailed();
+    return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}" title="${escapeAttr(t('shell.moreDetailTip'))}">
+      <span${hideLabel ? ' class="sr-only"' : ''}>${escapeHtml(t('shell.moreDetail'))}</span><span class="switch" aria-hidden="true"></span></button>`;
+  },
+  wireLevelSwitch(btn) {
+    const id = btn.id;
+    btn.addEventListener('click', () => {
+      setDetailLevel(isDetailed() ? 'simple' : 'detailed');
+      const again = $('#' + id);   // the header and page re-render; keep keyboard focus on the switch
+      if (again) again.focus();
+    });
+  },
+
+  toggleNav(force) {
+    UI._navOpen = force == null ? !UI._navOpen : force;
+    UI.renderHeader();
   },
 
   renderFooter() {
@@ -222,6 +241,7 @@ const UI = {
     }).join('');
     const p = $('#defs-panel');
     p.hidden = false;
+    p.style.top = ($('.header').offsetHeight + 6) + 'px';   // the header's height changes when it wraps or the phone menu is open
     p.innerHTML = `<div class="panel-head"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
       <button type="button" class="icon-btn round soft" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">×</button></div>
       <dl class="defs">${items}</dl>`;
@@ -247,6 +267,10 @@ const UI = {
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
       ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
       chevron: '<path d="m6 9 6 6 6-6"/>',
+      plus: '<path d="M12 3v18M3 12h18"/>',
+      menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+      close: '<path d="M6 6l12 12M18 6 6 18"/>',
+      book: '<path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.3.4-8 1.7zM12 6.5v13.4"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
