@@ -1,5 +1,5 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, data tag, Add bills, Simple | Detailed menu,
+ * View registry and router, header (tabs, data tag, Add bills, More detail switch,
  * definitions, settings, phone menu), definitions panel, shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
@@ -22,7 +22,6 @@ const UI = {
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
-  _menuOpen: false,   // Simple | Detailed dropdown
   _navOpen: false,    // phone menu
 
   /* ---------- Analysis cache ---------- */
@@ -80,7 +79,6 @@ const UI = {
       const active = State.view === id;
       return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page"' : ''}><span>${escapeHtml(t('tab.' + id))}</span></a>`;
     }).join('');
-    const lvl = State.detailLevel;
     const settings = Views.settings
       ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
       : '';
@@ -97,24 +95,13 @@ const UI = {
     $('#controls').innerHTML = `
       ${tag}
       ${add}
-      <div class="menu-wrap">
-        <button type="button" class="menu-btn" id="level-btn" aria-haspopup="menu" aria-expanded="${UI._menuOpen}" aria-controls="level-menu"
-          aria-label="${escapeAttr(t('shell.level') + ': ' + t('shell.' + lvl))}" title="${escapeAttr(t('shell.level'))}">${escapeHtml(t('shell.' + lvl))}${UI.icon('chevron')}</button>
-        <div class="menu" id="level-menu" role="menu" aria-label="${escapeAttr(t('shell.level'))}"${UI._menuOpen ? '' : ' hidden'}>
-          ${['simple', 'detailed'].map(l => `<button type="button" role="menuitemradio" aria-checked="${l === lvl}" data-level="${l}">${UI.icon('check')}<strong>${escapeHtml(t('shell.' + l))}</strong><small>${escapeHtml(t('shell.' + l + 'Hint'))}</small></button>`).join('')}
-        </div>
-      </div>
+      ${UI.levelSwitch('level-btn')}
       <button type="button" class="icon-btn" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
         aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
       ${settings}`;
     const imp = $('[data-action="import"]', $('#controls'));
     if (imp) imp.addEventListener('click', () => UI.openImport());
-    $('#level-btn').addEventListener('click', () => UI.toggleLevelMenu());
-    $$('[data-level]', $('#level-menu')).forEach(b => b.addEventListener('click', () => {
-      UI._menuOpen = false;
-      setDetailLevel(b.getAttribute('data-level'));
-      $('#level-btn').focus();
-    }));
+    UI.wireLevelSwitch($('#level-btn'));
     $('#defs-btn').addEventListener('click', () => UI.togglePanel());
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
@@ -125,20 +112,23 @@ const UI = {
     $('.header').classList.toggle('is-open', UI._navOpen);
   },
 
-  /** Simple | Detailed dropdown. refocus: return focus to its button (Esc). */
-  toggleLevelMenu(force, refocus) {
-    UI._menuOpen = force == null ? !UI._menuOpen : force;
-    const btn = $('#level-btn'), menu = $('#level-menu');
-    if (!btn || !menu) return;
-    btn.setAttribute('aria-expanded', String(UI._menuOpen));
-    menu.hidden = !UI._menuOpen;
-    if (UI._menuOpen) $('[aria-checked="true"]', menu).focus();
-    else if (refocus) btn.focus();
+  /** "More detail" on/off switch: off = Simple (the default), on = Detailed. Used in the header and in Settings (hideLabel: the card's heading already names it). */
+  levelSwitch(id, hideLabel) {
+    const on = isDetailed();
+    return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}" title="${escapeAttr(t('shell.moreDetailTip'))}">
+      <span${hideLabel ? ' class="sr-only"' : ''}>${escapeHtml(t('shell.moreDetail'))}</span><span class="switch" aria-hidden="true"></span></button>`;
+  },
+  wireLevelSwitch(btn) {
+    const id = btn.id;
+    btn.addEventListener('click', () => {
+      setDetailLevel(isDetailed() ? 'simple' : 'detailed');
+      const again = $('#' + id);   // the header and page re-render; keep keyboard focus on the switch
+      if (again) again.focus();
+    });
   },
 
   toggleNav(force) {
     UI._navOpen = force == null ? !UI._navOpen : force;
-    if (!UI._navOpen) UI._menuOpen = false;
     UI.renderHeader();
   },
 
@@ -278,7 +268,6 @@ const UI = {
       ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
       chevron: '<path d="m6 9 6 6 6-6"/>',
       plus: '<path d="M12 3v18M3 12h18"/>',
-      check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
       book: '<path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.3.4-8 1.7zM12 6.5v13.4"/>',

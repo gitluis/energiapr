@@ -13,7 +13,7 @@
 1. **Charts speak first.** Each tab is built around one chart. Text is kept to labels, short notes and the comparisons that matter.
 2. **Numbers before sentences.** Key figures are set large; comparisons are chips ("↑ 26% vs Oct 2025"), not paragraphs.
 3. **Simple by default, detail on demand.** Three layers, each opt-in:
-   - the **Simple | Detailed** menu (§2) swaps the whole tab to a descriptive version;
+   - the **More detail** switch (§2) swaps the whole tab to a descriptive version;
    - the book-icon button opens the definitions panel (§3);
    - **"Show …" expanders** hold the full tables.
 4. **State is encoded in form, not only in colour.** Estimated = hatched; corrected = dashed violet outline; a new rate period = dashed vertical line plus a shaded band; good / warning / info = chip colour plus an icon.
@@ -23,6 +23,8 @@
 ---
 
 ## 2. Detail level: Simple | Detailed
+
+The user never sees the words "Simple" or "Detailed": the default view has no name, and the descriptive view is an extra turned on with a switch labelled **More detail** ("Más detalle"). The two names stay in the docs and the code (`detailLevel`).
 
 | | Simple (default) | Detailed |
 |---|---|---|
@@ -35,7 +37,7 @@
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The switch is a dropdown in the header (§4): its button shows the current level, and the open menu lists both levels with a one-line description each and a check on the current one. It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings also lists it (`docs/DESIGN.md` §5.7).
+- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.7).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
@@ -77,7 +79,7 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 3. **Controls**, right-aligned:
    - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
    - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
-   - a thin divider, the **Simple | Detailed** dropdown (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
+   - a thin divider, the **More detail** switch (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
 
 **Wording**: the synthetic samples are called **example bills** everywhere the user reads ("Try with example bills", "Load example bills"). "Upload" is avoided: nothing leaves the browser.
 
@@ -237,5 +239,5 @@ When the **latest bill is estimated**, the "Latest reading" tile turns warn, and
 
 - Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
 - Charts and tables scroll sideways inside their own container; the page never scrolls sideways.
-- Use real `<button>` and `<a>` elements. The Simple | Detailed button carries `aria-haspopup` and `aria-expanded` and its options `role="menuitemradio"` with `aria-checked`; expanders, the definitions button and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
-- Respect `prefers-reduced-motion`: the only motion is the chevron rotation.
+- Use real `<button>` and `<a>` elements. The More detail control is a `role="switch"` button with `aria-checked`; expanders, the definitions button and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
+- Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the switch's slide.

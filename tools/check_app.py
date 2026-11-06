@@ -4,7 +4,7 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, Simple | Detailed dropdown,
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
 definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
@@ -121,19 +121,17 @@ def main():
                         fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
                     if page.locator("#lang-btn, #banner").count():
                         fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
-                    # Simple | Detailed dropdown: opens, switches, closes
+                    # "More detail" switch: reflects the level and toggles it
+                    want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
+                    if page.get_attribute("#level-btn", "aria-checked") != want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch does not show {level}")
                     page.click("#level-btn")
-                    if page.is_hidden("#level-menu"):
-                        fails.append(f"[{size} {lang} {level}] detail-level menu did not open")
-                    page.click(f"#level-menu [data-level={other}]")
-                    if page.evaluate("State.detailLevel") != other or not page.is_hidden("#level-menu"):
-                        fails.append(f"[{size} {lang} {level}] detail-level menu did not switch to {other}")
+                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-checked") == want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change the level to {other}")
                     page.click("#level-btn")
-                    page.keyboard.press("Escape")
-                    if not page.is_hidden("#level-menu"):
-                        fails.append(f"[{size} {lang} {level}] Esc did not close the detail-level menu")
-                    page.evaluate(f"setDetailLevel('{level}')")
+                    if page.evaluate("State.detailLevel") != level:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change back")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -144,6 +142,18 @@ def main():
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Settings has the same switch
+            if "settings" in registered:
+                page.goto(f"{base}#/settings")
+                page.wait_for_selector("#set-level-btn")
+                before = page.evaluate("State.detailLevel")
+                page.click("#set-level-btn")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
+                    fails.append(f"[{size}] the Settings More detail switch does not match the header's")
+                page.click("#set-level-btn")
+                # the language control is styled (a pill, not bare browser buttons)
+                if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
+                    fails.append(f"[{size}] the Settings language control has lost its styles")
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")

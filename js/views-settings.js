@@ -33,8 +33,8 @@ const SettingsView = {
   level() {
     return `<section class="card set-card">
       <div><h3>${escapeHtml(t('set.level.title'))}</h3>
-        <p class="muted">${escapeHtml(t(State.detailLevel === 'simple' ? 'set.level.simpleText' : 'set.level.detailedText'))}</p></div>
-      ${SettingsView.seg('level', [{ v: 'simple', label: t('shell.simple') }, { v: 'detailed', label: t('shell.detailed') }], State.detailLevel)}
+        <p class="muted">${escapeHtml(t('set.level.text'))}</p></div>
+      ${UI.levelSwitch('set-level-btn', true)}
     </section>`;
   },
 
@@ -83,7 +83,7 @@ const SettingsView = {
 
   wire(root) {
     $$('[data-set-lang]', root).forEach(b => b.addEventListener('click', () => setLang(b.getAttribute('data-set-lang'))));
-    $$('[data-set-level]', root).forEach(b => b.addEventListener('click', () => setDetailLevel(b.getAttribute('data-set-level'))));
+    UI.wireLevelSwitch($('#set-level-btn', root));
     const on = (action, fn) => { const b = $('[data-action="' + action + '"]', root); if (b) b.addEventListener('click', fn); };
     on('samples', () => UI.loadSamples());
     on('import', () => UI.openImport());

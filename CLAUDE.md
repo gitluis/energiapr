@@ -164,7 +164,7 @@ energiapr/
     ├── parser-luma.js    ← pdf.js text → bill model (§4 of DESIGN.md)
     ├── calc.js           ← Pure calculations: tiers, trends, estimation cost, fuel lag
     ├── db.js             ← IndexedDB layer
-    ├── ui.js             ← View registry, header (tabs, Simple \| Detailed menu, phone menu), chart helpers
+    ├── ui.js             ← View registry, header (tabs, More detail switch, phone menu), chart helpers
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
@@ -191,7 +191,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Reading type** comes from the page-3 meter marker (`L` actual, `E` estimated, anything else `unknown`). Page 4 encodes it by colour only, so do not infer it from text there. "Ajustado" is not a reading type: it is a cancelled-and-rebilled period (`adjustments[]`), whose rebilled figures **replace** the original bill and are never added to it.
 - **Arithmetic must reconcile.** Σ line items = current charges (±$0.01). A bill that does not reconcile is saved with `warnings[]` and flagged in the UI; it is never silently "fixed".
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
-- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. Jargon (kWh, rider, FCA) is defined in the definitions panel (book icon in the header); Detailed copy may also explain it inline.
+- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. The user sees it as an on/off switch labelled **More detail**; "Simple" and "Detailed" are internal names only. Jargon (kWh, rider, FCA) is defined in the definitions panel (book icon in the header); Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Fuel prices are committed to `fuel-prices/` and cited reference numbers to `reference/`; fuel prices are refreshed by a maintainer script, reference numbers by hand.
 - **Privacy by default** (Q14). Store account last-4 and a hash of the service address; discard the customer name, full account number and address at parse time.
 - **One account per workspace** (Q7); warn when a second account number appears.

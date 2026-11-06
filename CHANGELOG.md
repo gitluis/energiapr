@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Shell
 - **Wider page** — content width 1168 → 1400 px for the header, pages and footer (`--page` in `index.html`); cards get slightly more padding.
 - **Compact header** (`index.html`, `js/ui.js`) — about 52 px tall instead of 68. The active tab's pill is as tall as the logo (30 px) while each tab keeps a 44 px hit area. Controls are 36 px with a mouse and 44 px on touch screens.
-- **Simple | Detailed is a dropdown** — the button shows the current level; the menu lists both with a one-line description and a check on the current one. Esc or a click outside closes it.
+- **More detail switch** — the Simple | Detailed control is now one on/off switch labelled **More detail** ("Más detalle"), off by default; the default view no longer has a name. Settings shows the same switch (`UI.levelSwitch` in `js/ui.js`).
 - **Sample banner removed; data tag** — the header now says whose data is on screen with a quiet tag and a status dot: **Example bills** (amber) while the samples are loaded, **Your bills** (green, `--ok-dot`) once your own are. Hovering shows the count. Nothing loaded: no tag.
 - **Add bills** — the button moves into the header with a plus icon and shows at all times. It is solid blue until your own bills are loaded, then reads **Add more bills** and is outlined.
 - **"Example bills"** — the samples are called example bills in every visible text ("Try with example bills", "Load example bills", messages), and "uploading" becomes "adding" (`js/i18n/core.js`, `js/i18n/settings.js`).
@@ -26,8 +26,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `docs/VISUAL-DESIGN.md` §2–§4, §7 and §9, `docs/DESIGN.md` and `docs/OPEN-QUESTIONS.md` (Q22, Q23) record the revised header, width, chart sizes and language rule.
 
 ### Technical
-- `tools/check_app.py` — checks the phone menu, the data tag and Add bills button in each data state, the Simple | Detailed dropdown and the first-visit language (es-PR, es-US, en-US, fr-FR).
-- Text keys: `banner.*` and `shell.langSwitch` removed; `shell.example`, `shell.exampleTip`, `shell.yours`, `shell.yoursTip`, `shell.add`, `shell.addMore`, `shell.menu`, `shell.simpleHint`, `shell.detailedHint` added (`js/i18n/core.js`).
+- `tools/check_app.py` — checks the phone menu, the data tag and Add bills button in each data state, the More detail switch (header and Settings), the Settings language control's styling and the first-visit language (es-PR, es-US, en-US, fr-FR).
+- Text keys: `banner.*` and `shell.langSwitch` removed; `shell.example`, `shell.exampleTip`, `shell.yours`, `shell.yoursTip`, `shell.add`, `shell.addMore`, `shell.menu`, `shell.moreDetail`, `shell.moreDetailTip`, `set.level.text` added; `shell.level`, `shell.simple`, `shell.detailed`, `set.level.simpleText`, `set.level.detailedText` removed (`js/i18n/core.js`).
 
 ---
 
