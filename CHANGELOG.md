@@ -12,6 +12,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.5] — 2026-11-06
+
+### Docs
+- **Private repository on GitHub Pro** (`CLAUDE.md` §0, §2, §7; `docs/DESIGN.md` §2; `docs/OPEN-QUESTIONS.md`; `README.md`): the repository is now private on the owner's GitHub Pro plan. §0 no longer says it is public; Pro keeps the `master` ruleset enforced on the private repository. Hosting stays GitHub Pages from `master`, to be switched on by the owner (it isn't yet): that site will be public even though the repository is private and will serve every file on `master`, which is fine because bills never leave the browser. Until then the app runs from `index.html` locally, and `README.md` no longer points to a Pages site. The no-real-figures rule (§7) keeps its strictness: once Pages is on every file on `master` is published, history is permanent, and the repository may be shared or made public later. New dated decision in `docs/OPEN-QUESTIONS.md`; Q9 and Q10 stand, and Q10 now says the repository is private, pointing to the new decision.
+
+---
+
 ## [0.4.4] — 2026-11-06
 
 ### Docs
