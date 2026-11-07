@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.7.4] — 2026-11-07
+
+### Technical
+- **Draw check follows each chart** (`tools/check_app.py`): three follow-ups from #25's second review.
+  - A chart with nothing to paint (no axes shown, and every value 0 or empty, like a doughnut of zeros) may be blank, and isn't hovered. Before, it failed as *is blank*.
+  - "Stuck" now counts from the end Chart.js planned for the chart's own animation (start + duration, delay included): a chart gets 1.5 s past that, so a longer or staggered animation isn't failed. Looping animations don't count. This reads each element's running animations, in place of `Chart.animator.running`, which also counted loops.
+  - While it waits, the check looks every 100 ms instead of every frame, and reads a chart's pixels only once it has stopped animating. A failing chart took about 90 full canvas reads; now it takes at most 16.
+
+---
+
 ## [0.4.2] — 2026-11-05
 
 ### Technical

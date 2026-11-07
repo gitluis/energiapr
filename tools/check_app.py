@@ -11,11 +11,15 @@ test chart (so the check runs even before any page has a chart), with and withou
 motion. The tooltip must show fully, with the bar listed first, and its swatches must be solid
 (no white ring), visible on the dark tooltip, and different for series of different colours.
 A chart with nothing to hover (no chart on the canvas, no bars or points) fails; one that isn't
-on screen is skipped.
+on screen, or has nothing to paint (below), is skipped.
 
 Draw: every chart on every page, at both widths, must actually draw: something on its canvas,
-and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A
-canvas that isn't on screen (hidden, or no size) is skipped; one no longer on the page fails.
+and no animation still going 1.5 s after Chart.js planned it to end (bar heights, point
+positions, pie slice angles), so a chart with a longer animation isn't failed; looping
+animations don't count. A chart with nothing to paint (no axes shown, every value 0 or empty,
+like a doughnut of zeros) may be blank. The wait checks every 100 ms, and reads a chart's
+pixels only once it has stopped animating. A canvas that isn't on screen (hidden, or no size)
+is skipped; one no longer on the page fails.
 After the hover, a second test chart must draw too, so a hover that breaks every later chart is
 caught. Both test charts must be on screen and checked, so this can't pass without testing
 anything; the run waits for the render after the samples are saved before drawing them.
@@ -52,8 +56,20 @@ EXPECT = {
     },
 }
 
+# Shared by the checks below.
+# EMPTY: a chart with nothing to paint, so a blank canvas is right for it: no axes shown, and every value in its
+# visible datasets 0 or empty (a doughnut of zeros, a line of gaps). Values given as objects count as something.
+EMPTY_JS = """(c => !Object.values(c.scales).some(s => s.options.display !== false)
+  && c.data.datasets.every((ds, i) => !c.isDatasetVisible(i) || ds.data.every(v => v == null || v === 0)))"""
+# RUNNING: when each animation still going on a chart's lines, bars, points and slices is due to end, by Chart.js's
+# own timing (start + duration, delay included). Looping animations never end, so they aren't counted.
+RUNNING_JS = """(c => c.getSortedVisibleDatasetMetas().flatMap(m => [m.dataset, ...m.data]).filter(Boolean)
+  .flatMap(el => Object.values(el.$animations || {})).filter(a => a.active() && !a._loop)
+  .map(a => a._start + a._duration))"""
+
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars), or { why } it can't be
-# hovered. 'not on screen' (HIDDEN below) is the one reason a page chart is skipped for, like the draw check.
+# hovered. A page chart is skipped, not failed, for the reasons in SKIPPED: not on screen (like the draw check),
+# or nothing to paint.
 HOVER_POINT_JS = """(cv) => {
   if (!cv.isConnected) return { why: 'no longer on the page' };
   cv.scrollIntoView({ block: 'center', inline: 'center' });
@@ -61,13 +77,14 @@ HOVER_POINT_JS = """(cv) => {
   if (!r.width || !r.height || !cv.offsetParent) return { why: 'not on screen' };
   const c = Chart.getChart(cv);
   if (!c) return { why: 'no chart on it' };
+  if (__EMPTY__(c)) return { why: 'nothing to paint' };
   const metas = c.getSortedVisibleDatasetMetas();
   const m = metas.find(x => x.type === 'bar') || metas[0];
   if (!m || !m.data.length) return { why: 'no bars or points' };
   const el = m.data[Math.floor(m.data.length / 2)];
   return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
-}"""
-HIDDEN = "not on screen"
+}""".replace("__EMPTY__", EMPTY_JS)
+SKIPPED = {"not on screen", "nothing to paint"}   # reasons a page chart isn't hovered that aren't failures
 
 # Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its
 # own border; see ChartKit.tooltipSwatch),
@@ -124,26 +141,39 @@ COUNT_RENDERS_JS = """() => {
 }"""
 
 # Why a chart isn't drawn, or null if it is. A canvas that isn't on screen (hidden or no size), chart or not, is
-# skipped, unless mustShow; one no longer on the page fails, since its replacement isn't being checked.
-# "Stuck" means an animation on any property is still going: bar heights and point positions, pie slice angles.
+# skipped, unless mustShow; one no longer on the page fails, since its replacement isn't being checked. A blank
+# canvas is fine for a chart with nothing to paint (EMPTY). "Stuck" means an animation on any property is still
+# going (RUNNING): bar heights and point positions, pie slice angles. While waiting (final false), a chart still
+# animating returns at once, without reading its pixels; the final answer reports a blank canvas first.
 # Returns what went wrong instead of throwing, so the rest of the run still reports.
-NOT_DRAWN_JS = """(cv, mustShow) => {
+NOT_DRAWN_JS = """(cv, o) => {
   try {
+    const { mustShow = false, final = true } = o || {};
     if (!cv.isConnected) return 'is no longer on the page';
     if (!cv.width || !cv.height || !cv.offsetParent) return mustShow ? 'is not on screen' : null;
     const c = Chart.getChart(cv);
     if (!c) return 'has no chart';
+    const running = __RUNNING__(c).length > 0;
+    if (running && !final) return 'is still animating';
     const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
     let painted = false;
     for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
-    if (!painted) return 'is blank';
-    const animating = el => Object.values(el.$animations || {}).some(a => a.active());
-    if (Chart.animator.running(c) || c.getSortedVisibleDatasetMetas().some(m => m.data.some(animating))) return 'is stuck mid-animation';
+    if (!painted && !__EMPTY__(c)) return 'is blank';
+    if (running) return 'is stuck mid-animation';
     return null;
   } catch (e) {
     return `could not be checked (${e.message})`;
   }
-}"""
+}""".replace("__RUNNING__", RUNNING_JS).replace("__EMPTY__", EMPTY_JS)
+
+# Milliseconds until a chart's running animations are due to end, by Chart.js's own timing; 0 if none or no chart.
+ANIMATION_LEFT_JS = """(cv) => {
+  const c = Chart.getChart(cv);
+  return c ? Math.max(0, ...__RUNNING__(c).map(end => end - Date.now())) : 0;
+}""".replace("__RUNNING__", RUNNING_JS)
+
+GRACE_MS = 1500   # how long past its animation's planned end a chart has to be drawn
+POLL_MS = 100     # how often check_drawn looks while it waits
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -236,7 +266,7 @@ def first_line(e):
 
 def hover(page, canvas, tag, fails):
     """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches.
-    Returns why it couldn't hover (HIDDEN, no chart, no bars or points…), or None once it has."""
+    Returns why it couldn't hover (not on screen, nothing to paint, no chart, no bars or points…), or None once it has."""
     pt = canvas.evaluate(HOVER_POINT_JS)
     if "why" in pt:
         return pt["why"]
@@ -254,14 +284,16 @@ def hover(page, canvas, tag, fails):
 
 
 def check_drawn(page, canvas, tag, fails, must_show=False):
-    """The chart must be drawn once its animation is over; waits up to 1.5 s for it.
+    """The chart must be drawn once its animation is over. It gets GRACE_MS past the end Chart.js planned for its
+    animations, so a chart with a longer animation isn't failed, checked every POLL_MS.
     A canvas that isn't on screen is skipped, unless must_show."""
     try:
-        page.wait_for_function(f"([cv, mustShow]) => !({NOT_DRAWN_JS})(cv, mustShow)", arg=[canvas, must_show],
-                               timeout=1500)
+        timeout = GRACE_MS + canvas.evaluate(ANIMATION_LEFT_JS)
+        page.wait_for_function(f"([cv, o]) => !({NOT_DRAWN_JS})(cv, o)",
+                               arg=[canvas, {"mustShow": must_show, "final": False}], polling=POLL_MS, timeout=timeout)
     except PlaywrightError as e:                                # timed out, or the page went away
         try:
-            why = canvas.evaluate(NOT_DRAWN_JS, must_show)
+            why = canvas.evaluate(NOT_DRAWN_JS, {"mustShow": must_show})
         except PlaywrightError:
             why = f"could not be checked ({first_line(e)})"
         if why:
@@ -350,7 +382,7 @@ def main():
                         if size == "desktop":
                             for i, canvas in enumerate(canvases):
                                 why = hover(page, canvas, f"{tag} chart {i + 1}", fails)
-                                if why and why != HIDDEN:
+                                if why and why not in SKIPPED:
                                     fails.append(f"{tag} chart {i + 1} could not be hovered ({why})")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
