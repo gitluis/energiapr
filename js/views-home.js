@@ -11,7 +11,7 @@ registerView('home', {
       H.billsTable(A)
     ].join('');
   },
-  after(A) { HomeView.drawChart(A); }
+  after(A, root) { HomeView.drawChart(A); HomeView.wireDelete(A, root); }
 });
 
 const HomeView = {
@@ -247,6 +247,8 @@ const HomeView = {
       { label: t('unit.kwhDay'), num: true }, { label: t('home.col.reading') }, { label: t('home.col.charges'), num: true },
       { label: t('home.col.cents'), num: true }
     ];
+    const canDelete = HomeView.canDelete();
+    if (canDelete) cols.push({ label: t('home.col.delete'), srOnly: true });
     const rows = A.rows.slice().reverse().map(r => [
       escapeHtml(Fmt.monthYear(r.ym)),
       escapeHtml(Fmt.num(r.days)),
@@ -256,8 +258,38 @@ const HomeView = {
       UI.statusChip(r) + (Calc.failsReconcile(r.warnings) ? ' ' + UI.chip(t('status.warning'), 'warn') : ''),
       escapeHtml(Fmt.money(r.current)),
       escapeHtml(Fmt.cents(r.allIn))
-    ]);
+    ].concat(canDelete ? [HomeView.deleteButton(r)] : []));
     const note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
     return UI.expander('home-bills', t('home.table.show'), t('home.table.hide'), UI.table(cols, rows) + note);
+  },
+
+  /* ---------- Deleting one bill ---------- */
+  /** Only the user's own bills, never example bills (State.source 'sample'). */
+  canDelete() { return State.source === 'user'; },
+
+  /** A stand-in row has no stored bill behind it (its figures live in a later bill's correction): no button. */
+  deleteButton(r) {
+    if (r.standIn) return '';
+    const month = Fmt.monthYearLong(r.ym);
+    return `<button type="button" class="icon-btn soft del-btn" data-delete-bill="${escapeAttr(r.id)}" aria-label="${escapeAttr(t('home.del.label', { month }))}" title="${escapeAttr(t('home.del.label', { month }))}">${UI.icon('trash')}</button>`;
+  },
+
+  /**
+   * The question names what else changes: a month this bill corrects goes back to its original figures; a month a
+   * later bill corrected keeps the corrected figures (Calc.rows rebuilds it from that correction).
+   */
+  deleteQuestion(A, row) {
+    const month = Fmt.monthYearLong(row.ym);
+    const corrects = A.rows.filter(x => x.corrected && x.corrected.byId === row.id && x.id !== row.id);
+    if (corrects.length) return t('home.del.askCorrects', { month, target: HomeView.list(corrects.map(x => Fmt.monthYearLong(x.ym))) });
+    if (row.corrected && row.corrected.byId !== row.id) return t('home.del.askCorrected', { month, by: Fmt.monthYearLong(row.corrected.byEnd.slice(0, 7)) });
+    return t('home.del.ask', { month });
+  },
+
+  wireDelete(A, root) {
+    $$('[data-delete-bill]', root).forEach(b => b.addEventListener('click', () => {
+      const row = A.rows.find(x => x.id === b.getAttribute('data-delete-bill'));
+      if (row) UI.removeBill(row.id, { month: Fmt.monthYearLong(row.ym), text: HomeView.deleteQuestion(A, row) });
+    }));
   }
 };

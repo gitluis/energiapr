@@ -302,6 +302,28 @@ const UI = {
     });
   },
 
+  /**
+   * Deletes one of the user's own bills (Home's bills table), after asking. opts: { month, text } — the question
+   * shown and the month named in the toast. Example bills are never deleted one by one. Deleting the last bill is a
+   * fresh start for the data: source and account-key salt reset, so a different account may be added next and no
+   * pseudonym stays behind; language and level stay. Resolves true when the bill was deleted.
+   */
+  removeBill(id, opts) {
+    if (UI.deleting() || State.source !== 'user') return Promise.resolve(false);
+    if (!State.bills.some(b => b.id === id)) return Promise.resolve(false);
+    const gen = UI._gen;
+    return UI.ask({ text: opts.text, yes: t('home.del.yes'), no: t('home.del.no') }).then(yes => {
+      if (!yes || UI.stale(gen)) return false;
+      const left = State.bills.filter(b => b.id !== id);
+      if (!left.length) State.salt = null;
+      delete State.billOverrides[id];
+      return UI.setBills(left, left.length ? 'user' : null).then(() => {
+        UI.toast(t(left.length ? 'home.del.done' : 'home.del.last', { month: opts.month }), 'ok');
+        return true;
+      });
+    });
+  },
+
   setBills(bills, source) {
     State.bills = bills;
     State.source = source;
@@ -381,7 +403,8 @@ const UI = {
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
       ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
       chevron: '<path d="m6 9 6 6 6-6"/>',
-      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2l.9-12.5"/><path d="M10 11v5M14 11v5"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },
@@ -453,7 +476,7 @@ const UI = {
   /** cols: [{ label, num?: bool }], rows: [[cellHtml…]] (cells are trusted html) */
   table(cols, rows) {
     return `<div class="table-card"><div class="table-scroll"><table>
-      <thead><tr>${cols.map(c => `<th scope="col" class="${c.num ? 'num' : ''}">${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
+      <thead><tr>${cols.map(c => `<th scope="col" class="${c.num ? 'num' : ''}">${c.srOnly ? `<span class="sr-only">${escapeHtml(c.label)}</span>` : escapeHtml(c.label)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${r.map((cell, i) => `<td class="${cols[i].num ? 'num' : ''}">${cell}</td>`).join('')}</tr>`).join('')}</tbody>
     </table></div></div>`;
   },

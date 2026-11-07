@@ -865,6 +865,120 @@ def check_import(page, base, fails):
     page.evaluate("DB.clearAll()")
 
 
+def check_delete(page, base, fails, tag="[delete]"):
+    """Deleting one bill from Home's bills table (UI.removeBill): example bills have no trash can; Keep and Esc keep
+    the bill; Delete removes it from both stores and survives a reload; the corrected-bill questions name what else
+    changes; a stand-in month has no trash can; deleting the last bill returns to the first screen and resets the salt."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+
+    def home():
+        page.goto(base + "#/home")
+        page.wait_for_function("State.loaded")
+        page.wait_for_timeout(300)
+        if page.is_visible("[data-expander=home-bills]") and page.get_attribute("[data-expander=home-bills]", "aria-expanded") != "true":
+            page.click("[data-expander=home-bills]")
+
+    def ask_text(bill_id):
+        page.click(f"[data-delete-bill={json.dumps(bill_id)}]")
+        page.wait_for_selector("#ask[open]")
+        return page.inner_text("#ask-text")
+
+    def answer(which):
+        page.click(f"#ask [data-ask={which}]")
+        page.wait_for_function("!document.getElementById('ask').open")
+        page.wait_for_timeout(300)
+
+    stored_ids = "DB.load().then(r => r.bills.map(b => b.id).sort().join(','))"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    # Example bills: no trash can.
+    page.click("[data-action=samples]")
+    page.wait_for_function("State.bills.length === %d" % len(BILLS))
+    home()
+    if page.query_selector("[data-delete-bill]"):
+        bad("example bills show a trash can")
+
+    # Own bills: the 14 bills from Oct 2025 on, which include the corrected pair (Dec 2025 corrected by Feb 2026).
+    mine = [own(b) for b in BILLS[10:]]
+    page.evaluate("b => UI.importText(JSON.stringify(b))", mine)
+    page.wait_for_function("State.source === 'user' && State.bills.length === %d" % len(mine))
+    home()
+    buttons = len(page.query_selector_all("[data-delete-bill]"))
+    if buttons != len(mine):
+        bad(f"{buttons} trash cans for {len(mine)} bills")
+
+    middle = BILLS[13]["id"]
+    month = page.evaluate("id => Fmt.monthYearLong(State.bills.find(b => b.id === id).period.end.slice(0, 7))", middle)
+    text = ask_text(middle)
+    if month not in text or "can't be undone" not in text:
+        bad(f"the question doesn't name {month!r}: {text!r}")
+    answer("no")
+    if page.evaluate("State.bills.length") != len(mine):
+        bad("Keep it deleted the bill")
+    ask_text(middle)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    if page.evaluate("State.bills.length") != len(mine):
+        bad("Esc deleted the bill")
+
+    ask_text(middle)
+    answer("yes")
+    if page.evaluate("State.bills.length") != len(mine) - 1 or page.evaluate("id => State.bills.some(b => b.id === id)", middle):
+        bad("Delete did not remove the bill")
+    if month not in page.inner_text("#toast"):
+        bad(f"no toast naming {month!r}")
+    if page.evaluate(stored_ids) != ",".join(sorted(b["id"] for b in mine if b["id"] != middle)):
+        bad("storage does not match after the delete")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    if page.evaluate("State.bills.length") != len(mine) - 1:
+        bad("the deleted bill came back after a reload")
+    home()
+    if "Missing bill" not in page.inner_text("main"):
+        bad("no gap flag after deleting a middle bill")
+
+    # Corrected pair: the corrector's question names the month it corrects; the corrected month's names the corrector.
+    corrector, corrected = BILLS[16]["id"], BILLS[16]["adjustments"][0]["replacesBillId"]
+    text = ask_text(corrector)
+    if "also corrects" not in text:
+        bad(f"the corrector's question doesn't say what it corrects: {text!r}")
+    answer("no")
+    text = ask_text(corrected)
+    if "corrected figures stay" not in text:
+        bad(f"the corrected month's question doesn't say the correction stays: {text!r}")
+    answer("yes")
+    home()
+    stand_in = page.evaluate("id => Calc.rows(State.bills).some(r => r.id === id && r.standIn)", corrected)
+    if not stand_in:
+        bad("the corrected month did not stay as a stand-in after its bill was deleted")
+    if page.query_selector(f"[data-delete-bill={json.dumps(corrected)}]"):
+        bad("a stand-in month shows a trash can")
+
+    # Down to the last bill: back to the first screen, salt reset, settings kept.
+    page.evaluate("setLang('es')")
+    page.evaluate("""() => { const keep = State.bills[0]; return UI.setBills([keep], 'user'); }""")
+    home()
+    last = page.evaluate("State.bills[0].id")
+    if "no se puede deshacer" not in ask_text(last).lower():
+        bad("the Spanish question is missing")
+    answer("yes")
+    if page.evaluate("State.bills.length") != 0 or page.evaluate("State.salt") is not None or page.evaluate("State.source") is not None:
+        bad("the last delete left bills, a source or a salt")
+    if not page.query_selector("[data-action=samples]"):
+        bad("no first screen after deleting the last bill")
+    if page.evaluate("DB.load().then(r => r.salt)") is not None:
+        bad("the salt is still stored after deleting the last bill")
+    if page.evaluate("State.lang") != "es":
+        bad("deleting the last bill reset the language")
+    page.evaluate("setLang('en')")
+    page.evaluate("DB.clearAll()")
+
+
 # Whether any stored bill is a sample (they never mix with own bills).
 SAMPLE_STORED = "State.bills.some(b => /^sample/.test((b.source && b.source.parserVersion) || ''))"
 
@@ -985,6 +1099,7 @@ def main():
 
             if size == "desktop":
                 check_import(page, base, fails)
+            check_delete(page, base, fails, f"[{size} delete]")
 
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:
