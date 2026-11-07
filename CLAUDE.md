@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.8 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
+**Current version:** v0.4.9 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
 
 ---
 
@@ -20,8 +20,8 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 
 ### What every PR includes
 
-- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`). The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
+- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is marked ready for review (drafts: see **Draft PRs** below).
+- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`); a draft's title is `vX.Y.Z: Short title`, literally, until it is ready for review. The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
 - A description in the layout under **PR layout** below, test results included.
 - Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
@@ -38,7 +38,7 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 
 **Description, in this order:**
 
-1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it).
+1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it). A draft leaves it as `vX.Y.Z`, literally, until it is ready for review.
 2. **Root cause** — bug fixes only.
 3. **What changed**
    - **Files** — files touched and what changed in each.
@@ -50,11 +50,17 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
    - **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
    - **How to reproduce the bug** — bug fixes only: numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **What goes wrong** and **What should happen**. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
    - **Manual QA steps** — numbered steps, each one action plus **what you should see**, written for @gitluis to follow when reviewing before merging. Start with a **Setup** line: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Cover the main change first, then persistence (reload, Clear everything), then regressions. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd @gitluis finds while following them is fixed in a later PR unless it blocks the merge.
-5. **Check before merging** — always last: the reviewer's checklist of decisions only @gitluis can make.
+5. **Checklist before merge** — always last: the reviewer's checklist of decisions only @gitluis can make.
 
 When a new commit changes the steps or results, edit those sections in place.
 
 **Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description.
+
+### Draft PRs — no version until ready for review
+
+- **A draft PR has no version.** Its title is `vX.Y.Z: Short title` and its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`. **Current version** in this file and the version in `README.md` stay at `master`'s.
+- **When it is marked ready for review,** the version is picked per §9: the next version after `master`'s at that moment, skipping any number another open, non-draft PR already uses. In a new commit on the PR, replace every `X.Y.Z` above and update every spot listed in §9, then update the PR title and the **Suggested version** in the description to match. The automated checks then include the version check like any other PR.
+- **Draft automated checks** mark the version check ⏭️ Skipped, with "Draft: no version yet" in its Notes cell.
 
 ### Independent PRs — no stacking without permission
 
@@ -277,4 +283,4 @@ The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR
 
 **Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
-A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+A PR picks its number when it's opened, or when it is marked ready for review if it was opened as a draft (§0, Draft PRs); if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
