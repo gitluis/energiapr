@@ -254,10 +254,12 @@ const ParserLuma = {
     /* --- Account number (for the account key only, Q24), cycle, tariff. The address is not read. --- */
     const account = { number: null, tariff: null, tariffLabel: null, cycle: null };
     // The digit run right after the label: dashes allowed, spaces not, so a date or figure from the
-    // next column (two columns merged into one line) never joins the number.
+    // next column (two columns merged into one line) never joins the number. Read from the normalised
+    // line, where the label was found: digits and punctuation are the same there, and an accent the
+    // PDF stores as two characters can't shift the position.
     const acctOf = ln => {
       const m = L.account.exec(ln.n);
-      const d = m ? /^[\s:#.]*(\d[\d-]{4,}\d)(?![\d/.])/.exec(ln.raw.slice(m.index + m[0].length)) : null;
+      const d = m ? /^[\s:#.]*(\d[\d-]{4,}\d)(?![\d/.])/.exec(ln.n.slice(m.index + m[0].length)) : null;
       return d ? d[1].replace(/\D/g, '') : null;
     };
     for (let i = 0; i < lines.length && !account.number; i++) account.number = acctOf(lines[i]);
