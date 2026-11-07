@@ -308,6 +308,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .toast.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .toast.tone-info { background: var(--info-bg); color: var(--info-ink); }
 
+/* Question dialog: one question, two answers (UI.ask) */
+.ask { max-width: min(440px, calc(100vw - 32px)); padding: 22px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-card); }
+.ask::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.ask p { margin: 0 0 16px; font-weight: 600; }
+
 /* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */
 /* [view-css:settings] */
 .settings-title { font-size: 30px; font-weight: 800; }
@@ -454,6 +459,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div class="defs-panel" id="defs-panel" role="dialog" aria-modal="false" aria-labelledby="defs-title" hidden></div>
 <main class="main" id="main"></main>
 <footer class="footer" id="footer"></footer>
+<dialog class="ask" id="ask" aria-labelledby="ask-text"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- Libraries: pinned + SRI (CLAUDE.md §2) -->
@@ -465,6 +471,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
 <script src="js/calc.js"></script>
+<script src="js/fingerprint.js"></script>
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
 
