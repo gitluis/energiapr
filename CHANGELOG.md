@@ -12,6 +12,116 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.9] — 2026-11-07
+
+### Docs
+- **Every new PR is a draft** (`CLAUDE.md` §0 Opening a PR and Draft PRs, `.github/pull_request_template.md`): new PRs are opened as drafts with the `X.Y.Z` placeholder, no exceptions unless @gitluis explicitly says to open one ready for review, and they are marked ready only when he says so.
+- **Draft PRs get no version until ready for review** (`CLAUDE.md` §0 Draft PRs and §9, `.github/pull_request_template.md`): a draft's title stays `vX.Y.Z: Short title` and its Suggested version `vX.Y.Z`, written literally, with `[X.Y.Z]` in `CHANGELOG.md` and `X.Y.Z` in `index.html` on its branch. When it is marked ready for review, it takes the next version after `master`'s, skipping numbers other open, non-draft PRs use, and the title, description, CHANGELOG date and every §9 spot are updated in a new commit. A draft's version check is marked Skipped, and a sync keeps a draft's placeholders. The version check and the sync's renumbering skip numbers other open, non-draft PRs use too. Before, every PR picked its number when opened, so drafts held numbers for weeks.
+- **"Checklist before merge"** (`CLAUDE.md` §0, `.github/pull_request_template.md`): the last PR section is renamed from "Check before merging".
+
+---
+
+## [0.4.8] — 2026-11-07
+
+### Settings
+- **No source code link in About** (`js/views-settings.js`, `js/i18n/settings.js`): Settings → About linked "Source code (MIT licence)" to `github.com/gitluis/energiapr`. Since the repository went private (2026-11-06), anyone without access who clicks it gets GitHub's 404 page. About now shows the version and the non-affiliation note only, and the unused `set.about.source` strings (English and Spanish) are removed. The licence is still stated in `README.md` and `LICENSE`.
+
+---
+
+## [0.4.7] — 2026-11-07
+
+### Settings
+- **Clear everything works with another tab open** (`js/db.js`, `js/views-settings.js`, `js/init.js`, `js/i18n/settings.js`): with EnergíaPR open in a second tab, Clear everything said everything was deleted, but the database stayed: the other tab kept it open, which blocks the delete, and the delete was reported as done anyway. The other tab kept showing the bills, and a reload of the first tab stayed blank until the other tab closed. Now:
+  - Every tab closes its connection to the database when another tab deletes it, so the delete goes through. That tab then shows the cleared state (no bills, English, Simple) with "Everything was deleted from this browser in another EnergíaPR tab", so it can't save the old bills back.
+  - "Everything was deleted" shows only once the database is gone. A tab that doesn't let go (one still running an EnergíaPR from before this version) blocks the delete: Settings then says to close the other EnergíaPR tabs and windows, keeps showing the bills (they are still stored), and finishes as soon as that tab closes. If the delete fails, it says so instead.
+  - While the delete waits, **Load sample bills**, **Import** and **Clear everything** are disabled in Settings, and loading or importing bills from anywhere else (the sample banner's **Add your bills**) says to close the other tabs instead (`js/ui.js`). So no bills are saved after the delete or a second delete started. The notice saying to close the other tabs is announced by screen readers (`role="status"`), not only the toast.
+  - The tab that started Clear everything no longer treats its own delete as coming from another tab, when a save was still connecting to the database as it started.
+  - **A question left open doesn't bring the bills back** (`js/ui.js`, `js/views-settings.js`, review fix after #31): when everything is deleted, here or in another tab, an open "Replace it with the new one?" question closes, and a load or import that started before the delete no longer saves. Before, answering the question afterwards saved the old bills again.
+  - The `utility-bills.*` localStorage keys are removed again once the database is gone, in case another tab saved a setting while the delete waited.
+  - No change to what is stored: bills and settings already saved are kept.
+
+### Technical
+- **Clear everything check** (`tools/check_app.py`): in one tab, Clear everything must delete `utility_bills_db` and every `utility-bills.*` localStorage key, and a reload must finish loading with 0 bills and an empty database. The same with a second tab open, which must also show the cleared state. With a connection that won't let go (as an older EnergíaPR would), the first tab must say to close the other tabs, not report the delete as done or show the cleared state, must also disable Load sample bills, Import and Clear everything and not save bills loaded meanwhile, then finish once that connection closes. New: with the changed-bill question open in a second tab, Clear everything closes it, the import doesn't save, and a reload has 0 bills (fails before the fix).
+
+---
+
+## [0.4.6] — 2026-11-06
+
+### Importing bills
+- **A bill you already added is recognised** (`js/fingerprint.js`, `UI.importText` in `js/ui.js`). Every bill gets a **bill fingerprint** (utility profile + account key + period start + period end) and a **content fingerprint** (kWh, this period's charges, reading type), both SHA-256.
+  - Same bill, same content: skipped, and the message says so ("Loaded 3 bills. 1 was already here.", or "You already added this bill.").
+  - Same bill, different content (a corrected or reissued bill): one question per import, "Your October 2026 bill has changed since you added it. Replace it with the new one?", with **Replace** and **Keep what I have**. Esc keeps what is stored. Before, a bill for a period already loaded replaced it without asking.
+  - A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, not as a second bill for the month.
+- **Sample bills no longer mix with your own**: importing the sample file while your own bills are loaded, or a file that mixes sample bills with your own, is turned away with a message. Importing a sample file on top of the samples now merges and reports duplicates instead of reloading them.
+- **An import that changes nothing doesn't rewrite storage**: when every bill was already here, or you keep what is stored, the bills are not saved again (review fix).
+- **New question dialog** (`UI.ask`, `<dialog id="ask">` and `.ask` styles in `index.html`): one question, two answers, Esc = the safe answer.
+
+### Privacy
+- **Nothing that identifies you is stored any more** (Q24, replacing Q14). The last 4 digits of the account, the service-address hash, the meter number and the source file name are gone from the bill model. `Fingerprint.intake` keeps only a whitelist of account and meter fields and drops names and addresses.
+- **Account key instead of account digits**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations, Web Crypto) and a random salt created in this browser, then discarded. The key is a pseudonym, not anonymous data, so the key, the salt and the fingerprints never leave the browser: **exports leave them out** (`Fingerprint.forExport`), and Clear everything deletes them.
+- **One account per workspace** now compares account keys. The "different account" message no longer shows any digits.
+- **Settings → Privacy** and the import note say what is and isn't kept, in both languages.
+
+### Saved data
+- **Migrated on the next visit** (`js/init.js`): bills saved by an earlier version lose their last-4, address hash, meter number and file name, gain fingerprints and are saved back. No bill is lost and nothing needs re-importing.
+- **New stored value**: the salt (`meta.salt` in IndexedDB, `utility-bills.salt` in localStorage), created the first time a bill with an account number is imported. Clear everything removes it (`DB.clearAll`, `SettingsView.clearAll`).
+
+### Technical
+- **`js/fingerprint.js`** (new, loaded after `calc.js`): `sha256`, `accountKey`, `billId`, `content`, `intake`, `stamp`, `classify`, `forExport`, `needsIntake`. No DOM and no State, so it runs in Node. The SHA-256 is plain JavaScript so fingerprints are synchronous and work without Web Crypto; it only hashes values that aren't secret and is checked against Node's crypto.
+- **`js/db.js`**: `load()` returns the salt and `save(bills, source, salt)` stores it. `State.salt` in `js/core.js`.
+- **Samples** (`tools/make_samples.py`, `samples/`): regenerated without `account.numberLast4`, `account.serviceAddressHash`, `meter.number` and `source.file`; `parserVersion` is now `sample-1.3`. No figure changed.
+- **Checks**: new `tools/check_fingerprint.js` (36 checks). `tools/check_app.py` gains the import flow: duplicates, a changed bill kept and replaced, Esc, a second account, samples kept apart (a file that mixes both included), storage and exports searched for identifying values, a reload, Clear everything, bills from an earlier version and a migration that fails, and the question dialog with a question already open or without `showModal`.
+
+### Docs
+- **`docs/DESIGN.md`** §3.3 (duplicates, accounts, redaction) and §4 (bill model: `account.key`, `fingerprint`; no file name, last-4, address hash or meter number). **`docs/OPEN-QUESTIONS.md`**: Q24 recorded, Q14 marked revised. **`CLAUDE.md`** §3, §4, §6, §8. **`README.md`**: the privacy line.
+
+---
+
+## [0.4.5] — 2026-11-06
+
+### Docs
+- **Private repository on GitHub Pro** (`CLAUDE.md` §0, §2, §7; `docs/DESIGN.md` §2; `docs/OPEN-QUESTIONS.md`; `README.md`): the repository is now private on the owner's GitHub Pro plan. §0 no longer says it is public; Pro keeps the `master` ruleset enforced on the private repository. Hosting stays GitHub Pages from `master`, to be switched on by the owner (it isn't yet): that site will be public even though the repository is private and will serve every file on `master`, which is fine because bills never leave the browser. Until then the app runs from `index.html` locally, and `README.md` no longer points to a Pages site. The no-real-figures rule (§7) keeps its strictness: once Pages is on every file on `master` is published, history is permanent, and the repository may be shared or made public later. New dated decision in `docs/OPEN-QUESTIONS.md`; Q9 and Q10 stand, and Q10 now says the repository is private, pointing to the new decision.
+
+---
+
+## [0.4.4] — 2026-11-06
+
+### Docs
+- **No random branch names** (`CLAUDE.md` §0, "Branch names"): a branch is always named to the convention (`feat-…`, `fix-…`, `docs-…`), never an auto-generated or random name such as a Claude Code session's `claude/<adjective>-<name>-<id>` working branch. The branch is created or renamed before the first push, a PR is never opened from a randomly named branch, and if one slips through, @gitluis is told before anything else is done on it. Added after #30 was opened from such a branch; #30 predates the rule and is named in it as known to @gitluis, so work on it doesn't stop.
+
+---
+
+## [0.4.3] — 2026-11-05
+
+### Workflow
+- **Versioning rules** (`CLAUDE.md` §9): the bump follows the biggest change in the PR. **Patch (Z)** for bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. **Minor (Y)** for new features, or a change to how the app stores data in the browser that migrates or clears data already saved, resetting Z. **Major (X)** for major changes, meaning a refactor of at least 70% of the code, a redesign or a shift in the app's idea, resetting Y and Z. Replaces "major for architectural changes".
+- **How the 70% is measured** (`CLAUDE.md` §9): lines changed or deleted in `index.html` and `js/` (the second column of `git diff --numstat origin/master...HEAD`, right after `git fetch origin master` so a stale local `master` can't skew it), divided by those files' lines on `master`. It can't go over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
+- **Before 1.0.0** (`CLAUDE.md` §9, `docs/OPEN-QUESTIONS.md` Q11): 1.0.0 stays reserved for the first usable release; until then a major change bumps the minor version.
+- **Shorter stacked note** (`CLAUDE.md` §0, `.github/pull_request_template.md`): just `> **Stacked on #NN**`, since the merge order line above it already shows the chain. The approval to stack is still required and is no longer quoted in the note; an approval given in chat is recorded in a PR comment instead, as for a chat approval to merge.
+
+### Docs
+- **Current version** (`CLAUDE.md`): drops "Consumption and Readings land next, stacked on this branch (#7, #8)", which no longer matched the merge order.
+
+---
+
+## [0.4.2] — 2026-11-05
+
+### Technical
+- **Chart draw check** (`tools/check_app.py`): every chart on every page, at desktop and phone width, must actually draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A canvas that isn't on screen is skipped, but a page whose charts are all hidden fails; one no longer on the page fails, and a chart that can't be checked is reported without stopping the run. After the hover check, a second throwaway chart must draw too. Both test charts must be on screen and checked, so this can't pass without testing anything; they're built with `new Chart`, not `UI.chart`, so no page render can destroy them, and removing them leaves the page's own charts alone. This covers the other symptom of the v0.4.1 bug, which the hover check doesn't look at: after a hover, the next chart drawn (switching Simple/Detailed, language or page) stayed blank until the page was reloaded.
+- **Hover check** (`tools/check_app.py`): hovers the middle bar, point or doughnut slice (a slice at its middle, not the chart's centre), or the nearest one with a value: over a gap, the tooltip either doesn't show or shows with no rows. A tooltip with no rows now fails too. A chart on screen that can't be hovered (no chart on the canvas, no bars or points with a value) now fails instead of passing silently, and the message says why. A chart that already failed the draw check isn't hovered, so each problem is reported once.
+- **Steps that fail are reported** (`tools/check_app.py`): loading the samples (up to 20 s: 10 s for the button, then 10 s for the bills), boot in the reduced-motion run (10 s), and a test chart that can't be built are reported as failures instead of ending the run with a traceback.
+
+---
+
+## [0.4.1] — 2026-11-05
+
+### Technical
+- **Chart tooltips show on hover again** (`js/ui.js`): `ChartKit.applyDefaults` replaced Chart.js's whole animation settings with `{ duration: 300 }`, which dropped the setting that tells Chart.js a value is a colour. Hovering a bar starts a colour fade, which threw (`this._fn is not a function`) and froze every animation on the page, so the tooltip stuck almost invisible. Only the duration is changed now; reduced motion still turns animations off.
+- **Tooltip order and swatches** (`js/ui.js`): every chart's tooltip lists bars before lines, then in dataset order, so on Home the hovered bar comes first. Each row's swatch is a solid square in the colour the series shows on the chart: a line's stroke (dash included), or its fill when it has no visible stroke, like a shaded band; a bar's fill (hatch included) and border; a pie slice's fill, without its white separator. See-through colours are flattened onto the chart's background. A colour too dark to see on the dark tooltip (contrast under 1.6:1, like Home's ink price line or `--ink-2`) gets a white square instead, so it doesn't vanish. Before, lines showed an outlined box, and Chart.js left a thin white ring inside every swatch. A 3 px border in the swatch's own colour now covers it; a bar with a border of its own, like an estimated bar, keeps that border, as in the legend.
+- **Hover check** (`tools/check_app.py`): on desktop, hovers the middle bar of every chart on every page and of a throwaway test chart, with and without reduced motion. Fails if the tooltip doesn't fully show, doesn't list the bar first, or has a swatch with a white ring, in the tooltip's own colour, or shared by series of different colours (the test chart has two lines of different colours). A swatch-rules check builds throwaway pie, band and line charts to check the rules above for kinds of series no page draws yet.
+
+---
+
 ## [0.4.0] — 2026-11-03
 
 ### Home

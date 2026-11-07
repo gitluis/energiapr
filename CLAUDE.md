@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.7.2 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.7.2 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
 
 ---
 
@@ -16,12 +16,12 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - **Minor changes may be grouped** into one branch/PR — typos, doc wording, small refactors, version/changelog housekeeping.
 - **Revisions requested in review go on that PR's own branch**, not into a new PR.
 - **Never commit directly to `master`.** Never force-push a branch with an open PR.
-- **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`.
+- **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`. **Never an auto-generated or random name**, such as a Claude Code session's `claude/<adjective>-<name>-<id>` working branch. Create the branch, or rename the session's branch, to the convention before the first push, and never open a PR from a randomly named branch. If one slips through, stop and tell @gitluis before doing anything else on it. #30 (`claude/confident-brahmagupta-gqvfcc`) predates this rule and @gitluis already knows about it, so work on #30 goes ahead without stopping.
 
 ### What every PR includes
 
-- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`). The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
+- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s that no other open, non-draft PR already uses, at the time the PR is marked ready for review (drafts: see **Draft PRs** below).
+- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`); a draft's title is `vX.Y.Z: Short title`, literally, until it is ready for review. The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
 - A description in the layout under **PR layout** below, test results included.
 - Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
@@ -34,11 +34,11 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 **Before the Summary, only when they apply:**
 
 - **Merge order** — only when this PR must merge before or after other PRs (e.g. two open PRs that touch the same section, or consecutive versions): `**Merge order:** #NN → **#MM (this PR)** → #KK`.
-- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN** — approved by @gitluis on <date>: <why it can't wait>`.
+- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN**`, kept short because the merge order already shows the chain.
 
 **Description, in this order:**
 
-1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it).
+1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it). A draft leaves it as `vX.Y.Z`, literally, until it is ready for review.
 2. **Root cause** — bug fixes only.
 3. **What changed**
    - **Files** — files touched and what changed in each.
@@ -46,21 +46,28 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
    - **Trade-offs** — choices made and what they cost.
    - **Found, not fixed** — related problems noticed but left for a later PR (or "None").
 4. **Testing**
-   - **Automated checks** — one line, `` **Environment:** <runner> · **Commit:** `<short SHA>` · **Passed:** <passed>/<total> ``, then a table with columns Check, Result (✅ Pass, ❌ Fail, ⏭️ Skipped) and Notes. Spell out anything failed or skipped in its Notes cell, one line each; leave raw logs out. Every PR includes a check that the version matches `CHANGELOG.md` and **Current version** in this file and is the next version after `master`'s. When a new commit is tested, replace the line and the table in place so they always show the latest run; earlier runs stay in the description's edit history.
+   - **Automated checks** — one line, `` **Environment:** <runner> · **Commit:** `<short SHA>` · **Passed:** <passed>/<total> ``, then a table with columns Check, Result (✅ Pass, ❌ Fail, ⏭️ Skipped) and Notes. Spell out anything failed or skipped in its Notes cell, one line each; leave raw logs out. Every PR includes a check that the version matches `CHANGELOG.md` and **Current version** in this file and is the next version after `master`'s that no other open, non-draft PR already uses; on a draft that check is ⏭️ Skipped (Draft PRs, below). When a new commit is tested, replace the line and the table in place so they always show the latest run; earlier runs stay in the description's edit history.
    - **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
    - **How to reproduce the bug** — bug fixes only: numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **What goes wrong** and **What should happen**. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
    - **Manual QA steps** — numbered steps, each one action plus **what you should see**, written for @gitluis to follow when reviewing before merging. Start with a **Setup** line: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Cover the main change first, then persistence (reload, Clear everything), then regressions. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd @gitluis finds while following them is fixed in a later PR unless it blocks the merge.
-5. **Check before merging** — always last: the reviewer's checklist of decisions only @gitluis can make.
+5. **Checklist before merge** — always last: the reviewer's checklist of decisions only @gitluis can make.
 
 When a new commit changes the steps or results, edit those sections in place.
 
-**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description.
+**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description. **Every new PR is opened as a draft, no exceptions,** unless @gitluis explicitly says to open it ready for review; it carries the `X.Y.Z` placeholder (Draft PRs, below) until he says it's ready.
+
+### Draft PRs — no version until ready for review
+
+- **Every new PR starts as a draft** unless @gitluis explicitly says otherwise. A request to "create a PR" means a draft.
+- **A draft PR has no version.** Its title is `vX.Y.Z: Short title` and its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`. **Current version** in this file and the version in `README.md` stay at `master`'s.
+- **When it is marked ready for review** (only when @gitluis says so), the version is picked per §9: the next version after `master`'s at that moment, skipping any number another open, non-draft PR already uses. In a new commit on the PR, replace every `X.Y.Z` above, set the `CHANGELOG.md` heading's date to that day, and update every spot listed in §9, then update the PR title and the **Suggested version** in the description to match. The automated checks then include the version check like any other PR.
+- **Draft automated checks** mark the version check ⏭️ Skipped, with "Draft: no version yet" in its Notes cell.
 
 ### Independent PRs — no stacking without permission
 
 - **Every new PR is independent.** Branch from the latest `master` and target `master`. Never base a new PR on another open PR's branch.
 - **When a change needs code from an unmerged PR, wait for that PR to merge,** then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
-- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, and note his confirmation at the top of the PR description.
+- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, then add the stacked note and the merge order at the top of the PR description. If he confirms in chat, also record it in a PR comment once the PR is open: who approved, the date, his exact words and a link to the session, as for a chat approval to merge (below).
 - **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless @gitluis asks.
 
 ### Stacked PRs (only when @gitluis has approved the stack)
@@ -74,7 +81,7 @@ When a new commit changes the steps or results, edit those sections in place.
 Independent PRs can be merged in any order, so two open PRs may pick the same version number. @gitluis usually approves in a PR comment and merges himself. When GitHub won't merge a PR because it's out of date or conflicts with `master`, he asks Claude to fix it. Claude then:
 
 1. **Merges the latest `master` into the PR's branch** and resolves conflicts. In `CHANGELOG.md`, keep `master`'s entries and put the PR's entry above them.
-2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match.
+2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s that no other open, non-draft PR already uses. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match. A draft has no version to check: keep its `X.Y.Z` placeholders (the `CHANGELOG.md` heading and `index.html`) and take `master`'s version in `README.md` and **Current version** (Draft PRs, above).
 3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
 
 These new commits need @gitluis's fresh approval before merging (below).
@@ -85,7 +92,7 @@ A PR merges only after @gitluis approves, either **on GitHub** (he merges or com
 
 ### GitHub enforcement
 
-This repository (`github.com/gitluis/energiapr`) is **public**, so protection is available on GitHub Free. Owner decision Q10 is **enforced** by the repository ruleset `master` (created by the owner on 2026-11-02, no bypass actors, so it applies to admins too):
+This repository (`github.com/gitluis/energiapr`) is **private**, on the owner's **GitHub Pro** plan (since 2026-11-06), which enforces rulesets on private repositories. Owner decision Q10 is **enforced** by the repository ruleset `master` (created by the owner on 2026-11-02, no bypass actors, so it applies to admins too):
 
 - **Pull request required** before merging into `master` — 0 required approvals (the author cannot approve their own PR; chat approvals are recorded as PR comments, see above).
 - **Conversation resolution required**: every review thread must be resolved before merging.
@@ -117,7 +124,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | English default. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** To be hosted on **GitHub Pages from `master`** once the owner switches Pages on (it isn't yet; GitHub Pro allows Pages from a private repository). That site will be public even though the repository is private, and Pages will serve every file on `master` (docs included), not only the app; that is fine, because bills are loaded in the visitor's browser and never reach the site. Until then the app runs by opening `index.html` locally, which stays a supported fallback afterwards (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -155,6 +162,7 @@ energiapr/
 │   ├── make_samples.py   ← Generates samples/ deterministically
 │   ├── check_samples.py  ← Verifies every sample's arithmetic
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
+│   ├── check_fingerprint.js ← Node: js/fingerprint.js (hashing, account keys, intake, duplicates)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone
 │   └── fetch_fuel_prices.py ← (to write) refreshes fuel-prices/eia-monthly.json from EIA
 └── js/
@@ -163,6 +171,7 @@ energiapr/
     ├── profile-luma.js   ← Display facts from the LUMA profile: markers, regulator, channels (no rates)
     ├── parser-luma.js    ← pdf.js text → bill model (§4 of DESIGN.md)
     ├── calc.js           ← Pure calculations: tiers, trends, estimation cost, fuel lag
+    ├── fingerprint.js    ← Account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, tabs, chart helpers, language toggle
     ├── views-home.js     ← Home
@@ -175,7 +184,7 @@ energiapr/
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → fingerprint → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist.
 
@@ -193,8 +202,9 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
 - **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. Jargon (kWh, rider, FCA) is defined in the **?** definitions panel; Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Fuel prices are committed to `fuel-prices/` and cited reference numbers to `reference/`; fuel prices are refreshed by a maintainer script, reference numbers by hand.
-- **Privacy by default** (Q14). Store account last-4 and a hash of the service address; discard the customer name, full account number and address at parse time.
-- **One account per workspace** (Q7); warn when a second account number appears.
+- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints out of exports.
+- **Duplicates by fingerprint** (`docs/DESIGN.md` §3.3). Same bill fingerprint and same content → skip. Same bill, different content → ask before replacing. Never put amounts in the bill fingerprint.
+- **One account per workspace** (Q7); bills with a different account key are turned away. Sample bills never mix with the user's own.
 
 ---
 
@@ -214,7 +224,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 - Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
-- Bill ids: `bill_<period start YYYY-MM-DD>`.
+- Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).
 - i18n keys: `tab.home.title`, `clause.FCA.name`, `clause.FCA.meaning`, `flag.estimated`; per-level copy `home.simple.*` / `home.detailed.*`; definitions `def.<id>.term` / `def.<id>.text`.
 
@@ -225,7 +235,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - No npm, bundler, build step, ES modules, TypeScript, framework.
 - No runtime network calls (keeps the privacy promise and offline use).
 - No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
-- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repo is public and git history is permanent, so a slip means rewriting history.
+- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on every file on `master` is published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
 - No numbers in `reference/*.json` or in explainer copy without a cited source and date.
@@ -240,6 +250,7 @@ Run before every PR:
 ```
 python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
+node tools/check_fingerprint.js  # hashing, account keys, what intake drops, duplicates
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH for offline runs, --shots DIR
 ```
 
@@ -247,6 +258,7 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - load all 24 samples → every view renders without console errors;
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
+- the import flow: a bill added twice, a changed bill (keep and replace), a second account, nothing identifying in storage or exports, bills saved by an earlier version;
 - parser: run by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 
 ---
@@ -262,4 +274,14 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-Bump the **patch** version for bug fixes, documentation and other minor changes, the **minor** version for new features, and the **major** version for architectural changes. A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+Versions are `vX.Y.Z`. Pick the bump from the biggest change in the PR:
+
+- **Patch (Z)** — bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
+- **Minor (Y)** — new features, or a change to how the app stores data in the browser that migrates or clears data already saved. Resets Z. Example: v0.4.2 → v0.5.0.
+- **Major (X)** — major changes: a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
+
+The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat origin/master...HEAD -- index.html js/`, run right after `git fetch origin master` so it compares against the current `master`, not a stale local copy. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
+
+**Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
+
+A PR picks its number when it's opened, or when it is marked ready for review if it was opened as a draft (§0, Draft PRs); if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
