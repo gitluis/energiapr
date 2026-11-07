@@ -1,17 +1,14 @@
 {
   "id": "bill_2025-10-11",
   "source": {
-    "file": "sample_2025-11.json",
     "parsedAt": "2026-11-02T00:00:00Z",
-    "parserVersion": "sample-1.2",
+    "parserVersion": "sample-1.3",
     "billFormat": "F1"
   },
   "account": {
-    "numberLast4": "0000",
     "tariff": "GRS",
     "tariffLabel": "Servicio Residencial General",
-    "cycle": "09",
-    "serviceAddressHash": "80e1a6fd7970b831"
+    "cycle": "09"
   },
   "period": {
     "start": "2025-10-11",
@@ -21,7 +18,6 @@
     "due": "2025-12-13"
   },
   "meter": {
-    "number": "000000000",
     "prev": 5813,
     "curr": 5944,
     "constant": 10,

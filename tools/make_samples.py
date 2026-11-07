@@ -10,7 +10,7 @@ arithmetic mirror a real "Servicio Residencial General" bill:
 
 Run:  python3 tools/make_samples.py        (writes samples/bills/*.json + samples/bills.json)
 """
-import json, random, hashlib
+import json, random
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -21,8 +21,6 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 TIER_BOUNDARY = 425
 METER_CONSTANT = 10
-ACCOUNT_LAST4 = "0000"
-ADDRESS_HASH = hashlib.sha256(b"sample service address").hexdigest()[:16]
 
 # Seasonal shape for a PR home with AC: kWh/day by calendar month (roughly summer-heavy).
 SEASON = {1: 36, 2: 35, 3: 36, 4: 39, 5: 44, 6: 47, 7: 50, 8: 49, 9: 48, 10: 46, 11: 44, 12: 40}
@@ -191,12 +189,11 @@ for i, (s, e) in enumerate(periods):
 
     bill = {
         "id": f"bill_{s.isoformat()}",
-        "source": {"file": f"sample_{e.year}-{e.month:02d}.json", "parsedAt": "2026-11-02T00:00:00Z", "parserVersion": "sample-1.2", "billFormat": fmt},
-        "account": {"numberLast4": ACCOUNT_LAST4, "tariff": "GRS", "tariffLabel": "Servicio Residencial General",
-                    "cycle": "09", "serviceAddressHash": ADDRESS_HASH},
+        "source": {"parsedAt": "2026-11-02T00:00:00Z", "parserVersion": "sample-1.3", "billFormat": fmt},
+        "account": {"tariff": "GRS", "tariffLabel": "Servicio Residencial General", "cycle": "09"},
         "period": {"start": s.isoformat(), "end": e.isoformat(), "days": days,
                    "issued": issued.isoformat(), "due": due.isoformat()},
-        "meter": {"number": "000000000", "prev": prev_reading, "curr": meter, "constant": METER_CONSTANT,
+        "meter": {"prev": prev_reading, "curr": meter, "constant": METER_CONSTANT,
                   "readingType": reading_type[i]},
         "kwh": kwh,
         "charges": charges,
