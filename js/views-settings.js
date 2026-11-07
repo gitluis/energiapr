@@ -97,10 +97,11 @@ const SettingsView = {
     on('clear-yes', () => SettingsView.clearAll());
   },
 
-  /** Downloads the stored bills as an app export (re-importable). Generic names, CLAUDE.md §6. */
+  /** Downloads the stored bills as an app export (re-importable), without account keys or
+   *  fingerprints (Fingerprint.forExport). Generic names, CLAUDE.md §6. */
   exportJson() {
     const today = new Date().toISOString().slice(0, 10);
-    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills };
+    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills.map(Fingerprint.forExport) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -132,6 +133,7 @@ const SettingsView = {
   showCleared(msgKey, tone) {
     State.bills = [];
     State.source = null;
+    State.salt = null;
     State.billOverrides = {};
     State.lang = 'en';
     State.detailLevel = 'simple';

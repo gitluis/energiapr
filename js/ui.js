@@ -146,7 +146,8 @@ const UI = {
     if (UI.deleting()) return;
     fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .then(bills => UI.setBills(bills.filter(Calc.isBill), 'sample'))
+      .then(bills => UI.seal(bills.filter(Calc.isBill)))
+      .then(bills => UI.setBills(bills, 'sample'))
       .then(() => UI.toast(t('toast.samplesLoaded', { n: State.bills.length }), 'ok'))
       .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000));
   },
@@ -164,7 +165,28 @@ const UI = {
     input.click();
   },
 
-  /** Accepts a bill array or an app export ({ format, bills }). */
+  /**
+   * Strips identifying fields and works out account keys (js/fingerprint.js). Every bill passes
+   * through here before it is stored. opts.keepKey: these bills were already stored in this browser.
+   */
+  intake(raws, opts) {
+    if (!State.salt && raws.some(Fingerprint.rawAccount) && Fingerprint.canKey()) State.salt = Fingerprint.newSalt();
+    const cache = new Map();
+    return Promise.all(raws.map(r => Fingerprint.intake(r, { salt: State.salt, keepKey: !!(opts && opts.keepKey), cache })));
+  },
+
+  /** intake + fingerprints, for bills that need no duplicate check (samples, bills already stored). */
+  seal(raws, opts) {
+    return UI.intake(raws, opts).then(bills => {
+      const key = Fingerprint.keys(bills)[0] || null;
+      return bills.map(b => Fingerprint.stamp(b, Profile.id, key));
+    });
+  },
+
+  /**
+   * Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken.
+   * A bill already here is skipped; one that changed is replaced only if the user says so (DESIGN.md §3.3).
+   */
   importText(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
@@ -176,34 +198,86 @@ const UI = {
       const w = Calc.reconcile(b);
       return w.length ? Object.assign({}, b, { warnings: Array.from(new Set((b.warnings || []).concat(w))) }) : b;
     });
-    const replacing = State.source !== 'user';
-    const existing = replacing ? [] : State.bills;
-    const acct = b => (b.account && b.account.numberLast4) || null;
-    const known = existing.map(acct).find(Boolean) || checked.map(acct).find(Boolean);
-    const other = checked.filter(b => acct(b) && known && acct(b) !== known);
-    if (other.length) {
-      UI.toast(t('toast.otherAccount', { last4: acct(other[0]) }), 'warn', 9000);
-      return Promise.resolve(false);
-    }
-    const byId = {};
-    existing.concat(checked).forEach(b => { byId[b.id] = b; });   // same period re-uploaded → replace
-    const merged = Object.keys(byId).map(k => byId[k]);
     // The samples imported as a file are still sample data, and stay labelled as such.
     const isSample = b => /^sample/.test((b.source && b.source.parserVersion) || '');
-    const source = merged.every(isSample) ? 'sample' : 'user';
-    return UI.setBills(merged, source).then(() => {
-      const bad = checked.filter(b => b.warnings && b.warnings.length).length;
-      UI.toast(t('toast.imported', { n: checked.length }) + (bad ? ' ' + t('toast.importWarn', { n: bad }) : ''), bad ? 'warn' : 'ok', 7000);
-      return true;
+    const samplesIn = checked.every(isSample);
+    // Sample bills are never mixed into the user's own (DESIGN.md §3.3), neither from a sample
+    // file on top of own bills nor from a file that holds both kinds.
+    if ((samplesIn && State.source === 'user' && State.bills.length) || (!samplesIn && checked.some(isSample))) {
+      UI.toast(t('toast.sampleIntoUser'), 'warn', 9000);
+      return Promise.resolve(false);
+    }
+    const existing = !samplesIn && State.source !== 'user' ? [] : State.bills;   // own bills replace the samples
+
+    return UI.intake(checked).then(taken => {
+      // One account per workspace (Q7), told apart by account key: the number itself is never kept.
+      const known = Fingerprint.keys(existing)[0] || null;
+      const incoming = Fingerprint.keys(taken);
+      if (incoming.length > 1 || (known && incoming.length && incoming[0] !== known)) {
+        UI.toast(t('toast.otherAccount'), 'warn', 9000);
+        return false;
+      }
+      const key = known || incoming[0] || null;
+      const stamp = b => Fingerprint.stamp(b, Profile.id, key);
+      const current = existing.map(stamp);   // bills stored before the account was known take its key
+      const sorted = Fingerprint.classify(current, taken.map(stamp));
+      const a = sorted.added.length, d = sorted.duplicates.length, u = sorted.updated.length;
+      const question = !u ? Promise.resolve(false) : UI.ask({
+        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }),
+        yes: t('ask.replace'), no: t('ask.keep')
+      });
+      return question.then(replace => {
+        const swap = replace ? sorted.updated : [];
+        const gone = new Set(swap.map(x => x.old));
+        const stored = swap.map(x => x.next).concat(sorted.added);
+        const merged = current.filter(b => !gone.has(b)).concat(stored);
+        // Nothing added or replaced: save only if the stored bills just took the account key.
+        const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
+        return save.then(() => {
+          const bad = stored.filter(b => b.warnings && b.warnings.length).length;
+          const parts = [];
+          if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
+          else {
+            if (a) parts.push(t('toast.imported', { n: a }));
+            if (d) parts.push(t('toast.dupes', { n: d }));
+            if (u) parts.push(t(replace ? 'toast.replaced' : 'toast.keptOld', { n: u }));
+          }
+          if (bad) parts.push(t('toast.importWarn', { n: bad }));
+          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length ? 'ok' : 'info'), 7000);
+          return true;
+        });
+      });
     });
   },
 
   setBills(bills, source) {
     State.bills = bills;
     State.source = source;
-    return DB.save(bills, source).then(res => {
+    return DB.save(bills, source, State.salt).then(res => {
       if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
       UI.render();
+    });
+  },
+
+  /**
+   * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
+   * Esc or closing the dialog counts as no, so the safe answer goes in `no`.
+   */
+  ask(o) {
+    const d = $('#ask');
+    // No <dialog> support, or a question already open: keep what is stored (the safe answer).
+    if (!d || typeof d.showModal !== 'function' || d.open) return Promise.resolve(false);
+    d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
+      <div class="btn-row">
+        <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
+        <button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>
+      </div>`;
+    return new Promise(resolve => {
+      d.returnValue = '';
+      $$('[data-ask]', d).forEach(b => b.addEventListener('click', () => d.close(b.getAttribute('data-ask'))));
+      d.addEventListener('close', () => resolve(d.returnValue === 'yes'), { once: true });
+      d.showModal();
+      $('[data-ask="no"]', d).focus();
     });
   },
 
