@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.3] — 2026-11-05
+
+### Workflow
+- **Versioning rules** (`CLAUDE.md` §9): the bump follows the biggest change in the PR. **Patch (Z)** for bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. **Minor (Y)** for new features, or a change to how the app stores data in the browser that migrates or clears data already saved, resetting Z. **Major (X)** for major changes, meaning a refactor of at least 70% of the code, a redesign or a shift in the app's idea, resetting Y and Z. Replaces "major for architectural changes".
+- **How the 70% is measured** (`CLAUDE.md` §9): lines changed or deleted in `index.html` and `js/` (the second column of `git diff --numstat origin/master...HEAD`, right after `git fetch origin master` so a stale local `master` can't skew it), divided by those files' lines on `master`. It can't go over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
+- **Before 1.0.0** (`CLAUDE.md` §9, `docs/OPEN-QUESTIONS.md` Q11): 1.0.0 stays reserved for the first usable release; until then a major change bumps the minor version.
+- **Shorter stacked note** (`CLAUDE.md` §0, `.github/pull_request_template.md`): just `> **Stacked on #NN**`, since the merge order line above it already shows the chain. The approval to stack is still required and is no longer quoted in the note; an approval given in chat is recorded in a PR comment instead, as for a chat approval to merge.
+
+### Docs
+- **Current version** (`CLAUDE.md`): drops "Consumption and Readings land next, stacked on this branch (#7, #8)", which no longer matched the merge order.
+
+---
+
 ## [0.4.2] — 2026-11-05
 
 ### Technical

@@ -3,7 +3,7 @@
 **Merge order:** #NN → **#MM (this PR)** → #KK
 <!-- Only when the order matters; otherwise omit -->
 
-> **Stacked on #NN** — approved by @gitluis on <date>: <why it can't wait>
+> **Stacked on #NN**
 <!-- Only when stacked; otherwise omit -->
 
 ## Summary
