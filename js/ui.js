@@ -190,13 +190,14 @@ const UI = {
   },
 
   /**
-   * Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken.
+   * Accepts a bill array, an app export ({ format, bills }) or a single bill. Resolves true when the file was taken.
    * A bill already here is skipped; one that changed is replaced only if the user says so (DESIGN.md §3.3).
    */
   importText(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
+    // A list of bills, an app export ({ format, bills }), or one bill on its own (samples/bills/YYYY-MM.json).
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : (Calc.isBill(data) ? [data] : null));
     const bills = (list || []).filter(Calc.isBill);
     if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
     // Reconciliation warnings are recorded at import, never "fixed" (CLAUDE.md §4).

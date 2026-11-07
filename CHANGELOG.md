@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-07
+
+### Importing bills
+- **A file with one bill is accepted** (`UI.importText` in `js/ui.js`): import took a list of bills or an EnergíaPR export, and turned away a file holding a single bill, such as `samples/bills/2026-03.json`, with "That file doesn't look like EnergíaPR bills." A single bill is now taken like a list of one. Anything that isn't a bill, a list or an export is still turned away. Found in QA of #31.
+- **Settings → Your data** says so: "Import takes an EnergíaPR export, a list of bills or a single bill." (`js/i18n/settings.js`, both languages). `samples/README.md` says each monthly file can be imported on its own.
+
+### Technical
+- **Checks** (`tools/check_app.py`): `samples/bills/2026-03.json` imported on its own is recognised as a bill already here; an object that isn't a bill is still turned away. The first fails on the previous version.
+
+---
+
 ## [0.4.8] — 2026-11-07
 
 ### Settings

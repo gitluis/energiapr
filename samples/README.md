@@ -5,7 +5,7 @@ Synthetic residential bills for developing and testing EnergíaPR without real b
 | File | What it holds |
 |---|---|
 | `bills.json` | All 24 bills in one array (what the app's "Load sample data" button reads) |
-| `bills/YYYY-MM.json` | One bill per file, named by the month the period **ends** (as the utility labels bills: the "February bill" covers Jan 12 – Feb 11) |
+| `bills/YYYY-MM.json` | One bill per file, named by the month the period **ends** (as the utility labels bills: the "February bill" covers Jan 12 – Feb 11). Each can be imported on its own |
 
 Coverage: 24 billing periods, **Oct 12 2024 → Oct 11 2026** (files `2024-11.json` … `2026-10.json`).
 

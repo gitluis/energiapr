@@ -563,6 +563,17 @@ def check_import(page, base, fails):
     toast = imp([BILLS[3]])
     if count() != len(BILLS) or "already added this bill" not in toast:
         bad(f"a sample added twice: {count()} bills, toast {toast!r}")
+    # A file holding one bill on its own (samples/bills/YYYY-MM.json) is taken like a list of one.
+    page.evaluate("document.getElementById('toast').textContent = ''")
+    page.evaluate("t => UI.importText(t)", (ROOT / "samples" / "bills" / "2026-03.json").read_text(encoding="utf-8"))
+    toast = page.inner_text("#toast")
+    if count() != len(BILLS) or "already added this bill" not in toast:
+        bad(f"a single-bill file: {count()} bills, toast {toast!r}")
+    # Something that is neither a bill, a list nor an export is still turned away.
+    page.evaluate("document.getElementById('toast').textContent = ''")
+    page.evaluate("UI.importText(JSON.stringify({ hello: 'world' }))")
+    if page.inner_text("#toast") != page.evaluate("t('toast.importBad')"):
+        bad(f"an object that isn't a bill: toast {page.inner_text('#toast')!r}")
     # A file mixing sample and own bills is turned away, so the samples never become own bills.
     toast = imp([own(BILLS[0]), BILLS[1]])
     if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
