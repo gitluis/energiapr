@@ -20,7 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Phone menu** — at 760 px and narrower the tabs and controls fold under a menu button.
 
 ### Charts
-- **Highest month in amber** (Consumption) — the Highest tile's figure and the peak bar of *kWh a day, by month* use a new `--peak` token so they stand out and match each other.
+- **Highest month in amber** (Consumption) — the tallest bar of *kWh a day, by month* and its legend swatch use a new `--peak` token so it stands out; the Highest tile's figure stays ink.
 - **More room** — Home's *Last 24 bills* and Consumption's *kWh a day, by month* are 380 px tall with wider bars; the 425-kWh bars are 44 px tall with more space between rows; Readings' timeline cells are 64 px tall with larger figures; the catch-up mini bars are 20 px tall. Legends are 14 px (`js/views-home.js`, `js/views-consumption.js`, `js/views-readings.js`, `index.html`).
 - **"New rates" legend swatch** — redrawn as a dashed line with the shaded band beside it, matching the chart.
 

@@ -65,7 +65,7 @@ const ConsumptionView = {
       UI.statTile(t('cons.tile.avgMonth'), Fmt.num(k.avgMonth), t('unit.kwh')),
       UI.statTile(t('cons.tile.avgDay'), Fmt.num(k.avgDay, 1), t('unit.kwhDay'))
     ];
-    if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), t('unit.kwhDay'), { tone: 'peak' }));
+    if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), t('unit.kwhDay')));
     if (k.lowest) tiles.push(UI.statTile(t('cons.tile.lowest', { month: Fmt.monthYear(k.lowest.ym) }), Fmt.num(k.lowest.kwhDay, 1), t('unit.kwhDay')));
     if (isDetailed() && d.trend) {
       tiles.push(UI.statTile(t('cons.tile.trend', { n: d.trend.n }), t('cons.trend.' + d.trend.dir), '',
