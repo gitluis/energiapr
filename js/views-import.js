@@ -1,6 +1,6 @@
 /* EnergíaPR — views-import.js: the review page for bills read from PDFs (DESIGN.md §3.2, Q1).
  * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Save".
- * Drafts live only in memory here (ImportView.drafts), so "Clear everything" has nothing new to clear.
+ * Drafts live only in memory here (ImportView.drafts); "Clear everything" empties them (js/views-settings.js).
  * Opened by the flow (#/import), not a tab. Reuses the visual system (cards, chips, flags, table).
  */
 'use strict';
@@ -116,7 +116,7 @@ const ImportView = {
   linesTable(d) {
     const b = d.bill, ch = b.charges;
     const cell = (path, type) => `<input ${type === 'text' ? 'type="text"' : type === 'rate' ? 'type="number" step="0.000001" inputmode="decimal"' : type === 'int' ? 'type="number" step="1" inputmode="numeric"' : 'type="number" step="0.01" inputmode="decimal"'}
-      class="cell-${type}" data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(ImportView.get(b, path), type))}" aria-label="${escapeAttr(path)}">`;
+      id="f-${d.key}-${path.replace(/\./g, '-')}" class="cell-${type}" data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(ImportView.get(b, path), type))}" aria-label="${escapeAttr(path)}">`;
     const rows = [[escapeHtml(t('import.line.customer')), '', '', cell('charges.customer.amount', 'money'), '']];
     rows.push([escapeHtml(t('import.line.tier1')), cell('charges.consumption.kwh', 'int'), cell('charges.consumption.rate', 'rate'), cell('charges.consumption.amount', 'money'), '']);
     if (ch.consumptionAdd) rows.push([escapeHtml(t('import.line.tier2')), cell('charges.consumptionAdd.kwh', 'int'), cell('charges.consumptionAdd.rate', 'rate'), cell('charges.consumptionAdd.amount', 'money'), '']);
@@ -178,7 +178,8 @@ const ImportView = {
       if (typeof v === 'number' && !isFinite(v)) v = null;
       ImportView.set(d.bill, path, v);
       ImportView.refresh(d, path);
-      UI.renderView();
+      ImportView.clearWarnings(d, path, v);
+      ImportView.rerender();
     }));
     $$('[data-remove]', root).forEach(el => el.addEventListener('click', () => {
       ImportView.drafts = ImportView.drafts.filter(d => d.key !== el.getAttribute('data-remove'));
@@ -201,6 +202,53 @@ const ImportView = {
     on('import', () => UI.openImport());
     on('save', () => ImportView.save());
     on('cancel', () => { ImportView.drafts = []; UI.go('home'); UI.toast(t('import.cancelled'), 'info'); });
+  },
+
+  /**
+   * Re-renders after an edit without eating what caused it. `change` fires on blur, often from the
+   * mousedown on Save or on the next field: re-rendering then would swap the DOM under the pointer
+   * (the click is lost) and drop the focus. So wait for the pointer to come up, and for the focus to
+   * land, then render and put the focus back on the same field.
+   */
+  rerender() {
+    if (!ImportView._ptr) {
+      ImportView._ptr = true;
+      const up = () => {
+        ImportView._down = false;
+        if (ImportView._pending) { ImportView._pending = false; setTimeout(ImportView.rerender, 0); }
+      };
+      document.addEventListener('pointerdown', () => { ImportView._down = true; }, true);
+      document.addEventListener('pointerup', up, true);
+      document.addEventListener('pointercancel', up, true);
+    }
+    if (ImportView._down) { ImportView._pending = true; return; }
+    clearTimeout(ImportView._rt);
+    ImportView._rt = setTimeout(() => {
+      if (State.view !== 'import') return;
+      const active = document.activeElement;
+      const id = active && active.id && $('#main').contains(active) ? active.id : null;
+      UI.renderView();
+      const el = id ? $('#' + id) : null;
+      if (el) el.focus();
+    }, 0);
+  },
+
+  /** Which parser warnings an edit to a field answers (the user has filled it in). */
+  FIELD_WARNINGS: {
+    'period.start': ['parse:period', 'parse:days'], 'period.end': ['parse:period', 'parse:days'], 'period.days': ['parse:days'],
+    'period.issued': ['parse:issued'], 'period.due': ['parse:due'],
+    'kwh': ['parse:kwh', 'parse:meterDelta'], 'meter.prev': ['parse:meter', 'parse:meterDelta'], 'meter.curr': ['parse:meter', 'parse:meterDelta'],
+    'meter.readingType': ['parse:readingType', 'parse:readingTypeUnknown'],
+    'charges.customer.amount': ['parse:customer'], 'charges.current': ['parse:current'],
+    'charges.consumption.kwh': ['parse:consumption'], 'charges.consumption.rate': ['parse:consumption'], 'charges.consumption.amount': ['parse:consumption'],
+    'balance.previous': ['parse:balance'], 'balance.payments': ['parse:balance'], 'balance.total': ['parse:total', 'parse:balance']
+  },
+  /** Drops the warnings a field's edit answers, so neither the card nor the saved bill keeps an outdated one. */
+  clearWarnings(d, path, value) {
+    const codes = ImportView.FIELD_WARNINGS[path];
+    if (!codes || value == null || (path === 'meter.readingType' && value === 'unknown')) return;
+    if ((path === 'period.start' || path === 'period.end') && !(d.bill.period.start && d.bill.period.end)) return;
+    d.warnings = d.warnings.filter(w => codes.indexOf(w) < 0);
   },
 
   /** Keeps derived fields consistent after an edit; never touches what the user typed. */
@@ -234,8 +282,9 @@ const ImportView = {
       if (b.balance && b.balance.total == null) b.balance = null;
       return b;
     });
+    // Dates are checked above; what else a bill needs is the kWh and "Cargos corrientes" (Calc.isBill).
     const bad = bills.filter(b => !Calc.isBill(b));
-    if (bad.length) { UI.toast(t('import.needDates'), 'warn', 7000); return; }
+    if (bad.length) { UI.toast(t('import.needFields'), 'warn', 7000); return; }
     // UI.addBills says what happened (added, already here, changed) and drops the account number.
     UI.addBills(bills).then(ok => {
       if (!ok) return;

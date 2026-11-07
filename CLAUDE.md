@@ -138,7 +138,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 |---|---|---|
 | Markup + CSS | Vanilla HTML5 / CSS custom properties | `index.html` only |
 | JavaScript | Vanilla ES2020+ (global scope, no modules) | `js/*.js` |
-| PDF text extraction | pdf.js (pdfjs-dist) 3.11.174 (`build/pdf.min.js` + worker) | jsDelivr, pinned + SRI in `js/pdf-text.js`, loaded only when a PDF is chosen. Decided (Q1); no OCR in v1 |
+| PDF text extraction | pdf.js (pdfjs-dist) 3.11.174 (`build/pdf.min.js` + worker) | jsDelivr, pinned + SRI on both files in `js/pdf-text.js` (the worker is fetched with its hash and run from a blob URL), loaded only when a PDF is chosen. Decided (Q1); no OCR in v1 |
 | Charts | Chart.js 4.6.1 (`chart.umd.min.js`) | jsDelivr, pinned + SRI. Rate-period lines and bands, the AC-season band, outlines and labels are small in-repo plugins (`ChartKit` in `js/ui.js`); no annotation plugin |
 | Dates | `Intl.DateTimeFormat` + helpers in `js/core.js` | Day.js dropped (owner, 2026-11-03): nothing it adds is needed |
 | Fonts | Atkinson Hyperlegible Next + Mono | Self-hosted `fonts/*.woff2` (SIL OFL), never loaded from Google at runtime (§7) |

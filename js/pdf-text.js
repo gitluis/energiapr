@@ -4,8 +4,9 @@
  * (js/parser-luma.js) takes the lines from here. Everything runs in this browser; the file never
  * leaves the machine. Async work lives here and in handlers, never in a registerView callback.
  *
- * The worker is on another origin (the CDN), so pdf.js wraps it in a blob; when a worker can't
- * start at all (some file:// setups) pdf.js falls back to parsing on the main thread by itself.
+ * The worker is fetched with its own pinned SRI hash and handed to pdf.js as a blob URL, so the
+ * code that reads the bill is checked before it runs, like the main script. When a worker can't
+ * start at all (some file:// setups) pdf.js runs that same blob on the main thread by itself.
  */
 'use strict';
 
@@ -14,28 +15,38 @@ const PdfText = {
     version: '3.11.174',
     src: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
     integrity: 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
-    worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+    worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+    workerIntegrity: 'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2'
   },
   _loading: null,
 
-  /** Resolves with pdfjsLib, inserting the script tag the first time. Rejects when the CDN can't be reached. */
+  /**
+   * Resolves with pdfjsLib once the script and its checked worker are ready, inserting the script tag
+   * the first time. Rejects when the CDN can't be reached or a file doesn't match its hash; the next
+   * call tries again.
+   */
   load() {
-    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
     if (PdfText._loading) return PdfText._loading;
-    PdfText._loading = new Promise((resolve, reject) => {
+    const lib = window.pdfjsLib ? Promise.resolve(window.pdfjsLib) : new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = PdfText.LIB.src;
       s.integrity = PdfText.LIB.integrity;
       s.crossOrigin = 'anonymous';
-      s.onload = () => {
-        if (!window.pdfjsLib) { PdfText._loading = null; reject(new Error('pdfjs-missing')); return; }
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PdfText.LIB.worker;
-        resolve(window.pdfjsLib);
-      };
-      s.onerror = () => { s.remove(); PdfText._loading = null; reject(new Error('pdfjs-load')); };
+      s.onload = () => (window.pdfjsLib ? resolve(window.pdfjsLib) : reject(new Error('pdfjs-missing')));
+      s.onerror = () => { s.remove(); reject(new Error('pdfjs-load')); };
       document.head.appendChild(s);
     });
+    PdfText._loading = lib
+      .then(L => PdfText._worker().then(url => { L.GlobalWorkerOptions.workerSrc = url; return L; }))
+      .catch(e => { PdfText._loading = null; throw e; });
     return PdfText._loading;
+  },
+
+  /** The worker script, fetched with SRI (the browser rejects a mismatch), as a same-origin blob URL. */
+  _worker() {
+    return fetch(PdfText.LIB.worker, { mode: 'cors', credentials: 'omit', integrity: PdfText.LIB.workerIntegrity })
+      .then(r => (r.ok ? r.blob() : Promise.reject(new Error('pdfjs-worker'))))
+      .then(b => URL.createObjectURL(new Blob([b], { type: 'application/javascript' })));
   },
 
   /** file: File | Blob → Promise<{ pages: string[][], numPages }>. */

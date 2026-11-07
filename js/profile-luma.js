@@ -54,7 +54,7 @@ const Profile = {
     period: /periodo/,
     issued: /fecha de (la )?factura|fecha de emision/,
     due: /vencimiento|fecha limite|vence/,
-    account: /n[ou]m(ero)?\.? de cuenta|cuenta/,
+    account: /n[ou]m(ero)?\.? de (la )?cuenta/,
     cycle: /\bciclo\b/,
     tariff: /\btarifa\b/,
     address: /direcci?on (de|del) servicio|lugar de servicio/,

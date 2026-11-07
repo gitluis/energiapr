@@ -202,6 +202,28 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
   const f2 = bills.find(b => b.source.billFormat === 'F2'), f1 = bills.find(b => b.source.billFormat === 'F1');
   check('format follows the issue date (F1 / F2)', Parser.parse(textOf(f1), {}).bill.source.billFormat === 'F1' && Parser.parse(textOf(f2), {}).bill.source.billFormat === 'F2');
 }
+// 4. Review fixes: signs, the account digit run, lines before the current-charges heading, the meter row.
+{
+  const vals = s => Parser.amountsIn(s).map(a => a.value);
+  check('a sign touches its amount: two columns and a dash separator keep their signs',
+    eq(vals('$120.00 -$120.00'), [120, -120]) && eq(vals('Cargo por Cliente - $4.00'), [4]) && eq(vals('($12.00) $12.00 CR 12.00- -$1.00 $-2.00'), [-12, -12, -12, -1, -2]),
+    JSON.stringify([vals('$120.00 -$120.00'), vals('Cargo por Cliente - $4.00'), vals('($12.00) $12.00 CR 12.00- -$1.00 $-2.00')]));
+  const pages = textOf(one);
+  // The issue date printed right after the number (two columns merged): it must not join the account number.
+  pages[0] = pages[0].map(l => l.indexOf('Número de cuenta') === 0 ? `Número de cuenta ${ACCOUNT} ${fmtDate(one.period.issued)} Ciclo: ${one.account.cycle}` : l);
+  // A charge-shaped line on page 2, before "Detalle de los cargos corrientes": not this period's.
+  pages[1] = pages[1].concat(['Ejemplo: Cargo por Consumo 100 kWh x $0.10 $10.00']);
+  const r = Parser.parse(pages, {});
+  check('account: only the digit run after "Número de cuenta", never a date from the next column', r.bill.account.number === ACCOUNT, r.bill.account.number);
+  check('a charge-shaped line before "Detalle de los cargos corrientes" is not counted', compare(one, r).length === 0, compare(one, r).join('; '));
+  const credit = textOf(one);
+  const at = credit[2].indexOf('Detalle de los cargos corrientes');
+  credit[2].splice(at + 1, 0, 'Cláusula NUEVA-Crédito 100 kWh x $0.01 -$1.00');
+  const c = Parser.parse(credit, {}).bill.charges.clauses.find(x => x.code === 'OTHER');
+  check('a credit charge line printed "-$1.00" is read as negative', !!c && c.amount === -1, c && String(c.amount));
+  const meter = Parser.flatten([['Lectura del contador', 'Cargo por Consumo 400 kWh x $0.10 $40.00', '123456789 01/01/2026 01/31/2026 1,000 1,400 L 1 400 30']]);
+  check('a charge line is never taken for the meter row (its "x" is not a marker)', Parser._meterRow(meter, 0) === 2, String(Parser._meterRow(meter, 0)));
+}
 check('empty text → failed: noText', Parser.parse([[], []], {}).failed === 'noText');
 check('text without charge lines → failed: notBill', Parser.parse([['Hola', 'Total a pagar $12.00']], {}).failed === 'notBill');
 const privacy = (() => {

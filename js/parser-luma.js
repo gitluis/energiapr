@@ -26,11 +26,12 @@ const ParserLuma = {
   round2(x) { const s = x < 0 ? -1 : 1; return s * Math.round(Math.abs(x) * 100 + 1e-6) / 100; },
 
   // Money as printed: $1,234.56 · -$12.00 · ($12.00) · $12.00 CR · 12.00-
-  AMOUNT_RE: /(\(|-|−)?\s*\$?\s*(-|−)?\s*(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)\s*(\)|CR|-)?/g,
+  // A sign touches the figure or its $: "Label - $4.00" (a dash) and "$5.00 -$3.00" (two columns) stay apart.
+  AMOUNT_RE: /(\(|-|−)?\$?\s*(-|−)?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)(\)|\s*CR\b|-(?!\s*[$\d(]))?/g,
   RATE_RE: /\$?\s*(\d*\.\d{3,7})(?!\d)/,
   INT_RE: /(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,]\d)/g,   // whole numbers; a decimal's digits are skipped below
   // "<label>  <kWh> kWh x $<rate>  $<amount>" (docs/BILL-FORMATS.md, line pattern)
-  LINE_RE: /^(.*?)\s*(\d{1,3}(?:,\d{3})+|\d+)\s*kwh\s*[x×*]\s*\$?\s*(\d*\.\d+)\s*=?\s*\$?\s*(\(?\s*-?\s*[\d,]+\.\d{2}\s*\)?(?:\s*CR)?)/i,
+  LINE_RE: /^(.*?)\s*(\d{1,3}(?:,\d{3})+|\d+)\s*kwh\s*[x×*]\s*\$?\s*(\d*\.\d+)\s*=?\s*\$?\s*(\(?\s*-?\s*\$?\s*[\d,]+\.\d{2}\s*\)?(?:\s*CR)?)/i,
 
   amountsIn(line) {
     const out = [];
@@ -141,13 +142,15 @@ const ParserLuma = {
 
     /* --- Charge blocks: current charges, and any cancelled / rebilled sections (corrected bills) --- */
     const blocks = { current: P._block(), cancelled: [], rebilled: [] };
-    let section = 'current', sawCurrentAnchor = false, reason = null;
+    // With the "Detalle de los cargos corrientes" heading, only the lines after it are this period's
+    // (a charge-shaped line on pages 1-2 would be counted twice); without it, every charge line is.
+    let section = lines.some(ln => L.currentDetail.test(ln.n)) ? null : 'current', reason = null;
     lines.forEach((ln, i) => {
-      if (L.currentDetail.test(ln.n)) { section = 'current'; sawCurrentAnchor = true; return; }
+      if (L.currentDetail.test(ln.n)) { section = 'current'; return; }
       if (L.cancelledDetail.test(ln.n)) { section = 'cancelled'; blocks.cancelled.push(P._block(P._datesOf(lines, i))); return; }
       if (L.rebilledDetail.test(ln.n)) { section = 'rebilled'; blocks.rebilled.push(P._block(P._datesOf(lines, i))); return; }
       if (L.reason.test(ln.n)) { reason = ln.raw.replace(/^.*?:\s*/, '').trim() || reason; return; }
-      const target = section === 'current' ? blocks.current : blocks[section][blocks[section].length - 1];
+      const target = !section ? null : section === 'current' ? blocks.current : blocks[section][blocks[section].length - 1];
       if (!target) return;
       if (L.customer.test(ln.n) && !P.LINE_RE.test(ln.raw)) {
         const a = P.amountAfter(ln.raw, L.customer);
@@ -250,11 +253,14 @@ const ParserLuma = {
 
     /* --- Account number (for the account key only, Q24), cycle, tariff. The address is not read. --- */
     const account = { number: null, tariff: null, tariffLabel: null, cycle: null };
-    const acctIdx = lines.findIndex(ln => L.account.test(ln.n) && /\d[\d\- ]{5,}\d/.test(ln.raw));
-    if (acctIdx >= 0) {
-      const m = /(\d[\d\- ]{5,}\d)/.exec(lines[acctIdx].raw.slice(P.norm(lines[acctIdx].raw).search(L.account)));
-      if (m) account.number = m[1].replace(/\D/g, '');
-    }
+    // The digit run right after the label: dashes allowed, spaces not, so a date or figure from the
+    // next column (two columns merged into one line) never joins the number.
+    const acctOf = ln => {
+      const m = L.account.exec(ln.n);
+      const d = m ? /^[\s:#.]*(\d[\d-]{4,}\d)(?![\d/.])/.exec(ln.raw.slice(m.index + m[0].length)) : null;
+      return d ? d[1].replace(/\D/g, '') : null;
+    };
+    for (let i = 0; i < lines.length && !account.number; i++) account.number = acctOf(lines[i]);
     if (!account.number) warn('parse:account');
     const cycIdx = P.findLine(lines, L.cycle);
     if (cycIdx >= 0) { const m = /ciclo\D{0,6}(\d{1,3})/i.exec(lines[cycIdx].raw.normalize('NFD').replace(/[̀-ͯ]/g, '')); if (m) account.cycle = m[1].padStart(2, '0'); }
@@ -371,6 +377,7 @@ const ParserLuma = {
     const from = head >= 0 ? head : 0, to = head >= 0 ? Math.min(lines.length, head + 8) : lines.length;
     const ok = (ln, needMarker) => {
       const ints = P.intsIn(P._stripDates(ln.raw)).map(x => x.value).filter(v => v < 100000);
+      if (P.LINE_RE.test(ln.raw)) return false;   // its "x" is not a reading marker
       return ints.length >= 2 && (!needMarker || /(^|\s)[A-Za-z](\s|$)/.test(ln.raw));
     };
     for (let i = from; i < to; i++) if (i !== head && ok(lines[i], true)) return i;

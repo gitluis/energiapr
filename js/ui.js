@@ -185,7 +185,8 @@ const UI = {
     let chain = Promise.resolve();
     jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
     if (!pdfs.length) return chain;
-    UI.toast(t('import.reading', { n: pdfs.length }), 'info', 20000);
+    const reading = t('import.reading', { n: pdfs.length });
+    UI.toast(reading, 'info', 20000);
     return chain.then(() => PdfText.load()).then(() => {
       const results = [];
       let p = Promise.resolve();
@@ -194,7 +195,12 @@ const UI = {
           .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
           .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
       });
-      return p.then(() => { $('#toast').hidden = true; ImportView.add(results); return true; });
+      return p.then(() => {
+        // Hide only the "Reading…" note: a .json file's result (loaded, refused) may have replaced it.
+        if ($('#toast').textContent === reading) $('#toast').hidden = true;
+        ImportView.add(results);
+        return true;
+      });
     }).catch(() => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
   },
 
