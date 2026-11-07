@@ -228,6 +228,45 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
   const meter = Parser.flatten([['Lectura del contador', 'Cargo por Consumo 400 kWh x $0.10 $40.00', '123456789 01/01/2026 01/31/2026 1,000 1,400 L 1 400 30']]);
   check('a charge line is never taken for the meter row (its "x" is not a marker)', Parser._meterRow(meter, 0) === 2, String(Parser._meterRow(meter, 0)));
 }
+// 5. LUMA's real layout, as seen on the owner's F2 bills (layout only; every figure here comes from a sample):
+//    the issue date on the period line, "Cantidad Total Adeudada", the meter row with the marker after the current
+//    reading and the previous reading after its date, readings with decimals, "Días" one less than the inclusive
+//    count, and "contador" in page 2's prose before the real heading.
+{
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const long = iso => { const [y, m, d] = iso.split('-'); return `${+d} de ${MESES[+m - 1]} de ${y}`; };
+  const dm = iso => { const [, m, d] = iso.split('-'); return `${+d}-${MES[+m - 1]}`; };
+  const dec = v => int(v) + '.00';
+  const b = bills.find(x => x.source.billFormat === 'F2' && x.meter.readingType === 'estimated' && x.balance.deposit != null);
+  const start = Parser.addDays(b.period.start, -1);   // LUMA's period starts on the previous reading date
+  const bal = b.balance, marker = Profile.markers.estimated;
+  const pages = [
+    ['PÁGINA 1 DE 4', 'Su factura de electricidad NOMBRE INVENTADO', `Su número de cuenta: ${ACCOUNT}`,
+      `Para el periodo del ${long(start)} al ${long(b.period.end)} Fecha de expedición de esta factura: ${long(b.period.issued)}`,
+      `Ciclo de facturación: ${b.account.cycle}`, 'Fecha de vencimiento:', long(b.period.due)],
+    ['• La lectura de contadores y pedir una investigación de su', 'Las horas de operación de la OIPC son de', 'lunes a viernes de 8:00 am a 5 pm'],
+    [`Cantidad total adeudada al ${long(b.period.due)}: ${money(bal.total)} PÁGINA 3 DE 4`, 'DETALLE DE LA CUENTA DESGLOSE DEL CARGO DE ELECTRICIDAD',
+      `Balance Pague Inmediatamente ${money(bal.previous + bal.payments)} 40.5%`, `Cantidad adeudada del periodo anterior ${money(bal.previous)}`,
+      `Pagos acreditados ${money(Math.abs(bal.payments))} Combustible`, `Cargos corrientes ${money(b.charges.current)} Energía`,
+      `Cantidad Total Adeudada ${money(bal.total)}`, `Depósito(s) o bono(s) recibido(s): ${money(bal.deposit)}`,
+      'INFORMACIÓN DEL MEDIDOR Y DEL SERVICIO', `Tarifa: ${b.account.tariffLabel} Periodo: ${dm(start)}-${start.slice(0, 4)} a ${dm(b.period.end)}-${b.period.end.slice(0, 4)}`,
+      'Consumo', 'Número de Fecha de Lectura Fecha de Lectura', 'Constante', 'contador lectura actual lectura anterior anterior', 'kWh Días',
+      `000123456 ${dm(b.period.end)} ${dec(b.meter.curr)} ${marker} ${dm(start)} ${dec(b.meter.prev)} ${dec(b.kwh)} ${b.period.days} ${b.meter.constant}`,
+      'DETALLE DE LOS CARGOS CORRIENTES', 'DESCRIPCIÓN TARIFA CARGO', 'Cargos por Servicio', ...chargeLines(b.charges), `Total ${money(b.charges.current)}`]
+  ];
+  const r = Parser.parse(pages, {});
+  const m = r.bill.meter, p = r.bill.period;
+  check('LUMA layout: no warnings', r.warnings.length === 0, r.warnings.join(','));
+  check('LUMA layout: meter row (marker after the current reading, decimals, prose "contador" skipped)',
+    m.readingType === 'estimated' && m.prev === b.meter.prev && m.curr === b.meter.curr && m.constant === b.meter.constant && r.bill.kwh === b.kwh,
+    JSON.stringify(m));
+  check('LUMA layout: issue date after "Fecha de expedición", not the period\'s first date', p.issued === b.period.issued && p.due === b.period.due && p.start === start && p.end === b.period.end && p.days === b.period.days,
+    JSON.stringify(p));
+  check('LUMA layout: balance from "Cantidad adeudada del periodo anterior", "Pagos acreditados", "Cantidad Total Adeudada"',
+    r.bill.balance && r.bill.balance.previous === bal.previous && r.bill.balance.payments === bal.payments && r.bill.balance.total === bal.total && r.bill.balance.deposit === bal.deposit,
+    JSON.stringify(r.bill.balance));
+  check('LUMA layout: "Ciclo de facturación"', r.bill.account.cycle === b.account.cycle, r.bill.account.cycle);
+}
 check('empty text → failed: noText', Parser.parse([[], []], {}).failed === 'noText');
 check('text without charge lines → failed: notBill', Parser.parse([['Hola', 'Total a pagar $12.00']], {}).failed === 'notBill');
 const privacy = (() => {

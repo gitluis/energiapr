@@ -69,7 +69,7 @@ const ParserLuma = {
 
   /* ---------- Dates ---------- */
   MONTHS: { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dic: 12, dec: 12 },
-  DATE_RE: /(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})(?!\d)|(\d{1,2})[\s/\-.]*(?:de\s+)?([a-záéíóú]{3,10})\.?[\s/\-.,]*(?:de\s+)?(\d{4})(?!\d)|([a-záéíóú]{3,10})\.?\s+(\d{1,2}),?\s+(\d{4})(?!\d)/gi,
+  DATE_RE: /(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})(?!\d)|(\d{1,2})[\s/\-.]*(?:de\s+)?([a-záéíóú]{3,10})\.?[\s/\-.,]*(?:de\s+)?((?:19|20)\d{2})(?!\d)|([a-záéíóú]{3,10})\.?\s+(\d{1,2}),?\s+((?:19|20)\d{2})(?!\d)/gi,   // a year is 19xx/20xx, so "1-ago 5000.00" (date, then a reading) is not a date
 
   iso(y, m, d) {
     if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
@@ -180,8 +180,12 @@ const ParserLuma = {
     lines.forEach(ln => P.datesIn(ln.raw).forEach(d => allDates.push(d)));
     const dateNear = (re, span) => {
       for (let i = 0; i < lines.length; i++) {
-        if (!re.test(lines[i].n)) continue;
-        for (let k = i; k < Math.min(lines.length, i + 1 + (span || 0)); k++) {
+        const m = re.exec(lines[i].n);
+        if (!m) continue;
+        // On the label's own line, only a date after the label (the period's dates may come first).
+        const own = P.datesIn(lines[i].n).filter(d => d.index >= m.index);
+        if (own.length) return own[0];
+        for (let k = i + 1; k < Math.min(lines.length, i + 1 + (span || 0)); k++) {
           const ds = P.datesIn(lines[k].raw);
           if (ds.length) return ds[0];
         }
@@ -191,9 +195,13 @@ const ParserLuma = {
     const found = { issued: dateNear(L.issued, 2), due: dateNear(L.due, 2), start: null, end: null };
     const pIdx = lines.findIndex(ln => L.period.test(ln.n) && P.datesIn(ln.raw).length >= 2);
     if (pIdx >= 0) { const ds = P.datesIn(lines[pIdx].raw); found.start = ds[0]; found.end = ds[1]; }
-    const headIdx = P.findLine(lines, L.meterHead);
-    const rowIdx = P._meterRow(lines, headIdx);
-    const rowInts = rowIdx >= 0 ? P.intsIn(P._stripDates(lines[rowIdx].raw)).map(x => x.value) : [];
+    // Every line that looks like the meter heading is tried ("contador" also appears in page 2's prose).
+    const heads = [];
+    lines.forEach((ln, i) => { if (L.meterHead.test(ln.n)) heads.push(i); });
+    let rowIdx = -1;
+    for (let h = 0; h < heads.length && rowIdx < 0; h++) rowIdx = P._meterRow(lines, heads[h]);
+    if (!heads.length) rowIdx = P._meterRow(lines, -1);
+    const rowInts = rowIdx >= 0 ? P._nums(lines[rowIdx].raw) : [];
     const order = P._dateOrder(allDates, found, rowInts.find(v => v >= 20 && v <= 40));
     const pick = d => d ? (d[order] || d.mdy || d.dmy) : null;
     const period = { start: pick(found.start), end: pick(found.end), days: null, issued: pick(found.issued), due: pick(found.due) };
@@ -205,12 +213,16 @@ const ParserLuma = {
       const row = lines[rowIdx];
       readDates = P.datesIn(row.raw).map(pick).filter(Boolean);
       const tokens = row.raw.split(/\s+/);
-      const mk = tokens.findIndex(tk => /^[A-Za-z]$/.test(tk));
-      const ints = s => P.intsIn(s).map(x => x.value);
-      const before = ints(P._stripDates(tokens.slice(0, mk < 0 ? tokens.length : mk).join(' ')));
-      const after = mk < 0 ? [] : ints(P._stripDates(tokens.slice(mk + 1).join(' ')));
-      const readings = before.filter(v => v < 100000);
-      if (readings.length >= 2) { meter.prev = readings[readings.length - 2]; meter.curr = readings[readings.length - 1]; }
+      const mk = tokens.findIndex(tk => /^[A-Z]$/.test(tk));
+      const readings = P._nums(tokens.slice(0, mk < 0 ? tokens.length : mk).join(' ')).filter(v => v < 100000);
+      const tail = mk < 0 ? '' : tokens.slice(mk + 1).join(' ');
+      let after = P._nums(tail);
+      if (mk >= 0 && readings.length && P._hasDate(tail)) {
+        // LUMA's layout: current reading, its marker, previous reading date, previous reading, kWh, days, constant.
+        meter.curr = readings[readings.length - 1];
+        meter.prev = after.length ? after[0] : null;
+        after = after.slice(1);
+      } else if (readings.length >= 2) { meter.prev = readings[readings.length - 2]; meter.curr = readings[readings.length - 1]; }
       if (mk >= 0) {
         meter.marker = tokens[mk].toUpperCase();
         if (meter.marker === Profile.markers.actual) meter.readingType = 'actual';
@@ -245,7 +257,8 @@ const ParserLuma = {
     if (period.start && period.end) {
       const computed = P.daysBetween(period.start, period.end) + 1;
       period.days = printedDays != null ? printedDays : computed;
-      if (printedDays != null && printedDays !== computed) warn('parse:days');
+      // LUMA counts the days from the previous reading date (the period's first date) to the last: one less.
+      if (printedDays != null && printedDays !== computed && printedDays !== computed - 1) warn('parse:days');
       if (computed < 1 || computed > 45) warn('parse:period');
     } else { period.days = printedDays; warn('parse:period'); }
     if (!period.issued) { warn('parse:issued'); }
@@ -265,7 +278,7 @@ const ParserLuma = {
     for (let i = 0; i < lines.length && !account.number; i++) account.number = acctOf(lines[i]);
     if (!account.number) warn('parse:account');
     const cycIdx = P.findLine(lines, L.cycle);
-    if (cycIdx >= 0) { const m = /ciclo\D{0,6}(\d{1,3})/i.exec(lines[cycIdx].raw.normalize('NFD').replace(/[̀-ͯ]/g, '')); if (m) account.cycle = m[1].padStart(2, '0'); }
+    if (cycIdx >= 0) { const m = /ciclo(?: de facturacion)?\D{0,6}(\d{1,3})/i.exec(lines[cycIdx].raw.normalize('NFD').replace(/[̀-ͯ]/g, '')); if (m) account.cycle = m[1].padStart(2, '0'); }
     const tariff = Profile.tariffs.find(tf => lines.some(ln => ln.n.indexOf(P.norm(tf.label)) >= 0));
     if (tariff) { account.tariff = tariff.code; account.tariffLabel = tariff.label; }
 
@@ -279,7 +292,8 @@ const ParserLuma = {
       }
       return null;
     };
-    balance.previous = amountOf(L.previous);
+    balance.previous = amountOf(L.previousOwed);
+    if (balance.previous == null) balance.previous = amountOf(L.previous);
     balance.payments = amountOf(L.payments, /pagar|pago pensiones/);
     balance.total = amountOf(L.total);
     balance.deposit = amountOf(L.deposit);
@@ -378,15 +392,26 @@ const ParserLuma = {
     const P = ParserLuma;
     const from = head >= 0 ? head : 0, to = head >= 0 ? Math.min(lines.length, head + 8) : lines.length;
     const ok = (ln, needMarker) => {
-      const ints = P.intsIn(P._stripDates(ln.raw)).map(x => x.value).filter(v => v < 100000);
-      if (P.LINE_RE.test(ln.raw)) return false;   // its "x" is not a reading marker
-      return ints.length >= 2 && (!needMarker || /(^|\s)[A-Za-z](\s|$)/.test(ln.raw));
+      if (P.LINE_RE.test(ln.raw) || !/^\d/.test(ln.raw)) return false;   // a charge line's "x" is no marker; the row starts with the meter number
+      const nums = P._nums(ln.raw).filter(v => v < 100000);
+      return nums.length >= 2 && (!needMarker || /(^|\s)[A-Z](\s|$)/.test(ln.raw));
     };
     for (let i = from; i < to; i++) if (i !== head && ok(lines[i], true)) return i;
     if (head >= 0) for (let i = from + 1; i < to; i++) if (ok(lines[i], false)) return i;
     return -1;
   },
-  _stripDates(s) { return s.replace(new RegExp(ParserLuma.DATE_RE.source, 'gi'), ' '); },
+  _stripDates(s) { return s.replace(new RegExp(ParserLuma.DATE_RE.source, 'gi'), ' ').replace(ParserLuma.DAY_MONTH_RE, ' '); },
+  DAY_MONTH_RE: /\b\d{1,2}-[a-záéíóú]{3,4}\b/gi,   // "1-sep" in the meter row: a date without a year
+  _hasDate(s) { return new RegExp(ParserLuma.DATE_RE.source, 'i').test(s) || new RegExp(ParserLuma.DAY_MONTH_RE.source, 'i').test(s); },
+  /** Numbers in a meter row, decimals allowed ("5000.00", "1,000.00"), dates left out. */
+  _nums(s) {
+    const out = [];
+    const re = /(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g;
+    let m;
+    const t = ParserLuma._stripDates(s);
+    while ((m = re.exec(t))) out.push(parseFloat(m[0].replace(/,/g, '')));
+    return out;
+  },
   _mode(a) {
     const c = {};
     a.forEach(v => { c[v] = (c[v] || 0) + 1; });
