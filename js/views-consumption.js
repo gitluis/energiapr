@@ -65,7 +65,7 @@ const ConsumptionView = {
       UI.statTile(t('cons.tile.avgMonth'), Fmt.num(k.avgMonth), t('unit.kwh')),
       UI.statTile(t('cons.tile.avgDay'), Fmt.num(k.avgDay, 1), t('unit.kwhDay'))
     ];
-    if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), t('unit.kwhDay')));
+    if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), t('unit.kwhDay'), { tone: 'peak' }));
     if (k.lowest) tiles.push(UI.statTile(t('cons.tile.lowest', { month: Fmt.monthYear(k.lowest.ym) }), Fmt.num(k.lowest.kwhDay, 1), t('unit.kwhDay')));
     if (isDetailed() && d.trend) {
       tiles.push(UI.statTile(t('cons.tile.trend', { n: d.trend.n }), t('cons.trend.' + d.trend.dir), '',
@@ -78,7 +78,7 @@ const ConsumptionView = {
 
   /* ---------- 3. kWh a day, by month ---------- */
   seasonCard(A, d) {
-    const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }, { label: t('cons.legend.peak'), kind: 'strong' },
+    const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }, { label: t('cons.legend.peak'), kind: 'peak' },
       { label: t('cons.legend.season'), kind: 'season' }];
     if (d.bench) legend.push({ label: t('cons.legend.bench'), kind: 'dash' });
     const years = new Set(A.rows.map(r => r.ym.slice(0, 4))).size;
@@ -117,7 +117,7 @@ const ConsumptionView = {
         labels: d.season.map(s => ConsumptionView.monthName(s.m)),
         datasets: [{
           data: vals,
-          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--bar-strong') : ChartKit.css('--bar'))),
+          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--peak') : ChartKit.css('--bar'))),
           borderRadius: 5, maxBarThickness: 64
         }]
       },

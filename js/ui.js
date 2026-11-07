@@ -77,7 +77,9 @@ const UI = {
   renderHeader() {
     const tabs = TAB_ORDER.filter(id => Views[id] && Views[id].tab).map(id => {
       const active = State.view === id;
-      return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page"' : ''}><span>${escapeHtml(t('tab.' + id))}</span></a>`;
+      const label = t('tab.' + id);
+      // Every tab shows its icon and name; the active one collapses to its icon (the name stays for assistive tech and as a tooltip).
+      return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page" title="' + escapeAttr(label) + '"' : ''}><span>${UI.icon('tab-' + id)}<span class="${active ? 'sr-only' : 'tab-label'}">${escapeHtml(label)}</span></span></a>`;
     }).join('');
     const settings = Views.settings
       ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
@@ -261,6 +263,10 @@ const UI = {
   /* ---------- Components (VISUAL-DESIGN.md §6) ---------- */
   icon(name) {
     const paths = {
+      // tabs
+      'tab-home': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
+      'tab-consumption': '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.8.7-1.3 1.6-1.5 2.5h-4c-.2-.9-.7-1.8-1.5-2.5z"/>',
+      'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',

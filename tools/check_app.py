@@ -274,6 +274,13 @@ def main():
                         fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
                     if page.locator("#lang-btn, #banner").count():
                         fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
+                    # tabs: every tab has an icon; inactive tabs show their name, the active one only its icon (name for assistive tech)
+                    for a in page.query_selector_all("#tabs .tab"):
+                        has_ico = a.query_selector(".ico") is not None
+                        active = "is-active" in (a.get_attribute("class") or "")
+                        vis = a.query_selector(".tab-label")
+                        if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
+                            fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
                     # "More detail" switch: reflects the level and toggles it
                     want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
