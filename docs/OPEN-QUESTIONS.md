@@ -36,7 +36,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 
 | # | Question | Decision |
 |---|---|---|
-| — | Repository visibility (updates Q9, Q10) | **Private repository on GitHub Pro.** Pro keeps the `master` ruleset enforced on a private repository (on Free it would stay saved but not enforced) and allows GitHub Pages from it. The Pages site itself is public; bills never reach it. Q9 (Pages from `master`) and Q10 (protected `master`) stand. |
+| — | Repository visibility (updates Q9, Q10) | **Private repository on GitHub Pro.** Pro keeps the `master` ruleset enforced on a private repository (on Free it would stay saved but not enforced) and allows GitHub Pages from it (on Free the site would stop being published). The Pages site itself is public and serves every file on `master`; bills never reach it. Q9 (Pages from `master`) and Q10 (protected `master`) stand. |
 
 ## Still open
 
