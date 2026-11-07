@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.8 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
+**Current version:** v0.4.10 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
 
 ---
 
@@ -50,11 +50,11 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
    - **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
    - **How to reproduce the bug** — bug fixes only: numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **What goes wrong** and **What should happen**. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
    - **Manual QA steps** — numbered steps, each one action plus **what you should see**, written for @gitluis to follow when reviewing before merging. Start with a **Setup** line: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Cover the main change first, then persistence (reload, Clear everything), then regressions. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd @gitluis finds while following them is fixed in a later PR unless it blocks the merge.
-5. **Check before merging** — always last: the reviewer's checklist of decisions only @gitluis can make.
+5. **Check before merging** — always last: the reviewer's checklist for @gitluis. Claude may tick an item only when it can test it and the test passes, adding how it checked; an item that fails or can't be tested stays unticked for @gitluis (Approval before merging, below).
 
 When a new commit changes the steps or results, edit those sections in place.
 
-**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description.
+**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description. Typing `/draft-pr` (Skills, below) is his go for one draft.
 
 ### Independent PRs — no stacking without permission
 
@@ -77,11 +77,32 @@ Independent PRs can be merged in any order, so two open PRs may pick the same ve
 2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match.
 3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
 
-These new commits need @gitluis's fresh approval before merging (below).
+These new commits need @gitluis's fresh approval before merging (below), unless they were made during a `/review-qa` run, whose approval covers them.
 
 ### Approval before merging
 
-A PR merges only after @gitluis approves, either **on GitHub** (he merges or comments approval) or **in chat** — in which case Claude first posts a PR comment recording who approved, the date, his exact words, and a link to the session. No recorded approval, no merge. New commits after an approval need a fresh approval.
+A PR merges only after @gitluis approves, either **on GitHub** (he merges or comments approval), **in chat**, or **by running `/review-qa` on the PR** (below). For a chat or `/review-qa` approval, Claude first posts a PR comment recording who approved, the date, his exact words, and a link to the session. No recorded approval, no merge. New commits after an approval need a fresh approval, except the commits Claude adds during a `/review-qa` run (syncs, renumbering, review fixes): that run's approval covers them as long as every check passes.
+
+**The checklist** (the description's last section) holds decisions for @gitluis. Claude may tick an item when it can test it and the test passes, adding `Done:` and how it checked. An item whose test fails, or that can't be tested (taste, wording, a real device, the owner's own bills), stays unticked, and Claude holds the merge and asks him.
+
+### Skills: `/draft-pr` and `/review-qa`
+
+Two project skills in `.claude/skills/` carry out this section's rules. Only @gitluis starts them, by typing the command; Claude never runs them on its own. They load in Claude Code sessions in this repository (terminal, desktop or web), but not in a claude.ai Project's cloud thread, which doesn't read a repository's skills.
+
+**`/draft-pr [branch] [short title]`** opens one draft PR from a branch (the current one by default). It stops on `master`, a branch that already has a PR, a stack he hasn't approved, a bundled bug fix or an already-pushed random branch name. Otherwise it brings the branch up to date, sets the draft version placeholders (Draft PRs), runs the automated checks, fills the PR template, opens the draft against `master` with labels, and asks before any milestone.
+
+**`/review-qa [effort] [flags] <target>`** reviews, tests and merges one ready PR. It takes `/code-review`'s arguments and passes them on: an effort level (`low` through `max`, or `ultra`; `medium` by default), flags such as `--max-findings`, and a target. A PR number, a PR link or a PR's branch is the PR the run works on. A PR number followed by a commit, range or path narrows the review to that part, while the sync, QA, checklist and merge still cover the whole PR. A target with no open PR is reviewed only, with nothing committed, posted or merged. With a PR, in order:
+
+1. Stop on a draft, a stacked PR whose base hasn't merged, or a randomly named branch.
+2. Sync with `master` (above).
+3. One `/code-review` round. Claude fixes what this PR's own changes got wrong, lists the rest under **Found, not fixed**, and replies to and resolves every thread it posted.
+4. Update the description and re-run the automated checks.
+5. QA every Manual QA step with sample bills only, and post the results in one PR comment. Failures are described in text there; their screenshots stay in the Claude Code session, which the comment links and says so.
+6. Tick the checklist (above).
+7. Merge with a merge commit titled `<PR title> (#N)`, or hold and say why.
+8. Report back in chat, with **Found, not fixed** as a table of recommendations.
+
+It does one review round; a second only when the fixes added new logic or touched storage, `js/fingerprint.js` or `js/calc.js`.
 
 ### GitHub enforcement
 
@@ -135,6 +156,10 @@ energiapr/
 ├── .gitignore
 ├── .github/
 │   └── pull_request_template.md ← PR description layout (§0)
+├── .claude/
+│   └── skills/           ← Project skills (§0, Skills)
+│       ├── draft-pr/SKILL.md  ← /draft-pr: open a draft PR with the template
+│       └── review-qa/SKILL.md ← /review-qa: review, QA and merge one PR
 ├── docs/
 │   ├── DESIGN.md         ← Functional design (what/how), utility-generic
 │   ├── VISUAL-DESIGN.md  ← Visual design: tokens, components, charts, Simple/Detailed screen layouts
