@@ -3,6 +3,8 @@
  * browsers where IndexedDB is blocked. Everything here is async and is called from handlers
  * or from init, never from inside a registerView callback (CLAUDE.md §5).
  * Clear everything = DB.clearAll(): it must cover every place that stores data (CLAUDE.md §7).
+ * Every tab lets go of the database when another tab deletes it, so the delete isn't blocked,
+ * and emits Bus 'db-deleted' so that tab can show the cleared state instead of keeping the old bills.
  */
 'use strict';
 
@@ -22,7 +24,18 @@ const DB = {
         if (!db.objectStoreNames.contains('bills')) db.createObjectStore('bills', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'k' });
       };
-      req.onsuccess = () => { DB._db = req.result; resolve(DB._db); };
+      req.onsuccess = () => {
+        const db = req.result;
+        // Another tab is deleting (newVersion null) or upgrading the database: close, or it waits on this tab.
+        db.onversionchange = e => {
+          db.close();
+          if (DB._db !== db) return;
+          DB._db = null;
+          if (e.newVersion === null) Bus.emit('db-deleted');
+        };
+        DB._db = db;
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
     });
   },
@@ -61,14 +74,20 @@ const DB = {
       .catch(() => ({ ok: ls, persisted: ls }));
   },
 
-  /** Deletes the database and every utility-bills.* localStorage key. */
-  clearAll() {
+  /** Deletes the database and every utility-bills.* localStorage key. Resolves true once both are gone, false if
+   * the database could not be deleted. A tab that doesn't let go (one still running an older EnergíaPR) blocks the
+   * delete until it closes: onBlocked() is called then, and the promise waits for the delete to go through. */
+  clearAll(onBlocked) {
     lsRemoveAll();
     if (DB._db) { DB._db.close(); DB._db = null; }
     return new Promise(resolve => {
-      if (!window.indexedDB) { resolve(); return; }
-      const req = window.indexedDB.deleteDatabase(DB.NAME);
-      req.onsuccess = req.onerror = req.onblocked = () => resolve();
+      let req;
+      try { req = window.indexedDB && window.indexedDB.deleteDatabase(DB.NAME); } catch (e) { req = null; }
+      if (!req) { resolve(true); return; }             // no IndexedDB here: the bills were only in localStorage
+      req.onblocked = () => { if (onBlocked) onBlocked(); };
+      req.onerror = () => resolve(false);
+      // Again, in case a tab wrote a setting while the delete waited.
+      req.onsuccess = () => { lsRemoveAll(); resolve(true); };
     });
   }
 };

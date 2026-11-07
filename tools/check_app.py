@@ -22,6 +22,11 @@ too, so a hover that breaks every later chart is caught. Both test charts must b
 checked, so this can't pass without testing anything. They're built with new Chart, not
 UI.chart, so no page render can destroy them while they're checked.
 
+Clear everything (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
+and a reload starts again with 0 bills, both alone and with a second tab open (which must let go
+of the database and show the cleared state). When a tab won't let go (an older EnergíaPR), it must
+say to close the other tabs instead of reporting success, and finish once that tab closes.
+
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
 
@@ -170,6 +175,13 @@ def serve():
     return httpd
 
 
+def watch(page, errors):
+    """Records the page's console errors and page errors in errors."""
+    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    return page
+
+
 def open_page(browser, args, errors, **ctx_opts):
     """New context + page, with the local Chart.js route (if any) and error capture."""
     ctx = browser.new_context(**ctx_opts)
@@ -177,10 +189,145 @@ def open_page(browser, args, errors, **ctx_opts):
         body = pathlib.Path(args.chartjs).read_bytes()
         ctx.route(CDN_CHART, lambda route: route.fulfill(status=200, body=body,
                   headers={"content-type": "application/javascript", "access-control-allow-origin": "*"}))
-    page = ctx.new_page()
-    page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
-    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
-    return ctx, page
+    return ctx, watch(ctx.new_page(), errors)
+
+
+# Clear everything (Settings): what's left in this browser. The database is listed while it exists; every
+# utility-bills.* localStorage key counts.
+STORED_JS = """() => indexedDB.databases().then(dbs => ({
+  db: dbs.some(d => d.name === 'utility_bills_db'),
+  keys: Object.keys(localStorage).filter(k => k.indexOf('utility-bills.') === 0)
+}))"""
+
+# A connection that ignores another tab's request to delete the database, like a tab still running an
+# EnergíaPR from before v0.4.4: Clear everything is blocked until it closes.
+HOLD_DB_JS = """() => new Promise((resolve, reject) => {
+  const req = indexedDB.open('utility_bills_db');
+  req.onsuccess = () => { window.__heldDb = req.result; resolve(true); };
+  req.onerror = () => reject(req.error);
+})"""
+
+
+def load_samples(page, base, timeout=10000):
+    """Opens Settings on a page and loads the sample bills (all of them stored once State has them)."""
+    page.goto(f"{base}#/settings")
+    page.wait_for_function("State.loaded", timeout=timeout)
+    page.click("[data-action=samples]", timeout=timeout)
+    page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=timeout)
+
+
+def clear_everything(page, base):
+    """Clicks Clear everything, then Delete everything, on the page's Settings."""
+    if "#/settings" not in page.url:
+        page.goto(f"{base}#/settings")
+    page.click("[data-action=clear]", timeout=5000)
+    page.click("[data-action=clear-yes]", timeout=5000)
+
+
+def wait_toast(page, key, timeout=5000):
+    """Waits for the toast to show t(key), in the page's language."""
+    page.wait_for_function("k => !$('#toast').hidden && $('#toast').textContent === t(k)", arg=key, timeout=timeout)
+
+
+def check_reload_empty(page, tag, fails):
+    """After Clear everything, a reload must finish loading with no bills and an empty database again."""
+    page.reload()
+    try:
+        page.wait_for_function("State.loaded === true", timeout=5000)
+    except PlaywrightError:
+        fails.append(f"{tag} a reload never finished loading (State.loaded stays false)")
+        return
+    if page.evaluate("State.bills.length"):
+        fails.append(f"{tag} a reload shows {page.evaluate('State.bills.length')} bills, not 0")
+    if page.evaluate("DB.load().then(r => r.bills.length)"):
+        fails.append(f"{tag} the database has bills again after a reload")
+
+
+def check_clear_everything(browser, args, base, fails):
+    """Clear everything deletes the database and every utility-bills.* key, in one tab and with a second one open.
+
+    One tab: deleted, and a reload recreates an empty database with 0 bills. Two tabs: the second tab lets go
+    of the database so the delete isn't blocked, and shows the cleared state, so it can't write the old bills
+    back; the first tab then reloads with 0 bills. A tab that won't let go (an older EnergíaPR, simulated by a
+    connection that ignores the request): the first tab says to close it and doesn't report the delete as done
+    or show the cleared state, then finishes once it closes."""
+    errors = []
+    ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
+    try:
+        tag = "[clear everything, one tab]"
+        page.goto(base)
+        page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
+        load_samples(page, base)
+        page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
+        clear_everything(page, base)
+        try:
+            wait_toast(page, "set.data.cleared")
+        except PlaywrightError:
+            fails.append(f"{tag} no 'Everything was deleted' toast")
+        left = page.evaluate(STORED_JS)
+        if left["db"]:
+            fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
+        if left["keys"]:
+            fails.append(f"{tag} localStorage keys left: {', '.join(left['keys'])}")
+        if page.evaluate("State.bills.length || State.lang !== 'en' || State.detailLevel !== 'simple'"):
+            fails.append(f"{tag} the page doesn't show the cleared state (bills, language or level kept)")
+        check_reload_empty(page, tag, fails)
+
+        tag = "[clear everything, second tab open]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        clear_everything(page, base)
+        try:
+            wait_toast(page, "set.data.cleared")
+        except PlaywrightError:
+            fails.append(f"{tag} no 'Everything was deleted' toast (the delete is blocked by the other tab)")
+        if page.evaluate(STORED_JS)["db"]:
+            fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
+        try:
+            other.wait_for_function("State.bills.length === 0", timeout=5000)
+            if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
+                fails.append(f"{tag} the other tab doesn't say everything was deleted in another tab")
+        except PlaywrightError:
+            fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
+        tag = "[clear everything, blocked by a tab that won't close]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("State.loaded", timeout=10000)
+        other.evaluate(HOLD_DB_JS)
+        clear_everything(page, base)
+        try:
+            wait_toast(page, "set.data.waiting")
+            if not page.is_visible("[data-clear-waiting]"):
+                fails.append(f"{tag} Settings doesn't say it's waiting for the other tab")
+        except PlaywrightError:
+            fails.append(f"{tag} no toast saying to close the other EnergíaPR tabs")
+        page.wait_for_timeout(300)
+        if page.evaluate("$('#toast').textContent === t('set.data.cleared')"):
+            fails.append(f"{tag} reports 'Everything was deleted' while the delete is still blocked")
+        if page.evaluate("State.bills.length") != len(BILLS):
+            fails.append(f"{tag} shows the cleared state while the bills are still stored")
+        other.evaluate("window.__heldDb.close()")
+        try:
+            wait_toast(page, "set.data.cleared")
+        except PlaywrightError:
+            fails.append(f"{tag} didn't finish once the other tab let go")
+        left = page.evaluate(STORED_JS)
+        if left["db"] or left["keys"]:
+            fails.append(f"{tag} still stored once the other tab let go: "
+                         f"{'utility_bills_db ' if left['db'] else ''}{', '.join(left['keys'])}")
+        if page.evaluate("State.bills.length") or page.is_visible("[data-clear-waiting]"):
+            fails.append(f"{tag} the page doesn't show the cleared state once done")
+        check_reload_empty(page, tag, fails)
+    except PlaywrightError as e:
+        fails.append(f"{tag} could not be checked ({first_line(e)})")
+    fails += [f"[clear everything] {e}" for e in errors]
+    ctx.close()
 
 
 # What ChartKit.tooltipSwatch gives kinds of series no page draws yet, on throwaway charts: a pie slice shows its fill,
@@ -412,6 +559,8 @@ def main():
             hover_test_chart(page, "[desktop reduced-motion]", fails)
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
+
+        check_clear_everything(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
