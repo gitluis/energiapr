@@ -6,10 +6,24 @@ width: loads the sample bills, opens the page and fails on any console error, pa
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
 scrolls sideways. Page-specific expectations below run only when that page exists.
 
-Hover: on desktop, hovers the middle bar of every chart on every page, and of a throwaway
-test chart (so the check runs even before any page has a chart), with and without reduced
-motion. The tooltip must show fully, with the bar listed first, and its swatches must be solid
-(no white ring), visible on the dark tooltip, and different for series of different colours.
+Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a
+value) of every chart on every page, and of a throwaway test chart (so the check runs even before any page has
+a chart), with and without reduced motion. The tooltip must show fully, with at least one row
+and the bar listed first, and its swatches must be solid (no white ring), visible on the dark tooltip, and
+different for series of different colours. A chart on screen that can't be hovered (no chart on
+the canvas, no bars or points with a value) fails. One that isn't on screen is skipped, and one
+that already failed the draw check isn't hovered, so a problem is reported once.
+
+Draw: every chart on every page, at both widths, must actually draw: something on its canvas,
+and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A
+canvas that isn't on screen (hidden, or no size) is skipped, but a page whose charts are all
+hidden fails; one no longer on the page fails. After the hover, a second test chart must draw
+too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
+checked, so this can't pass without testing anything. They're built with new Chart, not
+UI.chart, so no page render can destroy them while they're checked.
+
+A step that times out (the samples never load, boot never finishes) or a test chart that
+can't be built is reported as a failure, and the run goes on.
 
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
@@ -32,7 +46,7 @@ import re
 import sys
 import threading
 
-from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
@@ -49,19 +63,36 @@ EXPECT = {
     },
 }
 
-# Viewport point over the middle bar of a chart (or the middle point if it has no bars); null if none.
+# Shared by the draw and hover checks: a canvas is on screen when it's on the page, not hidden (it has an
+# offsetParent), and has a size both in pixels and on the page.
+ON_SCREEN_JS = """(cv => cv.isConnected && !!cv.offsetParent && cv.width > 0 && cv.height > 0
+  && cv.getBoundingClientRect().width > 0 && cv.getBoundingClientRect().height > 0)"""
+
+# Where a canvas is: 'gone' (no longer on the page), 'hidden' (not on screen) or 'shown'.
+SCREEN_JS = "(cv) => !cv.isConnected ? 'gone' : __ON_SCREEN__(cv) ? 'shown' : 'hidden'".replace(
+    "__ON_SCREEN__", ON_SCREEN_JS)
+
+# Viewport point over the middle bar of a chart (or the middle point if it has no bars), or the nearest one with a
+# value: a gap (a bill with no kWh) shows no tooltip. Otherwise { why } it can't be hovered; skip is set when it's
+# only because the canvas isn't on screen, which isn't a failure for a page chart.
 HOVER_POINT_JS = """(cv) => {
+  if (!cv.isConnected) return { why: 'no longer on the page' };
+  cv.scrollIntoView({ block: 'center', inline: 'center' });
+  if (!__ON_SCREEN__(cv)) return { why: 'not on screen', skip: true };
   const c = Chart.getChart(cv);
-  if (!c) return null;
+  if (!c) return { why: 'no chart on it' };
   const metas = c.getSortedVisibleDatasetMetas();
   const m = metas.find(x => x.type === 'bar') || metas[0];
-  if (!m || !m.data.length) return null;
-  cv.scrollIntoView({ block: 'center', inline: 'center' });
-  const r = cv.getBoundingClientRect();
-  if (!r.width || !r.height) return null;
-  const el = m.data[Math.floor(m.data.length / 2)];
-  return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
-}"""
+  const raw = m ? c.data.datasets[m.index].data : [], mid = m ? Math.floor(m.data.length / 2) : 0;
+  const hasValue = i => raw[i] != null && !m.data[i].skip && Number.isFinite(m.data[i].x) && Number.isFinite(m.data[i].y)
+    && m.data[i].circumference !== 0;                       // a doughnut slice of 0 has nothing to hover
+  const i = m ? m.data.map((_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).find(hasValue) : undefined;
+  if (i === undefined) return { why: 'no bars or points with a value' };
+  const el = m.data[i], r = cv.getBoundingClientRect();
+  // A bar: halfway up. A doughnut slice: its middle (its x, y is the doughnut's centre, the empty hole). A point: itself.
+  const p = m.type === 'bar' ? { x: el.x, y: (el.y + el.base) / 2 } : (el.tooltipPosition ? el.tooltipPosition(true) : el);
+  return { x: r.left + p.x, y: r.top + p.y };
+}""".replace("__ON_SCREEN__", ON_SCREEN_JS)
 
 # Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its
 # own border; see ChartKit.tooltipSwatch),
@@ -83,14 +114,15 @@ TOOLTIP_JS = """(cv) => {
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
-# is drawn in the tooltip's own colour (ink) while the other has its own.
+# is drawn in the tooltip's own colour (ink) while the other has its own. Built with new Chart, not UI.chart, so
+# the app doesn't track it and no page render destroys it; it still gets ChartKit's defaults, which are global.
 TEST_CHART_JS = """() => {
   const box = document.createElement('div');
   box.id = 'hover-test';
   box.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:240px;z-index:9999;background:var(--bg)';
   box.innerHTML = '<canvas id="hover-test-chart"></canvas>';
   document.body.appendChild(box);
-  UI.chart('hover-test-chart', {
+  new Chart(box.firstChild, {
     type: 'bar',
     data: { labels: ['A', 'B', 'C'], datasets: [
       { type: 'bar', label: 'bar', data: [3, 5, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
@@ -100,6 +132,36 @@ TEST_CHART_JS = """() => {
     options: { interaction: { mode: 'index', intersect: false } }
   });
 }"""
+
+# Destroys the test chart, leaving the page's own charts alone, and removes its box (if it got that far).
+REMOVE_TEST_CHART_JS = """() => {
+  const c = Chart.getChart('hover-test-chart');
+  if (c) c.destroy();
+  const box = $('#hover-test');
+  if (box) box.remove();
+}"""
+
+# Why a chart isn't drawn, or null if it is. check_drawn skips a canvas that isn't on screen before it waits, so
+# here one that isn't (or is no longer on the page) fails. "Stuck" means an animation on any property is still
+# going: bar heights and point positions, pie slice angles.
+# Returns what went wrong instead of throwing, so the rest of the run still reports.
+NOT_DRAWN_JS = """(cv) => {
+  try {
+    if (!cv.isConnected) return 'is no longer on the page';
+    if (!__ON_SCREEN__(cv)) return 'is not on screen';
+    const c = Chart.getChart(cv);
+    if (!c) return 'has no chart';
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let painted = false;
+    for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
+    if (!painted) return 'is blank';
+    const animating = el => Object.values(el.$animations || {}).some(a => a.active());
+    if (Chart.animator.running(c) || c.getSortedVisibleDatasetMetas().some(m => m.data.some(animating))) return 'is stuck mid-animation';
+    return null;
+  } catch (e) {
+    return `could not be checked (${e.message})`;
+  }
+}""".replace("__ON_SCREEN__", ON_SCREEN_JS)
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -185,11 +247,24 @@ def check_swatch_rules(page, tag, fails):
     fails += [f"{tag} tooltip swatch rule: {why}" for why in page.evaluate(SWATCH_RULES_JS)]
 
 
-def hover(page, canvas, tag, fails):
-    """Hovers the canvas's middle bar; the tooltip must fully show, with the bar listed first and good swatches."""
-    pt = canvas.evaluate(HOVER_POINT_JS)
-    if not pt:
-        return
+def first_line(e):
+    """First non-empty line of a Playwright error's message, or the error's type if it has none."""
+    return next((ln for ln in (e.message or str(e)).splitlines() if ln.strip()), type(e).__name__)
+
+
+def hover(page, canvas, tag, fails, must_show=False):
+    """Hovers the canvas's middle bar (or the nearest one with a value); the tooltip must fully show, with the bar
+    listed first and good swatches. A canvas that isn't on screen is skipped, unless must_show; anything else that
+    can't be hovered fails. Returns True once hovered, False if it couldn't be (recorded in fails), None if skipped."""
+    try:
+        pt = canvas.evaluate(HOVER_POINT_JS)
+    except PlaywrightError as e:
+        pt = {"why": first_line(e)}
+    if pt.get("skip") and not must_show:
+        return None
+    if "why" in pt:
+        fails.append(f"{tag} could not be hovered ({pt['why']})")
+        return False
     page.evaluate("() => { const t = $('#toast'); if (t) t.hidden = true; }")   # a toast must not cover the bar
     page.mouse.move(pt["x"], pt["y"])
     page.wait_for_timeout(700)                                  # tooltip fade + move
@@ -197,17 +272,56 @@ def hover(page, canvas, tag, fails):
     page.mouse.move(1, 1)
     if tip["opacity"] < 0.99:
         fails.append(f"{tag} tooltip did not show on hover (opacity {tip['opacity']:.2f})")
+    elif not tip["first"]:                                      # shown, but every row filtered out
+        fails.append(f"{tag} tooltip shows no rows")
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
+    return True
+
+
+def check_drawn(page, canvas, tag, fails, must_show=False):
+    """The chart must be drawn once its animation is over; waits up to 1.5 s for it. A canvas that isn't on screen
+    is skipped, unless must_show; one no longer on the page fails, since its replacement isn't being checked.
+    Returns True if drawn, False if it failed (recorded in fails), None if skipped."""
+    try:
+        where = canvas.evaluate(SCREEN_JS)
+        if where == "hidden" and not must_show:
+            return None
+        if where == "shown":
+            page.wait_for_function(f"cv => !({NOT_DRAWN_JS})(cv)", arg=canvas, timeout=1500)
+            return True
+        why = canvas.evaluate(NOT_DRAWN_JS)                     # gone, or a test chart that isn't on screen
+    except PlaywrightError:                                     # timed out, or the page went away
+        try:
+            why = canvas.evaluate(NOT_DRAWN_JS)
+        except PlaywrightError as e:
+            why = f"could not be checked ({first_line(e)})"
+    if not why:                                                 # drew just as the wait gave up
+        return True
+    fails.append(f"{tag} {why}")
+    return False
 
 
 def hover_test_chart(page, tag, fails):
-    """Hover check on a throwaway chart, removed afterwards."""
-    page.evaluate(TEST_CHART_JS)
-    page.wait_for_timeout(400)                                  # first-draw animation
-    hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails)
-    page.evaluate("() => { UI.destroyCharts(); $('#hover-test').remove(); }")
+    """Hover check on a throwaway chart, then a second one must still draw; both removed afterwards.
+    Both must be on screen and checked, so this can't pass without testing anything. A test chart that can't be
+    built (a chart bug that throws while one is created, say) is reported, and the run goes on."""
+    try:
+        page.evaluate(TEST_CHART_JS)
+        page.wait_for_timeout(400)                              # first-draw animation
+        hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails, must_show=True)
+        page.evaluate(REMOVE_TEST_CHART_JS)
+        page.evaluate(TEST_CHART_JS)
+        check_drawn(page, page.query_selector("#hover-test-chart"), f"{tag} test chart drawn after a hover", fails,
+                    must_show=True)
+    except PlaywrightError as e:
+        fails.append(f"{tag} test chart could not be checked ({first_line(e)})")
+    finally:
+        try:
+            page.evaluate(REMOVE_TEST_CHART_JS)
+        except PlaywrightError:
+            pass                                                # the page itself is gone; nothing left to clean
 
 
 ACCOUNT, OTHER_ACCOUNT, NAME = "1234567890", "5550001111", "Persona Inventada"
@@ -469,9 +583,14 @@ def main():
             page.goto(base)
             page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
             page.reload()
-            page.wait_for_selector("[data-action=samples]")
-            page.click("[data-action=samples]")
-            page.wait_for_function("State.bills.length === %d" % len(BILLS))
+            try:
+                page.click("[data-action=samples]", timeout=10000)     # waits for the empty page's button
+                page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+            except PlaywrightError as e:
+                fails.append(f"[{size}] the sample bills did not load ({first_line(e)})")
+                fails += [f"[{size}] {err}" for err in errors]
+                ctx.close()
+                continue
             registered = page.evaluate("Object.keys(Views)")
             charts = page.evaluate("typeof Chart") == "function"
             if not charts:
@@ -497,11 +616,16 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
+                        canvases = page.query_selector_all("main canvas") if charts else []
+                        drawn = [check_drawn(page, cv, f"{tag} chart {i + 1}", fails) for i, cv in enumerate(canvases)]
+                        if canvases and all(d is None for d in drawn):
+                            fails.append(f"{tag} no chart is on screen ({len(canvases)} hidden), so none was checked")
                         if shots:
                             page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
-                        if charts and size == "desktop":
-                            for i, canvas in enumerate(page.query_selector_all("main canvas")):
-                                hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                        if size == "desktop":
+                            for i, canvas in enumerate(canvases):
+                                if drawn[i]:                # hidden, or already reported by the draw check
+                                    hover(page, canvas, f"{tag} chart {i + 1}", fails)
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -523,8 +647,13 @@ def main():
         errors = []
         ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
         page.goto(base)
-        page.wait_for_function("typeof UI === 'object'")
-        if page.evaluate("typeof Chart") == "function":
+        try:
+            page.wait_for_function("typeof UI === 'object' && State.loaded", timeout=10000)   # boot finished
+            booted = True
+        except PlaywrightError as e:
+            fails.append(f"[desktop reduced-motion] the app did not finish loading ({first_line(e)})")
+            booted = False
+        if booted and page.evaluate("typeof Chart") == "function":
             hover_test_chart(page, "[desktop reduced-motion]", fails)
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
