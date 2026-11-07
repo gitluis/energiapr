@@ -15,11 +15,11 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q7 | Accounts per workspace | **One**, with a warning if a second account number appears. |
 | Q8 | Post-July-2026 format | **Verified** on real bills issued after the change. See `docs/BILL-FORMATS.md` (F2). |
 | Q9 | Hosting | No preference, so the recommendation applies: **GitHub Pages from `master` + local `index.html` fallback.** |
-| Q10 | Workflow / protection | **Branch-and-PR workflow; protect `master` now.** Done 2026-11-02 by the owner: public repo (Free plan has no protection on private repos) with ruleset `master` — PR required (0 approvals), conversation resolution required, no force-push, no deletion, no bypass. |
-| Q11 | Name & versions | **EnergíaPR**, hosted at `github.com/gitluis/energiapr`; 0.x until the first usable release, then 1.0.0. |
+| Q10 | Workflow / protection | **Branch-and-PR workflow; protect `master` now.** Done 2026-11-02 by the owner with ruleset `master` — PR required (0 approvals), conversation resolution required, no force-push, no deletion, no bypass. The repository is **private** on GitHub Pro, which enforces the ruleset on a private repository (since 2026-11-06; see **Decided — 2026-11-06**). |
+| Q11 | Name & versions | **EnergíaPR**, hosted at `github.com/gitluis/energiapr`; 0.x until the first usable release, then 1.0.0. Owner 2026-11-05: until then, a major change bumps the minor version (`CLAUDE.md` §9). |
 | Q12 | AI tab | **Never.** |
 | Q13 | Net metering / solar | Not raised; stays **out of scope for v1**. |
-| Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. |
+| Q14 | Redaction | **Account last-4 + service-address hash**; never the name, full account number or address. _Revised 2026-11-06, see Q24._ |
 | — | Samples | **Shift to Oct 2024 → Oct 2026** so both bill formats are covered, incl. an estimated reading in the new format followed by a catch-up. |
 
 ## Decided — 2026-11-03 (owner, in chat)
@@ -31,6 +31,13 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | — | Rules shown in the locked mockups | Proposed while designing and carried by the locked design; the owner can still revise them. **Rate-change flag** % leaves out the fuel and purchased-power riders. **Seasonality** spreads an estimate and its catch-up evenly. **Every estimate → actual pair** is shown, with no 1.4× threshold. **Estimation cost** uses one method: an even daily split priced at each bill's own rates. Folded into `docs/DESIGN.md` §5.1–5.3 and §6. |
 | — | Workflow | _Superseded the same day:_ the visual-design docs first waited on branch `feat-home-consumption-readings` for one combined PR. **Now one independent PR per feature**: a foundation PR (shell, data, calculations), then Settings, Home, Consumption and Readings, each branched from `master`. The visual-design docs went in first as their own PRs, one per tab (#10, #11, #12). **No stacked PRs** without the owner's explicit OK (`CLAUDE.md` §0). |
 | — | Stack | **Day.js dropped**; dates use `Intl`. **PDF import deferred** to its own later PR: until then bills come from the samples or a JSON import. |
+
+## Decided — 2026-11-06 (owner, in chat)
+
+| # | Question | Decision |
+|---|---|---|
+| — | Repository visibility (updates Q9, Q10) | **Private repository on GitHub Pro.** Pro enforces the `master` ruleset on a private repository and allows GitHub Pages from it. Pages isn't switched on yet; once it is, the site will be public and serve every file on `master`, and bills never reach it. Q9 (Pages from `master`) and Q10 (protected `master`) stand. |
+| Q24 | Duplicates and what identifies a bill | **Fingerprints, and nothing identifying stored.** A bill fingerprint (utility profile + account key + period start + period end) recognises a bill already added; a content fingerprint (kWh, this period's charges, reading type) tells a corrected or reissued bill from a plain duplicate, and the user is asked before a changed bill replaces the stored one. The account key is derived from the **full account number** (owner's choice over the last 4 digits) with a per-browser salt; the number is discarded. This **replaces Q14**: no last-4, no address hash, no meter number, no file name. The key is a pseudonym, not anonymous, so it never leaves the browser. See `docs/DESIGN.md` §3.3. |
 
 ## Still open
 
