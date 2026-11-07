@@ -34,6 +34,7 @@
   --accent-hover: #14406F;
   --bar: #2F6DB0;
   --bar-strong: #1B4F86;
+  --peak: #D9841A;        /* highest month's bar on the Consumption chart */
   --bar-light: #9CC0E4;
   --cell: #DCE8F5;
   --est-fill: #FBE3BC;
@@ -110,9 +111,11 @@ button { font: inherit; color: inherit; }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; }
 /* The link keeps a 44 px hit area; the visible pill inside it is as tall as the logo. */
 .tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 15px; }
-.tab span { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: var(--r-pill); }
-.tab:hover span { background: var(--surface-2); color: var(--ink); }
-.tab.is-active span { background: var(--ink); color: var(--on-dark); }
+.tab > span { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 9px; border-radius: var(--r-pill); }
+.tab .ico { width: 20px; height: 20px; flex: none; }
+.tab.is-active > span { width: 36px; padding: 0; justify-content: center; }
+.tab:hover > span { background: var(--surface-2); color: var(--ink); }
+.tab.is-active > span { background: var(--ink); color: var(--on-dark); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; position: relative; }
 .data-tag { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: default; }
 .data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
@@ -157,7 +160,9 @@ button { font: inherit; color: inherit; }
   .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; }
   .tabs, .controls { display: none; width: 100%; margin-left: 0; }
   .header.is-open .tabs { display: flex; flex-direction: column; align-items: stretch; border-top: 1px solid var(--line-soft); padding-top: 4px; }
-  .header.is-open .tab span { height: 36px; flex: 1; }
+  .header.is-open .tab > span { height: 36px; flex: 1; }
+  .header.is-open .tab.is-active > span { width: auto; padding: 0 12px 0 9px; justify-content: flex-start; }
+  .header.is-open .tab.is-active .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
   .header.is-open .controls { display: flex; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
   .nav-sep { display: none; }
 }
@@ -242,6 +247,7 @@ a.flag span { text-decoration: underline; text-underline-offset: 3px; text-decor
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
 .sw-bar { background: var(--bar); }
 .sw-strong { background: var(--bar-strong); }
+.sw-peak { background: var(--peak); }
 .sw-light { background: var(--bar-light); }
 .sw-cell { background: var(--cell); border: 1px solid var(--line); }
 .sw-est { background: repeating-linear-gradient(135deg, var(--est-line) 0 1.5px, var(--est-fill) 1.5px 5px); border: 1px solid var(--est-line); }
@@ -307,6 +313,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .toast.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
 .toast.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .toast.tone-info { background: var(--info-bg); color: var(--info-ink); }
+
+/* Question dialog: one question, two answers (UI.ask) */
+.ask { max-width: min(440px, calc(100vw - 32px)); padding: 22px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-card); }
+.ask::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.ask p { margin: 0 0 16px; font-weight: 600; }
 
 /* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */
 /* [view-css:settings] */
@@ -498,6 +509,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <div class="defs-panel" id="defs-panel" role="dialog" aria-modal="false" aria-labelledby="defs-title" hidden></div>
 <main class="main" id="main"></main>
 <footer class="footer" id="footer"></footer>
+<dialog class="ask" id="ask" aria-labelledby="ask-text"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- Libraries: pinned + SRI (CLAUDE.md §2) -->
@@ -509,6 +521,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
 <script src="js/calc.js"></script>
+<script src="js/fingerprint.js"></script>
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
 

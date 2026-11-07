@@ -2,7 +2,7 @@
 
 > A zero-install, browser-native dashboard for Puerto Rico households. Drop in your electricity bills, see where every dollar goes, and learn whether you are being read or guessed.
 
-**Version:** vX.Y.Z (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English, Español (follows the browser on a first visit)
+**Version:** v0.7.1 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English, Español (follows the browser on a first visit)
 
 ---
 
@@ -17,11 +17,11 @@ Load one or two years of residential electricity bills and get, in plain languag
 - **Fuel check** — your fuel charge against oil, diesel, residual fuel and natural gas market prices over the last 2–3 years, with the lag it follows them by.
 - **Big consumers** — the top 10 electricity users in a Puerto Rico home and what each costs *at your own rate*.
 
-Your bills never leave your browser. There is no server, no account, no upload.
+Your bills never leave your browser. There is no server, no account, no upload. The app never stores your name, address, account number or meter number: to recognise a bill you already added it keeps a one-way code made from the account number, and that code stays in your browser too.
 
 ## Status
 
-Building. The foundation (app shell, data layer, calculations, Simple/Detailed switch, definitions panel, sample loading) is in, with Settings and Home; Consumption, Readings, Costs, Fuel Check and Big Consumers land next, one PR each. Open `index.html` (or the GitHub Pages site) and choose "Try with sample bills". Read `docs/DESIGN.md` for the functional design, `docs/VISUAL-DESIGN.md` for the visual design (locked for Home, Consumption and Readings), `docs/BILL-FORMATS.md` for the supported utility profiles (v1: **LUMA Energy, Puerto Rico**, including its July 2026 rate change), and `docs/OPEN-QUESTIONS.md` for owner decisions. `samples/` has 24 synthetic bills (Oct 2024 → Oct 2026, both bill formats) for development and testing. Hosted on GitHub Pages once the app exists.
+Building. The foundation (app shell, data layer, calculations, Simple/Detailed switch, definitions panel, sample loading) is in, with Settings and Home; Consumption, Readings, Costs, Fuel Check and Big Consumers land next, one PR each. Open `index.html` and choose "Try with sample bills". Read `docs/DESIGN.md` for the functional design, `docs/VISUAL-DESIGN.md` for the visual design (locked for Home, Consumption and Readings), `docs/BILL-FORMATS.md` for the supported utility profiles (v1: **LUMA Energy, Puerto Rico**, including its July 2026 rate change), and `docs/OPEN-QUESTIONS.md` for owner decisions. `samples/` has 24 synthetic bills (Oct 2024 → Oct 2026, both bill formats) for development and testing. Hosted on GitHub Pages once the app exists.
 
 ## Repository layout
 
@@ -33,4 +33,4 @@ Every change goes through its own branch and pull request, with a `CHANGELOG.md`
 
 ---
 
-*EnergíaPR vX.Y.Z — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
+*EnergíaPR v0.7.1 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
