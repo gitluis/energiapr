@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-07
+
+### Settings
+- **"Everything was deleted" in the language you were using** (`SettingsView.showCleared` in `js/views-settings.js`): Clear everything puts the language back to English, and the message was built after that, so someone using the app in Spanish got it in English. It's now built first: "Se borró todo de este navegador." The page itself still goes back to English, Simple. The same holds for the message a second tab shows.
+- **A delete that fails puts localStorage back** (`SettingsView.restoreLocal`): Clear everything empties localStorage before it deletes the database. When that delete failed, the bills stayed in IndexedDB but the language, level and the localStorage copy of the bills were gone, so a reload came back in English, Simple. Now this page's bills, source, salt, language and level are written back, and a reload shows the page as it was.
+- **Tabs without a database connection hear about Clear everything** (`js/init.js`): a tab where IndexedDB is blocked keeps its bills only in localStorage and never gets the database's delete notice, so it kept showing the old bills and could save them back. It now listens for another tab removing the stored bills (`storage` event) and shows the cleared state, like any other tab. A tab that gets both signals shows it once (`SettingsView.clearedElsewhere`).
+- No change to what is stored.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Clear everything in Spanish shows the Spanish message; a second tab shows the cleared state once; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+
+---
+
 ## [0.4.8] — 2026-11-07
 
 ### Settings

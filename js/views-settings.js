@@ -123,13 +123,43 @@ const SettingsView = {
     }).then(deleted => {
       SettingsView._waiting = false;
       if (deleted) { SettingsView.showCleared('set.data.cleared', 'ok'); return; }
+      // The bills are still in IndexedDB, but localStorage was emptied before the delete: put this page's
+      // bills and settings back there, so a reload shows what the message says is still stored.
+      SettingsView.restoreLocal();
       UI.renderView();
       UI.toast(t('set.data.clearFailed'), 'warn', 9000);
     });
   },
 
-  /** In-memory state back to a fresh start, once everything was deleted in this tab or in another one (Bus 'db-deleted'). */
+  /** localStorage as it was before a Clear everything that then failed: bills, source, salt, language, level. */
+  restoreLocal() {
+    lsSet('bills', State.bills);
+    lsSet('source', State.source);
+    lsSet('salt', State.salt || null);
+    lsSet('lang', State.lang);
+    lsSet('detailLevel', State.detailLevel);
+  },
+
+  /** True while this page still shows anything Clear everything resets: bills, a language or a level. */
+  hasState() {
+    return !!(State.bills.length || State.source || State.lang !== 'en' || State.detailLevel !== 'simple');
+  },
+
+  /**
+   * Everything was deleted in another tab (Bus 'db-deleted', or its localStorage keys removed): show the cleared
+   * state once, however many of those signals arrive.
+   */
+  clearedElsewhere() {
+    if (SettingsView.hasState()) { SettingsView.showCleared('set.data.clearedElsewhere', 'info'); return; }
+    UI._gen++;   // nothing to show, but a load or import started before the delete must still not save
+  },
+
+  /**
+   * In-memory state back to a fresh start, once everything was deleted in this tab or in another one.
+   * The message is in the language that was in use, before the language goes back to English.
+   */
   showCleared(msgKey, tone) {
+    const msg = t(msgKey);
     UI._gen++;                                     // loads and imports started before this must not save
     const ask = $('#ask');
     if (ask && ask.open) ask.close();              // a question about bills that are gone
@@ -143,6 +173,6 @@ const SettingsView = {
     SettingsView._confirm = false;
     UI._open = {};
     UI.render();
-    UI.toast(t(msgKey), tone);
+    UI.toast(msg, tone);
   }
 };
