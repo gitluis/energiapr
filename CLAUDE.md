@@ -268,7 +268,7 @@ Versions are `vX.Y.Z`. Pick the bump from the biggest change in the PR:
 - **Minor (Y)** — new features, or a change to how the app stores data in the browser that migrates or clears data already saved. Resets Z. Example: v0.4.2 → v0.5.0.
 - **Major (X)** — major changes: a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
 
-The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat master...HEAD -- index.html js/`. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
+The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat origin/master...HEAD -- index.html js/`, run right after `git fetch origin master` so it compares against the current `master`, not a stale local copy. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
 
 **Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
