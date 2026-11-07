@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.4 — foundation + **Settings** + **Home**.
+**Current version:** v0.4.5 — foundation + **Settings** + **Home**.
 
 ---
 
@@ -85,7 +85,7 @@ A PR merges only after @gitluis approves, either **on GitHub** (he merges or com
 
 ### GitHub enforcement
 
-This repository (`github.com/gitluis/energiapr`) is **public**, so protection is available on GitHub Free. Owner decision Q10 is **enforced** by the repository ruleset `master` (created by the owner on 2026-11-02, no bypass actors, so it applies to admins too):
+This repository (`github.com/gitluis/energiapr`) is **private**, on the owner's **GitHub Pro** plan (since 2026-11-06), which enforces rulesets on private repositories. Owner decision Q10 is **enforced** by the repository ruleset `master` (created by the owner on 2026-11-02, no bypass actors, so it applies to admins too):
 
 - **Pull request required** before merging into `master` — 0 required approvals (the author cannot approve their own PR; chat approvals are recorded as PR comments, see above).
 - **Conversation resolution required**: every review thread must be resolved before merging.
@@ -117,7 +117,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | English default. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`**; opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** To be hosted on **GitHub Pages from `master`** once the owner switches Pages on (it isn't yet; GitHub Pro allows Pages from a private repository). That site will be public even though the repository is private, and Pages will serve every file on `master` (docs included), not only the app; that is fine, because bills are loaded in the visitor's browser and never reach the site. Until then the app runs by opening `index.html` locally, which stays a supported fallback afterwards (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -225,7 +225,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - No npm, bundler, build step, ES modules, TypeScript, framework.
 - No runtime network calls (keeps the privacy promise and offline use).
 - No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
-- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repo is public and git history is permanent, so a slip means rewriting history.
+- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on every file on `master` is published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
 - No numbers in `reference/*.json` or in explainer copy without a cited source and date.
