@@ -21,7 +21,7 @@ They take `/code-review`'s arguments, in its order: an optional effort level, op
 | Target | PR this run works on | What `/code-review` reviews |
 |---|---|---|
 | A PR number (`42`, `#42`) or PR link | That PR | The whole PR |
-| A PR number, then more target text (`42 abc1234^..HEAD`, `42 js/calc.js`) | That PR | Only the extra target. Sync, QA, the checklist and the merge still cover the whole PR |
+| A PR number, then more target text (`42 abc1234^..HEAD`, `42 js/calc.js`) | That PR | Only the extra target, read against the PR's head as it was before step 1's sync, so the sync merge never widens a range ending at `HEAD`. Sync, QA, the checklist and the merge still cover the whole PR |
 | A branch that is the head of one open PR | That PR | The whole PR |
 | A commit, a range, a path, or a branch with no open PR | None | That target |
 | Nothing | Ask which PR, and stop | |
@@ -41,9 +41,9 @@ With `--no-merge`, it is his go to sync, fix, update, QA and tick the checklist 
 
 ## 0. Preflight: stop and ask if any of these hold
 
-- The PR is a draft, or its title still says `vX.Y.Z`. Drafts aren't reviewed for merge. When @gitluis starts work on one, it picks its version when it's marked ready for review (`CLAUDE.md` §0, Draft PRs), or confirm the number with him.
+- The PR is a draft, or its title still says `vX.Y.Z`. Drafts aren't reviewed for merge: a draft gets its version only when @gitluis marks it ready for review (`CLAUDE.md` §0, Draft PRs).
 - The PR is closed or already merged.
-- Its base isn't `master` and the PR it's stacked on hasn't merged.
+- Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CLAUDE.md` §0, Stacked PRs).
 - Its branch is randomly named (`CLAUDE.md` §0, Branch names), except #30.
 
 ## 1. Sync with `master` first
@@ -64,7 +64,7 @@ Sort every finding:
 - **Found, not fixed:** anything that predates this PR or needs its own PR (`CLAUDE.md` §0: never bundle a bug fix into a feature PR).
 - **Not a bug:** false positives, with the reason.
 
-Commit the fixes on the PR's branch as `<what changed> (vX.Y.Z review fix)` and push.
+Before committing, undo `--fix`'s edits for every finding sorted as **Found, not fixed** or **Not a bug**, so only this PR's own fixes are committed. Commit the fixes on the PR's branch as `<what changed> (vX.Y.Z review fix)` and push.
 
 Reply on every thread this review posted, then resolve it, because the ruleset blocks merging while any thread is open:
 
@@ -120,6 +120,7 @@ Merge only when all of these hold:
 - the automated checks pass on the latest commit;
 - QA has no failures;
 - no review thread is open;
+- the PR's branch has no new commits since this run started except yours and those a sync brought in from `master` (anyone else's need @gitluis's fresh approval);
 - no other open PR must merge first (the **Merge order** line, or a stack).
 
 With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking.

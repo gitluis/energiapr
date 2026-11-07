@@ -42,7 +42,7 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 2. **Root cause** — bug fixes only.
 3. **What changed**
    - **Files** — files touched and what changed in each.
-   - **Behavior** — what the user sees or what the app does differently. UI changes include before/after screenshots in Simple and Detailed and in both languages. Changes to what the app stores in the browser say what happens to data already saved: kept, migrated or cleared.
+   - **Behavior** — what the user sees or what the app does differently. UI changes include before/after screenshots in Simple and Detailed and in both languages; when Claude writes the description, it can't attach images, so it describes them in text and links the Claude Code session that holds them. Changes to what the app stores in the browser say what happens to data already saved: kept, migrated or cleared.
    - **Trade-offs** — choices made and what they cost.
    - **Found, not fixed** — related problems noticed but left for a later PR (or "None").
 4. **Testing**
@@ -100,7 +100,7 @@ Two project skills in `.claude/skills/` carry out this section's rules. Only @gi
 
 **`/review-qa [effort] [flags] [--no-merge] <target>`** reviews, tests and merges one ready PR. It takes `/code-review`'s arguments and passes them on: an effort level (`low` through `max`, or `ultra`; `medium` by default), flags such as `--max-findings`, and a target. A PR number, a PR link or a PR's branch is the PR the run works on. A PR number followed by a commit, range or path narrows the review to that part, while the sync, QA, checklist and merge still cover the whole PR. A target with no open PR is reviewed only, with nothing committed, posted or merged. **`--no-merge`** is its own flag, not passed on: the run does every step but the merge, reports whether the PR is ready, and @gitluis approves and merges himself, so the commits it added need his approval like any others. With a PR, in order:
 
-1. Stop on a draft, a stacked PR whose base hasn't merged, or a randomly named branch.
+1. Stop on a draft, a closed or merged PR, a stacked PR whose base hasn't merged, or a randomly named branch (except #30, Branch names above).
 2. Sync with `master` (above).
 3. One `/code-review` round. Claude fixes what this PR's own changes got wrong, lists the rest under **Found, not fixed**, and replies to and resolves every thread it posted.
 4. Update the description and re-run the automated checks.
