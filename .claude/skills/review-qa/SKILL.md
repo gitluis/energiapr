@@ -1,7 +1,7 @@
 ---
 name: review-qa
-description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target). Only @gitluis starts it; typing it with a PR is his approval to merge that PR once every check below passes.
-argument-hint: "[low…max | ultra] [flags] <PR number | branch | commit | range | path>"
+description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target), plus --manual-approve to do everything but the merge. Only @gitluis starts it; typing it with a PR, without --manual-approve, is his approval to merge that PR once every check below passes.
+argument-hint: "[low…max | ultra] [flags] [--manual-approve] <PR number | branch | commit | range | path>"
 disable-model-invocation: true
 ---
 
@@ -15,6 +15,7 @@ They take `/code-review`'s arguments, in its order: an optional effort level, op
 
 - **Effort level:** `low` through `max`, or `ultra`. Default `medium`. Always pass a level, so the review never reuses one remembered from an earlier session.
 - **Flags:** any `/code-review` flag, such as `--max-findings <n|all>`, passed through as typed. On a PR, add `--fix` and `--comment` if they weren't typed: the steps below depend on them.
+- **`--manual-approve`:** this skill's own flag, anywhere before the target. Don't pass it to `/code-review`. Run every step except the merge: step 6 checks the merge conditions and reports, but posts no approval and doesn't merge. @gitluis approves and merges himself.
 - **Target:** decides which PR this run works on and what the review covers.
 
 | Target | PR this run works on | What `/code-review` reviews |
@@ -32,6 +33,8 @@ They take `/code-review`'s arguments, in its order: an optional effort level, op
 ## Approval
 
 When the target is a PR, typing `/review-qa` is @gitluis's approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, renumbering, review fixes), as `CLAUDE.md` §0 (Approval before merging) says. It approves nothing else: no other PR and no later run.
+
+With `--manual-approve`, it is his go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others (`CLAUDE.md` §0).
 
 - Follow `CLAUDE.md` throughout. If this skill and `CLAUDE.md` disagree, stop and ask @gitluis.
 - Keep `CLAUDE.md` §7 in every commit, comment and screenshot: no figures from a real bill, anywhere.
@@ -119,7 +122,9 @@ Merge only when all of these hold:
 - no review thread is open;
 - no other open PR must merge first (the **Merge order** line, or a stack).
 
-Then:
+With `--manual-approve`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking.
+
+Otherwise, then:
 
 1. Post a PR comment recording the approval: `Approved by @gitluis on <YYYY-MM-DD> in chat: "/review-qa $ARGUMENTS" (approval to merge once every check passes; covers this run's commits). Session: <link>`.
 2. Merge with a merge commit (not squash or rebase), titled `<PR title> (#<PR number>)`.
@@ -129,7 +134,7 @@ Otherwise don't merge. Leave the branch as it is and say what's blocking.
 
 ## 7. Report back in chat
 
-1. **Outcome:** merged, or on hold and why.
+1. **Outcome:** merged; ready for @gitluis to merge (`--manual-approve`); or on hold and why.
 2. **Fixed in this PR:** a table, Finding | Fix | Commit.
 3. **Found, not fixed:** a table, Finding | Severity | Recommendation. A recommendation is one of: its own PR, grouped with another finding, folded into an open PR (name it), won't fix (why), or needs @gitluis's call. Then suggest how to group them into PRs.
 4. **QA:** passed/total, and each failure with its screenshot.
