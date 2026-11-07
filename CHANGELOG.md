@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-07
+
+### Docs
+- **`/review-qa` desk-checks the QA steps it may not carry out** (`.claude/skills/review-qa/SKILL.md` step 4, `CLAUDE.md` §0 Skills): a Manual QA step that starts `/review-qa` or `/draft-pr`, needs @gitluis's own bills or a real device, or asks for his judgement is checked against the files it depends on and the facts Claude can look up. It is then marked Skipped, with why and what was checked, or Fail when the check shows the step can't give what it says. Before, nothing said how to handle these steps, so most of a skill PR's QA ended up Skipped with no rule behind it (found in #46).
+
+---
+
 ## [0.4.10] — 2026-11-07
 
 ### Docs

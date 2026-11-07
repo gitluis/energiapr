@@ -104,7 +104,7 @@ Two project skills in `.claude/skills/` carry out this section's rules. Only @gi
 2. Sync with `master` (above).
 3. One `/code-review` round. Claude fixes what this PR's own changes got wrong, lists the rest under **Found, not fixed**, and replies to and resolves every thread it posted.
 4. Update the description and re-run the automated checks.
-5. QA every Manual QA step with sample bills only, and post the results in one PR comment. Failures are described in text there; their screenshots stay in the Claude Code session, which the comment links and says so.
+5. QA every Manual QA step with sample bills only, and post the results in one PR comment. A step Claude may not carry out (one that starts a skill, or needs his own bills, a real device or his judgement) is desk-checked and marked Skipped, or Fail when the check shows the step can't work. Failures are described in text there; their screenshots stay in the Claude Code session, which the comment links and says so.
 6. Tick the checklist (above).
 7. Merge with a merge commit titled `<PR title> (#N)`, or hold and say why. With `--no-merge`, report the PR as ready to merge, or what's blocking, and don't merge.
 8. Report back in chat, with **Found, not fixed** as a table of recommendations.
