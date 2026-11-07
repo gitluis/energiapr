@@ -77,11 +77,11 @@ Independent PRs can be merged in any order, so two open PRs may pick the same ve
 2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match.
 3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
 
-These new commits need @gitluis's fresh approval before merging (below), unless they were made during a `/review-qa` run without `--manual-approve`, whose approval covers them.
+These new commits need @gitluis's fresh approval before merging (below), unless they were made during a `/review-qa` run without `--no-merge`, whose approval covers them.
 
 ### Approval before merging
 
-A PR merges only after @gitluis approves, either **on GitHub** (he merges or comments approval), **in chat**, or **by running `/review-qa` on the PR without `--manual-approve`** (below). For a chat or `/review-qa` approval, Claude first posts a PR comment recording who approved, the date, his exact words, and a link to the session. No recorded approval, no merge. New commits after an approval need a fresh approval, except the commits Claude adds during such a `/review-qa` run (syncs, renumbering, review fixes): that run's approval covers them as long as every check passes.
+A PR merges only after @gitluis approves, either **on GitHub** (he merges or comments approval), **in chat**, or **by running `/review-qa` on the PR without `--no-merge`** (below). For a chat or `/review-qa` approval, Claude first posts a PR comment recording who approved, the date, his exact words, and a link to the session. No recorded approval, no merge. New commits after an approval need a fresh approval, except the commits Claude adds during such a `/review-qa` run (syncs, renumbering, review fixes): that run's approval covers them as long as every check passes.
 
 **The checklist** (the description's last section) holds decisions for @gitluis. Claude may tick an item when it can test it and the test passes, adding `Done:` and how it checked. An item whose test fails, or that can't be tested (taste, wording, a real device, the owner's own bills), stays unticked, and Claude holds the merge and asks him.
 
@@ -91,7 +91,7 @@ Two project skills in `.claude/skills/` carry out this section's rules. Only @gi
 
 **`/draft-pr [branch] [short title]`** opens one draft PR from a branch (the current one by default). It stops on `master`, a branch that already has a PR, a stack he hasn't approved, a bundled bug fix or an already-pushed random branch name. Otherwise it brings the branch up to date, sets the draft version placeholders (Draft PRs), runs the automated checks, fills the PR template, opens the draft against `master` with labels, and asks before any milestone.
 
-**`/review-qa [effort] [flags] [--manual-approve] <target>`** reviews, tests and merges one ready PR. It takes `/code-review`'s arguments and passes them on: an effort level (`low` through `max`, or `ultra`; `medium` by default), flags such as `--max-findings`, and a target. A PR number, a PR link or a PR's branch is the PR the run works on. A PR number followed by a commit, range or path narrows the review to that part, while the sync, QA, checklist and merge still cover the whole PR. A target with no open PR is reviewed only, with nothing committed, posted or merged. **`--manual-approve`** is its own flag, not passed on: the run does every step but the merge, reports whether the PR is ready, and @gitluis approves and merges himself, so the commits it added need his approval like any others. With a PR, in order:
+**`/review-qa [effort] [flags] [--no-merge] <target>`** reviews, tests and merges one ready PR. It takes `/code-review`'s arguments and passes them on: an effort level (`low` through `max`, or `ultra`; `medium` by default), flags such as `--max-findings`, and a target. A PR number, a PR link or a PR's branch is the PR the run works on. A PR number followed by a commit, range or path narrows the review to that part, while the sync, QA, checklist and merge still cover the whole PR. A target with no open PR is reviewed only, with nothing committed, posted or merged. **`--no-merge`** is its own flag, not passed on: the run does every step but the merge, reports whether the PR is ready, and @gitluis approves and merges himself, so the commits it added need his approval like any others. With a PR, in order:
 
 1. Stop on a draft, a stacked PR whose base hasn't merged, or a randomly named branch.
 2. Sync with `master` (above).
@@ -99,7 +99,7 @@ Two project skills in `.claude/skills/` carry out this section's rules. Only @gi
 4. Update the description and re-run the automated checks.
 5. QA every Manual QA step with sample bills only, and post the results in one PR comment. Failures are described in text there; their screenshots stay in the Claude Code session, which the comment links and says so.
 6. Tick the checklist (above).
-7. Merge with a merge commit titled `<PR title> (#N)`, or hold and say why. With `--manual-approve`, report the PR as ready to merge, or what's blocking, and don't merge.
+7. Merge with a merge commit titled `<PR title> (#N)`, or hold and say why. With `--no-merge`, report the PR as ready to merge, or what's blocking, and don't merge.
 8. Report back in chat, with **Found, not fixed** as a table of recommendations.
 
 It does one review round; a second only when the fixes added new logic or touched storage, `js/fingerprint.js` or `js/calc.js`.
