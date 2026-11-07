@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.8 — foundation + **Settings** + **Home**.
+**Current version:** v0.4.8 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
 
 ---
 
@@ -155,6 +155,7 @@ energiapr/
 │   ├── make_samples.py   ← Generates samples/ deterministically
 │   ├── check_samples.py  ← Verifies every sample's arithmetic
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
+│   ├── check_fingerprint.js ← Node: js/fingerprint.js (hashing, account keys, intake, duplicates)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone
 │   └── fetch_fuel_prices.py ← (to write) refreshes fuel-prices/eia-monthly.json from EIA
 └── js/
@@ -163,6 +164,7 @@ energiapr/
     ├── profile-luma.js   ← Display facts from the LUMA profile: markers, regulator, channels (no rates)
     ├── parser-luma.js    ← pdf.js text → bill model (§4 of DESIGN.md)
     ├── calc.js           ← Pure calculations: tiers, trends, estimation cost, fuel lag
+    ├── fingerprint.js    ← Account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, tabs, chart helpers, language toggle
     ├── views-home.js     ← Home
@@ -175,7 +177,7 @@ energiapr/
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → fingerprint → (parser) → db → ui → [i18n/<page> → views-<page>]… → init`.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist.
 
@@ -193,8 +195,9 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
 - **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. Jargon (kWh, rider, FCA) is defined in the **?** definitions panel; Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Fuel prices are committed to `fuel-prices/` and cited reference numbers to `reference/`; fuel prices are refreshed by a maintainer script, reference numbers by hand.
-- **Privacy by default** (Q14). Store account last-4 and a hash of the service address; discard the customer name, full account number and address at parse time.
-- **One account per workspace** (Q7); warn when a second account number appears.
+- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints out of exports.
+- **Duplicates by fingerprint** (`docs/DESIGN.md` §3.3). Same bill fingerprint and same content → skip. Same bill, different content → ask before replacing. Never put amounts in the bill fingerprint.
+- **One account per workspace** (Q7); bills with a different account key are turned away. Sample bills never mix with the user's own.
 
 ---
 
@@ -214,7 +217,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 - Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
-- Bill ids: `bill_<period start YYYY-MM-DD>`.
+- Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).
 - i18n keys: `tab.home.title`, `clause.FCA.name`, `clause.FCA.meaning`, `flag.estimated`; per-level copy `home.simple.*` / `home.detailed.*`; definitions `def.<id>.term` / `def.<id>.text`.
 
@@ -240,6 +243,7 @@ Run before every PR:
 ```
 python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
+node tools/check_fingerprint.js  # hashing, account keys, what intake drops, duplicates
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH for offline runs, --shots DIR
 ```
 
@@ -247,6 +251,7 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - load all 24 samples → every view renders without console errors;
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
+- the import flow: a bill added twice, a changed bill (keep and replace), a second account, nothing identifying in storage or exports, bills saved by an earlier version;
 - parser: run by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 
 ---

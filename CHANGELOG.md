@@ -12,6 +12,55 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.7] — 2026-11-07
+
+### Settings
+- **Clear everything works with another tab open** (`js/db.js`, `js/views-settings.js`, `js/init.js`, `js/i18n/settings.js`): with EnergíaPR open in a second tab, Clear everything said everything was deleted, but the database stayed: the other tab kept it open, which blocks the delete, and the delete was reported as done anyway. The other tab kept showing the bills, and a reload of the first tab stayed blank until the other tab closed. Now:
+  - Every tab closes its connection to the database when another tab deletes it, so the delete goes through. That tab then shows the cleared state (no bills, English, Simple) with "Everything was deleted from this browser in another EnergíaPR tab", so it can't save the old bills back.
+  - "Everything was deleted" shows only once the database is gone. A tab that doesn't let go (one still running an EnergíaPR from before this version) blocks the delete: Settings then says to close the other EnergíaPR tabs and windows, keeps showing the bills (they are still stored), and finishes as soon as that tab closes. If the delete fails, it says so instead.
+  - While the delete waits, **Load sample bills**, **Import** and **Clear everything** are disabled in Settings, and loading or importing bills from anywhere else (the sample banner's **Add your bills**) says to close the other tabs instead (`js/ui.js`). So no bills are saved after the delete or a second delete started. The notice saying to close the other tabs is announced by screen readers (`role="status"`), not only the toast.
+  - The tab that started Clear everything no longer treats its own delete as coming from another tab, when a save was still connecting to the database as it started.
+  - **A question left open doesn't bring the bills back** (`js/ui.js`, `js/views-settings.js`, review fix after #31): when everything is deleted, here or in another tab, an open "Replace it with the new one?" question closes, and a load or import that started before the delete no longer saves. Before, answering the question afterwards saved the old bills again.
+  - The `utility-bills.*` localStorage keys are removed again once the database is gone, in case another tab saved a setting while the delete waited.
+  - No change to what is stored: bills and settings already saved are kept.
+
+### Technical
+- **Clear everything check** (`tools/check_app.py`): in one tab, Clear everything must delete `utility_bills_db` and every `utility-bills.*` localStorage key, and a reload must finish loading with 0 bills and an empty database. The same with a second tab open, which must also show the cleared state. With a connection that won't let go (as an older EnergíaPR would), the first tab must say to close the other tabs, not report the delete as done or show the cleared state, must also disable Load sample bills, Import and Clear everything and not save bills loaded meanwhile, then finish once that connection closes. New: with the changed-bill question open in a second tab, Clear everything closes it, the import doesn't save, and a reload has 0 bills (fails before the fix).
+
+---
+
+## [0.4.6] — 2026-11-06
+
+### Importing bills
+- **A bill you already added is recognised** (`js/fingerprint.js`, `UI.importText` in `js/ui.js`). Every bill gets a **bill fingerprint** (utility profile + account key + period start + period end) and a **content fingerprint** (kWh, this period's charges, reading type), both SHA-256.
+  - Same bill, same content: skipped, and the message says so ("Loaded 3 bills. 1 was already here.", or "You already added this bill.").
+  - Same bill, different content (a corrected or reissued bill): one question per import, "Your October 2026 bill has changed since you added it. Replace it with the new one?", with **Replace** and **Keep what I have**. Esc keeps what is stored. Before, a bill for a period already loaded replaced it without asking.
+  - A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, not as a second bill for the month.
+- **Sample bills no longer mix with your own**: importing the sample file while your own bills are loaded, or a file that mixes sample bills with your own, is turned away with a message. Importing a sample file on top of the samples now merges and reports duplicates instead of reloading them.
+- **An import that changes nothing doesn't rewrite storage**: when every bill was already here, or you keep what is stored, the bills are not saved again (review fix).
+- **New question dialog** (`UI.ask`, `<dialog id="ask">` and `.ask` styles in `index.html`): one question, two answers, Esc = the safe answer.
+
+### Privacy
+- **Nothing that identifies you is stored any more** (Q24, replacing Q14). The last 4 digits of the account, the service-address hash, the meter number and the source file name are gone from the bill model. `Fingerprint.intake` keeps only a whitelist of account and meter fields and drops names and addresses.
+- **Account key instead of account digits**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations, Web Crypto) and a random salt created in this browser, then discarded. The key is a pseudonym, not anonymous data, so the key, the salt and the fingerprints never leave the browser: **exports leave them out** (`Fingerprint.forExport`), and Clear everything deletes them.
+- **One account per workspace** now compares account keys. The "different account" message no longer shows any digits.
+- **Settings → Privacy** and the import note say what is and isn't kept, in both languages.
+
+### Saved data
+- **Migrated on the next visit** (`js/init.js`): bills saved by an earlier version lose their last-4, address hash, meter number and file name, gain fingerprints and are saved back. No bill is lost and nothing needs re-importing.
+- **New stored value**: the salt (`meta.salt` in IndexedDB, `utility-bills.salt` in localStorage), created the first time a bill with an account number is imported. Clear everything removes it (`DB.clearAll`, `SettingsView.clearAll`).
+
+### Technical
+- **`js/fingerprint.js`** (new, loaded after `calc.js`): `sha256`, `accountKey`, `billId`, `content`, `intake`, `stamp`, `classify`, `forExport`, `needsIntake`. No DOM and no State, so it runs in Node. The SHA-256 is plain JavaScript so fingerprints are synchronous and work without Web Crypto; it only hashes values that aren't secret and is checked against Node's crypto.
+- **`js/db.js`**: `load()` returns the salt and `save(bills, source, salt)` stores it. `State.salt` in `js/core.js`.
+- **Samples** (`tools/make_samples.py`, `samples/`): regenerated without `account.numberLast4`, `account.serviceAddressHash`, `meter.number` and `source.file`; `parserVersion` is now `sample-1.3`. No figure changed.
+- **Checks**: new `tools/check_fingerprint.js` (36 checks). `tools/check_app.py` gains the import flow: duplicates, a changed bill kept and replaced, Esc, a second account, samples kept apart (a file that mixes both included), storage and exports searched for identifying values, a reload, Clear everything, bills from an earlier version and a migration that fails, and the question dialog with a question already open or without `showModal`.
+
+### Docs
+- **`docs/DESIGN.md`** §3.3 (duplicates, accounts, redaction) and §4 (bill model: `account.key`, `fingerprint`; no file name, last-4, address hash or meter number). **`docs/OPEN-QUESTIONS.md`**: Q24 recorded, Q14 marked revised. **`CLAUDE.md`** §3, §4, §6, §8. **`README.md`**: the privacy line.
+
+---
+
 ## [0.4.5] — 2026-11-06
 
 ### Docs

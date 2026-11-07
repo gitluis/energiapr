@@ -17,7 +17,7 @@ Load one or two years of residential electricity bills and get, in plain languag
 - **Fuel check** — your fuel charge against oil, diesel, residual fuel and natural gas market prices over the last 2–3 years, with the lag it follows them by.
 - **Big consumers** — the top 10 electricity users in a Puerto Rico home and what each costs *at your own rate*.
 
-Your bills never leave your browser. There is no server, no account, no upload.
+Your bills never leave your browser. There is no server, no account, no upload. The app never stores your name, address, account number or meter number: to recognise a bill you already added it keeps a one-way code made from the account number, and that code stays in your browser too.
 
 ## Status
 

@@ -16,6 +16,7 @@ registerView('settings', {
 
 const SettingsView = {
   _confirm: false,
+  _waiting: false,    // Clear everything is waiting for another tab to let go of the database
 
   seg(name, options, current) {
     return `<div class="seg" role="group" aria-label="${escapeAttr(t('set.' + name + '.title'))}">
@@ -50,15 +51,18 @@ const SettingsView = {
             <button type="button" class="btn danger" data-action="clear-yes">${escapeHtml(t('set.data.clearYes'))}</button>
             <button type="button" class="btn" data-action="clear-no">${escapeHtml(t('set.data.clearNo'))}</button>
           </div></div>` : '';
+    const waiting = SettingsView._waiting
+      ? `<div class="confirm" role="status" data-clear-waiting><p>${UI.icon('warn')}<span>${escapeHtml(t('set.data.waiting'))}</span></p></div>` : '';
+    const busy = SettingsView._waiting ? ' disabled' : '';   // nothing may save or clear again until the delete is done
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
       <div class="btn-row">
-        <button type="button" class="btn" data-action="samples">${escapeHtml(t('set.data.samples'))}</button>
-        <button type="button" class="btn" data-action="import">${escapeHtml(t('set.data.import'))}</button>
+        <button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>
+        <button type="button" class="btn" data-action="import"${busy}>${escapeHtml(t('set.data.import'))}</button>
         <button type="button" class="btn" data-action="export"${n ? '' : ' disabled'}>${escapeHtml(t('set.data.export'))}</button>
-        <button type="button" class="btn danger-outline" data-action="clear"${n || SettingsView.hasSettings() ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
+        <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
       </div>
-      ${confirm}
+      ${confirm}${waiting}
       <p class="small muted">${escapeHtml(t('set.data.importNote'))}</p>
     </section>`;
   },
@@ -92,10 +96,11 @@ const SettingsView = {
     on('clear-yes', () => SettingsView.clearAll());
   },
 
-  /** Downloads the stored bills as an app export (re-importable). Generic names, CLAUDE.md §6. */
+  /** Downloads the stored bills as an app export (re-importable), without account keys or
+   *  fingerprints (Fingerprint.forExport). Generic names, CLAUDE.md §6. */
   exportJson() {
     const today = new Date().toISOString().slice(0, 10);
-    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills };
+    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills.map(Fingerprint.forExport) };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -106,19 +111,38 @@ const SettingsView = {
     UI.toast(t('set.data.exported', { n: State.bills.length }), 'ok');
   },
 
-  /** Every place that stores data: IndexedDB + localStorage (DB.clearAll) and in-memory state. */
+  /** Every place that stores data: IndexedDB + localStorage (DB.clearAll) and in-memory state. Reports success only
+   * once the database is gone: while another tab blocks the delete, says to close it and keeps showing the bills. */
   clearAll() {
     SettingsView._confirm = false;
-    DB.clearAll().then(() => {
-      State.bills = [];
-      State.source = null;
-      State.billOverrides = {};
-      State.lang = 'en';
-      State.detailLevel = 'simple';
-      document.documentElement.lang = 'en';
-      UI._open = {};
-      UI.render();
-      UI.toast(t('set.data.cleared'), 'ok');
+    UI.renderView();
+    DB.clearAll(() => {
+      SettingsView._waiting = true;
+      UI.renderView();
+      UI.toast(t('set.data.waiting'), 'warn', 9000);
+    }).then(deleted => {
+      SettingsView._waiting = false;
+      if (deleted) { SettingsView.showCleared('set.data.cleared', 'ok'); return; }
+      UI.renderView();
+      UI.toast(t('set.data.clearFailed'), 'warn', 9000);
     });
+  },
+
+  /** In-memory state back to a fresh start, once everything was deleted in this tab or in another one (Bus 'db-deleted'). */
+  showCleared(msgKey, tone) {
+    UI._gen++;                                     // loads and imports started before this must not save
+    const ask = $('#ask');
+    if (ask && ask.open) ask.close();              // a question about bills that are gone
+    State.bills = [];
+    State.source = null;
+    State.salt = null;
+    State.billOverrides = {};
+    State.lang = 'en';
+    State.detailLevel = 'simple';
+    document.documentElement.lang = 'en';
+    SettingsView._confirm = false;
+    UI._open = {};
+    UI.render();
+    UI.toast(t(msgKey), tone);
   }
 };
