@@ -6,8 +6,8 @@ width: loads the sample bills, opens the page and fails on any console error, pa
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
 scrolls sideways. Page-specific expectations below run only when that page exists.
 
-Hover: on desktop, hovers the middle bar (or the nearest bar or point with a value) of every
-chart on every page, and of a throwaway test chart (so the check runs even before any page has
+Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a
+value) of every chart on every page, and of a throwaway test chart (so the check runs even before any page has
 a chart), with and without reduced motion. The tooltip must show fully, with at least one row
 and the bar listed first, and its swatches must be solid (no white ring), visible on the dark tooltip, and
 different for series of different colours. A chart on screen that can't be hovered (no chart on
@@ -22,8 +22,8 @@ too, so a hover that breaks every later chart is caught. Both test charts must b
 checked, so this can't pass without testing anything. They're built with new Chart, not
 UI.chart, so no page render can destroy them while they're checked.
 
-A step that times out (the samples never load, boot never finishes) is reported as a failure,
-and the run goes on.
+A step that times out (the samples never load, boot never finishes) or a test chart that
+can't be built is reported as a failure, and the run goes on.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -83,7 +83,9 @@ HOVER_POINT_JS = """(cv) => {
   const i = m ? m.data.map((_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).find(hasValue) : undefined;
   if (i === undefined) return { why: 'no bars or points with a value' };
   const el = m.data[i], r = cv.getBoundingClientRect();
-  return { x: r.left + el.x, y: r.top + (m.type === 'bar' ? (el.y + el.base) / 2 : el.y) };
+  // A bar: halfway up. A doughnut slice: its middle (its x, y is the doughnut's centre, the empty hole). A point: itself.
+  const p = m.type === 'bar' ? { x: el.x, y: (el.y + el.base) / 2 } : (el.tooltipPosition ? el.tooltipPosition(true) : el);
+  return { x: r.left + p.x, y: r.top + p.y };
 }""".replace("__ON_SCREEN__", ON_SCREEN_JS)
 
 # Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its
@@ -125,11 +127,12 @@ TEST_CHART_JS = """() => {
   });
 }"""
 
-# Destroys the test chart, leaving the page's own charts alone, and removes its box.
+# Destroys the test chart, leaving the page's own charts alone, and removes its box (if it got that far).
 REMOVE_TEST_CHART_JS = """() => {
   const c = Chart.getChart('hover-test-chart');
   if (c) c.destroy();
-  $('#hover-test').remove();
+  const box = $('#hover-test');
+  if (box) box.remove();
 }"""
 
 # Why a chart isn't drawn, or null if it is. check_drawn skips a canvas that isn't on screen before it waits, so
@@ -296,15 +299,23 @@ def check_drawn(page, canvas, tag, fails, must_show=False):
 
 def hover_test_chart(page, tag, fails):
     """Hover check on a throwaway chart, then a second one must still draw; both removed afterwards.
-    Both must be on screen and checked, so this can't pass without testing anything."""
-    page.evaluate(TEST_CHART_JS)
-    page.wait_for_timeout(400)                                  # first-draw animation
-    hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails, must_show=True)
-    page.evaluate(REMOVE_TEST_CHART_JS)
-    page.evaluate(TEST_CHART_JS)
-    check_drawn(page, page.query_selector("#hover-test-chart"), f"{tag} test chart drawn after a hover", fails,
-                must_show=True)
-    page.evaluate(REMOVE_TEST_CHART_JS)
+    Both must be on screen and checked, so this can't pass without testing anything. A test chart that can't be
+    built (a chart bug that throws while one is created, say) is reported, and the run goes on."""
+    try:
+        page.evaluate(TEST_CHART_JS)
+        page.wait_for_timeout(400)                              # first-draw animation
+        hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails, must_show=True)
+        page.evaluate(REMOVE_TEST_CHART_JS)
+        page.evaluate(TEST_CHART_JS)
+        check_drawn(page, page.query_selector("#hover-test-chart"), f"{tag} test chart drawn after a hover", fails,
+                    must_show=True)
+    except PlaywrightError as e:
+        fails.append(f"{tag} test chart could not be checked ({first_line(e)})")
+    finally:
+        try:
+            page.evaluate(REMOVE_TEST_CHART_JS)
+        except PlaywrightError:
+            pass                                                # the page itself is gone; nothing left to clean
 
 
 def main():
