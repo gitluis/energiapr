@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.8 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
+**Current version:** v0.4.9 — foundation + **Settings** + **Home** + **bill fingerprints** (duplicates, nothing identifying stored).
 
 ---
 
@@ -20,8 +20,8 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 
 ### What every PR includes
 
-- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s at the time the PR is opened.
-- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`). The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
+- `CHANGELOG.md` entry and version bump per §9: the next version after `master`'s that no other open, non-draft PR already uses, at the time the PR is marked ready for review (drafts: see **Draft PRs** below).
+- **Title** in the form `vX.Y.Z: Short title` — the PR's version first, then a colon and a plain-language title (e.g. `v0.4.0: Home page`); a draft's title is `vX.Y.Z: Short title`, literally, until it is ready for review. The version appears only at the start; merge-order and stacking notes go at the top of the description, not in the title.
 - A description in the layout under **PR layout** below, test results included.
 - Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
@@ -38,7 +38,7 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 
 **Description, in this order:**
 
-1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it).
+1. **Summary** — what the PR does, in a few lines. Add `Closes #N` when it resolves an issue. End with `**Suggested version:** vX.Y.Z` (suggested, because a sync can renumber it). A draft leaves it as `vX.Y.Z`, literally, until it is ready for review.
 2. **Root cause** — bug fixes only.
 3. **What changed**
    - **Files** — files touched and what changed in each.
@@ -46,15 +46,22 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
    - **Trade-offs** — choices made and what they cost.
    - **Found, not fixed** — related problems noticed but left for a later PR (or "None").
 4. **Testing**
-   - **Automated checks** — one line, `` **Environment:** <runner> · **Commit:** `<short SHA>` · **Passed:** <passed>/<total> ``, then a table with columns Check, Result (✅ Pass, ❌ Fail, ⏭️ Skipped) and Notes. Spell out anything failed or skipped in its Notes cell, one line each; leave raw logs out. Every PR includes a check that the version matches `CHANGELOG.md` and **Current version** in this file and is the next version after `master`'s. When a new commit is tested, replace the line and the table in place so they always show the latest run; earlier runs stay in the description's edit history.
+   - **Automated checks** — one line, `` **Environment:** <runner> · **Commit:** `<short SHA>` · **Passed:** <passed>/<total> ``, then a table with columns Check, Result (✅ Pass, ❌ Fail, ⏭️ Skipped) and Notes. Spell out anything failed or skipped in its Notes cell, one line each; leave raw logs out. Every PR includes a check that the version matches `CHANGELOG.md` and **Current version** in this file and is the next version after `master`'s that no other open, non-draft PR already uses; on a draft that check is ⏭️ Skipped (Draft PRs, below). When a new commit is tested, replace the line and the table in place so they always show the latest run; earlier runs stay in the description's edit history.
    - **Not verified** — what the tests couldn't cover (real devices or browsers, real data, external services).
    - **How to reproduce the bug** — bug fixes only: numbered steps, one action each, from a known state on the base branch (`master`, or the PR or version where the bug shows up), ending with **What goes wrong** and **What should happen**. Name the conditions it needs (language, level, phone width, a particular sample) and say if it doesn't happen every time.
    - **Manual QA steps** — numbered steps, each one action plus **what you should see**, written for @gitluis to follow when reviewing before merging. Start with a **Setup** line: which branch to check out, how to open the app (`python3 -m http.server 8000` in the repo folder, then http://localhost:8000, in a private window so earlier data doesn't interfere) and which data to load. Cover the main change first, then persistence (reload, Clear everything), then regressions. Name what to click by its on-screen label, use sample figures where they help, and cover Simple and Detailed, both languages and a phone-width check where the change touches them. For a bug fix, repeat the reproduction steps on the PR's branch and show the result is now correct. For a docs-only PR, list what to read and what to check in it instead. Anything odd @gitluis finds while following them is fixed in a later PR unless it blocks the merge.
-5. **Check before merging** — always last: the reviewer's checklist of decisions only @gitluis can make.
+5. **Checklist before merge** — always last: the reviewer's checklist of decisions only @gitluis can make.
 
 When a new commit changes the steps or results, edit those sections in place.
 
-**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description.
+**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description. **Every new PR is opened as a draft, no exceptions,** unless @gitluis explicitly says to open it ready for review; it carries the `X.Y.Z` placeholder (Draft PRs, below) until he says it's ready.
+
+### Draft PRs — no version until ready for review
+
+- **Every new PR starts as a draft** unless @gitluis explicitly says otherwise. A request to "create a PR" means a draft.
+- **A draft PR has no version.** Its title is `vX.Y.Z: Short title` and its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`. **Current version** in this file and the version in `README.md` stay at `master`'s.
+- **When it is marked ready for review** (only when @gitluis says so), the version is picked per §9: the next version after `master`'s at that moment, skipping any number another open, non-draft PR already uses. In a new commit on the PR, replace every `X.Y.Z` above, set the `CHANGELOG.md` heading's date to that day, and update every spot listed in §9, then update the PR title and the **Suggested version** in the description to match. The automated checks then include the version check like any other PR.
+- **Draft automated checks** mark the version check ⏭️ Skipped, with "Draft: no version yet" in its Notes cell.
 
 ### Independent PRs — no stacking without permission
 
@@ -74,7 +81,7 @@ When a new commit changes the steps or results, edit those sections in place.
 Independent PRs can be merged in any order, so two open PRs may pick the same version number. @gitluis usually approves in a PR comment and merges himself. When GitHub won't merge a PR because it's out of date or conflicts with `master`, he asks Claude to fix it. Claude then:
 
 1. **Merges the latest `master` into the PR's branch** and resolves conflicts. In `CHANGELOG.md`, keep `master`'s entries and put the PR's entry above them.
-2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match.
+2. **Checks the PR's version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s that no other open, non-draft PR already uses. Update the CHANGELOG heading and date and every spot listed in §9, in a new commit on the PR, and change the version at the start of the PR title to match. A draft has no version to check: keep its `X.Y.Z` placeholders (the `CHANGELOG.md` heading and `index.html`) and take `master`'s version in `README.md` and **Current version** (Draft PRs, above).
 3. **Comments on the PR** with what changed: the conflicts resolved and, if renumbered, the old and new version.
 
 These new commits need @gitluis's fresh approval before merging (below).
@@ -277,4 +284,4 @@ The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR
 
 **Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
-A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+A PR picks its number when it's opened, or when it is marked ready for review if it was opened as a draft (§0, Draft PRs); if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.

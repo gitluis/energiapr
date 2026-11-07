@@ -23,6 +23,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.9] — 2026-11-07
+
+### Docs
+- **Every new PR is a draft** (`CLAUDE.md` §0 Opening a PR and Draft PRs, `.github/pull_request_template.md`): new PRs are opened as drafts with the `X.Y.Z` placeholder, no exceptions unless @gitluis explicitly says to open one ready for review, and they are marked ready only when he says so.
+- **Draft PRs get no version until ready for review** (`CLAUDE.md` §0 Draft PRs and §9, `.github/pull_request_template.md`): a draft's title stays `vX.Y.Z: Short title` and its Suggested version `vX.Y.Z`, written literally, with `[X.Y.Z]` in `CHANGELOG.md` and `X.Y.Z` in `index.html` on its branch. When it is marked ready for review, it takes the next version after `master`'s, skipping numbers other open, non-draft PRs use, and the title, description, CHANGELOG date and every §9 spot are updated in a new commit. A draft's version check is marked Skipped, and a sync keeps a draft's placeholders. The version check and the sync's renumbering skip numbers other open, non-draft PRs use too. Before, every PR picked its number when opened, so drafts held numbers for weeks.
+- **"Checklist before merge"** (`CLAUDE.md` §0, `.github/pull_request_template.md`): the last PR section is renamed from "Check before merging".
+
+---
+
 ## [0.4.8] — 2026-11-07
 
 ### Settings
