@@ -17,11 +17,14 @@
     State.source = stored.length ? (res.source || 'user') : null;
     // Bills saved by an earlier version: drop identifying fields, add fingerprints, save back.
     const migrate = stored.some(Fingerprint.needsIntake);
-    return (migrate ? UI.seal(stored, { keepKey: true }) : Promise.resolve(stored)).then(bills => {
+    let migrateOk = true;
+    const sealed = migrate ? UI.seal(stored, { keepKey: true }) : Promise.resolve(stored);
+    // If the migration fails, show the stored bills as they are rather than never finishing loading.
+    return sealed.catch(() => { migrateOk = false; return stored; }).then(bills => {
       State.bills = bills;
       State.loaded = true;
       UI.render();
-      if (migrate) DB.save(State.bills, State.source, State.salt);
+      if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt);
     });
   });
 })();

@@ -193,7 +193,9 @@ const UI = {
     // The samples imported as a file are still sample data, and stay labelled as such.
     const isSample = b => /^sample/.test((b.source && b.source.parserVersion) || '');
     const samplesIn = checked.every(isSample);
-    if (samplesIn && State.source === 'user' && State.bills.length) {
+    // Sample bills are never mixed into the user's own (DESIGN.md §3.3), neither from a sample
+    // file on top of own bills nor from a file that holds both kinds.
+    if ((samplesIn && State.source === 'user' && State.bills.length) || (!samplesIn && checked.some(isSample))) {
       UI.toast(t('toast.sampleIntoUser'), 'warn', 9000);
       return Promise.resolve(false);
     }
@@ -253,6 +255,8 @@ const UI = {
    */
   ask(o) {
     const d = $('#ask');
+    // No <dialog> support, or a question already open: keep what is stored (the safe answer).
+    if (!d || typeof d.showModal !== 'function' || d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
         <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>

@@ -12,7 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Same bill, same content: skipped, and the message says so ("Loaded 3 bills. 1 was already here.", or "You already added this bill.").
   - Same bill, different content (a corrected or reissued bill): one question per import, "Your October 2026 bill has changed since you added it. Replace it with the new one?", with **Replace** and **Keep what I have**. Esc keeps what is stored. Before, a bill for a period already loaded replaced it without asking.
   - A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, not as a second bill for the month.
-- **Sample bills no longer mix with your own**: importing the sample file while your own bills are loaded is turned away with a message. Importing a sample file on top of the samples now merges and reports duplicates instead of reloading them.
+- **Sample bills no longer mix with your own**: importing the sample file while your own bills are loaded, or a file that mixes sample bills with your own, is turned away with a message. Importing a sample file on top of the samples now merges and reports duplicates instead of reloading them.
 - **New question dialog** (`UI.ask`, `<dialog id="ask">` and `.ask` styles in `index.html`): one question, two answers, Esc = the safe answer.
 
 ### Privacy

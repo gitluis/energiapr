@@ -213,11 +213,9 @@ const Fingerprint = {
   classify(existing, incoming) {
     const lastById = {};
     incoming.forEach(b => { lastById[b.id] = b; lastById['fp:' + b.fingerprint.id] = b; });
-    const seen = new Set();
     const out = { added: [], duplicates: [], updated: [] };
     incoming.forEach(b => {
-      if (lastById[b.id] !== b || lastById['fp:' + b.fingerprint.id] !== b || seen.has(b.id)) return;
-      seen.add(b.id);
+      if (lastById[b.id] !== b || lastById['fp:' + b.fingerprint.id] !== b) return;
       const old = existing.find(e => e.fingerprint.id === b.fingerprint.id) || existing.find(e => e.id === b.id);
       if (!old) out.added.push(b);
       else if (old.fingerprint.id === b.fingerprint.id && old.fingerprint.content === b.fingerprint.content) out.duplicates.push(b);
