@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.4 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.4.4 — foundation + **Settings** + **Home**.
 
 ---
 
@@ -34,7 +34,7 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 **Before the Summary, only when they apply:**
 
 - **Merge order** — only when this PR must merge before or after other PRs (e.g. two open PRs that touch the same section, or consecutive versions): `**Merge order:** #NN → **#MM (this PR)** → #KK`.
-- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN** — approved by @gitluis on <date>: <why it can't wait>`.
+- **Stacked note** — only for a stack @gitluis approved (below): `> **Stacked on #NN**`, kept short because the merge order already shows the chain.
 
 **Description, in this order:**
 
@@ -60,7 +60,7 @@ When a new commit changes the steps or results, edit those sections in place.
 
 - **Every new PR is independent.** Branch from the latest `master` and target `master`. Never base a new PR on another open PR's branch.
 - **When a change needs code from an unmerged PR, wait for that PR to merge,** then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
-- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, and note his confirmation at the top of the PR description.
+- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, then add the stacked note and the merge order at the top of the PR description. If he confirms in chat, also record it in a PR comment once the PR is open: who approved, the date, his exact words and a link to the session, as for a chat approval to merge (below).
 - **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless @gitluis asks.
 
 ### Stacked PRs (only when @gitluis has approved the stack)
@@ -262,4 +262,14 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-Bump the **patch** version for bug fixes, documentation and other minor changes, the **minor** version for new features, and the **major** version for architectural changes. A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+Versions are `vX.Y.Z`. Pick the bump from the biggest change in the PR:
+
+- **Patch (Z)** — bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
+- **Minor (Y)** — new features, or a change to how the app stores data in the browser that migrates or clears data already saved. Resets Z. Example: v0.4.2 → v0.5.0.
+- **Major (X)** — major changes: a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
+
+The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat origin/master...HEAD -- index.html js/`, run right after `git fetch origin master` so it compares against the current `master`, not a stale local copy. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
+
+**Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
+
+A PR picks its number when it's opened; if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
