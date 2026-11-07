@@ -64,8 +64,9 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 - **Duplicate detection**: every bill gets two fingerprints (`js/fingerprint.js`), both SHA-256:
   - **Bill fingerprint** = utility profile + account key + period start + period end. It answers "is this the same bill?".
-  - **Content fingerprint** = kWh + this period's charges + reading type. It answers "is it the same version of that bill?".
-  - Same bill, same content → **skipped** ("You already added this bill"). Same bill, different content → the utility corrected or reissued it, so the user is **asked once per import** whether to replace it; "no" (or Esc) keeps what is stored. A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, never as a second bill for the month. Nothing is ever double counted.
+  - **Content fingerprint** = kWh + this period's charges + reading type + days + the meter readings + every charge line (code, kWh, rate, amount). It answers "is it the same version of that bill?". A reissue that moves money between lines, or corrects the days or the readings, counts as changed even when kWh and the total are the same. Labels are left out, so a reprint with reworded labels isn't a change.
+  - Same bill, same content → **skipped** ("You already added this bill"). Same bill, different content → the utility corrected or reissued it, so the user is **asked once per import** whether to replace it; "no" (or Esc) keeps what is stored. A bill that starts **or** ends on the same day as a stored one, but not both, counts as that bill reissued, never as a second bill for the month. Nothing is ever double counted.
+  - **Versions**: what the fingerprints cover has a version (`Fingerprint.V`). Raising it re-stamps every stored bill on the next visit, with nothing to re-import. The account key has its own version (`Fingerprint.KEY_V`), which stays put: raising it would make the same account look like a different one.
   - Amounts stay out of the bill fingerprint on purpose: a corrected bill would otherwise look like a new bill.
 - **Gap detection**: missing months in the sequence → flag on the Overview ("We have Feb and Apr but not Mar").
 - **Overlap/inconsistency**: a bill's printed history disagreeing with another bill's itemised figure for the same month → flag, prefer the itemised (actually billed) figure.
@@ -90,7 +91,7 @@ One record per billed period. Money in USD, energy in kWh, rates in $/kWh. Field
   id: 'bill_2026-01-12',             // period start date — natural key
   source: { parsedAt: ISO, parserVersion: '1.0', billFormat: 'F1' },  // format = rate period in the profile; no file name
   account: { tariff: 'GRS', cycle: '09', key: '<64 hex>' },          // key: §3.3, absent when no account number was seen; never the number
-  fingerprint: { v: 1, id: '<64 hex>', content: '<64 hex>' },        // §3.3: same bill? / same version of it?
+  fingerprint: { v: 2, id: '<64 hex>', content: '<64 hex>' },        // §3.3: same bill? / same version of it?
   period: { start: '2026-01-12', end: '2026-02-11', days: 31, issued: '2026-02-11', due: '2026-03-16' },
   meter: { prev: 6192, curr: 6310, constant: 10, readingType: 'actual' | 'estimated' | 'unknown' },  // from the printed marker
   kwh: 1180,

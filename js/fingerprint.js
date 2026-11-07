@@ -17,7 +17,8 @@
 'use strict';
 
 const Fingerprint = {
-  V: 1,
+  V: 2,        // fingerprint version: raising it re-stamps every stored bill on the next visit (needsIntake, js/init.js)
+  KEY_V: 1,    // account-key version: raising it changes every key, so the same account would look like another one
   KDF_ITERATIONS: 200000,
   MIN_ACCOUNT_CHARS: 6,   // anything shorter (a last-4, say) is too guessable to be worth keying
 
@@ -111,7 +112,7 @@ const Fingerprint = {
     return subtle.importKey('raw', enc.encode(acct), 'PBKDF2', false, ['deriveBits'])
       .then(key => subtle.deriveBits({
         name: 'PBKDF2', hash: 'SHA-256', iterations: Fingerprint.KDF_ITERATIONS,
-        salt: enc.encode('utility-bills|account|v' + Fingerprint.V + '|' + salt)
+        salt: enc.encode('utility-bills|account|v' + Fingerprint.KEY_V + '|' + salt)
       }, key, 256))
       .then(Fingerprint._hex)
       .catch(() => null);
@@ -121,6 +122,7 @@ const Fingerprint = {
   _date(iso) { return String(iso == null ? '' : iso).trim().slice(0, 10); },
   _cents(x) { const s = x < 0 ? -1 : 1; return s * Math.round(Math.abs(+x) * 100 + 1e-6); },
   _kwh(x) { return Math.round(+x * 1000) / 1000; },
+  _rate(x) { return Math.round(+x * 1e8) / 1e8; },
 
   /* ---------- Fingerprints ---------- */
   billId(profileId, accountKey, start, end) {
@@ -128,9 +130,32 @@ const Fingerprint = {
       Fingerprint._date(start), Fingerprint._date(end)].join('|'));
   },
 
+  /**
+   * Every charge line, in a fixed order: code (or slot), kWh, rate, cents. A line is any object under
+   * charges with a numeric amount, or one in an array there (the clauses), so a new kind of line counts too.
+   */
+  _lines(charges) {
+    const F = Fingerprint, out = [];
+    const num = (x, f) => (x == null || x === '' ? '' : f(x));
+    const line = (slot, l) => out.push([l.code || slot, num(l.kwh, F._kwh), num(l.rate, F._rate), F._cents(l.amount)].join(':'));
+    Object.keys(charges || {}).sort().forEach(k => {
+      const v = charges[k];
+      if (Array.isArray(v)) v.forEach(l => { if (l && typeof l.amount === 'number') line(k, l); });
+      else if (v && typeof v === 'object' && typeof v.amount === 'number') line(k, v);
+    });
+    return out.join(',');
+  },
+
+  /**
+   * "Is it the same version of that bill?": kWh, this period's charges, reading type, days, the meter
+   * readings and every charge line. A reissue that moves money between lines, or fixes the days or the
+   * readings, differs even when kWh and the total don't. Labels are left out: a reprint isn't a change.
+   */
   content(bill) {
-    return Fingerprint.sha256(['content', 'v' + Fingerprint.V, Fingerprint._kwh(bill.kwh),
-      Fingerprint._cents(bill.charges.current), (bill.meter && bill.meter.readingType) || 'unknown'].join('|'));
+    const F = Fingerprint, m = bill.meter || {};
+    const n = x => (x == null || x === '' ? '' : +x);
+    return F.sha256(['content', 'v' + F.V, F._kwh(bill.kwh), F._cents(bill.charges.current), m.readingType || 'unknown',
+      n(bill.period && bill.period.days), n(m.prev), n(m.curr), F._lines(bill.charges)].join('|'));
   },
 
   /* ---------- Intake: the only way a bill gets into the app ---------- */
@@ -206,17 +231,18 @@ const Fingerprint = {
   /**
    * Sorts incoming (stamped) bills against the stored (stamped) ones.
    * → { added, duplicates, updated: [{ old, next }] }
-   * Same bill = same fingerprint.id. A bill that starts on the same day as a stored one but ends on
-   * another is that bill reissued, so it counts as updated rather than as a second bill for the month.
+   * Same bill = same fingerprint.id. A bill that starts or ends on the same day as a stored one, but not
+   * both, is that bill reissued, so it counts as updated rather than as a second bill for the month.
    * A bill repeated inside the incoming list counts once; the last copy wins.
    */
   classify(existing, incoming) {
-    const lastById = {};
+    const F = Fingerprint, lastById = {};
     incoming.forEach(b => { lastById[b.id] = b; lastById['fp:' + b.fingerprint.id] = b; });
     const out = { added: [], duplicates: [], updated: [] };
     incoming.forEach(b => {
       if (lastById[b.id] !== b || lastById['fp:' + b.fingerprint.id] !== b) return;
-      const old = existing.find(e => e.fingerprint.id === b.fingerprint.id) || existing.find(e => e.id === b.id);
+      const old = existing.find(e => e.fingerprint.id === b.fingerprint.id) || existing.find(e => e.id === b.id) ||
+        existing.find(e => F._date(e.period.end) === F._date(b.period.end));
       if (!old) out.added.push(b);
       else if (old.fingerprint.id === b.fingerprint.id && old.fingerprint.content === b.fingerprint.content) out.duplicates.push(b);
       else out.updated.push({ old, next: b });

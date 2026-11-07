@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-07
+
+### Importing bills
+- **A corrected bill is recognised when only its lines change** (`Fingerprint.content` in `js/fingerprint.js`): the content fingerprint covered kWh, this period's charges and reading type, so a reissue that moved money between clause lines, corrected a rate, the days or the meter readings, but kept the same kWh and total, was skipped as "You already added this bill" and the wrong lines stayed. It now also covers the days, the meter readings and every charge line (code, kWh, rate, amount), so such a bill asks "Replace it with the new one?". Labels are left out: a reprint isn't a change. Found in the review of #31.
+- **A reissue with a different start date is the same bill** (`Fingerprint.classify`): a bill that ends on the same day as a stored one but starts on another (the utility moved the start date) was added as a second bill for that month. It now counts as that bill reissued and asks first, as a different end date already did. Found in the review of #31.
+
+### Saved data
+- **Re-stamped on the next visit**: `Fingerprint.V` goes from 1 to 2, so every stored bill gets new fingerprints the first time this version opens, and is saved back (the migration from v0.4.6, `js/init.js`). No bill is lost, nothing needs re-importing, and the bills already stored are still recognised.
+- **The account key keeps version 1** (`Fingerprint.KEY_V`, new): the key derivation used `Fingerprint.V`, so raising it would have given the same account number a new key and turned your own next bills away as "a different account". It now has its own version.
+
+### Technical
+- **Checks**: `tools/check_fingerprint.js` gains 10 checks (money moved between lines, both as a fingerprint and as "updated" when imported; a rate; the days; the readings; a new $0 line; a reprinted label; a different start with the same end; the fingerprint version; the account-key version); 8 fail on the previous version. `tools/check_app.py`: bills with an older fingerprint version are re-stamped and saved back with the same account key, and the same file is still recognised.
+
+### Docs
+- **`docs/DESIGN.md`** §3.3 (what the content fingerprint covers, the reissue rule, the two versions) and §4 (`fingerprint.v` is 2).
+
+---
+
 ## [0.4.8] — 2026-11-07
 
 ### Settings

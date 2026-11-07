@@ -76,6 +76,16 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   check('content fingerprint changes with kWh', F.stamp({ ...b0, kwh: b0.kwh + 10 }, 'luma', null).fingerprint.content !== b0.fingerprint.content);
   check('content fingerprint changes with one cent', F.stamp({ ...b0, charges: { ...b0.charges, current: b0.charges.current + 0.01 } }, 'luma', null).fingerprint.content !== b0.fingerprint.content);
   check('content fingerprint changes with the reading type', F.stamp({ ...b0, meter: { ...b0.meter, readingType: 'estimated' === b0.meter.readingType ? 'actual' : 'estimated' } }, 'luma', null).fingerprint.content !== b0.fingerprint.content);
+  const moved = clone(b0); moved.charges.clauses[0].amount += 0.5; moved.charges.clauses[1].amount -= 0.5;
+  check('content fingerprint changes when money moves between lines (same kWh, same total)', F.stamp(moved, 'luma', null).fingerprint.content !== b0.fingerprint.content);
+  const rerated = clone(b0); rerated.charges.clauses[0].rate += 0.0001;
+  check('content fingerprint changes with a clause rate', F.stamp(rerated, 'luma', null).fingerprint.content !== b0.fingerprint.content);
+  check('content fingerprint changes with the days', F.stamp({ ...b0, period: { ...b0.period, days: b0.period.days + 1 } }, 'luma', null).fingerprint.content !== b0.fingerprint.content);
+  check('content fingerprint changes with the meter readings (same kWh)', F.stamp({ ...b0, meter: { ...b0.meter, prev: b0.meter.prev + 1, curr: b0.meter.curr + 1 } }, 'luma', null).fingerprint.content !== b0.fingerprint.content);
+  const relabelled = clone(b0); relabelled.charges.clauses[0].label += ' (reimpresa)';
+  check('content fingerprint ignores a reprinted label', F.stamp(relabelled, 'luma', null).fingerprint.content === b0.fingerprint.content);
+  const extra = clone(b0); extra.charges.clauses.push({ code: 'OTHER', label: 'Cláusula nueva', kwh: b0.kwh, rate: 0, amount: 0 });
+  check('content fingerprint changes with a new line, even at $0', F.stamp(extra, 'luma', null).fingerprint.content !== b0.fingerprint.content);
   check('content fingerprint ignores binary rounding noise', F.stamp({ ...b0, charges: { ...b0.charges, current: b0.charges.current + 1e-9 } }, 'luma', null).fingerprint.content === b0.fingerprint.content);
 
   /* ---------- Classify ---------- */
@@ -88,6 +98,12 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   const reissued = clone(samples[3]); reissued.period.end = '2099-01-01';
   c = F.classify(stored, stampAll([reissued], null));
   check('same start, different end → updated, not a second bill for the month', c.updated.length === 1 && !c.added.length);
+  const moved2 = clone(samples[3]); moved2.period.start = samples[3].period.start.replace(/\d\d$/, d => String(+d + 1).padStart(2, '0')); moved2.id = 'bill_' + moved2.period.start;
+  c = F.classify(stored, stampAll([moved2], null));
+  check('different start, same end → updated, not a second bill for the month', c.updated.length === 1 && !c.added.length && c.updated[0].old === stored[3]);
+  const linesOnly = clone(samples[3]); linesOnly.charges.clauses[0].amount += 0.5; linesOnly.charges.clauses[1].amount -= 0.5;
+  c = F.classify(stored, stampAll([linesOnly], null));
+  check('same bill with money moved between lines → updated, not a duplicate', c.updated.length === 1 && !c.duplicates.length);
   c = F.classify(stored.slice(0, 10), stampAll(samples.slice(8, 14).map(clone), null));
   check('a mixed file → 4 added, 2 duplicates', c.added.length === 4 && c.duplicates.length === 2 && !c.updated.length);
   c = F.classify([], stampAll([clone(samples[3]), { ...clone(samples[3]), kwh: 1 }], null));
@@ -105,6 +121,8 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   /* ---------- Export ---------- */
   const out = JSON.stringify(mine.map(F.forExport));
   check('an export carries no account key or fingerprint', out.indexOf(k1) < 0 && out.indexOf('fingerprint') < 0 && out.indexOf('"key"') < 0);
+  check('needsIntake spots a bill stamped with an earlier fingerprint version', F.needsIntake({ ...mine[0], fingerprint: { ...mine[0].fingerprint, v: F.V - 1 } }));
+  check('the account key keeps its own version (stored keys still match new imports)', F.KEY_V === 1 && k1 === want);
   check('needsIntake spots a bill from an earlier version', F.needsIntake({ ...mine[0], account: { numberLast4: '0000' } }) && F.needsIntake({ ...mine[0], fingerprint: undefined }) && !F.needsIntake(mine[0]));
 
   console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll fingerprint checks passed');
