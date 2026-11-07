@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.3 — foundation + **Settings** + **Home**. Consumption and Readings land next, stacked on this branch (#7, #8).
+**Current version:** v0.4.3 — foundation + **Settings** + **Home**.
 
 ---
 
@@ -13,7 +13,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 ### One branch and one PR per change
 
 - **New features, bug fixes and major feature changes each get their own branch and PR.** Don't bundle a bug fix into a feature PR.
-- **Minor changes may be grouped** into one branch/PR — typos, doc wording, refactors under the 70% line (§9), version/changelog housekeeping.
+- **Minor changes may be grouped** into one branch/PR — typos, doc wording, small refactors, version/changelog housekeeping.
 - **Revisions requested in review go on that PR's own branch**, not into a new PR.
 - **Never commit directly to `master`.** Never force-push a branch with an open PR.
 - **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`.
@@ -60,7 +60,7 @@ When a new commit changes the steps or results, edit those sections in place.
 
 - **Every new PR is independent.** Branch from the latest `master` and target `master`. Never base a new PR on another open PR's branch.
 - **When a change needs code from an unmerged PR, wait for that PR to merge,** then branch from the updated `master`. Work can be prepared on a local branch meanwhile, but it is rebased onto `master` before it is pushed and opened.
-- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, then add the stacked note and the merge order at the top of the PR description.
+- **If a change truly can't wait, stop and ask @gitluis first.** Name the PR it depends on and why it can't wait for that merge or be done on its own. Stack only after he confirms, then add the stacked note and the merge order at the top of the PR description. If he confirms in chat, also record it in a PR comment once the PR is open: who approved, the date, his exact words and a link to the session, as for a chat approval to merge (below).
 - **Stacks already open when this rule was added (2026-11-03) stay as they are.** Don't rebase, retarget or restructure an existing stack to fit this rule unless @gitluis asks.
 
 ### Stacked PRs (only when @gitluis has approved the stack)
@@ -265,10 +265,10 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 Versions are `vX.Y.Z`. Pick the bump from the biggest change in the PR:
 
 - **Patch (Z)** — bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
-- **Minor (Y)** — new features. Resets Z. Example: v0.4.2 → v0.5.0.
+- **Minor (Y)** — new features, or a change to how the app stores data in the browser that migrates or clears data already saved. Resets Z. Example: v0.4.2 → v0.5.0.
 - **Major (X)** — major changes: a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
 
-"The code" is the app's own code (`index.html` and `js/`), measured in lines; docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count toward the 70%.
+The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat master...HEAD -- index.html js/`. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
 
 **Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
