@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.4.5] — 2026-11-06
 
 ### Docs
-- **Private repository on GitHub Pro** (`CLAUDE.md` §0, §2, §7; `docs/DESIGN.md` §2; `docs/OPEN-QUESTIONS.md`): the repository is now private on the owner's GitHub Pro plan. §0 no longer says it is public; Pro keeps the `master` ruleset enforced, and the section says what happens to it on GitHub Free (ruleset saved but not enforced, Pages site no longer published). Hosting stays GitHub Pages from `master`, now noting the site is public even though the repository is private and serves every file on `master`, which is fine because bills never leave the browser. The no-real-figures rule (§7) keeps its strictness: history is permanent and the repository may be shared or made public later. New dated decision in `docs/OPEN-QUESTIONS.md`; Q9 and Q10 stand, and Q10 points to the new decision.
+- **Private repository on GitHub Pro** (`CLAUDE.md` §0, §2, §7; `docs/DESIGN.md` §2; `docs/OPEN-QUESTIONS.md`): the repository is now private on the owner's GitHub Pro plan. §0 no longer says it is public; Pro keeps the `master` ruleset enforced, and the section says what happens to it on GitHub Free (ruleset saved but not enforced, Pages site no longer published). Hosting stays GitHub Pages from `master`, now noting the site is public even though the repository is private and serves every file on `master`, which is fine because bills never leave the browser. The no-real-figures rule (§7) keeps its strictness: history is permanent and the repository may be shared or made public later. New dated decision in `docs/OPEN-QUESTIONS.md`; Q9 and Q10 stand, and Q10 now says the repository is private, pointing to the new decision.
 
 ---
 

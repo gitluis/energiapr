@@ -15,7 +15,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q7 | Accounts per workspace | **One**, with a warning if a second account number appears. |
 | Q8 | Post-July-2026 format | **Verified** on real bills issued after the change. See `docs/BILL-FORMATS.md` (F2). |
 | Q9 | Hosting | No preference, so the recommendation applies: **GitHub Pages from `master` + local `index.html` fallback.** |
-| Q10 | Workflow / protection | **Branch-and-PR workflow; protect `master` now.** Done 2026-11-02 by the owner: public repo (Free plan has no protection on private repos) with ruleset `master` — PR required (0 approvals), conversation resolution required, no force-push, no deletion, no bypass. _Since 2026-11-06 the repository is private on GitHub Pro; see **Decided — 2026-11-06**._ |
+| Q10 | Workflow / protection | **Branch-and-PR workflow; protect `master` now.** Done 2026-11-02 by the owner with ruleset `master` — PR required (0 approvals), conversation resolution required, no force-push, no deletion, no bypass. The repository is **private** on GitHub Pro, which enforces the ruleset on a private repository (since 2026-11-06; see **Decided — 2026-11-06**). |
 | Q11 | Name & versions | **EnergíaPR**, hosted at `github.com/gitluis/energiapr`; 0.x until the first usable release, then 1.0.0. Owner 2026-11-05: until then, a major change bumps the minor version (`CLAUDE.md` §9). |
 | Q12 | AI tab | **Never.** |
 | Q13 | Net metering / solar | Not raised; stays **out of scope for v1**. |
