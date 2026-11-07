@@ -22,7 +22,7 @@ Tariff covered: **"Servicio Residencial General"** (GRS). Labels are Spanish and
 - **Ley 57-2014:** a customer may object to a bill before its due date and request an investigation. Service cannot be cut while the objection is pending, provided the customer pays the average of their last six undisputed bills.
 - **Channels:** submit a meter reading or request a re-read through Mi LUMA or 1-844-888-5862. Regulator: NEPR (energia.pr.gov). Consumer advocate: OIPC (oipc.pr.gov).
 
-### Layout: common to all formats (verified on real bills of both formats; text layer checked on F2 bills)
+### Layout: common to all formats (verified on real bills of both formats; text layer checked on F1 and F2 bills)
 
 Labels below are as the PDF's text layer gives them (what pdf.js reads), which is not always how they look on paper.
 
@@ -55,8 +55,9 @@ What a real bill showed that differed from what this profile assumed before. Eac
 | 2026-11-07 | same | Meter row: both readings, then the marker, then constant, kWh, days, whole numbers, under one "Consumo kWh Días" heading line | Current reading, marker, previous reading date, previous reading, kWh, days, constant; decimals; `d-mmm` dates without a year; header wrapped over several lines; page 2 says "contadores" first | `js/parser-luma.js` (`_meterRow`, `_nums`, `DAY_MONTH_RE`, every heading tried); `DATE_RE` years limited to 19xx/20xx |
 | 2026-11-07 | same | Period starts the day after the previous reading; days counted inclusively | Period starts on the previous reading date; "Días" one less than inclusive; consecutive bills share a date | `js/parser-luma.js` (days check, reading-date fallback), `js/views-import.js` (days from edited dates). `docs/DESIGN.md` §4 and §10. Not yet: `samples/` (and the §4 example taken from them) and `js/calc.js` (days of a corrected period), which follow the old assumption until the samples are regenerated in their own change |
 | 2026-11-07 | same | "Ciclo" followed by the number | "Ciclo de facturación: <nn>" | `js/parser-luma.js` |
+| 2026-11-07 | 1 F1 bill (owner's) | F1 laid out like F2 | Same: every label, the meter table and the period convention match F2; all eight clauses itemised, including PAGO PENSIONES and PROVISIONAL | Nothing to change |
 
-### What the parser assumes (v0.5.0; F2 checked on the owner's bills, F1 not yet)
+### What the parser assumes (v0.5.0; checked on the owner's F1 and F2 bills)
 
 `js/parser-luma.js` works on lines of text rebuilt from pdf.js positions (items at the same height, left to right, joined with a space at each visible gap; two columns at one height merge into one line, so each figure is read right after its label). It assumes:
 
@@ -67,7 +68,7 @@ What a real bill showed that differed from what this profile assumed before. Eac
 - **Account**: the digit run after "Número de cuenta", handed over in full only to make the account key (`docs/DESIGN.md` §3.3) and never stored. "Ciclo" (printed "Ciclo de facturación") and the tariff name are optional. The service address, the customer name and the meter number are not read into the model.
 - **Balance** (page 3, "Detalle de la cuenta"): "Cantidad adeudada del periodo anterior" is the previous amount, read before "Balance (Pague Inmediatamente)" / "Balance anterior", which are already net of payments; then "Pagos acreditados", "Ajuste de Factura", "Cantidad Total Adeudada" (or "Total a pagar") and "Depósito(s) o bono(s) recibido(s)", each with the amount on the same line. A payment printed without its sign is made negative when that makes the total add up.
 
-Every miss is a `parse:<field>` warning shown on the review page; the user fills the field in. When a real bill breaks one of these assumptions, record the real layout here first, then change the parser. Checked so far: three of the owner's F2 bills, both reading markers, parsed with no warnings and reconciled to the cent (charges and balance); no F1 bill and no corrected (cancelled and rebilled) bill yet.
+Every miss is a `parse:<field>` warning shown on the review page; the user fills the field in. When a real bill breaks one of these assumptions, record the real layout here first, then change the parser. Checked so far: one F1 and three F2 bills of the owner's, both reading markers, parsed with no warnings and reconciled to the cent (charges and balance); no corrected (cancelled and rebilled) bill yet.
 
 ### Line items and riders
 
