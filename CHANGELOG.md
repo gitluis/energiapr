@@ -15,6 +15,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.2] — 2026-11-05
+
+### Technical
+- **Chart draw check** (`tools/check_app.py`): every chart on every page, at desktop and phone width, must actually draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A canvas that isn't on screen is skipped, but a page whose charts are all hidden fails; one no longer on the page fails, and a chart that can't be checked is reported without stopping the run. After the hover check, a second throwaway chart must draw too. Both test charts must be on screen and checked, so this can't pass without testing anything; they're built with `new Chart`, not `UI.chart`, so no page render can destroy them, and removing them leaves the page's own charts alone. This covers the other symptom of the v0.4.1 bug, which the hover check doesn't look at: after a hover, the next chart drawn (switching Simple/Detailed, language or page) stayed blank until the page was reloaded.
+- **Hover check** (`tools/check_app.py`): hovers the middle bar, point or doughnut slice (a slice at its middle, not the chart's centre), or the nearest one with a value: over a gap, the tooltip either doesn't show or shows with no rows. A tooltip with no rows now fails too. A chart on screen that can't be hovered (no chart on the canvas, no bars or points with a value) now fails instead of passing silently, and the message says why. A chart that already failed the draw check isn't hovered, so each problem is reported once.
+- **Steps that fail are reported** (`tools/check_app.py`): loading the samples (up to 20 s: 10 s for the button, then 10 s for the bills), boot in the reduced-motion run (10 s), and a test chart that can't be built are reported as failures instead of ending the run with a traceback.
+
+---
+
+## [0.4.1] — 2026-11-05
+
+### Technical
+- **Chart tooltips show on hover again** (`js/ui.js`): `ChartKit.applyDefaults` replaced Chart.js's whole animation settings with `{ duration: 300 }`, which dropped the setting that tells Chart.js a value is a colour. Hovering a bar starts a colour fade, which threw (`this._fn is not a function`) and froze every animation on the page, so the tooltip stuck almost invisible. Only the duration is changed now; reduced motion still turns animations off.
+- **Tooltip order and swatches** (`js/ui.js`): every chart's tooltip lists bars before lines, then in dataset order, so on Home the hovered bar comes first. Each row's swatch is a solid square in the colour the series shows on the chart: a line's stroke (dash included), or its fill when it has no visible stroke, like a shaded band; a bar's fill (hatch included) and border; a pie slice's fill, without its white separator. See-through colours are flattened onto the chart's background. A colour too dark to see on the dark tooltip (contrast under 1.6:1, like Home's ink price line or `--ink-2`) gets a white square instead, so it doesn't vanish. Before, lines showed an outlined box, and Chart.js left a thin white ring inside every swatch. A 3 px border in the swatch's own colour now covers it; a bar with a border of its own, like an estimated bar, keeps that border, as in the legend.
+- **Hover check** (`tools/check_app.py`): on desktop, hovers the middle bar of every chart on every page and of a throwaway test chart, with and without reduced motion. Fails if the tooltip doesn't fully show, doesn't list the bar first, or has a swatch with a white ring, in the tooltip's own colour, or shared by series of different colours (the test chart has two lines of different colours). A swatch-rules check builds throwaway pie, band and line charts to check the rules above for kinds of series no page draws yet.
+
+---
+
 ## [0.4.0] — 2026-11-03
 
 ### Home
