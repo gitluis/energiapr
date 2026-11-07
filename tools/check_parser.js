@@ -76,7 +76,7 @@ function textOf(b, o) {
   if (bal.deposit != null) p3.push(`Depósito ${money(bal.deposit)}`);
   if (!o.noPeriodLine) p3.push(`Período de facturación: ${D(b.period.start)} - ${D(b.period.end)}`);
   p3.push('Número de contador Fecha de lectura anterior Fecha de lectura actual Lectura anterior Lectura actual Constante Consumo kWh Días');
-  const prevRead = Parser.addDays(b.period.start, -1);
+  const prevRead = b.period.start;   // LUMA: the period starts on the previous reading date
   p3.push(`123456789 ${D(prevRead)} ${D(b.period.end)} ${int(b.meter.prev)} ${int(b.meter.curr)} ${marker} ${b.meter.constant} ${int(b.kwh)} ${b.period.days}`);
   p3.push('Detalle de los cargos corrientes');
   p3.push(...chargeLines(b.charges));
@@ -183,7 +183,7 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
 {
   const r = Parser.parse(textOf(one, { noCurrent: true, noPeriodLine: true }), {});
   check('missing "Cargos corrientes" → filled from the lines + parse:current warning', r.bill.charges.current === one.charges.current && r.warnings.indexOf('parse:current') >= 0, r.warnings.join(','));
-  check('period from the reading dates when no period line (prev reading date + 1)', r.bill.period.start === one.period.start && r.bill.period.end === one.period.end && r.bill.period.days === one.period.days,
+  check('period from the reading dates when no period line (starts on the previous reading date)', r.bill.period.start === one.period.start && r.bill.period.end === one.period.end && r.bill.period.days === one.period.days,
     r.bill.period.start + ' → ' + r.bill.period.end);
 }
 {

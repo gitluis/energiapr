@@ -255,7 +255,8 @@ const ImportView = {
   refresh(d, path) {
     const b = d.bill, ch = b.charges;
     if (path === 'period.start' || path === 'period.end') {
-      if (b.period.start && b.period.end) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end) + 1;
+      // LUMA counts the days from the previous reading date to the current one (docs/BILL-FORMATS.md).
+      if (b.period.start && b.period.end) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end);
     }
     if (path && /^charges\.clauses\.\d+\.label$/.test(path)) {
       const c = ImportView.get(b, path.replace(/\.label$/, ''));
@@ -274,7 +275,7 @@ const ImportView = {
     const bills = ready.map(d => {
       const b = JSON.parse(JSON.stringify(d.bill));
       b.id = 'bill_' + b.period.start;
-      if (b.period.days == null) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end) + 1;
+      if (b.period.days == null) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end);
       if (b.charges.consumptionAdd && b.charges.consumptionAdd.amount == null && !b.charges.consumptionAdd.kwh) delete b.charges.consumptionAdd;
       b.charges.clauses = b.charges.clauses.filter(c => c.amount != null || c.rate != null);
       b.charges.clauses.forEach(c => { c.code = ParserLuma.clauseCode(c.label || ''); });

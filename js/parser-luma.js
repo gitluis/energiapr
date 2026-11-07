@@ -250,9 +250,9 @@ const ParserLuma = {
     /* --- Period fallbacks from the reading dates, then days --- */
     if ((!period.start || !period.end) && readDates.length >= 2) {
       const a = readDates[0] < readDates[1] ? readDates[0] : readDates[1], b = a === readDates[0] ? readDates[1] : readDates[0];
+      // LUMA's period runs from the previous reading date to the current one (docs/BILL-FORMATS.md).
       period.end = period.end || b;
-      // The previous reading date is the day before the period starts when the printed days say so.
-      period.start = period.start || (printedDays != null && P.daysBetween(a, b) === printedDays ? P.addDays(a, 1) : a);
+      period.start = period.start || a;
     }
     if (period.start && period.end) {
       const computed = P.daysBetween(period.start, period.end) + 1;
