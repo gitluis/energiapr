@@ -1,4 +1,5 @@
-<!-- Title: vX.Y.Z: Short title. Rules: CLAUDE.md §0, PR layout. Delete any part that doesn't apply. -->
+<!-- Title: vX.Y.Z: Short title. Rules: CLAUDE.md §0, PR layout. Delete any part that doesn't apply.
+     New PRs are drafts unless @gitluis says otherwise. Drafts keep vX.Y.Z literally in the title and Suggested version until ready for review (CLAUDE.md §0, Draft PRs). -->
 
 **Merge order:** #NN → **#MM (this PR)** → #KK
 <!-- Only when the order matters; otherwise omit -->
@@ -62,6 +63,6 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
      Bug fixes: repeat the reproduction steps and show the result is now correct.
      Docs-only: list what to read and what to check. -->
 
-## Check before merging
+## Checklist before merge
 - [ ] Decisions for @gitluis
 <!-- Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked (CLAUDE.md §0, Approval before merging) -->
