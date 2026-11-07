@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.4.3 — foundation + **Settings** + **Home**.
+**Current version:** v0.4.4 — foundation + **Settings** + **Home**.
 
 ---
 
@@ -16,7 +16,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - **Minor changes may be grouped** into one branch/PR — typos, doc wording, small refactors, version/changelog housekeeping.
 - **Revisions requested in review go on that PR's own branch**, not into a new PR.
 - **Never commit directly to `master`.** Never force-push a branch with an open PR.
-- **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`.
+- **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`. **Never an auto-generated or random name**, such as a Claude Code session's `claude/<adjective>-<name>-<id>` working branch. Create the branch, or rename the session's branch, to the convention before the first push, and never open a PR from a randomly named branch. If one slips through, stop and tell @gitluis before doing anything else on it. #30 (`claude/confident-brahmagupta-gqvfcc`) predates this rule and @gitluis already knows about it, so work on #30 goes ahead without stopping.
 
 ### What every PR includes
 
