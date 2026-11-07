@@ -25,7 +25,8 @@ UI.chart, so no page render can destroy them while they're checked.
 Clear everything (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
 and a reload starts again with 0 bills, both alone and with a second tab open (which must let go
 of the database and show the cleared state). When a tab won't let go (an older EnergíaPR), it must
-say to close the other tabs instead of reporting success, and finish once that tab closes.
+say to close the other tabs instead of reporting success, lock Load sample bills, Import and
+Clear everything so nothing is saved meanwhile, and finish once that tab closes.
 
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
@@ -312,6 +313,13 @@ def check_clear_everything(browser, args, base, fails):
             fails.append(f"{tag} reports 'Everything was deleted' while the delete is still blocked")
         if page.evaluate("State.bills.length") != len(BILLS):
             fails.append(f"{tag} shows the cleared state while the bills are still stored")
+        enabled = [a for a in ("samples", "import", "clear") if not page.is_disabled(f"#main [data-action={a}]")]
+        if enabled:
+            fails.append(f"{tag} buttons still enabled while the delete waits: {', '.join(enabled)}")
+        # Loading bills while the delete waits (as the sample banner's Add your bills could) must not save them:
+        # they would be back in the database once the delete finished. check_reload_empty catches that.
+        page.evaluate("UI.loadSamples()")
+        page.wait_for_timeout(500)
         other.evaluate("window.__heldDb.close()")
         try:
             wait_toast(page, "set.data.cleared")

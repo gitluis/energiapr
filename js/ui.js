@@ -136,7 +136,14 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
+  /** True while Clear everything waits for another tab: a save now would put bills back once the delete finishes. */
+  deleting() {
+    if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
+    return DB._deleting;
+  },
+
   loadSamples() {
+    if (UI.deleting()) return;
     fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.setBills(bills.filter(Calc.isBill), 'sample'))
@@ -145,6 +152,7 @@ const UI = {
   },
 
   openImport() {
+    if (UI.deleting()) return;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
