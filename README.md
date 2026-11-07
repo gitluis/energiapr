@@ -2,7 +2,7 @@
 
 > A zero-install, browser-native dashboard for Puerto Rico households. Drop in your electricity bills, see where every dollar goes, and learn whether you are being read or guessed.
 
-**Version:** v0.4.5 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English (default), Español
+**Version:** v0.4.6 (in development) &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English (default), Español
 
 ---
 
@@ -17,7 +17,7 @@ Load one or two years of residential electricity bills and get, in plain languag
 - **Fuel check** — your fuel charge against oil, diesel, residual fuel and natural gas market prices over the last 2–3 years, with the lag it follows them by.
 - **Big consumers** — the top 10 electricity users in a Puerto Rico home and what each costs *at your own rate*.
 
-Your bills never leave your browser. There is no server, no account, no upload.
+Your bills never leave your browser. There is no server, no account, no upload. The app never stores your name, address, account number or meter number: to recognise a bill you already added it keeps a one-way code made from the account number, and that code stays in your browser too.
 
 ## Status
 
@@ -33,4 +33,4 @@ Every change goes through its own branch and pull request, with a `CHANGELOG.md`
 
 ---
 
-*EnergíaPR v0.4.5 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
+*EnergíaPR v0.4.6 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*

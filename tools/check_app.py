@@ -25,6 +25,12 @@ UI.chart, so no page render can destroy them while they're checked.
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
 
+Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
+second account, samples kept apart from own bills (a file that mixes both included), nothing
+identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
+the question dialog with a question already open or without showModal, and Clear everything.
+Every account number, name and address used is invented.
+
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
     python3 tools/check_app.py [--chrome /usr/bin/google-chrome] [--chartjs PATH] [--shots DIR]
@@ -40,7 +46,7 @@ import re
 import sys
 import threading
 
-from playwright.sync_api import Error as PlaywrightError, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
@@ -318,6 +324,242 @@ def hover_test_chart(page, tag, fails):
             pass                                                # the page itself is gone; nothing left to clean
 
 
+ACCOUNT, OTHER_ACCOUNT, NAME = "1234567890", "5550001111", "Persona Inventada"
+
+
+def own(bill, account=ACCOUNT, **changes):
+    """A sample turned into a bill of the user's own, as a parser would hand it over."""
+    b = json.loads(json.dumps(bill))
+    b["source"]["parserVersion"] = "test-1"
+    b["source"]["file"] = f"bill-{account}.pdf"
+    b["account"]["number"] = account
+    b["customerName"] = NAME
+    b["meter"]["number"] = "000111222"
+    b.update(changes)
+    return b
+
+
+STORAGE_JS = """async () => {
+  const db = await DB.open();
+  const all = store => new Promise(r => { db.transaction(store).objectStore(store).getAll().onsuccess = e => r(e.target.result); });
+  return JSON.stringify([await all('bills'), await all('meta'), Object.assign({}, localStorage)]);
+}"""
+
+
+def check_import(page, base, fails):
+    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText)."""
+    def bad(msg):
+        fails.append(f"[import] {msg}")
+
+    def reset():
+        page.goto(base)
+        page.evaluate("DB.clearAll()")
+        page.reload()
+        page.wait_for_function("State.loaded")
+
+    def imp(bills, answer=None):
+        """Imports through the app; answers the question dialog if one opens. Returns the toast."""
+        page.evaluate("document.getElementById('toast').textContent = ''")
+        page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", bills)
+        if answer:
+            page.wait_for_selector("#ask[open]")
+            page.click(f"#ask [data-ask={answer}]")
+        page.evaluate("window.__imp")
+        if page.evaluate("document.getElementById('ask').open"):
+            bad("the question dialog stayed open")
+        return page.inner_text("#toast")
+
+    count = lambda: page.evaluate("State.bills.length")
+
+    reset()
+    page.evaluate("setLang('en')")
+    if not page.evaluate("Fingerprint.canKey()"):
+        bad("Web Crypto is not available on localhost")
+
+    # Samples: adding one again changes nothing.
+    page.click("[data-action=samples]")
+    page.wait_for_function("State.bills.length === %d" % len(BILLS))
+    if not page.evaluate("State.bills.every(b => b.fingerprint && !Fingerprint.needsIntake(b))"):
+        bad("sample bills were stored without fingerprints")
+    toast = imp([BILLS[3]])
+    if count() != len(BILLS) or "already added this bill" not in toast:
+        bad(f"a sample added twice: {count()} bills, toast {toast!r}")
+    # A file mixing sample and own bills is turned away, so the samples never become own bills.
+    toast = imp([own(BILLS[0]), BILLS[1]])
+    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
+        bad(f"mixed file onto samples: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
+
+    # Own bills replace the samples; the same file again adds nothing.
+    mine = [own(b) for b in BILLS[:6]]
+    toast = imp(mine)
+    if count() != 6 or page.evaluate("State.source") != "user" or "Loaded 6 bills" not in toast:
+        bad(f"own bills: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
+    toast = imp(mine)
+    if count() != 6 or "already added these 6 bills" not in toast:
+        bad(f"same file twice: {count()} bills, toast {toast!r}")
+    toast = imp([own(b) for b in BILLS[4:9]])
+    if count() != 9 or "Loaded 3 bills" not in toast or "2 were already here" not in toast:
+        bad(f"overlapping file: {count()} bills, toast {toast!r}")
+
+    # Nothing identifying is stored, in either store, and nothing identifying is exported.
+    stored = page.evaluate(STORAGE_JS)
+    for secret in [ACCOUNT, ACCOUNT[-4:], NAME, "000111222", ".pdf", "numberLast4", "serviceAddressHash"]:
+        if secret in stored:
+            bad(f"storage contains {secret!r}")
+    key = page.evaluate("Fingerprint.keys(State.bills)")
+    if len(key) != 1 or not re.fullmatch(r"[0-9a-f]{64}", key[0]) or not page.evaluate("/^[0-9a-f]{32}$/.test(State.salt)"):
+        bad("own bills have no account key or salt")
+    exported = page.evaluate("JSON.stringify(State.bills.map(Fingerprint.forExport))")
+    if key and key[0] in exported or "fingerprint" in exported:
+        bad("the export carries an account key or fingerprint")
+
+    # A changed bill asks first: keep, then replace. Esc keeps.
+    changed = own(BILLS[2])
+    changed["meter"]["readingType"] = "estimated" if BILLS[2]["meter"]["readingType"] == "actual" else "actual"
+    was = BILLS[2]["meter"]["readingType"]
+    now = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[2]["id"])
+    toast = imp([changed], answer="no")
+    if count() != 9 or page.evaluate(now) != was or "left as it was" not in toast:
+        bad(f"changed bill, keep: {page.evaluate(now)}, toast {toast!r}")
+    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [changed])
+    page.wait_for_selector("#ask[open]")
+    question = page.inner_text("#ask")
+    if "has changed since you added it" not in question or re.search(r"\{\w+\}", question):
+        bad(f"question reads {question!r}")
+    page.keyboard.press("Escape")
+    page.evaluate("window.__imp")
+    if page.evaluate(now) != was:
+        bad("Esc on the question replaced the bill")
+    toast = imp([changed], answer="yes")
+    if count() != 9 or page.evaluate(now) == was or "was replaced" not in toast:
+        bad(f"changed bill, replace: {page.evaluate(now)}, toast {toast!r}")
+    page.evaluate("setLang('es')")
+    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [own(BILLS[2]), own(BILLS[3], kwh=1)])
+    page.wait_for_selector("#ask[open]")
+    question = page.inner_text("#ask")
+    if "2 facturas cambiaron" not in question or "Reemplazar" not in question:
+        bad(f"Spanish question reads {question!r}")
+    page.click("#ask [data-ask=no]")
+    page.evaluate("window.__imp")
+    page.evaluate("setLang('en')")
+    check_ask(page, bad)
+
+    # A second account and sample bills are both turned away.
+    toast = imp([own(BILLS[10], account=OTHER_ACCOUNT)])
+    if count() != 9 or "different account" not in toast or OTHER_ACCOUNT[-4:] in toast:
+        bad(f"second account: {count()} bills, toast {toast!r}")
+    toast = imp([BILLS[12]])
+    if count() != 9 or "sample bills" not in toast:
+        bad(f"sample into own bills: {count()} bills, toast {toast!r}")
+    toast = imp([own(BILLS[13]), BILLS[14]])
+    if count() != 9 or page.evaluate(SAMPLE_STORED) or "sample bills" not in toast:
+        bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
+    # A bill with no account number (an export) belongs to the account already here.
+    toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
+    if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
+        bad(f"re-importing an export: {count()} bills, toast {toast!r}")
+
+    # Reload: bills, account key and salt survive, and the same file is still recognised.
+    salt = page.evaluate("State.salt")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    if count() != 10 or page.evaluate("State.salt") != salt or page.evaluate("Fingerprint.keys(State.bills)") != key:
+        bad("bills, account key or salt did not survive a reload")
+    toast = imp(mine[:1])
+    if count() != 10 or "already added this bill" not in toast:
+        bad(f"after reload: {count()} bills, toast {toast!r}")
+
+    # Clear everything removes the salt too.
+    page.goto(f"{base}#/settings")
+    page.click("[data-action=clear]")
+    page.click("[data-action=clear-yes]")
+    page.wait_for_function("State.bills.length === 0")
+    left = json.loads(page.evaluate("JSON.stringify(Object.assign({}, localStorage))"))
+    if page.evaluate("State.salt") is not None or left:
+        bad(f"Clear everything left salt or storage behind: {left}")
+
+    # Bills saved by an earlier version lose their identifying fields on the next visit.
+    old = []
+    for b in BILLS[:4]:
+        o = json.loads(json.dumps(b))
+        o["source"].update(parserVersion="test-1", file="old.pdf")
+        o["account"].update(numberLast4="7890", serviceAddressHash="feedfacefeedface")
+        o["meter"]["number"] = "000111222"
+        old.append(o)
+    page.evaluate("b => DB.save(b, 'user', null)", old)
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.wait_for_timeout(300)
+    stored = page.evaluate(STORAGE_JS)
+    leaks = [x for x in ["numberLast4", "7890", "feedface", "000111222", "old.pdf"] if x in stored]
+    if count() != 4 or leaks or not page.evaluate("State.bills.every(b => !Fingerprint.needsIntake(b))"):
+        bad(f"earlier-version bills: {count()} bills, still stored: {leaks}")
+    toast = imp([own(BILLS[1])])
+    if count() != 4 or "already added this bill" not in toast or len(page.evaluate("Fingerprint.keys(State.bills)")) != 1:
+        bad(f"earlier-version bills then the same bill with its account: {count()} bills, toast {toast!r}")
+
+    # A migration that fails still shows the bills, leaves storage as it was, and runs again next visit.
+    page.evaluate("DB.clearAll()")
+    page.evaluate("b => DB.save(b, 'user', null)", old)
+    broken = (ROOT / "js" / "fingerprint.js").read_text(encoding="utf-8") + \
+        "\nFingerprint.stamp = function () { throw new Error('stamp failed (check_app stub)'); };\n"
+    page.context.route("**/js/fingerprint.js", lambda route: route.fulfill(
+        status=200, body=broken, headers={"content-type": "application/javascript"}))
+    page.reload()
+    try:
+        page.wait_for_function("State.loaded", timeout=5000)
+        if count() != 4:
+            bad(f"failed migration: {count()} bills shown")
+        if not page.evaluate("DB.load().then(r => r.bills.length === 4 && r.bills.every(b => b.account.numberLast4 === '7890'))"):
+            bad("failed migration changed what was stored")
+    except PlaywrightTimeout:
+        bad("failed migration: the app never finished loading")
+    page.context.unroute("**/js/fingerprint.js")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    try:
+        page.wait_for_function("DB.load().then(r => r.bills.length === 4 && r.bills.every(b => !Fingerprint.needsIntake(b)))",
+                               timeout=5000)
+    except PlaywrightTimeout:
+        bad("after a failed migration, the next visit did not migrate")
+    page.evaluate("DB.clearAll()")
+
+
+# Whether any stored bill is a sample (they never mix with own bills).
+SAMPLE_STORED = "State.bills.some(b => /^sample/.test((b.source && b.source.parserVersion) || ''))"
+
+# UI.ask with a question already open, and in a browser without showModal. Each call is raced against a timer
+# so a question that never answers is reported instead of stalling the run.
+ASK_JS = """async () => {
+  const d = document.getElementById('ask');
+  const settle = (p, ms) => Promise.race([p.then(v => 'answered ' + v, e => 'threw ' + e.name),
+    new Promise(r => setTimeout(() => r('no answer'), ms))]);
+  const first = UI.ask({ text: 'first', yes: 'y', no: 'n' });
+  const out = { second: await settle(UI.ask({ text: 'second', yes: 'y', no: 'n' }), 1000) };
+  out.shown = d.open ? document.getElementById('ask-text').textContent : null;
+  const yes = d.querySelector('[data-ask=yes]');
+  if (yes) yes.click(); else if (d.open) d.close();
+  out.first = await settle(first, 1000);
+  d.showModal = undefined;                    // own property: hides HTMLDialogElement.prototype.showModal
+  out.noDialog = await settle(UI.ask({ text: 'third', yes: 'y', no: 'n' }), 1000);
+  delete d.showModal;
+  if (d.open) d.close();
+  return out;
+}"""
+
+
+def check_ask(page, bad):
+    """A second question while one is open keeps what is stored and leaves the first one working;
+    so does a browser without <dialog>.showModal."""
+    r = page.evaluate(ASK_JS)
+    if r["second"] != "answered false" or r["shown"] != "first":
+        bad(f"a second question while one is open: {r['second']}, dialog shows {r['shown']!r}")
+    if r["first"] != "answered true":
+        bad(f"the first question after a second one: {r['first']}")
+    if r["noDialog"] != "answered false":
+        bad(f"a question without showModal: {r['noDialog']}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -391,6 +633,9 @@ def main():
                     page.keyboard.press("Escape")
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
+
+            if size == "desktop":
+                check_import(page, base, fails)
 
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:

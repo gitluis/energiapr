@@ -37,26 +37,31 @@ const DB = {
     }));
   },
 
-  /** → { bills, source }. IndexedDB first, localStorage mirror as fallback. */
+  /** → { bills, source, salt }. IndexedDB first, localStorage mirror as fallback. */
   load() {
-    const fromLs = () => ({ bills: lsGet('bills', []), source: lsGet('source', null) });
+    const fromLs = () => ({ bills: lsGet('bills', []), source: lsGet('source', null), salt: lsGet('salt', null) });
     return DB._tx(['bills', 'meta'], 'readonly', tx => {
-      const res = { bills: null, source: null };
+      const res = { bills: null, source: null, salt: null };
       tx.objectStore('bills').getAll().onsuccess = e => { res.bills = e.target.result; };
       tx.objectStore('meta').get('source').onsuccess = e => { res.source = e.target.result ? e.target.result.v : null; };
+      tx.objectStore('meta').get('salt').onsuccess = e => { res.salt = e.target.result ? e.target.result.v : null; };
       return res;
     }).then(res => (res.bills && res.bills.length ? res : fromLs()))
       .catch(() => fromLs());
   },
 
-  /** Replaces the stored bills. Resolves { ok, persisted } — persisted is false if neither store worked. */
-  save(bills, source) {
-    const ls = lsSet('bills', bills) && lsSet('source', source);
+  /**
+   * Replaces the stored bills. salt is the account-key salt (js/fingerprint.js), null until an
+   * account number has been seen. Resolves { ok, persisted } — persisted is false if neither store worked.
+   */
+  save(bills, source, salt) {
+    const ls = lsSet('bills', bills) && lsSet('source', source) && lsSet('salt', salt || null);
     return DB._tx(['bills', 'meta'], 'readwrite', tx => {
       const st = tx.objectStore('bills');
       st.clear();
       bills.forEach(b => st.put(b));
       tx.objectStore('meta').put({ k: 'source', v: source });
+      tx.objectStore('meta').put({ k: 'salt', v: salt || null });
     }).then(() => ({ ok: true, persisted: true }))
       .catch(() => ({ ok: ls, persisted: ls }));
   },
