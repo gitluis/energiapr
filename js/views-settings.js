@@ -52,14 +52,15 @@ const SettingsView = {
             <button type="button" class="btn" data-action="clear-no">${escapeHtml(t('set.data.clearNo'))}</button>
           </div></div>` : '';
     const waiting = SettingsView._waiting
-      ? `<div class="confirm" data-clear-waiting><p>${UI.icon('warn')}<span>${escapeHtml(t('set.data.waiting'))}</span></p></div>` : '';
+      ? `<div class="confirm" role="status" data-clear-waiting><p>${UI.icon('warn')}<span>${escapeHtml(t('set.data.waiting'))}</span></p></div>` : '';
+    const busy = SettingsView._waiting ? ' disabled' : '';   // nothing may save or clear again until the delete is done
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
       <div class="btn-row">
-        <button type="button" class="btn" data-action="samples">${escapeHtml(t('set.data.samples'))}</button>
-        <button type="button" class="btn" data-action="import">${escapeHtml(t('set.data.import'))}</button>
+        <button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>
+        <button type="button" class="btn" data-action="import"${busy}>${escapeHtml(t('set.data.import'))}</button>
         <button type="button" class="btn" data-action="export"${n ? '' : ' disabled'}>${escapeHtml(t('set.data.export'))}</button>
-        <button type="button" class="btn danger-outline" data-action="clear"${n || SettingsView.hasSettings() ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
+        <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
       </div>
       ${confirm}${waiting}
       <p class="small muted">${escapeHtml(t('set.data.importNote'))}</p>

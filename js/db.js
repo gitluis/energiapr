@@ -12,6 +12,7 @@ const DB = {
   NAME: 'utility_bills_db',
   VERSION: 1,
   _db: null,
+  _deleting: false,   // this tab's clearAll() is deleting: its own connections' versionchange isn't another tab's
 
   open() {
     if (DB._db) return Promise.resolve(DB._db);
@@ -31,7 +32,7 @@ const DB = {
           db.close();
           if (DB._db !== db) return;
           DB._db = null;
-          if (e.newVersion === null) Bus.emit('db-deleted');
+          if (e.newVersion === null && !DB._deleting) Bus.emit('db-deleted');
         };
         DB._db = db;
         resolve(db);
@@ -84,10 +85,11 @@ const DB = {
       let req;
       try { req = window.indexedDB && window.indexedDB.deleteDatabase(DB.NAME); } catch (e) { req = null; }
       if (!req) { resolve(true); return; }             // no IndexedDB here: the bills were only in localStorage
+      DB._deleting = true;
       req.onblocked = () => { if (onBlocked) onBlocked(); };
-      req.onerror = () => resolve(false);
+      req.onerror = () => { DB._deleting = false; resolve(false); };
       // Again, in case a tab wrote a setting while the delete waited.
-      req.onsuccess = () => { lsRemoveAll(); resolve(true); };
+      req.onsuccess = () => { DB._deleting = false; lsRemoveAll(); resolve(true); };
     });
   }
 };
