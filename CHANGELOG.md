@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-07
+
+### Technical
+- **Samples follow LUMA's period convention** (`tools/make_samples.py`, `samples/`): each period now starts on the previous bill's reading date, so consecutive bills share a date, and `days` counts the days between the two dates, as the owner's real bills do (`docs/BILL-FORMATS.md`, Layout differences recorded). Every start date and bill id moves one day earlier (`bill_2025-12-13` → `bill_2025-12-12`, …); no kWh, rate, amount, day count or other figure changes, because the old inclusive count equals the new one. `parserVersion` is now `sample-1.4`.
+- **Calculations** (`js/calc.js`): a corrected period with no original bill stands in with the days between its dates, not one more; the missing days between two bills are the days between one's end and the next's start (0 when they share a date). Gaps are still flagged after more than a week.
+- **Checks**: `tools/check_calc.js` uses the new ids and checks a stand-in's days; `tools/check_parser.js` renders the samples' own start in the LUMA layout.
+
+### Docs
+- `docs/DESIGN.md` §4 (example id and start) and §10, `samples/README.md` (coverage Oct 11 2024 → Oct 11 2026), `docs/BILL-FORMATS.md` (the differences table now lists the samples and `js/calc.js` as done).
+
+---
+
 ## [0.5.0] — 2026-11-06
 
 ### Import
