@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.10] — 2026-11-07
+
+### Docs
+- **`/review-qa` skill** (`.claude/skills/review-qa/SKILL.md`, `CLAUDE.md` §0 Skills and §3): `/review-qa <PR>` reviews, tests and merges one ready PR. It syncs with `master`, runs one `/code-review` round and fixes what the PR's own changes got wrong, lists the rest under Found, not fixed, updates the description and re-runs the automated checks. Then it follows every Manual QA step with sample bills only, ticks the checklist, and merges with a merge commit, or holds and says why. It stops on a PR number or link with no PR behind it, on drafts and on closed or merged PRs, retargets a stacked PR to `master` once its base has merged, and Claude never starts it on its own. Only the fixes for this PR's own findings are committed: `--fix`'s edits for deferred findings and false positives are undone first. It doesn't merge if anyone else pushed to the branch during the run. QA failures are described in text in the PR comment; their screenshots stay in the Claude Code session, which the comment links.
+  - **Same arguments as `/code-review`**: an effort level (`low` through `max`, or `ultra`; `medium` by default), flags such as `--max-findings`, and a target. A PR number, link or branch picks the PR, and a bare number is always a PR number, never a short commit SHA; a PR number followed by a commit, range or path narrows the review to that part (a range is read against the PR's head before the sync, so the sync doesn't widen it) while the rest of the run still covers the whole PR; a target with no open PR is reviewed only.
+  - **`--no-merge`** (its own flag, not passed to `/code-review`): runs every step except the merge and reports whether the PR is ready, so @gitluis approves and merges himself.
+- **`/draft-pr` skill** (`.claude/skills/draft-pr/SKILL.md`, `CLAUDE.md` §0 Opening a PR and Skills, §3): `/draft-pr [branch] [short title]` opens one draft PR from a branch, the current one by default. It stops on `master`, a branch that already has a PR, an unapproved stack, a bundled bug fix or an already-pushed random branch name. Otherwise it brings the branch up to date, sets the draft version placeholders, runs the automated checks, fills the PR template (UI screenshots stay in the session and are described in text, now also in `CLAUDE.md` §0 PR layout), opens the draft against `master` with labels, and asks before any milestone. Typing it is @gitluis's go to open that one draft.
+- **Where the skills work** (`CLAUDE.md` §0 Skills): in Claude Code sessions in this repository (terminal, desktop or web). A claude.ai Project's cloud thread doesn't read a repository's skills.
+- **`/review-qa` is an approval to merge** (`CLAUDE.md` §0 Syncing with `master` and Approval before merging), unless `--no-merge` is given: it is recorded in a PR comment like a chat approval, and it covers the commits Claude adds during that run (syncs, renumbering, review fixes) as long as every check passes. Before, any new commit after an approval needed a fresh one, so a review run could never merge.
+- **Claude may tick checklist items it can test** (`CLAUDE.md` §0 PR layout and Approval before merging, `.github/pull_request_template.md`): an item is ticked only after a passing test, with how it was checked. One that fails or can't be tested stays for @gitluis, and the merge waits. Before, the checklist held decisions only @gitluis could make.
+
+---
+
 ## [0.4.9] — 2026-11-07
 
 ### Docs
