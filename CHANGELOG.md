@@ -8,7 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.4.2] — 2026-11-05
 
 ### Technical
-- **Chart draw check** (`tools/check_app.py`): every chart on every page, at desktop and phone width, must actually draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A canvas that isn't on screen is skipped, and a chart that can't be checked is reported without stopping the run. After the hover check, a second throwaway chart must draw too; the run first waits for the page to finish loading the samples, and fails if the test chart couldn't be hovered, so this can't pass without testing anything. This covers the other symptom of the v0.4.1 bug, which the hover check doesn't look at: after a hover, the next chart drawn (switching Simple/Detailed, language or page) stayed blank until the page was reloaded.
+- **Chart draw check** (`tools/check_app.py`): every chart on every page, at desktop and phone width, must actually draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A canvas that isn't on screen is skipped, one no longer on the page fails, and a chart that can't be checked is reported without stopping the run. After the hover check, a second throwaway chart must draw too. The run first waits for the render that follows saving the samples, and both test charts must be on screen and checked, so this can't pass without testing anything; removing them leaves the page's own charts alone.
+- **Hover check** (`tools/check_app.py`): a chart on screen with nothing to hover (no chart on the canvas, no bars or points) now fails instead of passing silently, and the message says why. This covers the other symptom of the v0.4.1 bug, which the hover check doesn't look at: after a hover, the next chart drawn (switching Simple/Detailed, language or page) stayed blank until the page was reloaded.
 
 ---
 
