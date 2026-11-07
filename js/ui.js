@@ -223,7 +223,9 @@ const UI = {
         const gone = new Set(swap.map(x => x.old));
         const stored = swap.map(x => x.next).concat(sorted.added);
         const merged = current.filter(b => !gone.has(b)).concat(stored);
-        return UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user').then(() => {
+        // Nothing added or replaced: save only if the stored bills just took the account key.
+        const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
+        return save.then(() => {
           const bad = stored.filter(b => b.warnings && b.warnings.length).length;
           const parts = [];
           if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
