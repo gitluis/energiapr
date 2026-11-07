@@ -2,17 +2,14 @@
   {
     "id": "bill_2024-10-12",
     "source": {
-      "file": "sample_2024-11.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2024-10-12",
@@ -22,7 +19,6 @@
       "due": "2024-12-14"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4210,
       "curr": 4344,
       "constant": 10,
@@ -116,17 +112,14 @@
   {
     "id": "bill_2024-11-12",
     "source": {
-      "file": "sample_2024-12.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2024-11-12",
@@ -136,7 +129,6 @@
       "due": "2025-01-12"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4344,
       "curr": 4463,
       "constant": 10,
@@ -240,17 +232,14 @@
   {
     "id": "bill_2024-12-11",
     "source": {
-      "file": "sample_2025-01.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2024-12-11",
@@ -260,7 +249,6 @@
       "due": "2025-02-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4463,
       "curr": 4584,
       "constant": 10,
@@ -370,17 +358,14 @@
   {
     "id": "bill_2025-01-12",
     "source": {
-      "file": "sample_2025-02.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-01-12",
@@ -390,7 +375,6 @@
       "due": "2025-03-16"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4584,
       "curr": 4703,
       "constant": 10,
@@ -506,17 +490,14 @@
   {
     "id": "bill_2025-02-12",
     "source": {
-      "file": "sample_2025-03.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-02-12",
@@ -526,7 +507,6 @@
       "due": "2025-04-12"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4703,
       "curr": 4803,
       "constant": 10,
@@ -648,17 +628,14 @@
   {
     "id": "bill_2025-03-11",
     "source": {
-      "file": "sample_2025-04.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-03-11",
@@ -668,7 +645,6 @@
       "due": "2025-05-14"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4803,
       "curr": 4932,
       "constant": 10,
@@ -796,17 +772,14 @@
   {
     "id": "bill_2025-04-12",
     "source": {
-      "file": "sample_2025-05.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-04-12",
@@ -816,7 +789,6 @@
       "due": "2025-06-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 4932,
       "curr": 5011,
       "constant": 10,
@@ -950,17 +922,14 @@
   {
     "id": "bill_2025-05-12",
     "source": {
-      "file": "sample_2025-06.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-05-12",
@@ -970,7 +939,6 @@
       "due": "2025-07-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5011,
       "curr": 5219,
       "constant": 10,
@@ -1110,17 +1078,14 @@
   {
     "id": "bill_2025-06-11",
     "source": {
-      "file": "sample_2025-07.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-06-11",
@@ -1130,7 +1095,6 @@
       "due": "2025-08-12"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5219,
       "curr": 5363,
       "constant": 10,
@@ -1276,17 +1240,14 @@
   {
     "id": "bill_2025-07-11",
     "source": {
-      "file": "sample_2025-08.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-07-11",
@@ -1296,7 +1257,6 @@
       "due": "2025-09-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5363,
       "curr": 5522,
       "constant": 10,
@@ -1448,17 +1408,14 @@
   {
     "id": "bill_2025-08-12",
     "source": {
-      "file": "sample_2025-09.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-08-12",
@@ -1468,7 +1425,6 @@
       "due": "2025-10-14"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5522,
       "curr": 5672,
       "constant": 10,
@@ -1640,17 +1596,14 @@
   {
     "id": "bill_2025-09-12",
     "source": {
-      "file": "sample_2025-10.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-09-12",
@@ -1660,7 +1613,6 @@
       "due": "2025-11-12"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5672,
       "curr": 5813,
       "constant": 10,
@@ -1838,17 +1790,14 @@
   {
     "id": "bill_2025-10-11",
     "source": {
-      "file": "sample_2025-11.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-10-11",
@@ -1858,7 +1807,6 @@
       "due": "2025-12-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5813,
       "curr": 5944,
       "constant": 10,
@@ -2046,17 +1994,14 @@
   {
     "id": "bill_2025-11-11",
     "source": {
-      "file": "sample_2025-12.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-11-11",
@@ -2066,7 +2011,6 @@
       "due": "2026-01-14"
     },
     "meter": {
-      "number": "000000000",
       "prev": 5944,
       "curr": 6075,
       "constant": 10,
@@ -2254,17 +2198,14 @@
   {
     "id": "bill_2025-12-13",
     "source": {
-      "file": "sample_2026-01.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2025-12-13",
@@ -2274,7 +2215,6 @@
       "due": "2026-02-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6075,
       "curr": 6192,
       "constant": 10,
@@ -2462,17 +2402,14 @@
   {
     "id": "bill_2026-01-12",
     "source": {
-      "file": "sample_2026-02.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-01-12",
@@ -2482,7 +2419,6 @@
       "due": "2026-03-16"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6192,
       "curr": 6310,
       "constant": 10,
@@ -2670,17 +2606,14 @@
   {
     "id": "bill_2026-02-12",
     "source": {
-      "file": "sample_2026-03.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-02-12",
@@ -2690,7 +2623,6 @@
       "due": "2026-04-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6310,
       "curr": 6406,
       "constant": 10,
@@ -2970,17 +2902,14 @@
   {
     "id": "bill_2026-03-12",
     "source": {
-      "file": "sample_2026-04.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-03-12",
@@ -2990,7 +2919,6 @@
       "due": "2026-05-14"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6406,
       "curr": 6535,
       "constant": 10,
@@ -3178,17 +3106,14 @@
   {
     "id": "bill_2026-04-12",
     "source": {
-      "file": "sample_2026-05.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-04-12",
@@ -3198,7 +3123,6 @@
       "due": "2026-06-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6535,
       "curr": 6666,
       "constant": 10,
@@ -3386,17 +3310,14 @@
   {
     "id": "bill_2026-05-12",
     "source": {
-      "file": "sample_2026-06.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F1"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-05-12",
@@ -3406,7 +3327,6 @@
       "due": "2026-07-14"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6666,
       "curr": 6823,
       "constant": 10,
@@ -3594,17 +3514,14 @@
   {
     "id": "bill_2026-06-12",
     "source": {
-      "file": "sample_2026-07.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F2"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-06-12",
@@ -3614,7 +3531,6 @@
       "due": "2026-08-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6823,
       "curr": 6986,
       "constant": 10,
@@ -3788,17 +3704,14 @@
   {
     "id": "bill_2026-07-12",
     "source": {
-      "file": "sample_2026-08.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F2"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-07-12",
@@ -3808,7 +3721,6 @@
       "due": "2026-09-12"
     },
     "meter": {
-      "number": "000000000",
       "prev": 6986,
       "curr": 7123,
       "constant": 10,
@@ -3982,17 +3894,14 @@
   {
     "id": "bill_2026-08-11",
     "source": {
-      "file": "sample_2026-09.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F2"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-08-11",
@@ -4002,7 +3911,6 @@
       "due": "2026-10-15"
     },
     "meter": {
-      "number": "000000000",
       "prev": 7123,
       "curr": 7238,
       "constant": 10,
@@ -4176,17 +4084,14 @@
   {
     "id": "bill_2026-09-13",
     "source": {
-      "file": "sample_2026-10.json",
       "parsedAt": "2026-11-02T00:00:00Z",
-      "parserVersion": "sample-1.2",
+      "parserVersion": "sample-1.3",
       "billFormat": "F2"
     },
     "account": {
-      "numberLast4": "0000",
       "tariff": "GRS",
       "tariffLabel": "Servicio Residencial General",
-      "cycle": "09",
-      "serviceAddressHash": "80e1a6fd7970b831"
+      "cycle": "09"
     },
     "period": {
       "start": "2026-09-13",
@@ -4196,7 +4101,6 @@
       "due": "2026-11-13"
     },
     "meter": {
-      "number": "000000000",
       "prev": 7238,
       "curr": 7416,
       "constant": 10,
