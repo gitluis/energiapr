@@ -200,7 +200,7 @@ STORED_JS = """() => indexedDB.databases().then(dbs => ({
 }))"""
 
 # A connection that ignores another tab's request to delete the database, like a tab still running an
-# EnergíaPR from before v0.4.4: Clear everything is blocked until it closes.
+# EnergíaPR from before v0.4.7: Clear everything is blocked until it closes.
 HOLD_DB_JS = """() => new Promise((resolve, reject) => {
   const req = indexedDB.open('utility_bills_db');
   req.onsuccess = () => { window.__heldDb = req.result; resolve(true); };

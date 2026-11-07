@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.4.4] — 2026-11-07
+## [0.4.7] — 2026-11-07
 
 ### Settings
 - **Clear everything works with another tab open** (`js/db.js`, `js/views-settings.js`, `js/init.js`, `js/i18n/settings.js`): with EnergíaPR open in a second tab, Clear everything said everything was deleted, but the database stayed: the other tab kept it open, which blocks the delete, and the delete was reported as done anyway. The other tab kept showing the bills, and a reload of the first tab stayed blank until the other tab closed. Now:
