@@ -54,12 +54,13 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 
 When a new commit changes the steps or results, edit those sections in place.
 
-**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description.
+**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description. **Every new PR is opened as a draft, no exceptions,** unless @gitluis explicitly says to open it ready for review; it carries the `X.Y.Z` placeholder (Draft PRs, below) until he says it's ready.
 
 ### Draft PRs — no version until ready for review
 
+- **Every new PR starts as a draft** unless @gitluis explicitly says otherwise. A request to "create a PR" means a draft.
 - **A draft PR has no version.** Its title is `vX.Y.Z: Short title` and its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`. **Current version** in this file and the version in `README.md` stay at `master`'s.
-- **When it is marked ready for review,** the version is picked per §9: the next version after `master`'s at that moment, skipping any number another open, non-draft PR already uses. In a new commit on the PR, replace every `X.Y.Z` above and update every spot listed in §9, then update the PR title and the **Suggested version** in the description to match. The automated checks then include the version check like any other PR.
+- **When it is marked ready for review** (only when @gitluis says so), the version is picked per §9: the next version after `master`'s at that moment, skipping any number another open, non-draft PR already uses. In a new commit on the PR, replace every `X.Y.Z` above and update every spot listed in §9, then update the PR title and the **Suggested version** in the description to match. The automated checks then include the version check like any other PR.
 - **Draft automated checks** mark the version check ⏭️ Skipped, with "Draft: no version yet" in its Notes cell.
 
 ### Independent PRs — no stacking without permission
