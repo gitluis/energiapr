@@ -301,6 +301,30 @@ def check_clear_everything(browser, args, base, fails):
         check_reload_empty(page, tag, fails)
         other.close()
 
+        # An import waiting on its question in the other tab must not save the old bills back once it is answered.
+        tag = "[clear everything, question open in another tab]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        changed = json.loads(json.dumps(BILLS[-1]))
+        changed["meter"]["readingType"] = "estimated" if changed["meter"]["readingType"] == "actual" else "actual"
+        other.evaluate("b => { window.__imp = UI.importText(JSON.stringify([b])); }", changed)
+        other.wait_for_selector("#ask[open]", timeout=5000)
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        other.wait_for_function("State.bills.length === 0", timeout=5000)
+        if other.evaluate("$('#ask').open"):
+            fails.append(f"{tag} the question is still open in the other tab after everything was deleted")
+            other.click("#ask [data-ask=yes]")
+        if other.evaluate("window.__imp") is not False:
+            fails.append(f"{tag} the import went ahead after everything was deleted")
+        other.wait_for_timeout(300)
+        if other.evaluate("State.bills.length"):
+            fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills again")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
         tag = "[clear everything, blocked by a tab that won't close]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)

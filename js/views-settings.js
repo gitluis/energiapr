@@ -131,6 +131,9 @@ const SettingsView = {
 
   /** In-memory state back to a fresh start, once everything was deleted in this tab or in another one (Bus 'db-deleted'). */
   showCleared(msgKey, tone) {
+    UI._gen++;                                     // loads and imports started before this must not save
+    const ask = $('#ask');
+    if (ask && ask.open) ask.close();              // a question about bills that are gone
     State.bills = [];
     State.source = null;
     State.salt = null;
