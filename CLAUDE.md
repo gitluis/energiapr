@@ -208,6 +208,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - `$()`/`$$()` helpers, never `document.getElementById`.
 - Charts always inside `setTimeout(…, 0)` after the view renders; destroy on re-render.
 - `lsSet`/`lsGet` for persistence; never `localStorage` directly.
+- **Raising `DB.VERSION`**: a tab still on the old version closes its connection on `versionchange` (`js/db.js`), so its later saves fail with `VersionError` and fall back to localStorage. The PR that raises it must make such a tab reload, or tell the user to.
 - No `async/await` inside `registerView` callbacks; async work (pdf.js, IndexedDB) lives in handlers.
 - No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors: use the CSS variables listed in `docs/VISUAL-DESIGN.md` §5.1.
 

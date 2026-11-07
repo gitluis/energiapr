@@ -30,7 +30,7 @@ Tariff covered: **"Servicio Residencial General"** (GRS). Labels are Spanish and
 - **Page 3:**
   - *Detalle de la cuenta:* balance, previous amount due, payments credited, current charges ("Cargos corrientes"), total; deposit.
   - *Desglose* pie: Tarifa Base – Cargo Fijo / Tarifa Base – Cargo Variable / Cargo de Combustible / Compra de Energía / Subsidios, CILTA y Otros. The Costs tab mirrors this pie so users can reconcile with paper.
-  - Meter table: meter number, reading dates, readings, consumption kWh, days, constant (10).
+  - Meter table: meter number (read but never stored: `Fingerprint.intake` drops it, `docs/DESIGN.md` §3.3), reading dates, readings, consumption kWh, days, constant (10).
   - *Detalle de los cargos corrientes.*
 - **Reading type marker** (page 3, after the current reading): **`L` = actual (Lectura)**, **`E` = estimated (Estimado)**, both verified on real bills. On an estimated bill, page 1 also shades that month's bar with the *Lectura estimada* pattern. Any other letter → `readingType: 'unknown'`, shown to the user, never guessed. *Ajustado* is **not** a reading marker (see corrected bills).
 - **Page 4:** 13-month kWh history bars (legend Lectura / Estimado / Ajustado; the type is shown by **colour only**, so text extraction cannot recover it, and page 3's marker is the reliable source for the current month) and a 13-month "Costo por kWh" line.

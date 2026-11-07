@@ -12,11 +12,13 @@ const DB = {
   NAME: 'utility_bills_db',
   VERSION: 1,
   _db: null,
+  _opening: null,     // the open in progress, shared so two calls at once don't open two connections
   _deleting: false,   // this tab's clearAll() is deleting: its own connections' versionchange isn't another tab's
 
   open() {
     if (DB._db) return Promise.resolve(DB._db);
-    return new Promise((resolve, reject) => {
+    if (DB._opening) return DB._opening;
+    const opening = new Promise((resolve, reject) => {
       if (!window.indexedDB) { reject(new Error('no-indexeddb')); return; }
       let req;
       try { req = window.indexedDB.open(DB.NAME, DB.VERSION); } catch (e) { reject(e); return; }
@@ -39,6 +41,11 @@ const DB = {
       };
       req.onerror = () => reject(req.error);
     });
+    // Forget it once settled, unless Clear everything already dropped it and a newer open took its place.
+    const done = () => { if (DB._opening === shared) DB._opening = null; };
+    const shared = opening.then(db => { done(); return db; }, e => { done(); throw e; });
+    DB._opening = shared;
+    return shared;
   },
 
   _tx(stores, mode, fn) {
@@ -86,6 +93,7 @@ const DB = {
   clearAll(onBlocked) {
     lsRemoveAll();
     if (DB._db) { DB._db.close(); DB._db = null; }
+    DB._opening = null;   // an open still in progress gets the delete's versionchange and closes itself
     return new Promise(resolve => {
       let req;
       try { req = window.indexedDB && window.indexedDB.deleteDatabase(DB.NAME); } catch (e) { req = null; }

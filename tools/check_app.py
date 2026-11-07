@@ -265,6 +265,10 @@ def check_clear_everything(browser, args, base, fails):
         page.goto(base)
         page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
         load_samples(page, base)
+        # Two opens at once share one connection (DB._opening).
+        if not page.evaluate("""() => { if (DB._db) { DB._db.close(); DB._db = null; }
+          const a = DB.open(), b = DB.open(); return Promise.all([a, b]).then(([x, y]) => a === b && x === y && DB._db === x); }"""):
+            fails.append(f"{tag} two DB.open() calls at once opened two connections")
         page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
         clear_everything(page, base)
         try:
@@ -518,6 +522,17 @@ def own(bill, account=ACCOUNT, **changes):
     return b
 
 
+# Account keys, the salt and fingerprints are long random hex, so a short digit string (the account number's last 4)
+# turns up in them by chance in about 1 run in 50. Short secrets are searched with those runs taken out.
+HEX_RUN = re.compile(r"[0-9a-f]{16,}")
+
+
+def leaked(stored, secrets):
+    """The secrets found in stored data: short ones (under 8 characters) outside long hex runs, the rest anywhere."""
+    plain = HEX_RUN.sub("", stored)
+    return [s for s in secrets if s in (stored if len(s) >= 8 else plain)]
+
+
 STORAGE_JS = """async () => {
   const db = await DB.open();
   const all = store => new Promise(r => { db.transaction(store).objectStore(store).getAll().onsuccess = e => r(e.target.result); });
@@ -582,9 +597,8 @@ def check_import(page, base, fails):
 
     # Nothing identifying is stored, in either store, and nothing identifying is exported.
     stored = page.evaluate(STORAGE_JS)
-    for secret in [ACCOUNT, ACCOUNT[-4:], NAME, "000111222", ".pdf", "numberLast4", "serviceAddressHash"]:
-        if secret in stored:
-            bad(f"storage contains {secret!r}")
+    for secret in leaked(stored, [ACCOUNT, ACCOUNT[-4:], NAME, "000111222", ".pdf", "numberLast4", "serviceAddressHash"]):
+        bad(f"storage contains {secret!r}")
     key = page.evaluate("Fingerprint.keys(State.bills)")
     if len(key) != 1 or not re.fullmatch(r"[0-9a-f]{64}", key[0]) or not page.evaluate("/^[0-9a-f]{32}$/.test(State.salt)"):
         bad("own bills have no account key or salt")
@@ -670,7 +684,7 @@ def check_import(page, base, fails):
     page.wait_for_function("State.loaded")
     page.wait_for_timeout(300)
     stored = page.evaluate(STORAGE_JS)
-    leaks = [x for x in ["numberLast4", "7890", "feedface", "000111222", "old.pdf"] if x in stored]
+    leaks = leaked(stored, ["numberLast4", "7890", "feedface", "000111222", "old.pdf"])
     if count() != 4 or leaks or not page.evaluate("State.bills.every(b => !Fingerprint.needsIntake(b))"):
         bad(f"earlier-version bills: {count()} bills, still stored: {leaks}")
     toast = imp([own(BILLS[1])])

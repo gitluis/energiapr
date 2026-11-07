@@ -136,8 +136,9 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
-  /** True while Clear everything waits for another tab: a save now would put bills back once the delete finishes. */
-  deleting() {
+  /** True while Clear everything waits for another tab, and then says to close it: a save now would put bills back
+   * once the delete finishes. Callers stop when it returns true. */
+  refuseWhileDeleting() {
     if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
     return DB._deleting;
   },
@@ -145,10 +146,10 @@ const UI = {
   /** Bumped by Clear everything (this tab or another): a load or import started before it must not save. */
   _gen: 0,
   /** True when a load or import that started at generation gen should not save any more. */
-  stale(gen) { return gen !== UI._gen || UI.deleting(); },
+  stale(gen) { return gen !== UI._gen || UI.refuseWhileDeleting(); },
 
   loadSamples() {
-    if (UI.deleting()) return;
+    if (UI.refuseWhileDeleting()) return;
     const gen = UI._gen;
     fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
@@ -159,7 +160,7 @@ const UI = {
   },
 
   openImport() {
-    if (UI.deleting()) return;
+    if (UI.refuseWhileDeleting()) return;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
