@@ -21,6 +21,9 @@ I18N.add({
     'set.data.clearYes': 'Delete everything',
     'set.data.clearNo': 'Cancel',
     'set.data.cleared': 'Everything was deleted from this browser.',
+    'set.data.clearedElsewhere': 'Everything was deleted from this browser in another EnergíaPR tab.',
+    'set.data.waiting': 'Close your other EnergíaPR tabs and windows to finish deleting. Until then, your bills are still stored in this browser.',
+    'set.data.clearFailed': 'The bills stored in this browser could not be deleted. Reload the page and try again.',
     'set.data.exported.one': 'Exported 1 bill.',
     'set.data.exported.other': 'Exported {n} bills.',
     'set.data.importNote': 'Add the PDF of a bill (you check what was read before it is saved) or an EnergíaPR export. Your own bills replace the samples. A bill you already added is skipped; if it changed, you are asked before it is replaced.',
@@ -28,7 +31,6 @@ I18N.add({
     'set.privacy.text': 'Your bills never leave this browser. There is no account and no upload: EnergíaPR keeps them only on this device, and "Clear everything" removes them. It never keeps your name, address, account number or meter number. To recognise a bill you already added, it keeps a one-way code made from the account number, not the number itself.',
     'set.about.title': 'About',
     'set.about.version': 'EnergíaPR v{v}',
-    'set.about.source': 'Source code (MIT licence)',
     'set.about.notAffiliated': 'A personal project. Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.'
   },
 
@@ -53,6 +55,9 @@ I18N.add({
     'set.data.clearYes': 'Borrar todo',
     'set.data.clearNo': 'Cancelar',
     'set.data.cleared': 'Se borró todo de este navegador.',
+    'set.data.clearedElsewhere': 'Se borró todo de este navegador desde otra pestaña de EnergíaPR.',
+    'set.data.waiting': 'Cierra tus otras pestañas y ventanas de EnergíaPR para terminar de borrar. Hasta entonces, tus facturas siguen guardadas en este navegador.',
+    'set.data.clearFailed': 'No se pudieron borrar las facturas guardadas en este navegador. Recarga la página e inténtalo otra vez.',
     'set.data.exported.one': 'Se exportó 1 factura.',
     'set.data.exported.other': 'Se exportaron {n} facturas.',
     'set.data.importNote': 'Añade el PDF de una factura (revisas lo que se leyó antes de guardarla) o una exportación de EnergíaPR. Tus facturas reemplazan las de muestra. Una factura que ya añadiste se salta; si cambió, se te pregunta antes de reemplazarla.',
@@ -60,7 +65,6 @@ I18N.add({
     'set.privacy.text': 'Tus facturas nunca salen de este navegador. No hay cuenta ni se sube nada: EnergíaPR las guarda solo en este dispositivo, y «Borrar todo» las elimina. Nunca guarda tu nombre, tu dirección, el número de cuenta ni el número de contador. Para reconocer una factura que ya añadiste, guarda un código de una sola vía hecho a partir del número de cuenta, no el número.',
     'set.about.title': 'Acerca de',
     'set.about.version': 'EnergíaPR v{v}',
-    'set.about.source': 'Código fuente (licencia MIT)',
     'set.about.notAffiliated': 'Un proyecto personal. No está afiliado con ninguna compañía de luz, generadora ni regulador, incluidos LUMA Energy, la AEE, Genera PR y el Negociado de Energía de Puerto Rico.'
   }
 });

@@ -285,7 +285,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Question dialog: one question, two answers (UI.ask) */
 .ask { max-width: min(440px, calc(100vw - 32px)); padding: 22px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-card); }
-.ask::backdrop { background: rgba(19, 32, 45, .35); }
+.ask::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
 .ask p { margin: 0 0 16px; font-weight: 600; }
 
 /* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */

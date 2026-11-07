@@ -139,16 +139,30 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
+  /** True while Clear everything waits for another tab: a save now would put bills back once the delete finishes. */
+  deleting() {
+    if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
+    return DB._deleting;
+  },
+
+  /** Bumped by Clear everything (this tab or another): a load or import started before it must not save. */
+  _gen: 0,
+  /** True when a load or import that started at generation gen should not save any more. */
+  stale(gen) { return gen !== UI._gen || UI.deleting(); },
+
   loadSamples() {
+    if (UI.deleting()) return;
+    const gen = UI._gen;
     fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
-      .then(bills => UI.setBills(bills, 'sample'))
-      .then(() => UI.toast(t('toast.samplesLoaded', { n: State.bills.length }), 'ok'))
+      .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
+        .then(() => UI.toast(t('toast.samplesLoaded', { n: State.bills.length }), 'ok')))
       .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000));
   },
 
   openImport() {
+    if (UI.deleting()) return;
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
@@ -227,11 +241,14 @@ const UI = {
     // The samples imported as a file are still sample data, and stay labelled as such.
     const isSample = b => /^sample/.test((b.source && b.source.parserVersion) || '');
     const samplesIn = checked.every(isSample);
-    if (samplesIn && State.source === 'user' && State.bills.length) {
+    // Sample bills are never mixed into the user's own (DESIGN.md §3.3), neither from a sample
+    // file on top of own bills nor from a file that holds both kinds.
+    if ((samplesIn && State.source === 'user' && State.bills.length) || (!samplesIn && checked.some(isSample))) {
       UI.toast(t('toast.sampleIntoUser'), 'warn', 9000);
       return Promise.resolve(false);
     }
     const existing = !samplesIn && State.source !== 'user' ? [] : State.bills;   // own bills replace the samples
+    const gen = UI._gen;
 
     return UI.intake(checked).then(taken => {
       // One account per workspace (Q7), told apart by account key: the number itself is never kept.
@@ -251,11 +268,15 @@ const UI = {
         yes: t('ask.replace'), no: t('ask.keep')
       });
       return question.then(replace => {
+        // Everything was cleared while the key was derived or the question was open: saving now would bring the bills back.
+        if (UI.stale(gen)) return false;
         const swap = replace ? sorted.updated : [];
         const gone = new Set(swap.map(x => x.old));
         const stored = swap.map(x => x.next).concat(sorted.added);
         const merged = current.filter(b => !gone.has(b)).concat(stored);
-        return UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user').then(() => {
+        // Nothing added or replaced: save only if the stored bills just took the account key.
+        const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
+        return save.then(() => {
           const bad = stored.filter(b => Calc.failsReconcile(b.warnings)).length;
           const parts = [];
           if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
@@ -287,6 +308,8 @@ const UI = {
    */
   ask(o) {
     const d = $('#ask');
+    // No <dialog> support, or a question already open: keep what is stored (the safe answer).
+    if (!d || typeof d.showModal !== 'function' || d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
         <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
