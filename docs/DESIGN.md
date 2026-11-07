@@ -29,7 +29,7 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 | **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual** | Every visible string goes through `t(key)`. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise; the language is then changed in Settings and persisted. |
-| **Hosting** | GitHub Pages from `master`, plus opening `index.html` locally as a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
+| **Hosting** | GitHub Pages from `master` once the owner switches it on (not yet; that site will be public even though the repository is private, and will serve every file on `master`, docs included; bills still never leave the browser), plus opening `index.html` locally, which is how the app runs until then and stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
 | **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `fuel-prices/` and `reference/` hold public, cited data only. |
 
@@ -62,12 +62,20 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 ### 3.3 Data hygiene the importer must do
 
-- **Duplicate detection**: same account + same period start → treat as re-upload, replace, never double count.
+- **Duplicate detection**: every bill gets two fingerprints (`js/fingerprint.js`), both SHA-256:
+  - **Bill fingerprint** = utility profile + account key + period start + period end. It answers "is this the same bill?".
+  - **Content fingerprint** = kWh + this period's charges + reading type. It answers "is it the same version of that bill?".
+  - Same bill, same content → **skipped** ("You already added this bill"). Same bill, different content → the utility corrected or reissued it, so the user is **asked once per import** whether to replace it; "no" (or Esc) keeps what is stored. A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, never as a second bill for the month. Nothing is ever double counted.
+  - Amounts stay out of the bill fingerprint on purpose: a corrected bill would otherwise look like a new bill.
 - **Gap detection**: missing months in the sequence → flag on the Overview ("We have Feb and Apr but not Mar").
 - **Overlap/inconsistency**: a bill's printed history disagreeing with another bill's itemised figure for the same month → flag, prefer the itemised (actually billed) figure.
 - **Arithmetic check**: Σ line items must equal this period's charges; each line = kWh × rate within $0.01 rounding. Mismatch → warn (this is also how we catch parser errors).
-- **Multiple accounts**: the account number is parsed; v1 supports **one account** per workspace and warns if a second appears (Q7).
-- **Redaction (Q14)**: keep account last-4 and a hash of the service address; the customer name, full account number and address are discarded at parse time.
+- **Multiple accounts**: v1 supports **one account** per workspace and turns away bills whose account key differs from the one already there (Q7). A bill with no account number (a re-imported export, the samples) is taken as belonging to that account. Sample bills are never mixed into the user's own.
+- **Redaction (Q14, revised Q24)**: nothing that identifies the customer is stored. At intake the customer name, addresses, account number (whole or in part), meter number and source file name are dropped; only a whitelist of account and meter fields survives (`Fingerprint.ACCOUNT_KEEP`, `METER_KEEP`), so a new identifying field can't be stored by accident.
+  - **Account key**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations) and a random salt created in this browser, then discarded. The key only tells one account from another.
+  - **It is a pseudonym, not anonymous data.** Someone holding both the key and the salt could still try every possible account number; the slow derivation makes that expensive, not impossible. So the key, the salt and the fingerprints stay in the browser: exports leave them out, and "Clear everything" deletes them.
+  - A partial number (a last-4) is never keyed or stored: it has too few possibilities to protect.
+  - Without Web Crypto (a page served over plain http) no key is derived; the number is still discarded and the bill is treated as having no account number.
 - **Reading type** comes from the marker the bill prints next to the current meter reading (the profile defines the letters: actual, estimated, anything else `unknown`). If the printed history encodes reading type only visually (e.g. by colour), history months default to `unknown` unless another uploaded bill supplies that month's marker.
 
 ---
@@ -80,10 +88,11 @@ One record per billed period. Money in USD, energy in kWh, rates in $/kWh. Field
 // Example values from the synthetic sample samples/bills/2026-02.json (LUMA profile, format F1)
 {
   id: 'bill_2026-01-12',             // period start date — natural key
-  source: { file: 'string', parsedAt: ISO, parserVersion: '1.0', billFormat: 'F1' },  // format = rate period in the profile
-  account: { numberLast4: '0000', tariff: 'GRS', cycle: '09', serviceAddressHash: '…' },
+  source: { parsedAt: ISO, parserVersion: '1.0', billFormat: 'F1' },  // format = rate period in the profile; no file name
+  account: { tariff: 'GRS', cycle: '09', key: '<64 hex>' },          // key: §3.3, absent when no account number was seen; never the number
+  fingerprint: { v: 1, id: '<64 hex>', content: '<64 hex>' },        // §3.3: same bill? / same version of it?
   period: { start: '2026-01-12', end: '2026-02-11', days: 31, issued: '2026-02-11', due: '2026-03-16' },
-  meter: { number: '…', prev: 6192, curr: 6310, constant: 10, readingType: 'actual' | 'estimated' | 'unknown' },  // from the printed marker
+  meter: { prev: 6192, curr: 6310, constant: 10, readingType: 'actual' | 'estimated' | 'unknown' },  // from the printed marker
   kwh: 1180,
   charges: {
     customer:        { amount: 4.00 },                              // fixed charge
@@ -285,4 +294,4 @@ A combined `samples/bills.json` (array) lets the app's "Load sample data" button
 
 Net-metering (solar) bills, tariffs other than the profile's general residential one, utilities without a profile, OCR of photos, multi-account households, server sync. Each is a candidate for a later minor version.
 
-**Never:** an AI analysis tab (owner decision Q12), runtime network calls, storing the customer name or full account number, committing real bill data.
+**Never:** an AI analysis tab (owner decision Q12), runtime network calls, storing the customer name, address, account number (whole or in part) or meter number, committing real bill data.
