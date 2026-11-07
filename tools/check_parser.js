@@ -267,6 +267,13 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
     JSON.stringify(r.bill.balance));
   check('LUMA layout: "Ciclo de facturación"', r.bill.account.cycle === b.account.cycle, r.bill.account.cycle);
 }
+{
+  // A month with no use: the meter row's 0 kWh matches the lines' 0 kWh (no false parse:kwh). Invented figures.
+  const zero = Parser.parse([['Su número de cuenta: ' + ACCOUNT, 'Para el periodo del 1 de agosto de 2026 al 1 de septiembre de 2026 Fecha de expedición de esta factura: 2 de septiembre de 2026', 'Fecha de vencimiento:', '5 de octubre de 2026'],
+    ['contador lectura actual lectura anterior anterior', '000123456 1-sep 5000.00 L 1-ago 5000.00 0.00 31 10', 'DETALLE DE LOS CARGOS CORRIENTES', 'Cargo por Cliente $8.00', 'Cargo por Consumo 0 kWh x $0.08648 $0.00',
+      'Cláusula FCA-Ajuste Cargo de Combustible 0 kWh x $0.11 $0.00', 'Cargos corrientes $8.00', 'Cantidad Total Adeudada $8.00']], {});
+  check('0 kWh on the meter row and the lines: no kWh warning', zero.bill.kwh === 0 && zero.warnings.indexOf('parse:kwh') < 0, zero.warnings.join(','));
+}
 check('empty text → failed: noText', Parser.parse([[], []], {}).failed === 'noText');
 check('text without charge lines → failed: notBill', Parser.parse([['Hola', 'Total a pagar $12.00']], {}).failed === 'notBill');
 const privacy = (() => {

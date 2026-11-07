@@ -231,7 +231,7 @@ const ParserLuma = {
         const days = after.find(v => v >= 20 && v <= 40);
         if (days != null) printedDays = days;
         const kwhGuess = cur.clauses.length ? P._mode(cur.clauses.map(c => c.kwh)) : null;
-        const kwh = after.find(v => v === kwhGuess) || after.filter(v => v !== days).sort((a, b) => b - a)[0];
+        const kwh = after.indexOf(kwhGuess) >= 0 ? kwhGuess : after.filter(v => v !== days).sort((a, b) => b - a)[0];   // 0 kWh is a match too
         if (kwh != null) printedKwh = kwh;
         const constant = after.find(v => v !== days && v !== kwh && v <= 100);
         if (constant != null) meter.constant = constant;

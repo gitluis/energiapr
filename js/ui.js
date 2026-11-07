@@ -187,7 +187,10 @@ const UI = {
     if (!pdfs.length) return chain;
     const reading = t('import.reading', { n: pdfs.length });
     UI.toast(reading, 'info', 20000);
-    return chain.then(() => PdfText.load()).then(() => {
+    // Only a failure to load pdf.js gets the "couldn't load the PDF reader" message; anything later is a real error.
+    const loaded = () => PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
+    return chain.then(loaded).then(ok => {
+      if (!ok) return false;
       const results = [];
       let p = Promise.resolve();
       pdfs.forEach(f => {
@@ -201,7 +204,7 @@ const UI = {
         ImportView.add(results);
         return true;
       });
-    }).catch(() => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
+    });
   },
 
   /**
