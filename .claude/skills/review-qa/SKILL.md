@@ -21,10 +21,13 @@ They take `/code-review`'s arguments, in its order: an optional effort level, op
 | Target | PR this run works on | What `/code-review` reviews |
 |---|---|---|
 | A PR number (`42`, `#42`) or PR link | That PR | The whole PR |
+| A PR number or link with no PR behind it | None: stop (step 0) | Nothing |
 | A PR number, then more target text (`42 abc1234^..HEAD`, `42 js/calc.js`) | That PR | Only the extra target, read against the PR's head as it was before step 1's sync, so the sync merge never widens a range ending at `HEAD`. Sync, QA, the checklist and the merge still cover the whole PR |
 | A branch that is the head of one open PR | That PR | The whole PR |
 | A commit, a range, a path, or a branch with no open PR | None | That target |
 | Nothing | Ask which PR, and stop | |
+
+A word of digits only, with or without `#`, is always a PR number, never a short commit SHA. To review a commit whose short SHA is all digits, give a longer SHA or a range.
 
 **No PR:** review only. Run `/code-review` with the level, flags and target as typed. Don't commit, push, comment, QA or merge. Report the findings in chat as step 7's tables and ask what to do next. If `--fix` was typed, its edits stay uncommitted in the working tree: say so.
 
@@ -41,6 +44,7 @@ With `--no-merge`, it is his go to sync, fix, update, QA and tick the checklist 
 
 ## 0. Preflight: stop and ask if any of these hold
 
+- The PR number or link names no PR in this repository. Say so; don't review it as a commit, a branch or a path instead.
 - The PR is a draft, or its title still says `vX.Y.Z`. Drafts aren't reviewed for merge: a draft gets its version only when @gitluis marks it ready for review (`CLAUDE.md` §0, Draft PRs).
 - The PR is closed or already merged.
 - Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CLAUDE.md` §0, Stacked PRs).
