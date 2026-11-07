@@ -34,7 +34,8 @@ can't be built is reported as a failure, and the run goes on.
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
 identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
-the question dialog with a question already open or without showModal, and Clear everything.
+the question dialog with a question already open or without showModal (the confirm box), two imports at
+once (one after the other, both kept), and Clear everything.
 Every account number, name and address used is invented.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
@@ -311,6 +312,8 @@ def check_clear_everything(browser, args, base, fails):
         changed["meter"]["readingType"] = "estimated" if changed["meter"]["readingType"] == "actual" else "actual"
         other.evaluate("b => { window.__imp = UI.importText(JSON.stringify([b])); }", changed)
         other.wait_for_selector("#ask[open]", timeout=5000)
+        # A second import queued behind the question must be dropped too, not run on the emptied page.
+        other.evaluate("b => { window.__imp2 = UI.importText(JSON.stringify([b])); }", BILLS[0])
         clear_everything(page, base)
         wait_toast(page, "set.data.cleared")
         other.wait_for_function("State.bills.length === 0", timeout=5000)
@@ -319,6 +322,8 @@ def check_clear_everything(browser, args, base, fails):
             other.click("#ask [data-ask=yes]")
         if other.evaluate("window.__imp") is not False:
             fails.append(f"{tag} the import went ahead after everything was deleted")
+        if other.evaluate("window.__imp2") is not False:
+            fails.append(f"{tag} an import queued behind the question ran after everything was deleted")
         other.wait_for_timeout(300)
         if other.evaluate("State.bills.length"):
             fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills again")
@@ -648,6 +653,21 @@ def check_import(page, base, fails):
     if count() != 10 or "already added this bill" not in toast:
         bad(f"after reload: {count()} bills, toast {toast!r}")
 
+    # Two imports at once run one after the other: the second waits for the first one's question, and both are kept.
+    changed5 = own(BILLS[5])
+    changed5["meter"]["readingType"] = "estimated" if BILLS[5]["meter"]["readingType"] == "actual" else "actual"
+    rt5 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[5]["id"])
+    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.importText(JSON.stringify(b)); }",
+                  [[changed5], [own(BILLS[16])]])
+    page.wait_for_selector("#ask[open]")
+    page.wait_for_timeout(300)
+    if count() != 10:
+        bad(f"a second import saved while the first one's question was open: {count()} bills")
+    page.click("#ask [data-ask=yes]")
+    page.evaluate("Promise.all([window.__a, window.__b])")
+    if count() != 11 or page.evaluate(rt5) != changed5["meter"]["readingType"]:
+        bad(f"two imports at once: {count()} bills (11 expected), changed bill reads {page.evaluate(rt5)!r}")
+
     # Clear everything removes the salt too.
     page.goto(f"{base}#/settings")
     page.click("[data-action=clear]")
@@ -720,7 +740,10 @@ ASK_JS = """async () => {
   if (yes) yes.click(); else if (d.open) d.close();
   out.first = await settle(first, 1000);
   d.showModal = undefined;                    // own property: hides HTMLDialogElement.prototype.showModal
+  const confirm0 = window.confirm;
+  window.confirm = text => { out.confirmAsked = text; return true; };   // the user clicks OK
   out.noDialog = await settle(UI.ask({ text: 'third', yes: 'y', no: 'n' }), 1000);
+  window.confirm = confirm0;
   delete d.showModal;
   if (d.open) d.close();
   return out;
@@ -728,15 +751,15 @@ ASK_JS = """async () => {
 
 
 def check_ask(page, bad):
-    """A second question while one is open keeps what is stored and leaves the first one working;
-    so does a browser without <dialog>.showModal."""
+    """A second question while one is open keeps what is stored and leaves the first one working.
+    A browser without <dialog>.showModal asks with the browser's confirm box (OK = yes)."""
     r = page.evaluate(ASK_JS)
     if r["second"] != "answered false" or r["shown"] != "first":
         bad(f"a second question while one is open: {r['second']}, dialog shows {r['shown']!r}")
     if r["first"] != "answered true":
         bad(f"the first question after a second one: {r['first']}")
-    if r["noDialog"] != "answered false":
-        bad(f"a question without showModal: {r['noDialog']}")
+    if r["noDialog"] != "answered true" or r.get("confirmAsked") != "third":
+        bad(f"a question without showModal: {r['noDialog']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
 def main():

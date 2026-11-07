@@ -189,11 +189,23 @@ const UI = {
     });
   },
 
+  /** The import running now, if any: the next one waits for it (UI.importText). */
+  _importing: Promise.resolve(),
+
   /**
    * Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken.
    * A bill already here is skipped; one that changed is replaced only if the user says so (DESIGN.md §3.3).
+   * Imports run one at a time, so each starts from the bills the one before it saved: a second import waits
+   * for the first one's question instead of saving over it. One queued before Clear everything is dropped.
    */
   importText(text) {
+    const gen = UI._gen;
+    const run = UI._importing.then(() => (gen === UI._gen ? UI._importNow(text) : false));
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
+  _importNow(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
     const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
@@ -270,12 +282,17 @@ const UI = {
 
   /**
    * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
-   * Esc or closing the dialog counts as no, so the safe answer goes in `no`.
+   * Esc or closing the dialog counts as no, so the safe answer goes in `no`. Without <dialog>, the browser's
+   * confirm box asks o.text (OK = yes), so the question should read well with OK and Cancel too.
    */
   ask(o) {
     const d = $('#ask');
-    // No <dialog> support, or a question already open: keep what is stored (the safe answer).
-    if (!d || typeof d.showModal !== 'function' || d.open) return Promise.resolve(false);
+    // No <dialog> support (older browsers): the browser's own OK / Cancel box, where OK is yes.
+    if (!d || typeof d.showModal !== 'function') {
+      try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
+    }
+    // A question already open (imports are queued, so only a direct caller gets here): keep what is stored.
+    if (d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
         <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>

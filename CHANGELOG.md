@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-07
+
+### Importing bills
+- **Imports run one at a time** (`UI.importText` in `js/ui.js`): each import now waits for the one before it and starts from the bills that one saved. Before, a second import that finished while the first was still working out the account key or waiting on its "Replace it with the new one?" question was overwritten when the first one saved: its bills were lost. A second import now waits for the first one's question. An import still waiting when everything is deleted (here or in another tab) is dropped. Found in the review of #31.
+- **Browsers without the question dialog** (`UI.ask`): browsers that lack `<dialog>` (Safari before 15.4, some in-app browsers) now ask with the browser's own OK / Cancel box, where OK replaces the bill. Before, they always kept the old bill without asking.
+
+### Technical
+- **Checks** (`tools/check_app.py`): two imports at once (the second waits for the first's question, both are kept); an import queued behind a question is dropped when another tab clears everything; without `showModal` the confirm box asks and OK answers yes. All three fail on the previous version.
+
+---
+
 ## [0.4.8] — 2026-11-07
 
 ### Settings
