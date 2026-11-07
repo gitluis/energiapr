@@ -12,9 +12,10 @@ motion. The tooltip must show fully, with the bar listed first, and its swatches
 (no white ring), visible on the dark tooltip, and different for series of different colours.
 
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
-second account, samples kept apart from own bills, nothing identifying in storage or exports,
-bills saved by an earlier version, and Clear everything. Every account number, name and address
-used is invented.
+second account, samples kept apart from own bills (a file that mixes both included), nothing
+identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
+the question dialog with a question already open or without showModal, and Clear everything.
+Every account number, name and address used is invented.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -31,7 +32,7 @@ import re
 import sys
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
@@ -269,6 +270,10 @@ def check_import(page, base, fails):
     toast = imp([BILLS[3]])
     if count() != len(BILLS) or "already added this bill" not in toast:
         bad(f"a sample added twice: {count()} bills, toast {toast!r}")
+    # A file mixing sample and own bills is turned away, so the samples never become own bills.
+    toast = imp([own(BILLS[0]), BILLS[1]])
+    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
+        bad(f"mixed file onto samples: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
 
     # Own bills replace the samples; the same file again adds nothing.
     mine = [own(b) for b in BILLS[:6]]
@@ -323,6 +328,7 @@ def check_import(page, base, fails):
     page.click("#ask [data-ask=no]")
     page.evaluate("window.__imp")
     page.evaluate("setLang('en')")
+    check_ask(page, bad)
 
     # A second account and sample bills are both turned away.
     toast = imp([own(BILLS[10], account=OTHER_ACCOUNT)])
@@ -331,6 +337,9 @@ def check_import(page, base, fails):
     toast = imp([BILLS[12]])
     if count() != 9 or "sample bills" not in toast:
         bad(f"sample into own bills: {count()} bills, toast {toast!r}")
+    toast = imp([own(BILLS[13]), BILLS[14]])
+    if count() != 9 or page.evaluate(SAMPLE_STORED) or "sample bills" not in toast:
+        bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
     # A bill with no account number (an export) belongs to the account already here.
     toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
     if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
@@ -374,7 +383,67 @@ def check_import(page, base, fails):
     toast = imp([own(BILLS[1])])
     if count() != 4 or "already added this bill" not in toast or len(page.evaluate("Fingerprint.keys(State.bills)")) != 1:
         bad(f"earlier-version bills then the same bill with its account: {count()} bills, toast {toast!r}")
+
+    # A migration that fails still shows the bills, leaves storage as it was, and runs again next visit.
     page.evaluate("DB.clearAll()")
+    page.evaluate("b => DB.save(b, 'user', null)", old)
+    broken = (ROOT / "js" / "fingerprint.js").read_text(encoding="utf-8") + \
+        "\nFingerprint.stamp = function () { throw new Error('stamp failed (check_app stub)'); };\n"
+    page.context.route("**/js/fingerprint.js", lambda route: route.fulfill(
+        status=200, body=broken, headers={"content-type": "application/javascript"}))
+    page.reload()
+    try:
+        page.wait_for_function("State.loaded", timeout=5000)
+        if count() != 4:
+            bad(f"failed migration: {count()} bills shown")
+        if not page.evaluate("DB.load().then(r => r.bills.length === 4 && r.bills.every(b => b.account.numberLast4 === '7890'))"):
+            bad("failed migration changed what was stored")
+    except PlaywrightTimeout:
+        bad("failed migration: the app never finished loading")
+    page.context.unroute("**/js/fingerprint.js")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    try:
+        page.wait_for_function("DB.load().then(r => r.bills.length === 4 && r.bills.every(b => !Fingerprint.needsIntake(b)))",
+                               timeout=5000)
+    except PlaywrightTimeout:
+        bad("after a failed migration, the next visit did not migrate")
+    page.evaluate("DB.clearAll()")
+
+
+# Whether any stored bill is a sample (they never mix with own bills).
+SAMPLE_STORED = "State.bills.some(b => /^sample/.test((b.source && b.source.parserVersion) || ''))"
+
+# UI.ask with a question already open, and in a browser without showModal. Each call is raced against a timer
+# so a question that never answers is reported instead of stalling the run.
+ASK_JS = """async () => {
+  const d = document.getElementById('ask');
+  const settle = (p, ms) => Promise.race([p.then(v => 'answered ' + v, e => 'threw ' + e.name),
+    new Promise(r => setTimeout(() => r('no answer'), ms))]);
+  const first = UI.ask({ text: 'first', yes: 'y', no: 'n' });
+  const out = { second: await settle(UI.ask({ text: 'second', yes: 'y', no: 'n' }), 1000) };
+  out.shown = d.open ? document.getElementById('ask-text').textContent : null;
+  const yes = d.querySelector('[data-ask=yes]');
+  if (yes) yes.click(); else if (d.open) d.close();
+  out.first = await settle(first, 1000);
+  d.showModal = undefined;                    // own property: hides HTMLDialogElement.prototype.showModal
+  out.noDialog = await settle(UI.ask({ text: 'third', yes: 'y', no: 'n' }), 1000);
+  delete d.showModal;
+  if (d.open) d.close();
+  return out;
+}"""
+
+
+def check_ask(page, bad):
+    """A second question while one is open keeps what is stored and leaves the first one working;
+    so does a browser without <dialog>.showModal."""
+    r = page.evaluate(ASK_JS)
+    if r["second"] != "answered false" or r["shown"] != "first":
+        bad(f"a second question while one is open: {r['second']}, dialog shows {r['shown']!r}")
+    if r["first"] != "answered true":
+        bad(f"the first question after a second one: {r['first']}")
+    if r["noDialog"] != "answered false":
+        bad(f"a question without showModal: {r['noDialog']}")
 
 
 def main():
