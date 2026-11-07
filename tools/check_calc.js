@@ -86,6 +86,12 @@ check('no gaps in the samples', A.gaps.length === 0);
 const gapTest = Calc.gaps(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-12')));
 check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].missing.join() === '2026-03', JSON.stringify(gapTest.map(g => g.missing)));
 
+// A bill with no known format (a PDF with no issue date) takes its rate period's label, first in the period or not.
+const unformatted = (pick) => Calc.ratePeriods(Calc.rows(bills.map(b => (pick(b) ? Object.assign({}, b, { source: Object.assign({}, b.source, { billFormat: null }) }) : b))));
+const firstF2 = bills.filter(b => b.source.billFormat === 'F2').sort((a, b) => a.period.start < b.period.start ? -1 : 1)[0];
+const u1 = unformatted(b => b.id === firstF2.id), u2 = unformatted(b => b.id === bills[0].id);
+check('a bill with no format takes its rate period\'s label', u1.map(p => p.label).join() === 'F1,F2' && u2.map(p => p.label).join() === 'F1,F2',
+  u1.map(p => p.label).join() + ' / ' + u2.map(p => p.label).join());
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
 
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');

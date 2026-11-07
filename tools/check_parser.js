@@ -274,6 +274,12 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
       'Cláusula FCA-Ajuste Cargo de Combustible 0 kWh x $0.11 $0.00', 'Cargos corrientes $8.00', 'Cantidad Total Adeudada $8.00']], {});
   check('0 kWh on the meter row and the lines: no kWh warning', zero.bill.kwh === 0 && zero.warnings.indexOf('parse:kwh') < 0, zero.warnings.join(','));
 }
+{
+  // No issue date: the format stays unknown (never guessed from the period end) and the review page asks for the date.
+  const one2 = bills.find(b => b.source.billFormat === 'F2');
+  const r = Parser.parse(textOf(one2).map(p => p.filter(l => !/^Fecha de factura/.test(l))), {});
+  check('no issue date → format unknown + parse:issued', r.bill.source.billFormat === null && r.warnings.indexOf('parse:issued') >= 0, r.bill.source.billFormat + ' ' + r.warnings.join(','));
+}
 check('empty text → failed: noText', Parser.parse([[], []], {}).failed === 'noText');
 check('text without charge lines → failed: notBill', Parser.parse([['Hola', 'Total a pagar $12.00']], {}).failed === 'notBill');
 const privacy = (() => {
