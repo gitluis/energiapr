@@ -92,8 +92,6 @@ This repository (`github.com/gitluis/energiapr`) is **private**, on the owner's 
 - **Force pushes blocked** (non-fast-forward) and **branch deletion blocked**.
 - Allowed merge methods: merge, squash, rebase.
 
-Rulesets and GitHub Pages on a private repository need a paid plan. If the account goes back to GitHub Free while the repository is private, the ruleset stays saved but is **not enforced** (the rules above still apply by convention) and the Pages site stops being published; the owner records the change here.
-
 Claude does not change repository settings; any change to the ruleset is made by the owner and recorded here.
 
 ---
@@ -119,7 +117,7 @@ The full functional design is in `docs/DESIGN.md`. Read it before touching any v
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | English default. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages from `master`** (Pages from a private repository needs a paid plan; the owner has GitHub Pro). The published site is public even though the repository is private, and Pages serves every file on `master` (docs included), not only the app; that is fine, because bills are loaded in the visitor's browser and never reach the site. Opening `index.html` locally is a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** To be hosted on **GitHub Pages from `master`** once the owner switches Pages on (it isn't yet; GitHub Pro allows Pages from a private repository). That site will be public even though the repository is private, and Pages will serve every file on `master` (docs included), not only the app; that is fine, because bills are loaded in the visitor's browser and never reach the site. Until then the app runs by opening `index.html` locally, which stays a supported fallback afterwards (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -227,7 +225,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - No npm, bundler, build step, ES modules, TypeScript, framework.
 - No runtime network calls (keeps the privacy promise and offline use).
 - No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
-- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but GitHub Pages publishes every file on `master` to the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
+- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on every file on `master` is published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
 - No numbers in `reference/*.json` or in explainer copy without a cited source and date.
