@@ -21,6 +21,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.4] — 2026-11-06
+
+### Docs
+- **No random branch names** (`CLAUDE.md` §0, "Branch names"): a branch is always named to the convention (`feat-…`, `fix-…`, `docs-…`), never an auto-generated or random name such as a Claude Code session's `claude/<adjective>-<name>-<id>` working branch. The branch is created or renamed before the first push, a PR is never opened from a randomly named branch, and if one slips through, @gitluis is told before anything else is done on it. Added after #30 was opened from such a branch; #30 predates the rule and is named in it as known to @gitluis, so work on it doesn't stop.
+
+---
+
 ## [0.4.3] — 2026-11-05
 
 ### Workflow

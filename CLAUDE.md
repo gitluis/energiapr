@@ -16,7 +16,7 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - **Minor changes may be grouped** into one branch/PR — typos, doc wording, small refactors, version/changelog housekeeping.
 - **Revisions requested in review go on that PR's own branch**, not into a new PR.
 - **Never commit directly to `master`.** Never force-push a branch with an open PR.
-- **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`.
+- **Branch names:** short, kebab-case, describing the change: `feat-pdf-import`, `fix-tier-split-rounding`, `docs-fuel-sources`. **Never an auto-generated or random name**, such as a Claude Code session's `claude/<adjective>-<name>-<id>` working branch. Create the branch, or rename the session's branch, to the convention before the first push, and never open a PR from a randomly named branch. If one slips through, stop and tell @gitluis before doing anything else on it. #30 (`claude/confident-brahmagupta-gqvfcc`) predates this rule and @gitluis already knows about it, so work on #30 goes ahead without stopping.
 
 ### What every PR includes
 
