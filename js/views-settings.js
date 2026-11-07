@@ -77,8 +77,7 @@ const SettingsView = {
   about() {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.about.title'))}</h3>
-      <p>${escapeHtml(t('set.about.version', { v: appVersion() }))} ·
-        <a href="https://github.com/gitluis/energiapr" target="_blank" rel="noopener noreferrer">${escapeHtml(t('set.about.source'))}</a></p>
+      <p>${escapeHtml(t('set.about.version', { v: appVersion() }))}</p>
       <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
     </section>`;
   },

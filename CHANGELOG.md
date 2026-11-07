@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.4.8] — 2026-11-07
+
+### Settings
+- **No source code link in About** (`js/views-settings.js`, `js/i18n/settings.js`): Settings → About linked "Source code (MIT licence)" to `github.com/gitluis/energiapr`. Since the repository went private (2026-11-06), anyone without access who clicks it gets GitHub's 404 page. About now shows the version and the non-affiliation note only, and the unused `set.about.source` strings (English and Spanish) are removed. The licence is still stated in `README.md` and `LICENSE`.
+
+---
+
 ## [0.4.7] — 2026-11-07
 
 ### Settings
