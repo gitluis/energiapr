@@ -30,9 +30,11 @@ heights, point positions, pie slice angles, colours and borders), so a chart wit
 failed; looping animations don't count. A chart with nothing to paint may be blank: no axes shown, and
 every value empty, or 0 on a bar or slice, or a slice hidden from the legend (a doughnut of zeros); a 0 on
 a line still paints. The wait checks every 100 ms, and reads a chart's pixels only once it has stopped
-animating. A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose
-charts are all hidden fails; one no longer on the page fails. After the hover, a second test chart must
-draw too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
+animating. The planned end comes from Chart.js's internals, so the first test chart, which is animating
+when it's built, must show one: if an upgrade renamed them, the run fails instead of passing every chart.
+A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose charts are all hidden
+fails; one no longer on the page fails. After the hover, a second test chart must draw too, so a hover
+that breaks every later chart is caught. Both test charts must be on screen and
 checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
 page render can destroy them while they're checked.
 
@@ -188,13 +190,16 @@ TOOLTIP_JS = """(cv) => {
 # is drawn in the tooltip's own colour (ink) while the other has its own. The middle bill is empty and, as on
 # Chart.js's default, a tooltip shows only over a bar, so the hover must find a bar with a value. Built with new Chart, not UI.chart, so
 # the app doesn't track it and no page render destroys it; it still gets ChartKit's defaults, which are global.
+# Returns why RUNNING can't read Chart.js's animations, or null. RUNNING reads Chart.js internals: if an upgrade
+# renamed them, every chart would look finished and pass unchecked. A chart just built is animating (unless motion
+# is reduced, which turns animations off), so RUNNING must find at least one planned end, as a number.
 TEST_CHART_JS = """() => {
   const box = document.createElement('div');
   box.id = 'hover-test';
   box.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:240px;z-index:9999;background:var(--bg)';
   box.innerHTML = '<canvas id="hover-test-chart"></canvas>';
   document.body.appendChild(box);
-  new Chart(box.firstChild, {
+  const c = new Chart(box.firstChild, {
     type: 'bar',
     data: { labels: ['A', 'B', 'C'], datasets: [
       { type: 'bar', label: 'bar', data: [3, null, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
@@ -203,7 +208,12 @@ TEST_CHART_JS = """() => {
     ] },
     options: { interaction: { mode: 'index', intersect: true } }
   });
-}"""
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  if (!Chart.animator.running(c)) return "a new chart isn't animating";
+  const ends = __RUNNING__(c);
+  if (!ends.length) return 'no running animation found on a new chart';
+  return ends.every(Number.isFinite) ? null : 'a planned end time is not a number';
+}""".replace("__RUNNING__", RUNNING_JS)
 
 # Destroys the test chart, leaving the page's own charts alone, and removes its box (if it got that far).
 REMOVE_TEST_CHART_JS = """() => {
@@ -216,8 +226,8 @@ REMOVE_TEST_CHART_JS = """() => {
 # Why a chart isn't drawn, or null if it is. check_drawn skips a canvas that isn't on screen before it waits, so
 # here one that isn't (or is no longer on the page) fails. A blank canvas is fine for a chart with nothing to paint
 # (EMPTY). "Stuck" means an animation on any property is still going (RUNNING): bar heights and point positions,
-# pie slice angles, colours and borders. While waiting (final false), a chart still animating returns at once, without reading its
-# pixels; the final answer reports a blank canvas first.
+# pie slice angles, colours and borders. While waiting (final false), a chart still animating returns at once,
+# without reading its pixels; the final answer reports a blank canvas first.
 # Returns what went wrong instead of throwing, so the rest of the run still reports.
 NOT_DRAWN_JS = """(cv, o) => {
   try {
@@ -722,7 +732,9 @@ def hover_test_chart(page, tag, fails):
     Both must be on screen and checked, so this can't pass without testing anything. A test chart that can't be
     built (a chart bug that throws while one is created, say) is reported, and the run goes on."""
     try:
-        page.evaluate(TEST_CHART_JS)
+        why = page.evaluate(TEST_CHART_JS)
+        if why:
+            fails.append(f"{tag} can't read Chart.js's animations ({why}): the draw check would pass every chart")
         page.wait_for_timeout(400)                              # first-draw animation
         hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails, must_show=True)
         page.evaluate(REMOVE_TEST_CHART_JS)
