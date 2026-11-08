@@ -26,10 +26,11 @@ isn't hovered, so a problem is reported once.
 
 Draw: every chart on every page, at both widths (and on desktop with reduced motion), must actually
 draw: something on its canvas, and no animation still going 1.5 s after Chart.js planned it to end (bar
-heights, point positions, pie slice angles), so a chart with a longer animation isn't failed; looping
-animations don't count. A chart with nothing to paint (no axes shown, every value 0 or empty, like a
-doughnut of zeros) may be blank. The wait checks every 100 ms, and reads a chart's pixels only once it
-has stopped animating. A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose
+heights, point positions, pie slice angles, colours and borders), so a chart with a longer animation isn't
+failed; looping animations don't count. A chart with nothing to paint may be blank: no axes shown, and
+every value empty, or 0 on a bar or slice, or a slice hidden from the legend (a doughnut of zeros); a 0 on
+a line still paints. The wait checks every 100 ms, and reads a chart's pixels only once it has stopped
+animating. A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose
 charts are all hidden fails; one no longer on the page fails. After the hover, a second test chart must
 draw too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
 checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
@@ -98,13 +99,20 @@ SCREEN_JS = "(cv) => !cv.isConnected ? 'gone' : __ON_SCREEN__(cv) ? 'shown' : 'h
     "__ON_SCREEN__", ON_SCREEN_JS)
 
 # EMPTY: a chart with nothing to paint, so a blank canvas is right for it: no axes shown, and every value in its
-# visible datasets 0 or empty (a doughnut of zeros, a line of gaps). Values given as objects count as something.
+# visible datasets empty, or 0 on a bar or slice (a doughnut of zeros, a line of gaps). A 0 on a line or point still
+# paints, so it counts as something; so do values given as objects. A slice hidden from the legend counts as empty.
 EMPTY_JS = """(c => !Object.values(c.scales).some(s => s.options.display !== false)
-  && c.data.datasets.every((ds, i) => !c.isDatasetVisible(i) || ds.data.every(v => v == null || v === 0)))"""
+  && c.data.datasets.every((ds, i) => {
+    if (!c.isDatasetVisible(i)) return true;
+    const type = c.getDatasetMeta(i).type, arc = ['doughnut', 'pie', 'polarArea'].includes(type);
+    return ds.data.every((v, j) => v == null || (v === 0 && (arc || type === 'bar')) || (arc && !c.getDataVisibility(j)));
+  }))"""
 # RUNNING: when each animation still going on a chart's lines, bars, points and slices is due to end, by Chart.js's
-# own timing (start + duration, delay included). Looping animations never end, so they aren't counted.
+# own timing (start + duration, delay included): their positions, and their colours and borders (element.options),
+# as Chart.animator.running counted. Looping animations never end, so they aren't counted.
 RUNNING_JS = """(c => c.getSortedVisibleDatasetMetas().flatMap(m => [m.dataset, ...m.data]).filter(Boolean)
-  .flatMap(el => Object.values(el.$animations || {})).filter(a => a.active() && !a._loop)
+  .flatMap(el => [...Object.values(el.$animations || {}), ...Object.values((el.options && el.options.$animations) || {})])
+  .filter(a => a.active() && !a._loop)
   .map(a => a._start + a._duration))"""
 
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars), or the nearest one with a
@@ -208,7 +216,7 @@ REMOVE_TEST_CHART_JS = """() => {
 # Why a chart isn't drawn, or null if it is. check_drawn skips a canvas that isn't on screen before it waits, so
 # here one that isn't (or is no longer on the page) fails. A blank canvas is fine for a chart with nothing to paint
 # (EMPTY). "Stuck" means an animation on any property is still going (RUNNING): bar heights and point positions,
-# pie slice angles. While waiting (final false), a chart still animating returns at once, without reading its
+# pie slice angles, colours and borders. While waiting (final false), a chart still animating returns at once, without reading its
 # pixels; the final answer reports a blank canvas first.
 # Returns what went wrong instead of throwing, so the rest of the run still reports.
 NOT_DRAWN_JS = """(cv, o) => {
