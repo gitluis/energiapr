@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-08
+
+### Consumption
+- **Highest month readable on the season band** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1 and §7) — the amber of the tallest bar in *kWh a day, by month* (`--peak`) was 2.9:1 on the page and 2.6:1 on the June–October season band, under the 3:1 needed for a chart mark. It is now `#B1701E`, the same amber blended 20% toward `--ink` (as the estimated hover fill is derived from existing colours): 4.0:1 on the page and 3.6:1 on the band, still clearly apart from the blue bars. The legend swatch follows.
+
+### Technical
+- `tools/check_app.py` — `--peak` must reach 3:1 on `--bg` and `--season` (`CONTRAST_JS`).
+
+---
+
 ## [0.7.2] — 2026-11-06
 
 ### Technical

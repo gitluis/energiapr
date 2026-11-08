@@ -157,6 +157,17 @@ TEST_CHART_JS = """() => {
   });
 }"""
 
+# WCAG contrast of one colour token against others: [[name, ratio], …]
+CONTRAST_JS = """([fg, bgs]) => {
+  const lum = hex => {
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const f = lum(ChartKit.css(fg));
+  return bgs.map(b => { const l = lum(ChartKit.css(b)); return [b, (Math.max(f, l) + 0.05) / (Math.min(f, l) + 0.05)]; });
+}"""
+
 # Destroys the test chart, leaving the page's own charts alone, and removes its box (if it got that far).
 REMOVE_TEST_CHART_JS = """() => {
   const c = Chart.getChart('hover-test-chart');
@@ -948,6 +959,10 @@ def main():
             if charts and size == "desktop":
                 hover_test_chart(page, f"[{size}]", fails)
                 check_swatch_rules(page, f"[{size}]", fails)
+                # A solid mark that stands out (the highest month) must reach 3:1 on the page and on the AC-season band
+                for name, ratio in page.evaluate(CONTRAST_JS, ["--peak", ["--bg", "--season"]]):
+                    if ratio < 3:
+                        fails.append(f"[{size}] --peak contrast on {name} is {ratio:.2f}:1, needs 3:1")
 
             for lang in ["en", "es"]:
                 for level in ["simple", "detailed"]:

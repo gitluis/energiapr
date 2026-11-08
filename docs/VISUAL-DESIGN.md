@@ -114,7 +114,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--accent` | `#1F5C9E` | Brand blue: links, the headline kWh figure, primary button, focus ring |
 | `--accent-hover` | `#14406F` | Link hover |
 | `--bar` | `#2F6DB0` | kWh bars (actual) |
-| `--peak` | `#D9841A` | Highest month's bar on the Consumption chart |
+| `--peak` | `#B1701E` | Highest month's bar on the Consumption chart. The first amber (`#D9841A`) blended 20% toward `--ink`, so it reaches 3:1 on `--bg` (4.0:1) and on `--season` (3.6:1) |
 | `--bar-strong` | `#1B4F86` | Highlighted bar (e.g. the peak month) |
 | `--bar-light` | `#9CC0E4` | First tier step |
 | `--cell` | `#DCE8F5` | Actual-reading cells in the timeline |
@@ -190,7 +190,7 @@ Shared rules:
 | Chart | Tab | Spec |
 |---|---|---|
 | **Last 24 bills** | Home | Bars of kWh per bill on the left axis. A line of the all-in ¢/kWh on the right axis, drawn in `--ink` with a white halo, with its endpoint dotted and labelled. Bars up to 40 px wide. Hatched estimated bars, a corrected outline, the rate-period boundary, month labels and a year label at each January. |
-| **kWh a day, by month** | Consumption | 12 bars (Jan–Dec), each averaging that calendar month across years, with its value on top. Bars up to 64 px wide. The peak bar is `--peak` (amber); the Highest tile's figure stays ink. An AC-season band (`--season`) runs Jun–Oct. An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
+| **kWh a day, by month** | Consumption | 12 bars (Jan–Dec), each averaging that calendar month across years, with its value on top. Bars up to 64 px wide. The peak bar is `--peak` (a darker amber, at least 3:1 on the page and on the season band); the Highest tile's figure stays ink. An AC-season band (`--season`) runs Jun–Oct. An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar (44 px tall) per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell (64 px tall) per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two horizontal bars, 20 px tall (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
