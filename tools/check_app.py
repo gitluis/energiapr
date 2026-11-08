@@ -9,8 +9,9 @@ definitions panel) and that a first visit opens in the browser's language. Page-
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
 `node tools/check_parser.js --print`, the layout docs/BILL-FORMATS.md records) and fed through
-the real flow: file picker → pdf.js → parser → review page → Save → Home → reload. It is a
-plumbing check, not a synthetic bill (Q2): the owner's real bills are the parser's real test.
+the real flow: file picker → pdf.js → parser → review page → Save (double-clicked: it saves once) →
+Home → reload. It is a plumbing check, not a synthetic bill (Q2): the owner's real bills are the
+parser's real test.
 
 Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a value: an
 empty bill, or a bar under 1 px tall once drawn, can't be hovered) of every chart on every page, and of
@@ -51,8 +52,8 @@ Then the import flow (check_import): a bill added twice, a changed bill (keep an
 second account, samples kept apart from own bills (a file that mixes both included), nothing
 identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
 the question dialog with a question already open or without showModal (the confirm box), two imports at
-once (one after the other, both kept; also bills saved from the PDF review page behind an open question),
-and Clear everything.
+once (one after the other, both kept; also bills saved from the PDF review page, and the example bills,
+behind an open question), and Clear everything.
 Every account number, name and address used is invented.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
@@ -362,9 +363,11 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.fill("[data-f='charges.customer.amount']", str(PDF_BILL["charges"]["customer"]["amount"]))
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
     page.wait_for_timeout(100)
-    page.click("[data-action=save]")
+    page.dblclick("[data-action=save]")   # a double click saves once (ImportView._saving) and says so
     page.wait_for_function("State.source === 'user' && State.bills.length === 1", timeout=5000)
     page.wait_for_timeout(300)
+    if "Loaded 1 bill" not in page.inner_text("#toast"):
+        fails.append(f"{tag} a double click on Save ends on {page.inner_text('#toast')!r}, not \"Loaded 1 bill\"")
     saved = page.evaluate("State.bills[0]")
     if saved["id"] != PDF_BILL["id"] or saved["charges"]["current"] != PDF_BILL["charges"]["current"] or saved.get("warnings"):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
@@ -931,6 +934,21 @@ def check_import(page, base, fails):
     if count() != 12 or page.evaluate(rt6) != BILLS[6]["meter"]["readingType"]:
         bad(f"review page behind a question: {count()} bills (12 expected), kept bill reads {page.evaluate(rt6)!r}")
 
+    # Loading the example bills waits for an open question too, then replaces the bills as before.
+    changed7 = own(BILLS[7])
+    changed7["meter"]["readingType"] = "estimated" if BILLS[7]["meter"]["readingType"] == "actual" else "actual"
+    page.evaluate("b => { window.__a = UI.importText(JSON.stringify(b)); UI.loadSamples(); }", [changed7])
+    page.wait_for_selector("#ask[open]")
+    page.wait_for_timeout(300)
+    if count() != 12 or page.evaluate("State.source") != "user":
+        bad(f"example bills loaded while an import's question was open: {count()} bills, source {page.evaluate('State.source')}")
+    page.click("#ask [data-ask=no]")
+    page.evaluate("window.__a")
+    try:
+        page.wait_for_function("State.source === 'sample' && State.bills.length === %d" % len(BILLS), timeout=5000)
+    except PlaywrightTimeout:
+        bad(f"example bills after the question: {count()} bills, source {page.evaluate('State.source')}")
+
     # Clear everything removes the salt too.
     page.goto(f"{base}#/settings")
     page.click("[data-action=clear]")
@@ -1006,16 +1024,22 @@ ASK_JS = """async () => {
   const confirm0 = window.confirm;
   window.confirm = text => { out.confirmAsked = text; return true; };   // the user clicks OK
   out.noDialog = await settle(UI.ask({ text: 'third', yes: 'y', no: 'n' }), 1000);
-  window.confirm = confirm0;
   delete d.showModal;
   if (d.open) d.close();
+  // No question element at all: keep what is stored, and don't fall back to the confirm box.
+  const parent = d.parentNode, next = d.nextSibling;
+  d.remove();
+  out.noElement = await settle(UI.ask({ text: 'fourth', yes: 'y', no: 'n' }), 1000);
+  parent.insertBefore(d, next);
+  window.confirm = confirm0;
   return out;
 }"""
 
 
 def check_ask(page, bad):
     """A second question while one is open keeps what is stored and leaves the first one working.
-    A browser without <dialog>.showModal asks with the browser's confirm box (OK = yes)."""
+    A browser without <dialog>.showModal asks with the browser's confirm box (OK = yes); with no #ask
+    element at all, the stored bill is kept and the confirm box isn't used."""
     r = page.evaluate(ASK_JS)
     if r["second"] != "answered false" or r["shown"] != "first":
         bad(f"a second question while one is open: {r['second']}, dialog shows {r['shown']!r}")
@@ -1023,6 +1047,8 @@ def check_ask(page, bad):
         bad(f"the first question after a second one: {r['first']}")
     if r["noDialog"] != "answered true" or r.get("confirmAsked") != "third":
         bad(f"a question without showModal: {r['noDialog']}, confirm box asked {r.get('confirmAsked')!r}")
+    if r["noElement"] != "answered false" or r.get("confirmAsked") != "third":
+        bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
 def main():

@@ -175,12 +175,15 @@ const UI = {
   loadSamples() {
     if (UI.deleting()) return;
     const gen = UI._gen;
-    fetch('samples/bills.json')
+    // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
+    // either be saved over by it or save over the bills it just added.
+    const run = UI._importing.then(() => UI.stale(gen) ? null : fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
       .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
         .then(() => UI.toast(t('toast.samplesLoaded', { n: State.bills.length }), 'ok')))
-      .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000));
+      .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000)));
+    UI._importing = run.catch(() => {});
   },
 
   openImport() {
@@ -352,11 +355,14 @@ const UI = {
    */
   ask(o) {
     const d = $('#ask');
+    // No question element on the page: keep what is stored (the safe answer).
+    if (!d) return Promise.resolve(false);
     // No <dialog> support (older browsers): the browser's own OK / Cancel box, where OK is yes.
-    if (!d || typeof d.showModal !== 'function') {
+    if (typeof d.showModal !== 'function') {
       try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
     }
-    // A question already open (imports are queued, so only a direct caller gets here): keep what is stored.
+    // A question already open: keep what is stored. Not reached from the app (UI.addBills is the only caller, and imports
+    // are queued); kept as a guard so a second question can never replace the first one's text or buttons.
     if (d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
