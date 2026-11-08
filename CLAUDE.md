@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.5.0 — foundation + **Settings** + **Home** + **bill fingerprints** + **PDF import**. Consumption and Readings are open as #7 and #8.
+**Current version:** v0.6.0 — foundation + **Settings** + **Home** + **bill fingerprints** + **PDF import** + **Consumption**. Readings lands next, stacked on this branch (#8).
 
 ---
 
@@ -177,7 +177,7 @@ energiapr/
 │   └── eia-monthly.json  ← EIA monthly fuel series, 36 months (source, series_id, fetched_at)
 ├── reference/            ← Cited reference numbers (each row has source + date)
 │   ├── appliances.json   ← PR appliance table (typical watts, hours)
-│   ├── household-kwh.json ← Typical PR household monthly kWh
+│   ├── household-kwh.js  ← Benchmark consumption: EIA 2023–24 average per PR home, ≈460 kWh a month (JS so `file://` works)
 │   └── heat-rates.json   ← Generation heat-rate and fuel-cost assumptions
 ├── samples/
 │   ├── README.md
@@ -266,7 +266,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on every file on `master` is published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
-- No numbers in `reference/*.json` or in explainer copy without a cited source and date.
+- No numbers in `reference/*` or in explainer copy without a cited source and date.
 - No new place that stores data without updating the "Clear everything" path in Settings.
 
 ---

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.5.0">
+<html lang="en" data-version="0.6.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -363,6 +363,29 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* [/view-css:home] */
 
 /* [view-css:consumption] */
+.cons-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.cons-head.detailed { flex-direction: column; align-items: flex-start; gap: 10px; }
+.cons-head .lead { font-size: 30px; font-weight: 500; line-height: 1.25; max-width: 980px; }
+.cons-head .lead strong { font-weight: 800; }
+.cons-head .second { font-size: 22px; color: var(--ink-2); }
+@media (max-width: 640px) { .cons-head .lead { font-size: 24px; } .cons-head .second { font-size: 18px; } }
+.tiles-wrap { display: flex; flex-direction: column; gap: 10px; }
+.tier-rows { display: flex; flex-direction: column; gap: 18px; }
+.tier-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto; align-items: center; gap: 10px 18px; }
+@media (max-width: 760px) { .tier-row { grid-template-columns: 1fr; } }
+.tier-label { display: flex; flex-direction: column; gap: 2px; }
+.tier-bar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; background: var(--surface-2); }
+.tier-bar > span { display: flex; align-items: center; min-width: 0; font-family: var(--font-mono); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tier-bar > span > span { padding: 0 8px; }
+.tier-bar .seg1 { background: var(--bar-light); color: var(--ink); }
+.tier-bar .seg2 { background: var(--bar); color: var(--on-dark); }
+.tier-compares { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.tier-compare { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line-soft); border-radius: var(--r-tile); padding: 16px; min-width: 0; }
+.tier-compare h3 { font-size: 17px; font-weight: 800; }
+.tier-compare p { font-size: 15px; color: var(--ink-2); }
+.chg { font-weight: 700; }
+.chg.up { color: var(--warn-ink); }
+.chg.down { color: var(--ok-ink); }
 /* [/view-css:consumption] */
 
 /* [view-css:readings] */
@@ -425,6 +448,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <!-- [/view:home] -->
 
 <!-- [view:consumption] -->
+<script src="reference/household-kwh.js"></script>
+<script src="js/i18n/consumption.js"></script>
+<script src="js/views-consumption.js"></script>
 <!-- [/view:consumption] -->
 
 <!-- [view:readings] -->
