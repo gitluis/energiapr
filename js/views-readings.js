@@ -132,7 +132,7 @@ const ReadingsView = {
   /* ---------- 3. What happened ---------- */
   miniBars(p) {
     const max = Math.max(p.est.kwhDay || 0, p.next.kwhDay || 0, p.usual || 0) * 1.08 || 1;
-    const w = v => (v / max * 100).toFixed(2) + '%';
+    const w = v => ((v || 0) / max * 100).toFixed(2) + '%';
     return `<div class="mini" role="img" aria-label="${escapeAttr(t('read.mini.aria', {
       est: Fmt.num(p.est.kwhDay, 1), next: Fmt.num(p.next.kwhDay, 1), usual: Fmt.num(p.usual, 1)
     }))}">
@@ -245,10 +245,10 @@ const ReadingsView = {
     A.pairs.forEach(p => { pairByEst[p.est.id] = p; pairByNext[p.next.id] = p; });
     const lastActual = A.rows.map(r => r.readingType).lastIndexOf('actual');
     const L = isDetailed() ? 'detailed' : 'simple';
-    const note = r => {
+    const note = (r, i) => {
       const out = [];
       if (pairByEst[r.id]) out.push(t('read.note.' + L + '.est', { next: Fmt.monthYear(pairByEst[r.id].next.ym) }));
-      else if (r.readingType === 'estimated') out.push(t('read.note.' + L + (A.rows.indexOf(r) > lastActual ? '.estPending' : '.estNoPair')));
+      else if (r.readingType === 'estimated') out.push(t('read.note.' + L + (i > lastActual ? '.estPending' : '.estNoPair')));
       if (pairByNext[r.id]) out.push(t('read.note.' + L + '.catchUp', { est: Fmt.monthYear(pairByNext[r.id].est.ym), x: Fmt.num(pairByNext[r.id].factor, 2) }));
       if (r.corrected) out.push(t('read.note.' + L + '.corr', { by: Fmt.monthYear(r.corrected.byEnd.slice(0, 7)) }));
       return escapeHtml(out.join(' '));
@@ -261,9 +261,9 @@ const ReadingsView = {
     };
     const cols = [{ label: t('read.col.bill') }, { label: t('read.col.reading') }, { label: t('read.col.days'), num: true },
       { label: t('unit.kwh'), num: true }, { label: t('unit.kwhDay'), num: true }, { label: t('read.col.note') }];
-    const rows = A.rows.slice().reverse().map(r => [
-      escapeHtml(Fmt.monthYear(r.ym)), reading(r), escapeHtml(Fmt.num(r.days)), escapeHtml(Fmt.num(r.kwh)), escapeHtml(Fmt.num(r.kwhDay, 1)), note(r)
-    ]);
+    const rows = A.rows.map((r, i) => [
+      escapeHtml(Fmt.monthYear(r.ym)), reading(r), escapeHtml(Fmt.num(r.days)), escapeHtml(Fmt.num(r.kwh)), escapeHtml(Fmt.num(r.kwhDay, 1)), note(r, i)
+    ]).reverse();
     return UI.expander('read-all', t('read.table.show'), t('read.table.hide'), UI.table(cols, rows));
   }
 };
