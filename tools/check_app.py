@@ -51,7 +51,8 @@ Then the import flow (check_import): a bill added twice, a changed bill (keep an
 second account, samples kept apart from own bills (a file that mixes both included), nothing
 identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
 the question dialog with a question already open or without showModal (the confirm box), two imports at
-once (one after the other, both kept), and Clear everything.
+once (one after the other, both kept; also bills saved from the PDF review page behind an open question),
+and Clear everything.
 Every account number, name and address used is invented.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
@@ -778,7 +779,7 @@ STORAGE_JS = """async () => {
 
 
 def check_import(page, base, fails):
-    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText)."""
+    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText, UI.addBills)."""
     def bad(msg):
         fails.append(f"[import] {msg}")
 
@@ -914,6 +915,21 @@ def check_import(page, base, fails):
     page.evaluate("Promise.all([window.__a, window.__b])")
     if count() != 11 or page.evaluate(rt5) != changed5["meter"]["readingType"]:
         bad(f"two imports at once: {count()} bills (11 expected), changed bill reads {page.evaluate(rt5)!r}")
+
+    # Bills saved from the PDF review page (ImportView.save → UI.addBills) wait for an open question too.
+    changed6 = own(BILLS[6])
+    changed6["meter"]["readingType"] = "estimated" if BILLS[6]["meter"]["readingType"] == "actual" else "actual"
+    rt6 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[6]["id"])
+    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.addBills(b); }",
+                  [[changed6], [own(BILLS[17])]])
+    page.wait_for_selector("#ask[open]")
+    page.wait_for_timeout(300)
+    if count() != 11:
+        bad(f"bills from the review page saved while an import's question was open: {count()} bills")
+    page.click("#ask [data-ask=no]")
+    page.evaluate("Promise.all([window.__a, window.__b])")
+    if count() != 12 or page.evaluate(rt6) != BILLS[6]["meter"]["readingType"]:
+        bad(f"review page behind a question: {count()} bills (12 expected), kept bill reads {page.evaluate(rt6)!r}")
 
     # Clear everything removes the salt too.
     page.goto(f"{base}#/settings")
