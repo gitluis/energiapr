@@ -241,9 +241,9 @@ def make_test_pdf(tmpdir):
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     """Picker → review page → Save → Home shows the bill → survives a reload."""
     page.goto(f"{base}#/settings")
-    page.wait_for_selector("[data-action=import]")
+    page.wait_for_selector("main [data-action=import]")
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(pdf_path))
     try:
         page.wait_for_selector(".imp-card", timeout=20000)
@@ -309,9 +309,9 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if not re.fullmatch(r"[0-9a-f]{64}", page.evaluate("State.bills[0].account.key || ''")):
         fails.append(f"{tag} the bill saved from a PDF has no account key")
     page.goto(f"{base}#/settings")
-    page.wait_for_selector("[data-action=import]")
+    page.wait_for_selector("main [data-action=import]")
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(pdf_path))
     page.wait_for_selector(".imp-card", timeout=20000)
     if "You already added this bill" not in page.inner_text("main"):
@@ -328,7 +328,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     junk = pathlib.Path(pdf_path).with_name("junk.pdf")
     junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(junk))
     page.wait_for_selector(".imp-card", timeout=20000)
     if "doesn't look like" not in page.inner_text("main"):
@@ -727,7 +727,7 @@ def check_import(page, base, fails):
         bad(f"a sample added twice: {count()} bills, toast {toast!r}")
     # A file mixing sample and own bills is turned away, so the samples never become own bills.
     toast = imp([own(BILLS[0]), BILLS[1]])
-    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
+    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "example bills" not in toast:
         bad(f"mixed file onto samples: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
 
     # Own bills replace the samples; the same file again adds nothing.
@@ -790,10 +790,10 @@ def check_import(page, base, fails):
     if count() != 9 or "different account" not in toast or OTHER_ACCOUNT[-4:] in toast:
         bad(f"second account: {count()} bills, toast {toast!r}")
     toast = imp([BILLS[12]])
-    if count() != 9 or "sample bills" not in toast:
+    if count() != 9 or "example bills" not in toast:
         bad(f"sample into own bills: {count()} bills, toast {toast!r}")
     toast = imp([own(BILLS[13]), BILLS[14]])
-    if count() != 9 or page.evaluate(SAMPLE_STORED) or "sample bills" not in toast:
+    if count() != 9 or page.evaluate(SAMPLE_STORED) or "example bills" not in toast:
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
     # A bill with no account number (an export) belongs to the account already here.
     toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
