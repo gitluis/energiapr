@@ -19,9 +19,9 @@ motion; with reduced motion at least one page chart must be hovered. The test ch
 empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully,
 with at least one row and the bar listed first, and its swatches must be solid (no white ring), visible
 on the dark tooltip, and different for series of different colours. The hovered bar must be drawn with
-its thin ink outline. A chart on screen that can't be hovered (no chart on the canvas, no bars or points
-with a value) fails. One that isn't on screen is skipped, and one that already failed the draw check
-isn't hovered, so a problem is reported once.
+its thin ink outline, and no hatched bar may hover to the same pattern. A chart on screen that can't be
+hovered (no chart on the canvas, no bars or points with a value) fails. One that isn't on screen is
+skipped, and one that already failed the draw check isn't hovered, so a problem is reported once.
 
 Draw: every chart on every page, at both widths (and on desktop with reduced motion), must actually
 draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions,
@@ -141,7 +141,14 @@ TOOLTIP_JS = """(cv) => {
     const o = a.element.options;
     if (key(o.borderColor) !== ink || o.borderWidth !== 1) outline.push(`${o.borderWidth}px ${o.borderColor}`);
   });
-  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch, outline };
+  // Hatched (estimated) bars must have a hover fill of their own: Chart.js returns a pattern unchanged on hover.
+  // Checked on every bar's resolved hover style, not only the hovered one, which is seldom estimated.
+  const hatch = [];
+  c.getSortedVisibleDatasetMetas().filter(m => m.type === 'bar').forEach(m => m.data.forEach((_, i) => {
+    const rest = m.controller.getStyle(i, false).backgroundColor, hov = m.controller.getStyle(i, true).backgroundColor;
+    if (typeof CanvasPattern !== 'undefined' && rest instanceof CanvasPattern && hov === rest) hatch.push(i);
+  }));
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch, outline, hatch };
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
@@ -634,6 +641,7 @@ def hover(page, canvas, tag, fails, must_show=False):
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
     fails += [f"{tag} hovered bar has no 1px ink outline (border is {got})" for got in tip["outline"]]
+    fails += [f"{tag} hatched bar {i} doesn't change on hover (same pattern)" for i in tip["hatch"]]
     return True
 
 
