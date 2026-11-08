@@ -1,13 +1,15 @@
 /* EnergíaPR — i18n/consumption.js: Consumption (VISUAL-DESIGN.md §8.2). */
 I18N.add({
   en: {
-    'cons.eyebrow': '{range} · {n} bills',
+    'cons.eyebrow.one': '{range} · 1 bill',
+    'cons.eyebrow.other': '{range} · {n} bills',
     'cons.trend.rising': 'Rising',
     'cons.trend.flat': 'Steady',
     'cons.trend.falling': 'Falling',
     'cons.trend.window': 'last {n} bills',
 
-    'cons.detailed.avg': 'Across these {n} bills you used **{month} kWh a month** on average, about **{day} kWh a day**.',
+    'cons.detailed.avg.one': 'On this bill you used **{month} kWh**, about **{day} kWh a day**.',
+    'cons.detailed.avg.other': 'Across these {n} bills you used **{month} kWh a month** on average, about **{day} kWh a day**.',
     'cons.detailed.trend.rising': 'Over the last {n} bills your use has been **rising**: about **{pct} more** a day by the end than at the start.',
     'cons.detailed.trend.falling': 'Over the last {n} bills your use has been **falling**: about **{pct} less** a day by the end than at the start.',
     'cons.detailed.trend.flat': 'Over the last {n} bills your use has stayed **about the same**.',
@@ -31,7 +33,7 @@ I18N.add({
     'cons.foot.avg.many': 'Average of your bills for each month',
     'cons.foot.avg.one': 'One bill per month',
     'cons.foot.spread': 'estimates spread evenly',
-    'cons.foot.bench': 'dashed line: a typical Puerto Rico home, about {kwh} kWh a month (EIA, 2023–24)',
+    'cons.foot.bench': 'dashed line: a typical Puerto Rico home, about {kwh} kWh a month (EIA, {years})',
     'cons.note.month.title': 'Which month is which?',
     'cons.note.month.text': 'Each month is the bill named after it, as the utility names them: the July bill covers mid-June to mid-July.',
     'cons.note.spread.title': 'Why spread the estimates?',
@@ -39,6 +41,7 @@ I18N.add({
     'cons.note.bench.title': 'The dashed line',
     'cons.note.bench.text': "About {kwh} kWh a month ({day} kWh a day): what an average Puerto Rico home bought in 2023 and 2024, from EIA's sales and customer counts. Homes with solar panels buy less, so they pull it down, and small apartments count too. It is a year-round average, so summer months sit above it.",
     'cons.note.bench.source': 'Source: U.S. EIA, Electric Power Annual ({years}).',
+    'cons.note.bench.source2': 'Customer counts.',
 
     'cons.tier.title': 'First {th} kWh vs the rest',
     'cons.tier.sub': 'Average base energy per bill, for each set of rates. The base price can step up above {th} kWh.',
@@ -50,6 +53,7 @@ I18N.add({
     'cons.tier.premium': '+{cents} above {th} · ≈ {month}/mo',
     'cons.tier.discount': '−{cents} above {th}',
     'cons.tier.same': 'Same price for every kWh',
+    'cons.tier.unseen': 'No bill went above {th} kWh',
     'cons.tier.aria': '{k1} kWh in the first {th} and {k2} kWh above it, on average.',
     'cons.tier.foot': 'Base energy only. Riders cost the same for every kWh.',
     'cons.tier.col.kwh': 'kWh',
@@ -58,6 +62,7 @@ I18N.add({
     'cons.tier.sentence.premium': 'Every kWh above {th} cost **{cents} more** in the base charge: about **{month} a month** on these bills.',
     'cons.tier.sentence.discount': 'Every kWh above {th} cost **{cents} less** in the base charge.',
     'cons.tier.sentence.same': 'There is **no extra price above {th} kWh**: every kWh costs the same base rate.',
+    'cons.tier.sentence.unseen': "No bill with these rates went above {th} kWh, so they don't show what a kWh above it costs.",
     'cons.note.basePart.title': 'Base energy is only part of the price',
     'cons.note.basePart.text': 'The riders (fuel, purchased power and the rest) are charged on every kWh at the same rate, so they are not split here.',
 
@@ -78,13 +83,15 @@ I18N.add({
   },
 
   es: {
-    'cons.eyebrow': '{range} · {n} facturas',
+    'cons.eyebrow.one': '{range} · 1 factura',
+    'cons.eyebrow.other': '{range} · {n} facturas',
     'cons.trend.rising': 'Subiendo',
     'cons.trend.flat': 'Estable',
     'cons.trend.falling': 'Bajando',
     'cons.trend.window': 'últimas {n} facturas',
 
-    'cons.detailed.avg': 'En estas {n} facturas usaste **{month} kWh al mes** en promedio, unos **{day} kWh al día**.',
+    'cons.detailed.avg.one': 'En esta factura usaste **{month} kWh**, unos **{day} kWh al día**.',
+    'cons.detailed.avg.other': 'En estas {n} facturas usaste **{month} kWh al mes** en promedio, unos **{day} kWh al día**.',
     'cons.detailed.trend.rising': 'En las últimas {n} facturas tu consumo ha ido **subiendo**: cerca de **{pct} más** al día al final que al principio.',
     'cons.detailed.trend.falling': 'En las últimas {n} facturas tu consumo ha ido **bajando**: cerca de **{pct} menos** al día al final que al principio.',
     'cons.detailed.trend.flat': 'En las últimas {n} facturas tu consumo se ha mantenido **más o menos igual**.',
@@ -108,7 +115,7 @@ I18N.add({
     'cons.foot.avg.many': 'Promedio de tus facturas de cada mes',
     'cons.foot.avg.one': 'Una factura por mes',
     'cons.foot.spread': 'estimados repartidos por igual',
-    'cons.foot.bench': 'línea discontinua: un hogar típico de Puerto Rico, unos {kwh} kWh al mes (EIA, 2023–24)',
+    'cons.foot.bench': 'línea discontinua: un hogar típico de Puerto Rico, unos {kwh} kWh al mes (EIA, {years})',
     'cons.note.month.title': '¿Qué mes es cuál?',
     'cons.note.month.text': 'Cada mes es la factura que lleva su nombre, como las nombra la compañía: la factura de julio cubre de mediados de junio a mediados de julio.',
     'cons.note.spread.title': '¿Por qué repartir los estimados?',
@@ -116,6 +123,7 @@ I18N.add({
     'cons.note.bench.title': 'La línea discontinua',
     'cons.note.bench.text': 'Unos {kwh} kWh al mes ({day} kWh al día): lo que compró un hogar promedio de Puerto Rico en 2023 y 2024, según las ventas y la cantidad de clientes de la EIA. Las casas con placas solares compran menos, así que lo bajan, y los apartamentos pequeños también cuentan. Es un promedio de todo el año, así que los meses de verano quedan por encima.',
     'cons.note.bench.source': 'Fuente: EIA de EE. UU., Electric Power Annual ({years}).',
+    'cons.note.bench.source2': 'Cantidad de clientes.',
 
     'cons.tier.title': 'Primeros {th} kWh vs. el resto',
     'cons.tier.sub': 'Promedio de energía base por factura, para cada juego de tarifas. El precio base puede subir por encima de {th} kWh.',
@@ -127,6 +135,7 @@ I18N.add({
     'cons.tier.premium': '+{cents} sobre {th} · ≈ {month} al mes',
     'cons.tier.discount': '−{cents} sobre {th}',
     'cons.tier.same': 'El mismo precio para cada kWh',
+    'cons.tier.unseen': 'Ninguna factura pasó de {th} kWh',
     'cons.tier.aria': '{k1} kWh en los primeros {th} y {k2} kWh por encima, en promedio.',
     'cons.tier.foot': 'Solo energía base. Las cláusulas cuestan lo mismo por cada kWh.',
     'cons.tier.col.kwh': 'kWh',
@@ -135,6 +144,7 @@ I18N.add({
     'cons.tier.sentence.premium': 'Cada kWh sobre {th} costó **{cents} más** en el cargo base: cerca de **{month} al mes** en estas facturas.',
     'cons.tier.sentence.discount': 'Cada kWh sobre {th} costó **{cents} menos** en el cargo base.',
     'cons.tier.sentence.same': '**No hay precio extra sobre {th} kWh**: cada kWh cuesta la misma tarifa base.',
+    'cons.tier.sentence.unseen': 'Ninguna factura con estas tarifas pasó de {th} kWh, así que no muestran cuánto cuesta un kWh por encima.',
     'cons.note.basePart.title': 'La energía base es solo parte del precio',
     'cons.note.basePart.text': 'Las cláusulas (combustible, compra de energía y las demás) se cobran a la misma tarifa por cada kWh, así que no se dividen aquí.',
 
