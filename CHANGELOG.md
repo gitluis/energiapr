@@ -9,9 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Shell
 - **Data tag beside the phone menu button** (`index.html`, `js/ui.js`, `js/i18n/core.js`) — at 760 px and narrower the tag that says whose data is on screen sat inside the closed menu, so with the banner gone nothing on screen said the figures were invented. It now stays beside the menu button with a short label (**Examples** / **Yours**, *Ejemplos* / *Tuyas*), the same dot, and the full count in its tooltip and screen-reader text; the menu no longer repeats it. The phone header keeps to one line down to 320 px (8 px between items). `docs/VISUAL-DESIGN.md` §4 updated.
+- **Phone menu closes when you tap the tab you're on, the logo or Add bills** (`js/ui.js`, `js/init.js`) — the menu only closed when the page changed, so tapping the tab already open, the logo on Home, or **Add bills** (which opens the file picker) left it open over the page. Every link in the menu, the logo and **Add bills** now close it first. `docs/VISUAL-DESIGN.md` §4 updated.
 
 ### Technical
 - `tools/check_app.py` — exactly one data tag is visible at each width, on phones beside the menu button with the menu closed, and the phone header stays on one line.
+- `tools/check_app.py` — on phones, the menu must close after tapping the current tab, the logo on Home and **Add bills**.
 
 ---
 

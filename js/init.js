@@ -16,6 +16,7 @@
     else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });
   $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
+  $('.brand').addEventListener('click', () => { if (UI._navOpen) UI.toggleNav(false); });   // on Home there's no hashchange to close it
   // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', e => {
