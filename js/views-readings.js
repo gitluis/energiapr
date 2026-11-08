@@ -38,32 +38,34 @@ const ReadingsView = {
     if (!isDetailed()) {
       const latestTile = latestEst
         ? UI.statTile(t('read.tile.latest', { month: Fmt.monthYear(latest.ym) }), t('status.estimated'), '',
-          { tone: 'warn', subHtml: escapeHtml(t('read.tile.sendBy', { date: latest.due ? Fmt.date(latest.due) : '—' })) })
+          { tone: 'warn', subHtml: escapeHtml(t('read.tile.sendBy', { date: latest.due ? Fmt.date(latest.due) : Fmt.NONE })) })
         : UI.statTile(t('read.tile.latest', { month: Fmt.monthYear(latest.ym) }),
           latest.readingType === 'actual' ? t('status.actual') : t('status.unknown'), '', { tone: latest.readingType === 'actual' ? 'ok' : '' });
       return `<section class="tiles read-tiles">
         ${UI.statTile(t('read.tile.estimated'), t('read.tile.nOfM', { n, total }), '')}
-        ${UI.statTile(t('read.tile.cost'), Fmt.money(cost), '', A.pairs.length ? {} : { subHtml: escapeHtml(t('read.tile.noPairs')) })}
+        ${UI.statTile(t('read.tile.cost'), Fmt.money(cost), '', !A.pairs.length ? { subHtml: escapeHtml(t('read.tile.noPairs')) }
+          : (cost < -0.005 ? { subHtml: escapeHtml(t('read.chip.saved', { amount: Fmt.money(-cost) })) } : {}))}
         ${UI.statTile(t('read.tile.corrected'), Fmt.num(A.corrected.length), '')}
         ${latestTile}
       </section>`;
     }
     const s = [];
     s.push(tHtml(n ? 'read.detailed.count' : 'read.detailed.countNone', { n, total }));
-    if (A.pairs.length) s.push(tHtml(cost > 0.005 ? 'read.detailed.cost' : 'read.detailed.costNone', { amount: Fmt.money(cost), n: A.pairs.length }));
+    if (A.pairs.length) s.push(tHtml(cost > 0.005 ? 'read.detailed.cost' : (cost < -0.005 ? 'read.detailed.saved' : 'read.detailed.costNone'),
+      { amount: Fmt.money(Math.abs(cost)), n: A.pairs.length }));
     if (A.corrected.length) s.push(tHtml('read.detailed.corrected', { n: A.corrected.length }));
     if (unknown) s.push(tHtml('read.detailed.unknown', { n: unknown }));
     const line = latestEst
-      ? `<p class="read-latest tone-warn">${UI.icon('warn')}<span>${tHtml('read.detailed.latestEst', { month: Fmt.monthYear(latest.ym), date: latest.due ? Fmt.date(latest.due) : '—' })}</span></p>`
-      : `<p class="read-latest tone-ok">${UI.icon('ok')}<span>${tHtml('read.detailed.latestOk', { month: Fmt.monthYear(latest.ym) })}</span></p>`;
+      ? `<p class="read-latest tone-warn">${UI.icon('warn')}<span>${tHtml('read.detailed.latestEst', { month: Fmt.monthYear(latest.ym), date: latest.due ? Fmt.date(latest.due) : Fmt.NONE })}</span></p>`
+      : latest.readingType === 'actual'
+        ? `<p class="read-latest tone-ok">${UI.icon('ok')}<span>${tHtml('read.detailed.latestOk', { month: Fmt.monthYear(latest.ym) })}</span></p>`
+        : `<p class="read-latest tone-info">${UI.icon('info')}<span>${tHtml('read.detailed.latestUnk', { month: Fmt.monthYear(latest.ym) })}</span></p>`;
     return `<section class="read-head"><p class="lead">${s.join(' ')}</p>${line}</section>`;
   },
 
   /* ---------- 2. Timeline ---------- */
   timeline(A) {
     const rows = A.rows;
-    const pairByEst = {};
-    A.pairs.forEach(p => { pairByEst[p.estIndex] = p; });
     const cells = rows.map((r, i) => {
       const cls = ['cell'];
       if (r.readingType === 'estimated') cls.push('est');
@@ -82,6 +84,7 @@ const ReadingsView = {
       </li>`;
     }).join('');
     const legend = [{ label: t('status.actual'), kind: 'cell' }, { label: t('status.estimated'), kind: 'est' }];
+    if (rows.some(r => r.readingType === 'unknown')) legend.push({ label: t('status.unknown'), kind: 'unk' });
     if (A.corrected.length) legend.push({ label: t('status.corrected'), kind: 'corr' });
     const minWidth = rows.length * (ReadingsView.MIN_CELL + 4);
     return UI.card({
@@ -106,7 +109,15 @@ const ReadingsView = {
     svg.setAttribute('width', String(Math.round(box.width)));
     if (!ReadingsView._resizeWired) {
       ReadingsView._resizeWired = true;
-      window.addEventListener('resize', () => { if (State.view === 'readings' && $('.tl-arrows')) ReadingsView.drawArrows(UI.analysis(), $('#main')); });
+      let queued = false;
+      window.addEventListener('resize', () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          if (State.view === 'readings' && $('.tl-arrows')) ReadingsView.drawArrows(UI.analysis(), $('#main'));
+        });
+      });
     }
     const parts = A.pairs.map(p => {
       const x0 = cx(p.estIndex), x1 = cx(p.nextIndex);
@@ -120,10 +131,10 @@ const ReadingsView = {
 
   /* ---------- 3. What happened ---------- */
   miniBars(p) {
-    const max = Math.max(p.est.kwhDay, p.next.kwhDay, p.usual || 0) * 1.08;
+    const max = Math.max(p.est.kwhDay || 0, p.next.kwhDay || 0, p.usual || 0) * 1.08 || 1;
     const w = v => (v / max * 100).toFixed(2) + '%';
     return `<div class="mini" role="img" aria-label="${escapeAttr(t('read.mini.aria', {
-      est: Fmt.num(p.est.kwhDay, 1), next: Fmt.num(p.next.kwhDay, 1), usual: p.usual ? Fmt.num(p.usual, 1) : '—'
+      est: Fmt.num(p.est.kwhDay, 1), next: Fmt.num(p.next.kwhDay, 1), usual: Fmt.num(p.usual, 1)
     }))}">
       <div class="mini-row"><span class="mini-label">${escapeHtml(Fmt.month(p.est.ym))}</span>
         <span class="mini-track"><span class="mini-bar est" style="width:${w(p.est.kwhDay)}"></span>${p.usual ? `<span class="mini-usual" style="left:${w(p.usual)}"></span>` : ''}</span>
@@ -143,12 +154,12 @@ const ReadingsView = {
     let text = '';
     if (isDetailed()) {
       const parts = [tHtml('read.case.pairStory', {
-        est: Fmt.monthYear(p.est.ym), estDay: Fmt.num(p.est.kwhDay, 1), usual: p.usual ? Fmt.num(p.usual, 1) : '—',
-        next: Fmt.monthYear(p.next.ym), nextDay: Fmt.num(p.next.kwhDay, 1), x: p.factor ? Fmt.num(p.factor, 2) : '—'
+        est: Fmt.monthYear(p.est.ym), estDay: Fmt.num(p.est.kwhDay, 1), usual: Fmt.num(p.usual, 1),
+        next: Fmt.monthYear(p.next.ym), nextDay: Fmt.num(p.next.kwhDay, 1), x: Fmt.num(p.factor, 2)
       })];
       const c = p.cost.cost;
       const same = ReadingsView.sameRates(p.est, p.next);
-      if (Math.abs(c) < 0.005) parts.push(tHtml(same ? 'read.case.costZeroSame' : 'read.case.costZero', { even: Fmt.money(p.cost.even), charged: Fmt.money(p.cost.charged) }));
+      if (Math.abs(c) < 0.005) parts.push(tHtml('read.case.costZero', { even: Fmt.money(p.cost.even), charged: Fmt.money(p.cost.charged) }));
       else parts.push(tHtml(c > 0 ? 'read.case.costUp' : 'read.case.costDown', {
         even: Fmt.money(p.cost.even), charged: Fmt.money(p.cost.charged), cost: Fmt.money(Math.abs(c)), next: Fmt.monthYear(p.next.ym),
         why: t(same ? 'read.case.whyTier' : (c > 0 ? 'read.case.whyRatesUp' : 'read.case.whyRatesDown'), { next: Fmt.monthYear(p.next.ym) })
@@ -167,8 +178,8 @@ const ReadingsView = {
     const c = r.corrected;
     const title = t('read.case.corrTitle', { month: Fmt.monthYear(r.ym), by: Fmt.monthYear(c.byEnd.slice(0, 7)) });
     const changed = c.changed.map(x => x.perKwh
-      ? t('read.case.changeRate', { name: ReadingsView.lineName(x.code, x.label), before: x.before == null ? '—' : Fmt.num(x.before * 100, 2) + '¢', after: x.after == null ? '—' : Fmt.num(x.after * 100, 2) + '¢' })
-      : t('read.case.changeAmount', { name: ReadingsView.lineName(x.code, x.label), before: x.before == null ? '—' : Fmt.money(x.before), after: x.after == null ? '—' : Fmt.money(x.after) }));
+      ? t('read.case.changeRate', { name: ReadingsView.lineName(x.code, x.label), before: Fmt.cents(x.before, 2), after: Fmt.cents(x.after, 2) })
+      : t('read.case.changeAmount', { name: ReadingsView.lineName(x.code, x.label), before: x.before == null ? Fmt.NONE : Fmt.money(x.before), after: x.after == null ? Fmt.NONE : Fmt.money(x.after) }));
     const net = c.net != null ? c.net : Calc.round2(c.newAmount - c.oldAmount);
     const netChip = net < 0 ? UI.chip(t('read.chip.credit', { amount: Fmt.money(-net) }), 'ok')
       : (net > 0 ? UI.chip(t('read.chip.extra', { amount: Fmt.money(net) }), 'warn') : UI.chip(t('read.chip.noChange'), 'neutral'));
@@ -184,7 +195,7 @@ const ReadingsView = {
         ${UI.table([{ label: '' }, { label: t('unit.kwh'), num: true }, { label: t('read.case.col.amount'), num: true }], [
           [escapeHtml(t('read.case.row.old')), escapeHtml(Fmt.num(c.oldKwh)), escapeHtml(Fmt.money(c.oldAmount))],
           [escapeHtml(t('read.case.row.new')), escapeHtml(Fmt.num(c.newKwh)), escapeHtml(Fmt.money(c.newAmount))],
-          [`<strong>${escapeHtml(t(net < 0 ? 'read.case.row.credit' : 'read.case.row.extra'))}</strong>`, '', `<strong>${escapeHtml(Fmt.money(Math.abs(net)))}</strong>`]
+          [`<strong>${escapeHtml(t(net < 0 ? 'read.case.row.credit' : (net > 0 ? 'read.case.row.extra' : 'read.chip.noChange')))}</strong>`, '', `<strong>${escapeHtml(Fmt.money(Math.abs(net)))}</strong>`]
         ])}`;
     }
     return `<article class="case-card corr-card">
@@ -232,12 +243,13 @@ const ReadingsView = {
   table(A) {
     const pairByEst = {}, pairByNext = {};
     A.pairs.forEach(p => { pairByEst[p.est.id] = p; pairByNext[p.next.id] = p; });
+    const lastActual = A.rows.map(r => r.readingType).lastIndexOf('actual');
     const L = isDetailed() ? 'detailed' : 'simple';
     const note = r => {
       const out = [];
       if (pairByEst[r.id]) out.push(t('read.note.' + L + '.est', { next: Fmt.monthYear(pairByEst[r.id].next.ym) }));
-      else if (r.readingType === 'estimated') out.push(t('read.note.' + L + '.estPending'));
-      if (pairByNext[r.id]) out.push(t('read.note.' + L + '.catchUp', { est: Fmt.monthYear(pairByNext[r.id].est.ym), x: Fmt.num(pairByNext[r.id].factor || 0, 2) }));
+      else if (r.readingType === 'estimated') out.push(t('read.note.' + L + (A.rows.indexOf(r) > lastActual ? '.estPending' : '.estNoPair')));
+      if (pairByNext[r.id]) out.push(t('read.note.' + L + '.catchUp', { est: Fmt.monthYear(pairByNext[r.id].est.ym), x: Fmt.num(pairByNext[r.id].factor, 2) }));
       if (r.corrected) out.push(t('read.note.' + L + '.corr', { by: Fmt.monthYear(r.corrected.byEnd.slice(0, 7)) }));
       return escapeHtml(out.join(' '));
     };

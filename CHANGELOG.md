@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - An estimated latest bill that hasn't caught up yet is noted as pending.
   - **If a bill looks wrong**: send a reading (Mi LUMA, phone), object before the due date (Ley 57-2014), outside help (NEPR, OIPC). Everything comes from `js/profile-luma.js`, with full wording in Detailed.
   - **Show all readings**: every bill with its reading chip, including the printed marker letter, days, kWh, kWh a day and a note (caught up in…, catch-up after…, corrected on…).
+  - **Edge cases** (review fixes): a latest bill whose reading type couldn't be read gets a neutral line in Detailed instead of "real reading"; estimates that saved money overall say "saved you" (Detailed sentence, Simple tile note); an estimate followed by another estimate or an unknown reading is noted as such, not as "no real reading since"; a correction with no net change reads "No change"; missing figures show "—" instead of ×0.00 or broken mini bars; the timeline legend lists *Unknown* when such bills exist; arrows are redrawn at most once per frame on resize.
 
 ---
 
