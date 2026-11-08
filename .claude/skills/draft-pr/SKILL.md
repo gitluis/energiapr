@@ -52,7 +52,7 @@ Fill `.github/pull_request_template.md` as `CLAUDE.md` §0 (PR layout) says:
 - **Merge order** and **Stacked** lines: only when they apply.
 - **Summary:** what the PR does, in a few lines, with `Closes #N` when it resolves an issue, ending `**Suggested version:** vX.Y.Z`, written literally.
 - **Root cause** and **How to reproduce the bug:** bug fixes only. The reproduction steps come before Manual QA steps.
-- **Files, Behavior, Trade-offs, Found, not fixed** (or "None").
+- **Files, Behavior, Trade-offs, Found issues, not fixed yet** (or "None").
   - UI changes need before/after screenshots in Simple and Detailed, English and Spanish. Images can't be attached from here, so describe the change in text and add: `Screenshots are in the Claude Code session, not attached here: <session link>`.
   - Storage changes say what happens to data already saved: kept, migrated or cleared.
 - **Automated checks:** the line and table from step 3.
@@ -65,7 +65,7 @@ Remove every part that doesn't apply and every template comment. No `---` separa
 ## 5. Open the draft
 
 1. Push the branch.
-2. Open the PR as a **draft** against `master`, titled `vX.Y.Z: <short title>` with `vX.Y.Z` written literally.
+2. Open the PR as a **draft** against `master`, titled `<short title>` alone, with no version or placeholder.
 3. Add labels from the repo's existing set (`CLAUDE.md` §0: no need to ask).
 4. Don't assign a milestone. If one fits, name it in the report and ask.
 

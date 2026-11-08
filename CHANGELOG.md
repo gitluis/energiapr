@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.7.5] — 2026-11-08
+
+### Docs
+- **Draft PR titles carry no version** (`CLAUDE.md` §0 What every PR includes, Draft PRs and Syncing with `master`, `.github/pull_request_template.md`, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): a draft's title is now the short title alone (e.g. `Home page`) instead of `vX.Y.Z: Home page`. The `vX.Y.Z` placeholder stays as the **Suggested version** at the end of the Summary, and as `X.Y.Z` in `CHANGELOG.md` and `index.html` on the branch. When @gitluis marks a draft ready for review, the version is put at the start of the title. `/draft-pr` opens drafts with the plain title; `/review-qa` stops on a PR whose title doesn't start with a real version, and asks for one if the PR is already marked ready. §0 Opening a PR says where a draft's placeholders are.
+- **Open drafts retitled**: the 15 drafts open on 2026-11-08 with `vX.Y.Z:` in their titles (#32–#34, #41–#45, #47–#50, #54–#56) drop it, e.g. `vX.Y.Z: Costs page` → `Costs page`. Their descriptions keep `**Suggested version:** vX.Y.Z`.
+- **"Found issues, not fixed yet"** (`.github/pull_request_template.md`, `CLAUDE.md` §0 PR layout and `/review-qa`, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): the **Found, not fixed** subsection under What changed is renamed, and so is the table `/review-qa` reports in chat. Same content: problems noticed but left for a later PR, or "None". Open PRs keep their old heading until `/review-qa` next updates their description, which renames it in place rather than adding a second section.
+
+---
+
 ## [0.7.4] — 2026-11-07
 
 ### Technical
