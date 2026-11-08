@@ -11,7 +11,11 @@ registerView('consumption', {
 });
 
 const ConsumptionView = {
+  _data: null,
+  _dataOf: null,
+  /** Everything the page draws from one analysis; computed once and reused by render and after (and level / language changes). */
   data(A) {
+    if (ConsumptionView._dataOf === A) return ConsumptionView._data;
     const trend = Calc.trend(A.rows, A.pairs);
     const kpis = Calc.kpis(A.rows, A.pairs);
     const season = Calc.seasonality(A.rows, A.pairs);
@@ -19,8 +23,12 @@ const ConsumptionView = {
     const peak = filled.reduce((a, b) => (b.value > a.value ? b : a), filled[0]);
     const low = filled.reduce((a, b) => (b.value < a.value ? b : a), filled[0]);
     const tiers = A.threshold == null ? [] : Calc.tiers(A.rows, A.periods);
-    return { trend, kpis, season, peak, low, tiers, bench: ConsumptionView.benchmark() };
+    ConsumptionView._dataOf = A;
+    ConsumptionView._data = { trend, kpis, season, peak, low, tiers, bench: ConsumptionView.benchmark() };
+    return ConsumptionView._data;
   },
+
+  benchYears(b) { return b.row.years.map(y => y.year).join('–'); },
 
   benchmark() {
     const R = window.Reference && Reference.householdKwh;
@@ -33,7 +41,16 @@ const ConsumptionView = {
   monthLong(m) {
     return new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m - 1, 15)));
   },
-  range(A) { return Fmt.monthYear(A.rows[0].ym) + ' – ' + Fmt.monthYear(A.latest.ym); },
+  range(A) {
+    const from = Fmt.monthYear(A.rows[0].ym), to = Fmt.monthYear(A.latest.ym);
+    return from === to ? from : from + ' – ' + to;
+  },
+  /** Change across the trend window relative to the fitted value at its start ("start to end"), not to the window's mean. */
+  startToEnd(trend) {
+    const span = trend.slope * (trend.n - 1);
+    const start = trend.mean - span / 2;
+    return start > 0 ? span / start : trend.rel;
+  },
   trendChip(trend) {
     if (!trend) return '';
     const tone = trend.dir === 'rising' ? 'warn' : (trend.dir === 'falling' ? 'ok' : 'neutral');
@@ -48,7 +65,7 @@ const ConsumptionView = {
     }
     const s = [tHtml('cons.detailed.avg', { month: Fmt.num(d.kpis.avgMonth), day: Fmt.num(d.kpis.avgDay, 1), n: A.rows.length })];
     if (d.trend) {
-      s.push(tHtml('cons.detailed.trend.' + d.trend.dir, { n: d.trend.n, pct: Fmt.pct(Math.abs(d.trend.rel)) }));
+      s.push(tHtml('cons.detailed.trend.' + d.trend.dir, { n: d.trend.n, pct: Fmt.pct(Math.abs(ConsumptionView.startToEnd(d.trend))) }));
     }
     const days = A.rows.map(r => r.days);
     return `<section class="cons-head detailed">
@@ -68,8 +85,9 @@ const ConsumptionView = {
     if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), t('unit.kwhDay')));
     if (k.lowest) tiles.push(UI.statTile(t('cons.tile.lowest', { month: Fmt.monthYear(k.lowest.ym) }), Fmt.num(k.lowest.kwhDay, 1), t('unit.kwhDay')));
     if (isDetailed() && d.trend) {
+      const ch = ConsumptionView.startToEnd(d.trend);
       tiles.push(UI.statTile(t('cons.tile.trend', { n: d.trend.n }), t('cons.trend.' + d.trend.dir), '',
-        { subHtml: escapeHtml(t('cons.tile.trendSub', { pct: (d.trend.rel >= 0 ? '+' : '−') + Fmt.pct(Math.abs(d.trend.rel)) })) }));
+        { subHtml: escapeHtml(t('cons.tile.trendSub', { pct: (ch >= 0 ? '+' : '−') + Fmt.pct(Math.abs(ch)) })) }));
     }
     const note = isDetailed() && k.excluded
       ? `<p class="small muted">${escapeHtml(t('cons.detailed.excluded', { n: k.excluded }))}</p>` : '';
@@ -83,25 +101,25 @@ const ConsumptionView = {
     if (d.bench) legend.push({ label: t('cons.legend.bench'), kind: 'dash' });
     const years = new Set(A.rows.map(r => r.ym.slice(0, 4))).size;
     const foot = [t('cons.foot.avg.' + (years > 1 ? 'many' : 'one')), A.pairs.length ? t('cons.foot.spread') : null,
-      d.bench ? t('cons.foot.bench', { kwh: Fmt.num(d.bench.row.kwhPerMonth) }) : null].filter(Boolean).join(' · ');
+      d.bench ? t('cons.foot.bench', { kwh: Fmt.num(d.bench.row.kwhPerMonth), years: ConsumptionView.benchYears(d.bench) }) : null].filter(Boolean).join(' · ');
     let notes = '';
     if (isDetailed()) {
       notes += `<div class="note"><h3>${escapeHtml(t('cons.note.month.title'))}</h3><p>${escapeHtml(t('cons.note.month.text'))}</p></div>`;
       if (A.pairs.length) notes += `<div class="note"><h3>${escapeHtml(t('cons.note.spread.title'))}</h3><p>${escapeHtml(t('cons.note.spread.text'))}</p></div>`;
       if (d.bench) {
         notes += `<div class="note"><h3>${escapeHtml(t('cons.note.bench.title'))}</h3><p>${escapeHtml(t('cons.note.bench.text', { kwh: Fmt.num(d.bench.row.kwhPerMonth), day: Fmt.num(d.bench.perDay, 1) }))}
-          <a href="${escapeAttr(d.bench.row.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('cons.note.bench.source', { years: d.bench.row.years.map(y => y.year).join('–') }))}</a></p></div>`;
+          <a href="${escapeAttr(d.bench.row.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('cons.note.bench.source', { years: ConsumptionView.benchYears(d.bench) }))}</a>${d.bench.row.url2
+            ? ` <a href="${escapeAttr(d.bench.row.url2)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('cons.note.bench.source2'))}</a>` : ''}</p></div>`;
       }
     }
+    const pl = d.peak ? {
+      peak: ConsumptionView.monthLong(d.peak.m), peakV: Fmt.num(d.peak.value, 1), low: ConsumptionView.monthLong(d.low.m), lowV: Fmt.num(d.low.value, 1)
+    } : null;
     return UI.card({
       title: t('cons.season.title'),
-      subtitle: isDetailed() && d.peak ? escapeHtml(t('cons.season.sub', {
-        peak: ConsumptionView.monthLong(d.peak.m), peakV: Fmt.num(d.peak.value, 1), low: ConsumptionView.monthLong(d.low.m), lowV: Fmt.num(d.low.value, 1)
-      })) : '',
+      subtitle: isDetailed() && pl ? escapeHtml(t('cons.season.sub', pl)) : '',
       legend,
-      bodyHtml: UI.chartBox('cons-season', t('cons.season.aria', {
-        peak: ConsumptionView.monthLong(d.peak.m), peakV: Fmt.num(d.peak.value, 1), low: ConsumptionView.monthLong(d.low.m), lowV: Fmt.num(d.low.value, 1)
-      }), 300),
+      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 300),
       footnote: isDetailed() ? '' : escapeHtml(foot),
       notesHtml: notes
     });
@@ -145,17 +163,21 @@ const ConsumptionView = {
     return from === to ? from : from + ' – ' + to;
   },
   premiumChip(tr, th) {
+    // No bill in this period went above the threshold, so its tier-2 rate was never printed (Calc falls back to tier 1).
+    if (!(tr.avgK2 > 0)) return UI.chip(t('cons.tier.unseen', { th: Fmt.num(th) }), 'neutral');
     if (tr.premium > 0) {
-      return UI.chip(t('cons.tier.premium', { cents: Fmt.num(tr.premium * 100, 2) + '¢', th: Fmt.num(th), month: Fmt.money(tr.premiumMonthly) }), 'warn');
+      return UI.chip(t('cons.tier.premium', { cents: Fmt.cents(tr.premium, 2), th: Fmt.num(th), month: Fmt.money(tr.premiumMonthly) }), 'warn');
     }
-    if (tr.premium < 0) return UI.chip(t('cons.tier.discount', { cents: Fmt.num(-tr.premium * 100, 2) + '¢', th: Fmt.num(th) }), 'ok');
+    if (tr.premium < 0) return UI.chip(t('cons.tier.discount', { cents: Fmt.cents(-tr.premium, 2), th: Fmt.num(th) }), 'ok');
     return UI.chip(t('cons.tier.same'), 'ok');
   },
   tierBar(tr, max, th) {
-    const w1 = tr.avgK1 / max * 100, w2 = tr.avgK2 / max * 100;
+    const w1 = max > 0 ? tr.avgK1 / max * 100 : 0, w2 = max > 0 ? tr.avgK2 / max * 100 : 0;
+    // A segment too narrow for its number shows none (the aria label and the Detailed table carry it) instead of a clipped one.
+    const seg = (cls, w, v) => `<span class="${cls}" style="width:${w.toFixed(2)}%">${w >= 8 ? `<span>${escapeHtml(Fmt.num(v))}</span>` : ''}</span>`;
     return `<div class="tier-bar" role="img" aria-label="${escapeAttr(t('cons.tier.aria', { k1: Fmt.num(tr.avgK1), k2: Fmt.num(tr.avgK2), th: Fmt.num(th) }))}">
-      <span class="seg1" style="width:${w1.toFixed(2)}%"><span>${escapeHtml(Fmt.num(tr.avgK1))}</span></span>
-      <span class="seg2" style="width:${w2.toFixed(2)}%"><span>${escapeHtml(Fmt.num(tr.avgK2))}</span></span>
+      ${seg('seg1', w1, tr.avgK1)}
+      ${seg('seg2', w2, tr.avgK2)}
     </div>`;
   },
 
@@ -178,13 +200,13 @@ const ConsumptionView = {
       const tbl = UI.table(
         [{ label: '' }, { label: t('cons.tier.col.kwh'), num: true }, { label: t('cons.tier.col.cost'), num: true }, { label: t('cons.tier.col.price'), num: true }],
         [
-          [escapeHtml(t('cons.tier.first', { th: Fmt.num(th) })), escapeHtml(Fmt.num(tr.avgK1)), escapeHtml(Fmt.money(tr.avgD1)), escapeHtml(Fmt.num(tr.t1 * 100, 3) + '¢')],
-          [escapeHtml(t('cons.tier.rest', { th: Fmt.num(th) })), escapeHtml(Fmt.num(tr.avgK2)), escapeHtml(Fmt.money(tr.avgD2)), escapeHtml(Fmt.num(tr.t2 * 100, 3) + '¢')],
+          [escapeHtml(t('cons.tier.first', { th: Fmt.num(th) })), escapeHtml(Fmt.num(tr.avgK1)), escapeHtml(Fmt.money(tr.avgD1)), escapeHtml(Fmt.cents(tr.t1, 3))],
+          [escapeHtml(t('cons.tier.rest', { th: Fmt.num(th) })), escapeHtml(Fmt.num(tr.avgK2)), escapeHtml(Fmt.money(tr.avgD2)), escapeHtml(tr.avgK2 > 0 ? Fmt.cents(tr.t2, 3) : Fmt.NONE)],
           [`<strong>${escapeHtml(t('cons.tier.all'))}</strong>`, `<strong>${escapeHtml(Fmt.num(tr.avgK1 + tr.avgK2))}</strong>`, `<strong>${escapeHtml(Fmt.money(tr.avgD))}</strong>`, '']
         ]);
-      const sentence = tr.premium > 0
-        ? tHtml('cons.tier.sentence.premium', { cents: Fmt.num(tr.premium * 100, 2) + '¢', th: Fmt.num(th), month: Fmt.money(tr.premiumMonthly) })
-        : (tr.premium < 0 ? tHtml('cons.tier.sentence.discount', { cents: Fmt.num(-tr.premium * 100, 2) + '¢', th: Fmt.num(th) })
+      const sentence = !(tr.avgK2 > 0) ? tHtml('cons.tier.sentence.unseen', { th: Fmt.num(th) }) : tr.premium > 0
+        ? tHtml('cons.tier.sentence.premium', { cents: Fmt.cents(tr.premium, 2), th: Fmt.num(th), month: Fmt.money(tr.premiumMonthly) })
+        : (tr.premium < 0 ? tHtml('cons.tier.sentence.discount', { cents: Fmt.cents(-tr.premium, 2), th: Fmt.num(th) })
           : tHtml('cons.tier.sentence.same', { th: Fmt.num(th) }));
       return `<div class="tier-compare">
         <h3>${escapeHtml(ConsumptionView.periodName(tr.period))} <span class="muted small">${escapeHtml(t('cons.tier.avgOf', { n: tr.n }))}</span></h3>
@@ -209,7 +231,8 @@ const ConsumptionView = {
     const noteChip = n => (n === 'estimated' ? UI.chip(t('status.estimated'), 'est')
       : n === 'catchUp' ? UI.chip(t('status.catchUp'), 'info') : UI.chip(t('status.corrected'), 'corr'));
     const changeCell = v => {
-      const cls = Math.round(v * 100) === 0 ? '' : (v > 0 ? 'up' : 'down');
+      const dir = Fmt.dir(v);
+      const cls = dir === 'up' || dir === 'down' ? dir : '';
       return `<span class="chg ${cls}">${escapeHtml(Fmt.delta(v))}</span>`;
     };
     let cols, body;

@@ -379,7 +379,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tier-bar > span > span { padding: 0 8px; }
 .tier-bar .seg1 { background: var(--bar-light); color: var(--ink); }
 .tier-bar .seg2 { background: var(--bar); color: var(--on-dark); }
-.tier-compares { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.tier-compares { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
 .tier-compare { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line-soft); border-radius: var(--r-tile); padding: 16px; min-width: 0; }
 .tier-compare h3 { font-size: 17px; font-weight: 800; }
 .tier-compare p { font-size: 15px; color: var(--ink-2); }
