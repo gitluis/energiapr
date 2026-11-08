@@ -64,4 +64,5 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
      Docs-only: list what to read and what to check. -->
 
 ## Checklist before merge
-- [ ] Decisions only @gitluis can make
+- [ ] Decisions for @gitluis
+<!-- Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked (CLAUDE.md §0, Approval before merging) -->
