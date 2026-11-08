@@ -25,6 +25,10 @@ Nothing reaches `master` except through a reviewed pull request. This is the own
 - A description in the layout under **PR layout** below, test results included.
 - Tests run before opening (headless browser checks against `samples/`, §8). Report honestly, including what was not verified.
 - **Labels** from the repo's existing set, added when the PR is opened (no need to ask).
+- **Priority** — every bug PR, and every bug issue, carries exactly one priority label, judged by the effect on the user, not on the code. If it isn't clear which level fits, ask @gitluis before labelling:
+  - `priority: high` — wrong figures shown, a bill lost or not saved, or the app unusable.
+  - `priority: medium` — something is broken but there is a workaround.
+  - `priority: low` — cosmetic, copy or wording.
 - **Milestone**: consider whether the PR fits an open milestone; **ask the owner before assigning one**.
 
 ### PR layout

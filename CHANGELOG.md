@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Docs
+- **Bug priority labels** — `CLAUDE.md` §0 (What every PR includes) and `.claude/skills/draft-pr/SKILL.md`: every bug PR and bug issue gets exactly one of `priority: high`, `priority: medium` or `priority: low`, defined by the effect on the user; Claude asks @gitluis when the level isn't clear.
+
+---
+
 ## [0.7.2] — 2026-11-06
 
 ### Technical

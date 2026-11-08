@@ -66,7 +66,7 @@ Remove every part that doesn't apply and every template comment. No `---` separa
 
 1. Push the branch.
 2. Open the PR as a **draft** against `master`, titled `vX.Y.Z: <short title>` with `vX.Y.Z` written literally.
-3. Add labels from the repo's existing set (`CLAUDE.md` §0: no need to ask).
+3. Add labels from the repo's existing set (`CLAUDE.md` §0: no need to ask). A bug PR gets exactly one `priority:` label (`CLAUDE.md` §0, Priority); if the level isn't clear, ask @gitluis first.
 4. Don't assign a milestone. If one fits, name it in the report and ask.
 
 ## 6. Report back in chat
