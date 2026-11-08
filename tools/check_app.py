@@ -4,28 +4,39 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Page-specific expectations below run only when that page exists.
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
 `node tools/check_parser.js --print`, the layout docs/BILL-FORMATS.md records) and fed through
 the real flow: file picker → pdf.js → parser → review page → Save → Home → reload. It is a
 plumbing check, not a synthetic bill (Q2): the owner's real bills are the parser's real test.
 
-Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a
-value) of every chart on every page, and of a throwaway test chart (so the check runs even before any page has
-a chart), with and without reduced motion. The tooltip must show fully, with at least one row
-and the bar listed first, and its swatches must be solid (no white ring), visible on the dark tooltip, and
-different for series of different colours. A chart on screen that can't be hovered (no chart on
-the canvas, no bars or points with a value) fails. One that isn't on screen is skipped, and one
-that already failed the draw check isn't hovered, so a problem is reported once.
+Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a value: an
+empty bill, or a bar under 1 px tall once drawn, can't be hovered) of every chart on every page, and of
+a throwaway test chart (so the check runs even before any page has a chart), with and without reduced
+motion; with reduced motion at least one page chart must be hovered. The test chart's middle bill is
+empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully,
+with at least one row and the bar listed first, and its swatches must be solid (no white ring), visible
+on the dark tooltip, and different for series of different colours. The hovered bar must be drawn with
+its thin ink outline, and every hatched bar must hover to a clearly darker hatch (10% or more). A chart
+on screen that can't be hovered (no chart on the canvas, no bars or points with a value) fails. One that
+isn't on screen, or has nothing to paint (below), is skipped, and one that already failed the draw check
+isn't hovered, so a problem is reported once.
 
-Draw: every chart on every page, at both widths, must actually draw: something on its canvas,
-and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A
-canvas that isn't on screen (hidden, or no size) is skipped, but a page whose charts are all
-hidden fails; one no longer on the page fails. After the hover, a second test chart must draw
-too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
-checked, so this can't pass without testing anything. They're built with new Chart, not
-UI.chart, so no page render can destroy them while they're checked.
+Draw: every chart on every page, at both widths (and on desktop with reduced motion), must actually
+draw: something on its canvas, and no animation still going 1.5 s after Chart.js planned it to end (bar
+heights, point positions, pie slice angles, colours and borders), so a chart with a longer animation isn't
+failed; looping animations don't count. A chart with nothing to paint may be blank: no axes shown, and
+every value empty, or 0 on a bar or slice, or a slice hidden from the legend (a doughnut of zeros); a 0 on
+a line still paints. The wait checks every 100 ms, and reads a chart's pixels only once it has stopped
+animating. The planned end comes from Chart.js's internals, so the first test chart, which is animating
+when it's built, must show one: if an upgrade renamed them, the run fails instead of passing every chart.
+A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose charts are all hidden
+fails; one no longer on the page fails. After the hover, a second test chart must draw too, so a hover
+that breaks every later chart is caught. Both test charts must be on screen and
+checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
+page render can destroy them while they're checked.
 
 Clear everything (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
 and a reload starts again with 0 bills, both alone and with a second tab open (which must let go
@@ -89,27 +100,48 @@ ON_SCREEN_JS = """(cv => cv.isConnected && !!cv.offsetParent && cv.width > 0 && 
 SCREEN_JS = "(cv) => !cv.isConnected ? 'gone' : __ON_SCREEN__(cv) ? 'shown' : 'hidden'".replace(
     "__ON_SCREEN__", ON_SCREEN_JS)
 
+# EMPTY: a chart with nothing to paint, so a blank canvas is right for it: no axes shown, and every value in its
+# visible datasets empty, or 0 on a bar or slice (a doughnut of zeros, a line of gaps). A 0 on a line or point still
+# paints, so it counts as something; so do values given as objects. A slice hidden from the legend counts as empty.
+EMPTY_JS = """(c => !Object.values(c.scales).some(s => s.options.display !== false)
+  && c.data.datasets.every((ds, i) => {
+    if (!c.isDatasetVisible(i)) return true;
+    const type = c.getDatasetMeta(i).type, arc = ['doughnut', 'pie', 'polarArea'].includes(type);
+    return ds.data.every((v, j) => v == null || (v === 0 && (arc || type === 'bar')) || (arc && !c.getDataVisibility(j)));
+  }))"""
+# RUNNING: when each animation still going on a chart's lines, bars, points and slices is due to end, by Chart.js's
+# own timing (start + duration, delay included): their positions, and their colours and borders (element.options),
+# as Chart.animator.running counted. Looping animations never end, so they aren't counted.
+RUNNING_JS = """(c => c.getSortedVisibleDatasetMetas().flatMap(m => [m.dataset, ...m.data]).filter(Boolean)
+  .flatMap(el => [...Object.values(el.$animations || {}), ...Object.values((el.options && el.options.$animations) || {})])
+  .filter(a => a.active() && !a._loop)
+  .map(a => a._start + a._duration))"""
+
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars), or the nearest one with a
-# value: a gap (a bill with no kWh) shows no tooltip. Otherwise { why } it can't be hovered; skip is set when it's
-# only because the canvas isn't on screen, which isn't a failure for a page chart.
+# value: a gap (a bill with no kWh) shows no tooltip. Otherwise { why } it can't be hovered; skip is set when that
+# isn't a failure for a page chart: the canvas isn't on screen, or the chart has nothing to paint (EMPTY).
 HOVER_POINT_JS = """(cv) => {
   if (!cv.isConnected) return { why: 'no longer on the page' };
   cv.scrollIntoView({ block: 'center', inline: 'center' });
   if (!__ON_SCREEN__(cv)) return { why: 'not on screen', skip: true };
   const c = Chart.getChart(cv);
   if (!c) return { why: 'no chart on it' };
+  if (__EMPTY__(c)) return { why: 'nothing to paint', skip: true };
   const metas = c.getSortedVisibleDatasetMetas();
   const m = metas.find(x => x.type === 'bar') || metas[0];
   const raw = m ? c.data.datasets[m.index].data : [], mid = m ? Math.floor(m.data.length / 2) : 0;
   const hasValue = i => raw[i] != null && !m.data[i].skip && Number.isFinite(m.data[i].x) && Number.isFinite(m.data[i].y)
-    && m.data[i].circumference !== 0;                       // a doughnut slice of 0 has nothing to hover
+    && m.data[i].circumference !== 0                        // a doughnut slice of 0 has nothing to hover
+    && (m.type !== 'bar' || barHeight(i) >= 1);             // nor a bar of (nearly) 0 height
+  // Its height once drawn (final props), not mid-animation: a bar still growing from the axis isn't empty.
+  function barHeight(i) { const e = m.data[i].getProps(['y', 'base'], true); return Math.abs(e.base - e.y); }
   const i = m ? m.data.map((_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).find(hasValue) : undefined;
   if (i === undefined) return { why: 'no bars or points with a value' };
   const el = m.data[i], r = cv.getBoundingClientRect();
   // A bar: halfway up. A doughnut slice: its middle (its x, y is the doughnut's centre, the empty hole). A point: itself.
   const p = m.type === 'bar' ? { x: el.x, y: (el.y + el.base) / 2 } : (el.tooltipPosition ? el.tooltipPosition(true) : el);
   return { x: r.left + p.x, y: r.top + p.y };
-}""".replace("__ON_SCREEN__", ON_SCREEN_JS)
+}""".replace("__ON_SCREEN__", ON_SCREEN_JS).replace("__EMPTY__", EMPTY_JS)
 
 # Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its
 # own border; see ChartKit.tooltipSwatch),
@@ -127,28 +159,61 @@ TOOLTIP_JS = """(cv) => {
   if ((t.labelColors || []).some((s, i) => !(s.borderWidth >= 3 || (own[i] > 0 && s.borderWidth === own[i])))) swatch.push('not solid (white ring)');
   if (sw.includes(key(t.options.backgroundColor))) swatch.push('same colour as the tooltip');
   if (new Set(sw).size < new Set(series).size) swatch.push('series of different colours share a swatch colour');
-  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch };
+  // Hover outline (ChartKit.applyDefaults): every hovered bar is drawn with a 1px --ink border
+  const ink = ChartKit.css('--ink').toLowerCase(), outline = [];
+  c.getActiveElements().forEach(a => {
+    if (c.getDatasetMeta(a.datasetIndex).type !== 'bar') return;
+    const o = a.element.options;
+    if (key(o.borderColor) !== ink || o.borderWidth !== 1) outline.push(`${o.borderWidth}px ${o.borderColor}`);
+  });
+  // Hatched (estimated) bars must have a hover fill of their own: Chart.js returns a pattern unchanged on hover.
+  // The hover hatch must also be clearly darker: its mean luminance at least 10% under the resting one's, so the
+  // whole bar changes tone and the outline isn't the only sign. Checked on every bar's resolved hover style, not
+  // only the hovered one, which is seldom estimated.
+  const lumOf = p => { const k = document.createElement('canvas'); k.width = k.height = 16;
+    const x = k.getContext('2d'); x.fillStyle = p; x.fillRect(0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let s = 0;
+    for (let j = 0; j < d.length; j += 4) s += 0.2126 * d[j] + 0.7152 * d[j + 1] + 0.0722 * d[j + 2];
+    return s / (d.length / 4); };
+  const hatch = [];
+  c.getSortedVisibleDatasetMetas().filter(m => m.type === 'bar').forEach(m => m.data.forEach((_, i) => {
+    const rest = m.controller.getStyle(i, false).backgroundColor, hov = m.controller.getStyle(i, true).backgroundColor;
+    if (typeof CanvasPattern === 'undefined' || !(rest instanceof CanvasPattern)) return;
+    if (hov === rest) { hatch.push(`${i} doesn't change on hover (same pattern)`); return; }
+    const [a, b] = [lumOf(rest), lumOf(hov)];
+    if (b > a * 0.9) hatch.push(`${i} barely darkens on hover (${Math.round((1 - b / a) * 100)}%, needs 10%)`);
+  }));
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch, outline, hatch };
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
-# is drawn in the tooltip's own colour (ink) while the other has its own. Built with new Chart, not UI.chart, so
+# is drawn in the tooltip's own colour (ink) while the other has its own. The middle bill is empty and, as on
+# Chart.js's default, a tooltip shows only over a bar, so the hover must find a bar with a value. Built with new Chart, not UI.chart, so
 # the app doesn't track it and no page render destroys it; it still gets ChartKit's defaults, which are global.
+# Returns why RUNNING can't read Chart.js's animations, or null. RUNNING reads Chart.js internals: if an upgrade
+# renamed them, every chart would look finished and pass unchecked. A chart just built is animating (unless motion
+# is reduced, which turns animations off), so RUNNING must find at least one planned end, as a number.
 TEST_CHART_JS = """() => {
   const box = document.createElement('div');
   box.id = 'hover-test';
   box.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:240px;z-index:9999;background:var(--bg)';
   box.innerHTML = '<canvas id="hover-test-chart"></canvas>';
   document.body.appendChild(box);
-  new Chart(box.firstChild, {
+  const c = new Chart(box.firstChild, {
     type: 'bar',
     data: { labels: ['A', 'B', 'C'], datasets: [
-      { type: 'bar', label: 'bar', data: [3, 5, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
+      { type: 'bar', label: 'bar', data: [3, null, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
       { type: 'line', label: 'line', data: [2, 3, 2], borderColor: ChartKit.css('--ink'), order: 1 },
       { type: 'line', label: 'line 2', data: [1, 2, 1], borderColor: ChartKit.css('--est-line'), order: 0 }
     ] },
-    options: { interaction: { mode: 'index', intersect: false } }
+    options: { interaction: { mode: 'index', intersect: true } }
   });
-}"""
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  if (!Chart.animator.running(c)) return "a new chart isn't animating";
+  const ends = __RUNNING__(c);
+  if (!ends.length) return 'no running animation found on a new chart';
+  return ends.every(Number.isFinite) ? null : 'a planned end time is not a number';
+}""".replace("__RUNNING__", RUNNING_JS)
 
 # Destroys the test chart, leaving the page's own charts alone, and removes its box (if it got that far).
 REMOVE_TEST_CHART_JS = """() => {
@@ -159,26 +224,39 @@ REMOVE_TEST_CHART_JS = """() => {
 }"""
 
 # Why a chart isn't drawn, or null if it is. check_drawn skips a canvas that isn't on screen before it waits, so
-# here one that isn't (or is no longer on the page) fails. "Stuck" means an animation on any property is still
-# going: bar heights and point positions, pie slice angles.
+# here one that isn't (or is no longer on the page) fails. A blank canvas is fine for a chart with nothing to paint
+# (EMPTY). "Stuck" means an animation on any property is still going (RUNNING): bar heights and point positions,
+# pie slice angles, colours and borders. While waiting (final false), a chart still animating returns at once,
+# without reading its pixels; the final answer reports a blank canvas first.
 # Returns what went wrong instead of throwing, so the rest of the run still reports.
-NOT_DRAWN_JS = """(cv) => {
+NOT_DRAWN_JS = """(cv, o) => {
   try {
+    const { final = true } = o || {};
     if (!cv.isConnected) return 'is no longer on the page';
     if (!__ON_SCREEN__(cv)) return 'is not on screen';
     const c = Chart.getChart(cv);
     if (!c) return 'has no chart';
+    const running = __RUNNING__(c).length > 0;
+    if (running && !final) return 'is still animating';
     const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
     let painted = false;
     for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
-    if (!painted) return 'is blank';
-    const animating = el => Object.values(el.$animations || {}).some(a => a.active());
-    if (Chart.animator.running(c) || c.getSortedVisibleDatasetMetas().some(m => m.data.some(animating))) return 'is stuck mid-animation';
+    if (!painted && !__EMPTY__(c)) return 'is blank';
+    if (running) return 'is stuck mid-animation';
     return null;
   } catch (e) {
     return `could not be checked (${e.message})`;
   }
-}""".replace("__ON_SCREEN__", ON_SCREEN_JS)
+}""".replace("__ON_SCREEN__", ON_SCREEN_JS).replace("__RUNNING__", RUNNING_JS).replace("__EMPTY__", EMPTY_JS)
+
+# Milliseconds until a chart's running animations are due to end, by Chart.js's own timing; 0 if none or no chart.
+ANIMATION_LEFT_JS = """(cv) => {
+  const c = Chart.getChart(cv);
+  return c ? Math.max(0, ...__RUNNING__(c).map(end => end - Date.now())) : 0;
+}""".replace("__RUNNING__", RUNNING_JS)
+
+GRACE_MS = 1500   # how long past its animation's planned end a chart has to be drawn
+POLL_MS = 100     # how often check_drawn looks while it waits
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -240,9 +318,9 @@ def make_test_pdf(tmpdir):
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     """Picker → review page → Save → Home shows the bill → survives a reload."""
     page.goto(f"{base}#/settings")
-    page.wait_for_selector("[data-action=import]")
+    page.wait_for_selector("main [data-action=import]")
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(pdf_path))
     try:
         page.wait_for_selector(".imp-card", timeout=20000)
@@ -308,9 +386,9 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if not re.fullmatch(r"[0-9a-f]{64}", page.evaluate("State.bills[0].account.key || ''")):
         fails.append(f"{tag} the bill saved from a PDF has no account key")
     page.goto(f"{base}#/settings")
-    page.wait_for_selector("[data-action=import]")
+    page.wait_for_selector("main [data-action=import]")
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(pdf_path))
     page.wait_for_selector(".imp-card", timeout=20000)
     if "You already added this bill" not in page.inner_text("main"):
@@ -327,7 +405,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     junk = pathlib.Path(pdf_path).with_name("junk.pdf")
     junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(junk))
     page.wait_for_selector(".imp-card", timeout=20000)
     if "doesn't look like" not in page.inner_text("main"):
@@ -594,8 +672,9 @@ def first_line(e):
 
 def hover(page, canvas, tag, fails, must_show=False):
     """Hovers the canvas's middle bar (or the nearest one with a value); the tooltip must fully show, with the bar
-    listed first and good swatches. A canvas that isn't on screen is skipped, unless must_show; anything else that
-    can't be hovered fails. Returns True once hovered, False if it couldn't be (recorded in fails), None if skipped."""
+    listed first and good swatches, and the hovered bar must get its thin ink outline. A canvas that isn't on
+    screen is skipped, unless must_show; anything else that can't be hovered fails. Returns True once hovered,
+    False if it couldn't be (recorded in fails), None if skipped."""
     try:
         pt = canvas.evaluate(HOVER_POINT_JS)
     except PlaywrightError as e:
@@ -617,19 +696,24 @@ def hover(page, canvas, tag, fails, must_show=False):
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
+    fails += [f"{tag} hovered bar has no 1px ink outline (border is {got})" for got in tip["outline"]]
+    fails += [f"{tag} hatched bar {why}" for why in tip["hatch"]]
     return True
 
 
 def check_drawn(page, canvas, tag, fails, must_show=False):
-    """The chart must be drawn once its animation is over; waits up to 1.5 s for it. A canvas that isn't on screen
-    is skipped, unless must_show; one no longer on the page fails, since its replacement isn't being checked.
+    """The chart must be drawn once its animation is over. It gets GRACE_MS past the end Chart.js planned for its
+    animations, so a chart with a longer animation isn't failed, checked every POLL_MS. A canvas that isn't on
+    screen is skipped, unless must_show; one no longer on the page fails, since its replacement isn't being checked.
     Returns True if drawn, False if it failed (recorded in fails), None if skipped."""
     try:
         where = canvas.evaluate(SCREEN_JS)
         if where == "hidden" and not must_show:
             return None
         if where == "shown":
-            page.wait_for_function(f"cv => !({NOT_DRAWN_JS})(cv)", arg=canvas, timeout=1500)
+            timeout = GRACE_MS + canvas.evaluate(ANIMATION_LEFT_JS)
+            page.wait_for_function(f"([cv, o]) => !({NOT_DRAWN_JS})(cv, o)", arg=[canvas, {"final": False}],
+                                   polling=POLL_MS, timeout=timeout)
             return True
         why = canvas.evaluate(NOT_DRAWN_JS)                     # gone, or a test chart that isn't on screen
     except PlaywrightError:                                     # timed out, or the page went away
@@ -648,7 +732,9 @@ def hover_test_chart(page, tag, fails):
     Both must be on screen and checked, so this can't pass without testing anything. A test chart that can't be
     built (a chart bug that throws while one is created, say) is reported, and the run goes on."""
     try:
-        page.evaluate(TEST_CHART_JS)
+        why = page.evaluate(TEST_CHART_JS)
+        if why:
+            fails.append(f"{tag} can't read Chart.js's animations ({why}): the draw check would pass every chart")
         page.wait_for_timeout(400)                              # first-draw animation
         hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails, must_show=True)
         page.evaluate(REMOVE_TEST_CHART_JS)
@@ -726,7 +812,7 @@ def check_import(page, base, fails):
         bad(f"a sample added twice: {count()} bills, toast {toast!r}")
     # A file mixing sample and own bills is turned away, so the samples never become own bills.
     toast = imp([own(BILLS[0]), BILLS[1]])
-    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
+    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "example bills" not in toast:
         bad(f"mixed file onto samples: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
 
     # Own bills replace the samples; the same file again adds nothing.
@@ -789,10 +875,10 @@ def check_import(page, base, fails):
     if count() != 9 or "different account" not in toast or OTHER_ACCOUNT[-4:] in toast:
         bad(f"second account: {count()} bills, toast {toast!r}")
     toast = imp([BILLS[12]])
-    if count() != 9 or "sample bills" not in toast:
+    if count() != 9 or "example bills" not in toast:
         bad(f"sample into own bills: {count()} bills, toast {toast!r}")
     toast = imp([own(BILLS[13]), BILLS[14]])
-    if count() != 9 or page.evaluate(SAMPLE_STORED) or "sample bills" not in toast:
+    if count() != 9 or page.evaluate(SAMPLE_STORED) or "example bills" not in toast:
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
     # A bill with no account number (an export) belongs to the account already here.
     toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
@@ -969,6 +1055,37 @@ def main():
                             for i, canvas in enumerate(canvases):
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                    # header: on phones the controls sit under the menu button
+                    if page.is_visible("#nav-toggle"):
+                        if page.is_visible("#defs-btn"):
+                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        page.click("#nav-toggle")
+                    elif size == "phone":
+                        fails.append(f"[{size} {lang} {level}] no menu button")
+                    # data tag: "Example bills" with an amber dot, the count on hover
+                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
+                    if str(len(BILLS)) not in tip:
+                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if page.locator("#lang-btn, #banner").count():
+                        fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
+                    # tabs: every tab has an icon; inactive tabs show their name, the active one only its icon (name for assistive tech)
+                    for a in page.query_selector_all("#tabs .tab"):
+                        has_ico = a.query_selector(".ico") is not None
+                        active = "is-active" in (a.get_attribute("class") or "")
+                        vis = a.query_selector(".tab-label")
+                        if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
+                            fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
+                    # "More detail" switch: reflects the level and toggles it
+                    want = "true" if level == "detailed" else "false"
+                    other = "simple" if level == "detailed" else "detailed"
+                    if page.get_attribute("#level-btn", "aria-checked") != want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch does not show {level}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-checked") == want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change the level to {other}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != level:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change back")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -977,6 +1094,33 @@ def main():
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
 
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Settings has the same switch
+            if "settings" in registered:
+                page.goto(f"{base}#/settings")
+                page.wait_for_selector("#set-level-btn")
+                before = page.evaluate("State.detailLevel")
+                page.click("#set-level-btn")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
+                    fails.append(f"[{size}] the Settings More detail switch does not match the header's")
+                page.click("#set-level-btn")
+                # the language control is styled (a pill, not bare browser buttons)
+                if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
+                    fails.append(f"[{size}] the Settings language control has lost its styles")
+            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
+            page.wait_for_selector(".data-tag.is-yours", state="attached")
+            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            label = page.text_content("#controls [data-action=import]").strip()
+            cls = page.get_attribute("#controls [data-action=import]", "class")
+            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+                fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
+            page.evaluate("UI.setBills([], null)")
+            page.wait_for_selector(".data-tag", state="detached")
+            label = page.text_content("#controls [data-action=import]").strip()
+            if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
+                fails.append(f"[{size}] empty header: button {label!r}")
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             if "import" in registered:
                 check_pdf_import(page, base, fails, f"[{size} pdf]", pdf_path, shots)
@@ -991,8 +1135,22 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
+        # First visit: the language follows the browser; a saved choice wins on later visits.
+        for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
+            ctx = browser.new_context(locale=locale)
+            page = ctx.new_page()
+            page.goto(base)
+            got = page.evaluate("State.lang")
+            if got != want or page.get_attribute("html", "lang") != want:
+                fails.append(f"[first visit {locale}] language is {got!r}, expected {want!r}")
+            if locale == "es-PR":
+                page.evaluate("setLang('en')")
+                page.reload()
+                if page.evaluate("State.lang") != "en":
+                    fails.append("[first visit es-PR] a saved language did not win over the browser's")
+            ctx.close()
 
-        # Reduced motion turns chart animations off; the tooltip must still show
+        # Reduced motion turns chart animations off; tooltips must still show, on the test chart and every page chart
         errors = []
         ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
         page.goto(base)
@@ -1004,6 +1162,26 @@ def main():
             booted = False
         if booted and page.evaluate("typeof Chart") == "function":
             hover_test_chart(page, "[desktop reduced-motion]", fails)
+            try:
+                load_samples(page, base)
+                views = [v for v in VIEWS if v in page.evaluate("Object.keys(Views)")]
+            except PlaywrightError as e:
+                fails.append(f"[desktop reduced-motion] the sample bills did not load ({first_line(e)})")
+                views = []
+            hovered = 0
+            for view in views:
+                tag = f"[desktop reduced-motion {view}]"
+                try:
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(200)                  # charts draw in setTimeout(…, 0); no animation
+                    for i, canvas in enumerate(page.query_selector_all("main canvas")):
+                        if check_drawn(page, canvas, f"{tag} chart {i + 1}", fails) \
+                                and hover(page, canvas, f"{tag} chart {i + 1}", fails):
+                            hovered += 1
+                except PlaywrightError as e:
+                    fails.append(f"{tag} page charts could not be checked ({first_line(e)})")
+            if views and not hovered:                          # so the pass can't succeed without hovering a page chart
+                fails.append("[desktop reduced-motion] no page chart was hovered")
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
 

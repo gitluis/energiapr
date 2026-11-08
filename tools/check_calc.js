@@ -88,5 +88,12 @@ check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].
 
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
 
+// Consumption benchmark (Q21): the stored kWh a month must match EIA's sales ÷ customers, the two years averaged.
+const HK = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'household-kwh.js'), 'utf8') + '\nReference.householdKwh', { window: {} });
+const bench = HK.rows.find(r => r.id === HK.benchmark);
+const derived = Calc.mean(bench.years.map(y => y.salesMWh * 1000 / y.customers / 12));
+check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derived) === bench.kwhPerMonth && bench.kwhPerMonth === 460,
+  derived.toFixed(1) + ' kWh/mo, ' + (bench.kwhPerMonth / HK.daysPerMonth).toFixed(2) + ' kWh/day');
+
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');
 process.exit(fails ? 1 : 0);
