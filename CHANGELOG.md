@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.7.0] — 2026-11-06
+
+### Readings
+- **Readings page** (`js/views-readings.js`, `js/i18n/readings.js`, Readings CSS slot in `index.html`), following `docs/VISUAL-DESIGN.md` §8.3 and `docs/DESIGN.md` §5.3, in Simple and Detailed:
+  - **Stat tiles**: estimated readings (N of M), what estimates cost, bills corrected, and the latest reading. The latest-reading tile turns warn with "send a reading before <due date>" when the latest bill is estimated. Detailed: the same facts as sentences, plus an ok or warn line on the latest reading.
+  - **Timeline**: one cell per bill with its kWh a day. Actual cells are plain; estimated cells are hatched; corrected bills get a dashed violet outline and a label. A curved "caught up" arrow joins each estimate to the next real reading. Cells flex to the card's width and scroll sideways on phones; arrows are placed from the measured cells and redrawn on resize.
+  - **What happened**:
+    - One card per estimate → catch-up pair, with mini bars (estimate hatched, catch-up solid, a dashed "usual" marker = mean of the 6 bills before), a "×N usual" chip and a cost chip. The cost uses the single even-daily-split method (`docs/DESIGN.md` §6): $0.00 and $2.42 in the samples.
+    - One card per corrected bill: old → new amount, what changed (rate by rate) and the credit or extra charge. The reason is shown as printed, in the bill's language.
+    - Detailed adds the story, why the cost arose (a pricier step vs higher rates on the later bill) and a method note.
+    - An estimated latest bill that hasn't caught up yet is noted as pending.
+  - **If a bill looks wrong**: send a reading (Mi LUMA, phone), object before the due date (Ley 57-2014), outside help (NEPR, OIPC). Everything comes from `js/profile-luma.js`, with full wording in Detailed.
+  - **Show all readings**: every bill with its reading chip, including the printed marker letter, days, kWh, kWh a day and a note (caught up in…, catch-up after…, corrected on…).
+  - **Edge cases** (review fixes): a latest bill whose reading type couldn't be read gets a neutral line in Detailed instead of "real reading"; estimates that saved money overall say "saved you" (Detailed sentence, Simple tile note); an estimate followed by another estimate or an unknown reading is noted as such, not as "no real reading since"; a correction with no net change reads "No change"; missing figures show "—" instead of ×0.00 or broken mini bars; the timeline legend lists *Unknown* when such bills exist; arrows are redrawn at most once per frame on resize.
+
+---
+
 ## [0.6.0] — 2026-11-06
 
 ### Consumption
