@@ -627,15 +627,18 @@ const ChartKit = {
     };
   },
 
-  /** 45° hatch: est-fill background, est-line strokes */
+  /**
+   * 45° hatch: est-fill background, est-line strokes. With hover, the fill is --est-fill-hover (clearly darker, so
+   * the whole bar changes tone as a plain bar does) and the stripes take Chart.js's hover shade, keeping their contrast.
+   */
   hatch(hover) {
-    const shade = v => (hover ? ChartKit.hoverColor(v) : v);   // hover: both colours a shade darker, as a plain bar gets
     const c = document.createElement('canvas');
     c.width = c.height = 8;
     const x = c.getContext('2d');
-    x.fillStyle = shade(ChartKit.css('--est-fill'));
+    x.fillStyle = ChartKit.css(hover ? '--est-fill-hover' : '--est-fill');
     x.fillRect(0, 0, 8, 8);
-    x.strokeStyle = shade(ChartKit.css('--est-line'));
+    const line = ChartKit.css('--est-line');
+    x.strokeStyle = hover ? ChartKit.hoverColor(line) : line;
     x.lineWidth = 1.6;
     x.beginPath();
     x.moveTo(0, 8); x.lineTo(8, 0);
