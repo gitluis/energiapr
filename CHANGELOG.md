@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-07
+## [0.7.8] — 2026-11-08
 
 ### Importing bills
 - **Imports run one at a time** (`UI.addBills` in `js/ui.js`): each import, whether a `.json` file or bills saved from the PDF review page, now waits for the one before it and starts from the bills that one saved. Before, a second import that finished while the first was still working out the account key or waiting on its "Replace it with the new one?" question was overwritten when the first one saved: its bills were lost. A second import now waits for the first one's question. An import still waiting when everything is deleted (here or in another tab) is dropped. Found in the review of #31.
