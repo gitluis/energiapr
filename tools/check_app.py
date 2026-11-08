@@ -4,7 +4,13 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Page-specific expectations below run only when that page exists.
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
+
+PDF import: a throwaway text PDF is written from one sample (its text comes from
+`node tools/check_parser.js --print`, the layout docs/BILL-FORMATS.md records) and fed through
+the real flow: file picker → pdf.js → parser → review page → Save → Home → reload. It is a
+plumbing check, not a synthetic bill (Q2): the owner's real bills are the parser's real test.
 
 Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a
 value) of every chart on every page, and of a throwaway test chart (so the check runs even before any page has
@@ -39,9 +45,10 @@ Every account number, name and address used is invented.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
-    python3 tools/check_app.py [--chrome /usr/bin/google-chrome] [--chartjs PATH] [--shots DIR]
+    python3 tools/check_app.py [--chrome /usr/bin/google-chrome] [--chartjs PATH] [--pdfjs DIR] [--shots DIR]
 
 --chartjs serves a local copy of chart.umd.min.js for the pinned CDN URL (offline runs).
+--pdfjs serves pdf.min.js and pdf.worker.min.js from DIR for the pinned CDN URLs (offline runs).
 """
 import argparse
 import functools
@@ -49,17 +56,22 @@ import http.server
 import json
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 import threading
 
 from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
-VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings"]
+CDN_PDF = re.compile(r"https://cdn\.jsdelivr\.net/npm/pdfjs-dist@[^/]+/build/(pdf(?:\.worker)?\.min\.js)")
+VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings", "import"]
 
 BILLS = json.loads((ROOT / "samples" / "bills.json").read_text(encoding="utf-8"))
 LATEST = sorted(BILLS, key=lambda b: b["period"]["start"])[-1]
+PDF_SAMPLE = "2026-03"   # the corrected bill: exercises the adjustments pages too
+PDF_BILL = next(b for b in BILLS if b["period"]["end"].startswith(PDF_SAMPLE))
 
 # Text each page must show with the sample bills loaded, per language. Runs only if the page exists.
 EXPECT = {
@@ -182,6 +194,150 @@ def serve():
     return httpd
 
 
+def text_pdf(pages):
+    """A minimal text-only PDF (Helvetica, WinAnsi), one line per text row. Enough for pdf.js."""
+    objs = []
+
+    def add(body):
+        objs.append(body)
+        return len(objs)
+
+    font = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+    page_ids = []
+    kids_placeholder = add(b"")   # pages tree, filled below
+    for lines in pages:
+        ops = [b"BT /F1 9 Tf 40 800 Td 12 TL"]
+        for line in lines:
+            esc = line.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+            ops.append(b"(" + esc + b") Tj T*")
+        ops.append(b"ET")
+        stream = b"\n".join(ops)
+        content = add(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+        page_ids.append(add(b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>" % (kids_placeholder, font, content)))
+    objs[kids_placeholder - 1] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % p for p in page_ids) + b"] /Count %d >>" % len(page_ids)
+    catalog = add(b"<< /Type /Catalog /Pages %d 0 R >>" % kids_placeholder)
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    for off in offsets:
+        out += b"%010d 00000 n \n" % off
+    out += b"trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, catalog, xref)
+    return bytes(out)
+
+
+def make_test_pdf(tmpdir):
+    text = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", PDF_SAMPLE],
+                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    pages = [p.strip("\n").split("\n") for p in text.split("\f")]
+    path = pathlib.Path(tmpdir) / "test-bill.pdf"
+    path.write_bytes(text_pdf(pages))
+    return path
+
+
+def check_pdf_import(page, base, fails, tag, pdf_path, shots):
+    """Picker → review page → Save → Home shows the bill → survives a reload."""
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files(str(pdf_path))
+    try:
+        page.wait_for_selector(".imp-card", timeout=20000)
+    except Exception:
+        fails.append(f"{tag} review page did not appear after choosing the PDF")
+        return
+    page.wait_for_timeout(300)
+    text = page.inner_text("main")
+    if "Adds up to the cent" not in text:
+        fails.append(f"{tag} review page does not say the bill adds up")
+    if page.locator(".imp-warns").count():
+        fails.append(f"{tag} review page shows parser warnings: {page.inner_text('.imp-warns')!r}")
+    vals = page.evaluate("Array.from(document.querySelectorAll('[data-f]')).map(e => [e.getAttribute('data-f'), e.value])")
+    got = dict(vals)
+    for f, want in [("period.start", PDF_BILL["period"]["start"]), ("period.end", PDF_BILL["period"]["end"]), ("kwh", str(PDF_BILL["kwh"])),
+                    ("charges.current", str(PDF_BILL["charges"]["current"])), ("meter.readingType", PDF_BILL["meter"]["readingType"]),
+                    ("balance.total", str(PDF_BILL["balance"]["total"]))]:
+        if got.get(f) != want:
+            fails.append(f"{tag} review field {f} = {got.get(f)!r}, expected {want!r}")
+    # The page reads in both languages and levels without missing keys
+    for lang in ["en", "es"]:
+        for level in ["simple", "detailed"]:
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            page.wait_for_timeout(100)
+            t = page.inner_text("main")
+            for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b", t):
+                fails.append(f"{tag} review page ({lang} {level}) shows {bad!r}")
+            if shots:
+                page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # An edit is reflected: change the fixed charge and the bill stops adding up; change it back
+    page.fill("[data-f='charges.customer.amount']", "5.00")
+    page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
+    page.wait_for_timeout(100)
+    if "Doesn't add up" not in page.inner_text("main"):
+        fails.append(f"{tag} editing a line did not update the adds-up check")
+    page.fill("[data-f='charges.customer.amount']", str(PDF_BILL["charges"]["customer"]["amount"]))
+    page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
+    page.wait_for_timeout(100)
+    page.click("[data-action=save]")
+    page.wait_for_function("State.source === 'user' && State.bills.length === 1", timeout=5000)
+    page.wait_for_timeout(300)
+    saved = page.evaluate("State.bills[0]")
+    if saved["id"] != PDF_BILL["id"] or saved["charges"]["current"] != PDF_BILL["charges"]["current"] or saved.get("warnings"):
+        fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
+    if not saved["adjustments"] or saved["adjustments"][0]["replacesBillId"] != PDF_BILL["adjustments"][0]["replacesBillId"]:
+        fails.append(f"{tag} saved bill lost its corrected-period section")
+    if "#/home" not in page.url:
+        fails.append(f"{tag} did not return to Home after saving ({page.url})")
+    if f"{PDF_BILL['kwh']}" not in page.inner_text("main"):
+        fails.append(f"{tag} Home does not show the saved bill's kWh")
+    if not page.is_hidden("#banner"):
+        fails.append(f"{tag} sample banner still shown after saving a real bill")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    if page.evaluate("State.bills.length") != 1 or page.evaluate("State.source") != "user":
+        fails.append(f"{tag} the saved bill did not survive a reload")
+    # Nothing identifying was stored, and the same PDF again is recognised before and at Save
+    stored = page.evaluate(STORAGE_JS)
+    for secret in [ACCOUNT, "Inventado", "INVENTADA", "123456789", "test-bill.pdf"]:
+        if secret in stored:
+            fails.append(f"{tag} storage contains {secret!r} after saving a PDF")
+    if not re.fullmatch(r"[0-9a-f]{64}", page.evaluate("State.bills[0].account.key || ''")):
+        fails.append(f"{tag} the bill saved from a PDF has no account key")
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files(str(pdf_path))
+    page.wait_for_selector(".imp-card", timeout=20000)
+    if "You already added this bill" not in page.inner_text("main"):
+        fails.append(f"{tag} review card does not say the bill is already here")
+    page.click("[data-action=save]")
+    page.wait_for_timeout(500)
+    if page.evaluate("State.bills.length") != 1 or "You already added this bill" not in page.inner_text("#toast"):
+        fails.append(f"{tag} saving the same PDF again: {page.evaluate('State.bills.length')} bills, toast {page.inner_text('#toast')!r}")
+    # Empty review page, and a non-bill PDF is refused with a message instead of a crash
+    page.goto(f"{base}#/import")
+    page.wait_for_timeout(200)
+    if "Nothing to check" not in page.inner_text("main"):
+        fails.append(f"{tag} empty review page missing its message")
+    junk = pathlib.Path(pdf_path).with_name("junk.pdf")
+    junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files(str(junk))
+    page.wait_for_selector(".imp-card", timeout=20000)
+    if "doesn't look like" not in page.inner_text("main"):
+        fails.append(f"{tag} a PDF with no charge lines was not refused with a message")
+    if not page.locator("[data-action=save]").is_disabled():
+        fails.append(f"{tag} Save is enabled with nothing to save")
+    page.click("[data-action=cancel]")
+
+
 def watch(page, errors):
     """Records the page's console errors and page errors in errors."""
     page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
@@ -196,6 +352,12 @@ def open_page(browser, args, errors, **ctx_opts):
         body = pathlib.Path(args.chartjs).read_bytes()
         ctx.route(CDN_CHART, lambda route: route.fulfill(status=200, body=body,
                   headers={"content-type": "application/javascript", "access-control-allow-origin": "*"}))
+    if args.pdfjs:
+        def serve_pdfjs(route):
+            name = CDN_PDF.search(route.request.url).group(1)
+            route.fulfill(status=200, body=(pathlib.Path(args.pdfjs) / name).read_bytes(),
+                          headers={"content-type": "application/javascript", "access-control-allow-origin": "*"})
+        ctx.route(CDN_PDF, serve_pdfjs)
     return ctx, watch(ctx.new_page(), errors)
 
 
@@ -565,7 +727,7 @@ def check_import(page, base, fails):
         bad(f"a sample added twice: {count()} bills, toast {toast!r}")
     # A file mixing sample and own bills is turned away, so the samples never become own bills.
     toast = imp([own(BILLS[0]), BILLS[1]])
-    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
+    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "example bills" not in toast:
         bad(f"mixed file onto samples: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
 
     # Own bills replace the samples; the same file again adds nothing.
@@ -628,10 +790,10 @@ def check_import(page, base, fails):
     if count() != 9 or "different account" not in toast or OTHER_ACCOUNT[-4:] in toast:
         bad(f"second account: {count()} bills, toast {toast!r}")
     toast = imp([BILLS[12]])
-    if count() != 9 or "sample bills" not in toast:
+    if count() != 9 or "example bills" not in toast:
         bad(f"sample into own bills: {count()} bills, toast {toast!r}")
     toast = imp([own(BILLS[13]), BILLS[14]])
-    if count() != 9 or page.evaluate(SAMPLE_STORED) or "sample bills" not in toast:
+    if count() != 9 or page.evaluate(SAMPLE_STORED) or "example bills" not in toast:
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
     # A bill with no account number (an export) belongs to the account already here.
     toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
@@ -743,6 +905,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
     ap.add_argument("--chartjs", help="local chart.umd.min.js to serve for the CDN URL")
+    ap.add_argument("--pdfjs", help="local directory with pdf.min.js and pdf.worker.min.js to serve for the CDN URLs")
     ap.add_argument("--shots", help="directory for screenshots")
     args = ap.parse_args()
 
@@ -752,6 +915,8 @@ def main():
     shots = pathlib.Path(args.shots) if args.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
+    tmpdir = tempfile.mkdtemp(prefix="energiapr-check-")
+    pdf_path = make_test_pdf(tmpdir)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
@@ -805,6 +970,37 @@ def main():
                             for i, canvas in enumerate(canvases):
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                    # header: on phones the controls sit under the menu button
+                    if page.is_visible("#nav-toggle"):
+                        if page.is_visible("#defs-btn"):
+                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        page.click("#nav-toggle")
+                    elif size == "phone":
+                        fails.append(f"[{size} {lang} {level}] no menu button")
+                    # data tag: "Example bills" with an amber dot, the count on hover
+                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
+                    if str(len(BILLS)) not in tip:
+                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if page.locator("#lang-btn, #banner").count():
+                        fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
+                    # tabs: every tab has an icon; inactive tabs show their name, the active one only its icon (name for assistive tech)
+                    for a in page.query_selector_all("#tabs .tab"):
+                        has_ico = a.query_selector(".ico") is not None
+                        active = "is-active" in (a.get_attribute("class") or "")
+                        vis = a.query_selector(".tab-label")
+                        if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
+                            fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
+                    # "More detail" switch: reflects the level and toggles it
+                    want = "true" if level == "detailed" else "false"
+                    other = "simple" if level == "detailed" else "detailed"
+                    if page.get_attribute("#level-btn", "aria-checked") != want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch does not show {level}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-checked") == want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change the level to {other}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != level:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change back")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -813,6 +1009,39 @@ def main():
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
 
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Settings has the same switch
+            if "settings" in registered:
+                page.goto(f"{base}#/settings")
+                page.wait_for_selector("#set-level-btn")
+                before = page.evaluate("State.detailLevel")
+                page.click("#set-level-btn")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
+                    fails.append(f"[{size}] the Settings More detail switch does not match the header's")
+                page.click("#set-level-btn")
+                # the language control is styled (a pill, not bare browser buttons)
+                if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
+                    fails.append(f"[{size}] the Settings language control has lost its styles")
+            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
+            page.wait_for_selector(".data-tag.is-yours", state="attached")
+            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            label = page.text_content("#controls [data-action=import]").strip()
+            cls = page.get_attribute("#controls [data-action=import]", "class")
+            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+                fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
+            page.evaluate("UI.setBills([], null)")
+            page.wait_for_selector(".data-tag", state="detached")
+            label = page.text_content("#controls [data-action=import]").strip()
+            if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
+                fails.append(f"[{size}] empty header: button {label!r}")
+            page.evaluate("setLang('en'); setDetailLevel('simple')")
+            if "import" in registered:
+                check_pdf_import(page, base, fails, f"[{size} pdf]", pdf_path, shots)
+                if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                    fails.append(f"[{size} pdf] review page scrolls sideways")
+
             if size == "desktop":
                 check_import(page, base, fails)
 
@@ -820,6 +1049,20 @@ def main():
             if missing:
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
+            ctx.close()
+        # First visit: the language follows the browser; a saved choice wins on later visits.
+        for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
+            ctx = browser.new_context(locale=locale)
+            page = ctx.new_page()
+            page.goto(base)
+            got = page.evaluate("State.lang")
+            if got != want or page.get_attribute("html", "lang") != want:
+                fails.append(f"[first visit {locale}] language is {got!r}, expected {want!r}")
+            if locale == "es-PR":
+                page.evaluate("setLang('en')")
+                page.reload()
+                if page.evaluate("State.lang") != "en":
+                    fails.append("[first visit es-PR] a saved language did not win over the browser's")
             ctx.close()
 
         # Reduced motion turns chart animations off; the tooltip must still show
