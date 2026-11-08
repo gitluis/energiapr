@@ -52,7 +52,7 @@ Fill `.github/pull_request_template.md` as `CLAUDE.md` §0 (PR layout) says:
 - **Merge order** and **Stacked** lines: only when they apply.
 - **Summary:** what the PR does, in a few lines, with `Closes #N` when it resolves an issue, ending `**Suggested version:** vX.Y.Z`, written literally.
 - **Root cause** and **How to reproduce the bug:** bug fixes only. The reproduction steps come before Manual QA steps.
-- **Files, Behavior, Trade-offs, Found, not fixed** (or "None").
+- **Files, Behavior, Trade-offs, Found issues, not fixed yet** (or "None").
   - UI changes need before/after screenshots in Simple and Detailed, English and Spanish. Images can't be attached from here, so describe the change in text and add: `Screenshots are in the Claude Code session, not attached here: <session link>`.
   - Storage changes say what happens to data already saved: kept, migrated or cleared.
 - **Automated checks:** the line and table from step 3.

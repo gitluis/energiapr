@@ -65,15 +65,15 @@ Run `/code-review <level> <flags> --fix --comment <target>`, with the level, fla
 Sort every finding:
 
 - **Fix in this PR:** problems this PR's own changes introduce or leave incomplete. For example, a bug in the new code, a string that skips `t()` or has no Spanish, a version or CHANGELOG mismatch, or a Manual QA step that's wrong.
-- **Found, not fixed:** anything that predates this PR or needs its own PR (`CLAUDE.md` §0: never bundle a bug fix into a feature PR).
+- **Found issues, not fixed yet:** anything that predates this PR or needs its own PR (`CLAUDE.md` §0: never bundle a bug fix into a feature PR).
 - **Not a bug:** false positives, with the reason.
 
-Before committing, undo `--fix`'s edits for every finding sorted as **Found, not fixed** or **Not a bug**, so only this PR's own fixes are committed. Commit the fixes on the PR's branch as `<what changed> (vX.Y.Z review fix)` and push.
+Before committing, undo `--fix`'s edits for every finding sorted as **Found issues, not fixed yet** or **Not a bug**, so only this PR's own fixes are committed. Commit the fixes on the PR's branch as `<what changed> (vX.Y.Z review fix)` and push.
 
 Reply on every thread this review posted, then resolve it, because the ruleset blocks merging while any thread is open:
 
 - **Fixed:** the commit's short SHA.
-- **Deferred:** "Moved to Found, not fixed", with its recommendation (step 7).
+- **Deferred:** "Moved to Found issues, not fixed yet", with its recommendation (step 7).
 - **Not a bug:** why.
 
 Don't resolve threads someone else started, or an earlier review's. If any is still open, it blocks the merge: list it in the report.
@@ -85,7 +85,7 @@ One round only. Run a second only when the fixes added new logic or touched stor
 Follow `.github/pull_request_template.md` and `CLAUDE.md` §0 (PR layout):
 
 - **Files, Behavior, Trade-offs:** add what the fixes changed.
-- **Found, not fixed:** every deferred finding, one line each with its recommendation.
+- **Found issues, not fixed yet:** every deferred finding, one line each with its recommendation.
 - **Automated checks:** re-run `CLAUDE.md` §8 on the latest commit and replace the line and the table, version check included.
 - **Not verified:** anything this run couldn't test, including any part of the PR a narrower review target left out.
 - **Manual QA steps:** update them first if the fixes changed behavior.
@@ -141,7 +141,7 @@ Otherwise don't merge. Leave the branch as it is and say what's blocking.
 
 1. **Outcome:** merged; ready for @gitluis to merge (`--no-merge`); or on hold and why.
 2. **Fixed in this PR:** a table, Finding | Fix | Commit.
-3. **Found, not fixed:** a table, Finding | Severity | Recommendation. A recommendation is one of: its own PR, grouped with another finding, folded into an open PR (name it), won't fix (why), or needs @gitluis's call. Then suggest how to group them into PRs.
+3. **Found issues, not fixed yet:** a table, Finding | Severity | Recommendation. A recommendation is one of: its own PR, grouped with another finding, folded into an open PR (name it), won't fix (why), or needs @gitluis's call. Then suggest how to group them into PRs.
 4. **QA:** passed/total, and each failure with its screenshot.
 5. **Checklist:** what you ticked, and what's left for @gitluis and why.
 6. **Knock-on:** open PRs this merge puts out of date with `master`, or whose version it takes.

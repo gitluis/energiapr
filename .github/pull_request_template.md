@@ -29,7 +29,7 @@ What the user sees or what the app does differently.
 ### Trade-offs
 Choices made and what they cost.
 
-### Found, not fixed
+### Found issues, not fixed yet
 Related problems noticed but left for a later PR.
 
 ## Testing
