@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-08
+
+### Shell
+- **Phone menu closes when you tap the tab you're on, the logo or Add bills** (`js/ui.js`, `js/init.js`) — the menu only closed when the page changed, so tapping the tab already open, the logo on Home, or **Add bills** (which opens the file picker) left it open over the page. Every link in the menu, the logo and **Add bills** now close it first. `docs/VISUAL-DESIGN.md` §4 updated.
+
+### Technical
+- `tools/check_app.py` — on phones, the menu must close after tapping the current tab, the logo on Home and **Add bills**.
+
+---
+
 ## [0.7.2] — 2026-11-06
 
 ### Technical

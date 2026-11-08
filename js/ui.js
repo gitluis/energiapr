@@ -102,7 +102,9 @@ const UI = {
         aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
       ${settings}`;
     const imp = $('[data-action="import"]', $('#controls'));
-    if (imp) imp.addEventListener('click', () => UI.openImport());
+    if (imp) imp.addEventListener('click', () => { if (UI._navOpen) UI.toggleNav(false); UI.openImport(); });
+    // A link in the phone menu closes it. Another page closes it on hashchange; the page already open fires none.
+    $$('#tabs a, #controls a').forEach(a => a.addEventListener('click', () => { if (UI._navOpen) UI.toggleNav(false); }));
     UI.wireLevelSwitch($('#level-btn'));
     $('#defs-btn').addEventListener('click', () => UI.togglePanel());
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));

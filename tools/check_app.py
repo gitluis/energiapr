@@ -1017,6 +1017,21 @@ def main():
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Phones: the menu closes on the tab already open, the logo on Home, and Add bills (none of them changes page)
+            if page.is_visible("#nav-toggle"):
+                page.goto(f"{base}#/home")
+                page.wait_for_timeout(200)
+                for what, sel in (("the current tab", "#tabs a.is-active"), ("the logo", ".brand"), ("Add bills", "#controls [data-action=import]")):
+                    if page.get_attribute("#nav-toggle", "aria-expanded") != "true":
+                        page.click("#nav-toggle")
+                    if what == "Add bills":
+                        with page.expect_file_chooser():
+                            page.click(sel)
+                    else:
+                        page.click(sel)
+                    page.wait_for_timeout(100)
+                    if page.get_attribute("#nav-toggle", "aria-expanded") != "false" or page.is_visible("#tabs"):
+                        fails.append(f"[{size}] the phone menu stays open after tapping {what}")
             # Settings has the same switch
             if "settings" in registered:
                 page.goto(f"{base}#/settings")
