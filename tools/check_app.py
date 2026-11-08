@@ -538,7 +538,7 @@ def check_clear_everything(browser, args, base, fails):
 
 # What ChartKit.tooltipSwatch gives kinds of series no page draws yet, on throwaway charts: a pie slice shows its fill,
 # not its white separator border; a band with no visible stroke shows its fill, flattened to one even colour; a line
-# too dark for the tooltip (--ink-2) shows in --on-dark, while a dark colour with a hue (--bar-strong) keeps it;
+# too dark for the tooltip (--ink-2) shows in --on-dark, while a dark colour with a hue (--warn-ink) keeps it;
 # a dashed line keeps its dash; a bar with its own border keeps it (like the legend), one without gets a 3px stroke.
 # Returns what's wrong, including a missing or throwing tooltipSwatch, so the rest of the run still reports.
 SWATCH_RULES_JS = """() => {
@@ -571,11 +571,11 @@ SWATCH_RULES_JS = """() => {
     if (lc(sw(lines, 2).backgroundColor) !== onDark) bad.push('--ink-2 line isn\\'t shown in --on-dark');
     if (!(sw(lines, 3).borderDash || []).length) bad.push('dashed line lost its dash');
     const bars = mk({ type: 'bar', data: { labels: ['a'], datasets: [
-      { data: [3], backgroundColor: css('--bar-strong') },
+      { data: [3], backgroundColor: css('--warn-ink') },
       { data: [2], backgroundColor: css('--est-fill'), borderColor: css('--est-line'), borderWidth: 1.5 }
     ] } });
     s = sw(bars, 0);
-    if (lc(s.backgroundColor) !== lc(css('--bar-strong'))) bad.push('--bar-strong bar lost its colour');
+    if (lc(s.backgroundColor) !== lc(css('--warn-ink'))) bad.push('--warn-ink bar lost its colour');
     if (s.borderWidth !== 3) bad.push(`borderless bar's stroke is ${s.borderWidth}px, not 3px`);
     s = sw(bars, 1);
     if (s.borderWidth !== 1.5 || lc(s.borderColor) !== lc(css('--est-line'))) bad.push(`bordered bar didn't keep its 1.5px ${css('--est-line')} border (${s.borderWidth}px ${s.borderColor})`);
@@ -648,6 +648,22 @@ def check_drawn(page, canvas, tag, fails, must_show=False):
         return True
     fails.append(f"{tag} {why}")
     return False
+
+
+def check_page_charts(page, tag, fails, hover_them, shot=None):
+    """Draw check on every chart on the page; a page whose charts are all off screen fails, since none was checked.
+    Then the screenshot, if asked (before any hover, so no tooltip shows in it), then, if hover_them, the hover check
+    on each chart that drew (one that's hidden, or already reported by the draw check, isn't hovered). Used by the
+    desktop and phone pass and the reduced-motion pass, so both apply the same rules. Returns how many were hovered."""
+    canvases = page.query_selector_all("main canvas")
+    drawn = [check_drawn(page, cv, f"{tag} chart {i + 1}", fails) for i, cv in enumerate(canvases)]
+    if canvases and all(d is None for d in drawn):
+        fails.append(f"{tag} no chart is on screen ({len(canvases)} hidden), so none was checked")
+    if shot:
+        page.screenshot(path=shot, full_page=True)
+    if not hover_them:
+        return 0
+    return sum(1 for i, cv in enumerate(canvases) if drawn[i] and hover(page, cv, f"{tag} chart {i + 1}", fails))
 
 
 def hover_test_chart(page, tag, fails):
@@ -966,16 +982,11 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
-                        canvases = page.query_selector_all("main canvas") if charts else []
-                        drawn = [check_drawn(page, cv, f"{tag} chart {i + 1}", fails) for i, cv in enumerate(canvases)]
-                        if canvases and all(d is None for d in drawn):
-                            fails.append(f"{tag} no chart is on screen ({len(canvases)} hidden), so none was checked")
-                        if shots:
-                            page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
-                        if size == "desktop":
-                            for i, canvas in enumerate(canvases):
-                                if drawn[i]:                # hidden, or already reported by the draw check
-                                    hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                        shot = str(shots / f"{view}-{lang}-{level}-{size}.png") if shots else None
+                        if charts:
+                            check_page_charts(page, tag, fails, hover_them=size == "desktop", shot=shot)
+                        elif shot:
+                            page.screenshot(path=shot, full_page=True)
                     # header: on phones the controls sit under the menu button
                     if page.is_visible("#nav-toggle"):
                         if page.is_visible("#defs-btn"):
@@ -1095,10 +1106,7 @@ def main():
                 try:
                     page.goto(f"{base}#/{view}")
                     page.wait_for_timeout(200)                  # charts draw in setTimeout(…, 0); no animation
-                    for i, canvas in enumerate(page.query_selector_all("main canvas")):
-                        if check_drawn(page, canvas, f"{tag} chart {i + 1}", fails) \
-                                and hover(page, canvas, f"{tag} chart {i + 1}", fails):
-                            hovered += 1
+                    hovered += check_page_charts(page, tag, fails, hover_them=True)
                 except PlaywrightError as e:
                     fails.append(f"{tag} page charts could not be checked ({first_line(e)})")
             if views and not hovered:                          # so the pass can't succeed without hovering a page chart
