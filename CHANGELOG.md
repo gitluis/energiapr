@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.5.1] — 2026-11-08
+## [0.6.1] — 2026-11-08
 
 ### Docs
 - **Draft PR titles carry no version** (`CLAUDE.md` §0 What every PR includes, Draft PRs and Syncing with `master`, `.github/pull_request_template.md`, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): a draft's title is now the short title alone (e.g. `Home page`) instead of `vX.Y.Z: Home page`. The `vX.Y.Z` placeholder stays as the **Suggested version** at the end of the Summary, and as `X.Y.Z` in `CHANGELOG.md` and `index.html` on the branch. When @gitluis marks a draft ready for review, the version is put at the start of the title. `/draft-pr` opens drafts with the plain title; `/review-qa` stops on a PR whose title doesn't start with a real version.
