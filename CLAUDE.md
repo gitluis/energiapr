@@ -54,7 +54,7 @@ Every PR description follows `.github/pull_request_template.md`, which GitHub pr
 
 When a new commit changes the steps or results, edit those sections in place.
 
-**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description. **Every new PR is opened as a draft, no exceptions,** unless @gitluis explicitly says to open it ready for review; it carries the `X.Y.Z` placeholder (Draft PRs, below) until he says it's ready. Typing `/draft-pr` (Skills, below) is his go for one draft.
+**Opening a PR:** create it only after @gitluis has said to (drafts included), with the test results already in the description. **Every new PR is opened as a draft, no exceptions,** unless @gitluis explicitly says to open it ready for review; it carries the `X.Y.Z` placeholders in `CHANGELOG.md` and `index.html`, `vX.Y.Z` as its **Suggested version** and no version in its title (Draft PRs, below) until he says it's ready. Typing `/draft-pr` (Skills, below) is his go for one draft.
 
 ### Draft PRs — no version until ready for review
 
