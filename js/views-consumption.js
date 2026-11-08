@@ -96,7 +96,7 @@ const ConsumptionView = {
 
   /* ---------- 3. kWh a day, by month ---------- */
   seasonCard(A, d) {
-    const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }, { label: t('cons.legend.peak'), kind: 'strong' },
+    const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }, { label: t('cons.legend.peak'), kind: 'peak' },
       { label: t('cons.legend.season'), kind: 'season' }];
     if (d.bench) legend.push({ label: t('cons.legend.bench'), kind: 'dash' });
     const years = new Set(A.rows.map(r => r.ym.slice(0, 4))).size;
@@ -119,7 +119,7 @@ const ConsumptionView = {
       title: t('cons.season.title'),
       subtitle: isDetailed() && pl ? escapeHtml(t('cons.season.sub', pl)) : '',
       legend,
-      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 300),
+      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 380),
       footnote: isDetailed() ? '' : escapeHtml(foot),
       notesHtml: notes
     });
@@ -135,12 +135,12 @@ const ConsumptionView = {
         labels: d.season.map(s => ConsumptionView.monthName(s.m)),
         datasets: [{
           data: vals,
-          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--bar-strong') : ChartKit.css('--bar'))),
-          borderRadius: 5, maxBarThickness: 48
+          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--peak') : ChartKit.css('--bar'))),
+          borderRadius: 5, maxBarThickness: 64
         }]
       },
       options: {
-        layout: { padding: { top: 28 } },
+        layout: { padding: { top: 32, right: 8 } },
         scales: {
           x: { grid: { display: false }, border: { color: ChartKit.css('--axis') } },
           y: { beginAtZero: true, suggestedMax: Math.ceil(top * 1.12), border: { display: false },

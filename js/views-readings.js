@@ -86,7 +86,7 @@ const ReadingsView = {
     const legend = [{ label: t('status.actual'), kind: 'cell' }, { label: t('status.estimated'), kind: 'est' }];
     if (rows.some(r => r.readingType === 'unknown')) legend.push({ label: t('status.unknown'), kind: 'unk' });
     if (A.corrected.length) legend.push({ label: t('status.corrected'), kind: 'corr' });
-    const minWidth = rows.length * (ReadingsView.MIN_CELL + 4);
+    const minWidth = rows.length * (ReadingsView.MIN_CELL + 6);
     return UI.card({
       title: t('read.tl.title'),
       subtitle: isDetailed() ? escapeHtml(t('read.tl.sub')) : '',

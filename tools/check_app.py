@@ -4,7 +4,8 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Page-specific expectations below run only when that page exists.
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
 `node tools/check_parser.js --print`, the layout docs/BILL-FORMATS.md records) and fed through
@@ -240,9 +241,9 @@ def make_test_pdf(tmpdir):
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     """Picker → review page → Save → Home shows the bill → survives a reload."""
     page.goto(f"{base}#/settings")
-    page.wait_for_selector("[data-action=import]")
+    page.wait_for_selector("main [data-action=import]")
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(pdf_path))
     try:
         page.wait_for_selector(".imp-card", timeout=20000)
@@ -308,9 +309,9 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if not re.fullmatch(r"[0-9a-f]{64}", page.evaluate("State.bills[0].account.key || ''")):
         fails.append(f"{tag} the bill saved from a PDF has no account key")
     page.goto(f"{base}#/settings")
-    page.wait_for_selector("[data-action=import]")
+    page.wait_for_selector("main [data-action=import]")
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(pdf_path))
     page.wait_for_selector(".imp-card", timeout=20000)
     if "You already added this bill" not in page.inner_text("main"):
@@ -327,7 +328,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     junk = pathlib.Path(pdf_path).with_name("junk.pdf")
     junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
     with page.expect_file_chooser() as fc:
-        page.click("[data-action=import]")
+        page.click("main [data-action=import]")
     fc.value.set_files(str(junk))
     page.wait_for_selector(".imp-card", timeout=20000)
     if "doesn't look like" not in page.inner_text("main"):
@@ -726,7 +727,7 @@ def check_import(page, base, fails):
         bad(f"a sample added twice: {count()} bills, toast {toast!r}")
     # A file mixing sample and own bills is turned away, so the samples never become own bills.
     toast = imp([own(BILLS[0]), BILLS[1]])
-    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "sample bills" not in toast:
+    if count() != len(BILLS) or page.evaluate("State.source") != "sample" or "example bills" not in toast:
         bad(f"mixed file onto samples: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
 
     # Own bills replace the samples; the same file again adds nothing.
@@ -789,10 +790,10 @@ def check_import(page, base, fails):
     if count() != 9 or "different account" not in toast or OTHER_ACCOUNT[-4:] in toast:
         bad(f"second account: {count()} bills, toast {toast!r}")
     toast = imp([BILLS[12]])
-    if count() != 9 or "sample bills" not in toast:
+    if count() != 9 or "example bills" not in toast:
         bad(f"sample into own bills: {count()} bills, toast {toast!r}")
     toast = imp([own(BILLS[13]), BILLS[14]])
-    if count() != 9 or page.evaluate(SAMPLE_STORED) or "sample bills" not in toast:
+    if count() != 9 or page.evaluate(SAMPLE_STORED) or "example bills" not in toast:
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
     # A bill with no account number (an export) belongs to the account already here.
     toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
@@ -969,6 +970,37 @@ def main():
                             for i, canvas in enumerate(canvases):
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                    # header: on phones the controls sit under the menu button
+                    if page.is_visible("#nav-toggle"):
+                        if page.is_visible("#defs-btn"):
+                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        page.click("#nav-toggle")
+                    elif size == "phone":
+                        fails.append(f"[{size} {lang} {level}] no menu button")
+                    # data tag: "Example bills" with an amber dot, the count on hover
+                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
+                    if str(len(BILLS)) not in tip:
+                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if page.locator("#lang-btn, #banner").count():
+                        fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
+                    # tabs: every tab has an icon; inactive tabs show their name, the active one only its icon (name for assistive tech)
+                    for a in page.query_selector_all("#tabs .tab"):
+                        has_ico = a.query_selector(".ico") is not None
+                        active = "is-active" in (a.get_attribute("class") or "")
+                        vis = a.query_selector(".tab-label")
+                        if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
+                            fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
+                    # "More detail" switch: reflects the level and toggles it
+                    want = "true" if level == "detailed" else "false"
+                    other = "simple" if level == "detailed" else "detailed"
+                    if page.get_attribute("#level-btn", "aria-checked") != want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch does not show {level}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-checked") == want:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change the level to {other}")
+                    page.click("#level-btn")
+                    if page.evaluate("State.detailLevel") != level:
+                        fails.append(f"[{size} {lang} {level}] More detail switch did not change back")
                     # definitions panel opens and closes
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
@@ -977,6 +1009,33 @@ def main():
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
 
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Settings has the same switch
+            if "settings" in registered:
+                page.goto(f"{base}#/settings")
+                page.wait_for_selector("#set-level-btn")
+                before = page.evaluate("State.detailLevel")
+                page.click("#set-level-btn")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
+                    fails.append(f"[{size}] the Settings More detail switch does not match the header's")
+                page.click("#set-level-btn")
+                # the language control is styled (a pill, not bare browser buttons)
+                if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
+                    fails.append(f"[{size}] the Settings language control has lost its styles")
+            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
+            page.wait_for_selector(".data-tag.is-yours", state="attached")
+            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            label = page.text_content("#controls [data-action=import]").strip()
+            cls = page.get_attribute("#controls [data-action=import]", "class")
+            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+                fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
+            page.evaluate("UI.setBills([], null)")
+            page.wait_for_selector(".data-tag", state="detached")
+            label = page.text_content("#controls [data-action=import]").strip()
+            if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
+                fails.append(f"[{size}] empty header: button {label!r}")
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             if "import" in registered:
                 check_pdf_import(page, base, fails, f"[{size} pdf]", pdf_path, shots)
@@ -990,6 +1049,20 @@ def main():
             if missing:
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
+            ctx.close()
+        # First visit: the language follows the browser; a saved choice wins on later visits.
+        for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
+            ctx = browser.new_context(locale=locale)
+            page = ctx.new_page()
+            page.goto(base)
+            got = page.evaluate("State.lang")
+            if got != want or page.get_attribute("html", "lang") != want:
+                fails.append(f"[first visit {locale}] language is {got!r}, expected {want!r}")
+            if locale == "es-PR":
+                page.evaluate("setLang('en')")
+                page.reload()
+                if page.evaluate("State.lang") != "en":
+                    fails.append("[first visit es-PR] a saved language did not win over the browser's")
             ctx.close()
 
         # Reduced motion turns chart animations off; the tooltip must still show

@@ -166,6 +166,11 @@ const Fmt = {
 };
 
 /* ---------- Settings helpers ---------- */
+/** First visit (nothing saved): Spanish when the browser's first language is Spanish, English otherwise. */
+function browserLang() {
+  const l = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+  return /^es\b/i.test(l) ? 'es' : 'en';
+}
 function setLang(lang) {
   State.lang = lang === 'es' ? 'es' : 'en';
   lsSet('lang', State.lang);
