@@ -11,7 +11,9 @@ I18N.add({
 
     'read.detailed.count.one': '**1 of your {total} bills** was estimated instead of read.',
     'read.detailed.count.other': '**{n} of your {total} bills** were estimated instead of read.',
-    'read.detailed.countNone': 'None of your {total} bills was estimated: every reading was real.',
+    'read.detailed.countNone.one': 'Your only bill was not estimated: its reading was real.',
+    'read.detailed.countNone.other': 'None of your {total} bills was estimated: every reading was real.',
+    'read.detailed.countOnly': 'Your only bill was **estimated** instead of read.',
     'read.detailed.cost.one': 'Once the real reading caught up, that estimate cost you **{amount}** in all.',
     'read.detailed.cost.other': 'Once the real readings caught up, those estimates cost you **{amount}** in all.',
     'read.detailed.saved.one': 'Once the real reading caught up, that estimate saved you **{amount}** in all.',
@@ -28,7 +30,8 @@ I18N.add({
 
     'read.tl.title': 'Readings · kWh a day',
     'read.tl.sub': 'One box per bill, with its kWh a day. An arrow joins each estimate to the real reading that caught up.',
-    'read.tl.aria': 'Timeline of {n} bills, {est} of them estimated.',
+    'read.tl.aria.one': 'Timeline of 1 bill.',
+    'read.tl.aria.other': 'Timeline of {n} bills, {est} of them estimated.',
     'read.tl.foot': 'Arrow: the real reading that caught up after an estimate',
     'read.tl.footDetailed': 'An estimate usually guesses low, so the next real reading includes what it missed.',
     'read.tl.caughtUp': 'caught up',
@@ -127,7 +130,9 @@ I18N.add({
 
     'read.detailed.count.one': '**1 de tus {total} facturas** fue estimada en vez de leída.',
     'read.detailed.count.other': '**{n} de tus {total} facturas** fueron estimadas en vez de leídas.',
-    'read.detailed.countNone': 'Ninguna de tus {total} facturas fue estimada: todas las lecturas fueron reales.',
+    'read.detailed.countNone.one': 'Tu única factura no fue estimada: su lectura fue real.',
+    'read.detailed.countNone.other': 'Ninguna de tus {total} facturas fue estimada: todas las lecturas fueron reales.',
+    'read.detailed.countOnly': 'Tu única factura fue **estimada** en vez de leída.',
     'read.detailed.cost.one': 'Cuando la lectura real se puso al día, ese estimado te costó **{amount}** en total.',
     'read.detailed.cost.other': 'Cuando las lecturas reales se pusieron al día, esos estimados te costaron **{amount}** en total.',
     'read.detailed.saved.one': 'Cuando la lectura real se puso al día, ese estimado te ahorró **{amount}** en total.',
@@ -144,7 +149,8 @@ I18N.add({
 
     'read.tl.title': 'Lecturas · kWh al día',
     'read.tl.sub': 'Un cuadro por factura, con sus kWh al día. Una flecha une cada estimado con la lectura real que se puso al día.',
-    'read.tl.aria': 'Línea de tiempo de {n} facturas, {est} de ellas estimadas.',
+    'read.tl.aria.one': 'Línea de tiempo de 1 factura.',
+    'read.tl.aria.other': 'Línea de tiempo de {n} facturas, {est} de ellas estimadas.',
     'read.tl.foot': 'Flecha: la lectura real que se puso al día después de un estimado',
     'read.tl.footDetailed': 'Un estimado suele quedarse corto, así que la próxima lectura real incluye lo que no contó.',
     'read.tl.caughtUp': 'al día',
