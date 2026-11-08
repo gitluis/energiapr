@@ -13,8 +13,9 @@ the real flow: file picker → pdf.js → parser → review page → Save → Ho
 plumbing check, not a synthetic bill (Q2): the owner's real bills are the parser's real test.
 
 Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a
-value) of every chart on every page, and of a throwaway test chart (so the check runs even before any page has
-a chart), with and without reduced motion. The tooltip must show fully, with at least one row
+value: an empty bill, or a bar under 1 px tall, can't be hovered) of every chart on every page, and of a
+throwaway test chart (so the check runs even before any page has a chart), with and without reduced motion;
+the test chart's middle bill is empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully, with at least one row
 and the bar listed first, and its swatches must be solid (no white ring), visible on the dark tooltip, and
 different for series of different colours. A chart on screen that can't be hovered (no chart on
 the canvas, no bars or points with a value) fails. One that isn't on screen is skipped, and one
@@ -103,7 +104,8 @@ HOVER_POINT_JS = """(cv) => {
   const m = metas.find(x => x.type === 'bar') || metas[0];
   const raw = m ? c.data.datasets[m.index].data : [], mid = m ? Math.floor(m.data.length / 2) : 0;
   const hasValue = i => raw[i] != null && !m.data[i].skip && Number.isFinite(m.data[i].x) && Number.isFinite(m.data[i].y)
-    && m.data[i].circumference !== 0;                       // a doughnut slice of 0 has nothing to hover
+    && m.data[i].circumference !== 0                        // a doughnut slice of 0 has nothing to hover
+    && (m.type !== 'bar' || Math.abs(m.data[i].base - m.data[i].y) >= 1);   // nor a bar of (nearly) 0 height
   const i = m ? m.data.map((_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).find(hasValue) : undefined;
   if (i === undefined) return { why: 'no bars or points with a value' };
   const el = m.data[i], r = cv.getBoundingClientRect();
@@ -132,7 +134,8 @@ TOOLTIP_JS = """(cv) => {
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
-# is drawn in the tooltip's own colour (ink) while the other has its own. Built with new Chart, not UI.chart, so
+# is drawn in the tooltip's own colour (ink) while the other has its own. The middle bill is empty and, as on
+# Chart.js's default, a tooltip shows only over a bar, so the hover must find a bar with a value. Built with new Chart, not UI.chart, so
 # the app doesn't track it and no page render destroys it; it still gets ChartKit's defaults, which are global.
 TEST_CHART_JS = """() => {
   const box = document.createElement('div');
@@ -143,11 +146,11 @@ TEST_CHART_JS = """() => {
   new Chart(box.firstChild, {
     type: 'bar',
     data: { labels: ['A', 'B', 'C'], datasets: [
-      { type: 'bar', label: 'bar', data: [3, 5, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
+      { type: 'bar', label: 'bar', data: [3, null, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
       { type: 'line', label: 'line', data: [2, 3, 2], borderColor: ChartKit.css('--ink'), order: 1 },
       { type: 'line', label: 'line 2', data: [1, 2, 1], borderColor: ChartKit.css('--est-line'), order: 0 }
     ] },
-    options: { interaction: { mode: 'index', intersect: false } }
+    options: { interaction: { mode: 'index', intersect: true } }
   });
 }"""
 
@@ -1065,7 +1068,7 @@ def main():
                     fails.append("[first visit es-PR] a saved language did not win over the browser's")
             ctx.close()
 
-        # Reduced motion turns chart animations off; the tooltip must still show
+        # Reduced motion turns chart animations off; tooltips must still show, on the test chart and every page chart
         errors = []
         ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
         page.goto(base)
@@ -1077,6 +1080,17 @@ def main():
             booted = False
         if booted and page.evaluate("typeof Chart") == "function":
             hover_test_chart(page, "[desktop reduced-motion]", fails)
+            try:
+                load_samples(page, base)
+                for view in [v for v in VIEWS if v in page.evaluate("Object.keys(Views)")]:
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(200)                  # charts draw in setTimeout(…, 0); no animation
+                    tag = f"[desktop reduced-motion {view}]"
+                    for i, canvas in enumerate(page.query_selector_all("main canvas")):
+                        if check_drawn(page, canvas, f"{tag} chart {i + 1}", fails):
+                            hover(page, canvas, f"{tag} chart {i + 1}", fails)
+            except PlaywrightError as e:
+                fails.append(f"[desktop reduced-motion] page charts could not be checked ({first_line(e)})")
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
 

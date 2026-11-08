@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.7.2] — 2026-11-06
 
 ### Technical
-- **Hover check covers real charts with reduced motion, and skips empty bills** (`tools/check_app.py`): the reduced-motion pass loads the sample bills and hovers every page's charts, not only a throwaway test chart. Each hover lands on the bar nearest the middle that has a value. An empty bill draws a zero-height bar that can't be hovered: on Home that silently skipped the bar-first and swatch checks, and on a chart that shows a tooltip only over a bar (Chart.js's default, as on Consumption) it would report a false failure. The test chart's middle bill is now empty to cover this. Review findings 4 and 9 on #24; builds on the hover check from #24 and #25.
+- **Hover check covers real charts with reduced motion, and skips empty bills** (`tools/check_app.py`): the reduced-motion pass loads the sample bills and draws and hovers every page's charts, not only a throwaway test chart (finding 4). `master`'s hover already moves to the nearest bill with a value; it now also skips a bar under 1 px tall (a bill of 0 kWh), which can't be hovered either. The test chart's middle bill is empty and its tooltip shows only over a bar (`intersect: true`, Chart.js's default), so a check that hovered the empty bill would fail (finding 9). Review findings 4 and 9 on #24; builds on the hover check from #24 and #25.
 
 ---
 
