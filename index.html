@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.7.2">
+<html lang="en" data-version="X.Y.Z">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -148,9 +148,15 @@ button { font: inherit; color: inherit; }
 .switch-btn[aria-checked="true"] .switch { background: var(--accent); }
 .switch-btn[aria-checked="true"] .switch::after { transform: translateX(14px); }
 .nav-toggle { display: none; margin-left: auto; }
+.tag-phone { display: none; }
 /* Phones: tabs and controls fold under the menu button */
 @media (max-width: 760px) {
-  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; }
+  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; margin-left: 0; }
+  /* Whose data is on screen stays visible next to the menu button; the menu doesn't repeat it */
+  .header-in { column-gap: 8px; }
+  .tag-phone { display: inline-flex; margin-left: auto; min-width: 0; }
+  .tag-phone .data-tag { height: 28px; padding: 0 8px; gap: 6px; font-size: 13px; }
+  .controls .data-tag { display: none; }
   .tabs, .controls { display: none; width: 100%; margin-left: 0; }
   .header.is-open .tabs { display: flex; flex-direction: column; align-items: stretch; border-top: 1px solid var(--line-soft); padding-top: 4px; }
   .header.is-open .tab > span { height: 36px; flex: 1; }
@@ -483,6 +489,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
       </svg>
       <span class="wordmark">Energía<b>PR</b></span>
     </a>
+    <span class="tag-phone" id="tag-phone"></span>
     <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-controls="tabs controls"></button>
     <nav class="tabs" id="tabs"></nav>
     <div class="controls" id="controls"></div>

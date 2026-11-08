@@ -4,7 +4,7 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, the tag beside the phone menu button, More detail switch,
 definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
@@ -977,9 +977,17 @@ def main():
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
                     # header: on phones the controls sit under the menu button
+                    # whose data is on screen: exactly one tag visible, on phones beside the menu button with the menu closed
+                    shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
+                    if shown_tags != 1:
+                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected 1")
                     if page.is_visible("#nav-toggle"):
                         if page.is_visible("#defs-btn"):
                             fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        if not page.is_visible("#tag-phone .data-tag.is-example"):
+                            fails.append(f"[{size} {lang} {level}] the example-bills tag is hidden with the phone menu closed")
+                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
+                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
                         page.click("#nav-toggle")
                     elif size == "phone":
                         fails.append(f"[{size} {lang} {level}] no menu button")
