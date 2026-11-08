@@ -18,8 +18,9 @@ a throwaway test chart (so the check runs even before any page has a chart), wit
 motion; with reduced motion at least one page chart must be hovered. The test chart's middle bill is
 empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully,
 with at least one row and the bar listed first, and its swatches must be solid (no white ring), visible
-on the dark tooltip, and different for series of different colours. A chart on screen that can't be
-hovered (no chart on the canvas, no bars or points with a value) fails. One that isn't on screen is
+on the dark tooltip, and different for series of different colours. The hovered bar must be drawn with
+its thin ink outline, and every hatched bar must hover to a clearly darker hatch (10% or more). A chart
+on screen that can't be hovered (no chart on the canvas, no bars or points with a value) fails. One that isn't on screen is
 skipped, and one that already failed the draw check isn't hovered, so a problem is reported once.
 
 Draw: every chart on every page, at both widths (and on desktop with reduced motion), must actually
@@ -133,7 +134,31 @@ TOOLTIP_JS = """(cv) => {
   if ((t.labelColors || []).some((s, i) => !(s.borderWidth >= 3 || (own[i] > 0 && s.borderWidth === own[i])))) swatch.push('not solid (white ring)');
   if (sw.includes(key(t.options.backgroundColor))) swatch.push('same colour as the tooltip');
   if (new Set(sw).size < new Set(series).size) swatch.push('series of different colours share a swatch colour');
-  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch };
+  // Hover outline (ChartKit.applyDefaults): every hovered bar is drawn with a 1px --ink border
+  const ink = ChartKit.css('--ink').toLowerCase(), outline = [];
+  c.getActiveElements().forEach(a => {
+    if (c.getDatasetMeta(a.datasetIndex).type !== 'bar') return;
+    const o = a.element.options;
+    if (key(o.borderColor) !== ink || o.borderWidth !== 1) outline.push(`${o.borderWidth}px ${o.borderColor}`);
+  });
+  // Hatched (estimated) bars must have a hover fill of their own: Chart.js returns a pattern unchanged on hover.
+  // The hover hatch must also be clearly darker: its mean luminance at least 10% under the resting one's, so the
+  // whole bar changes tone and the outline isn't the only sign. Checked on every bar's resolved hover style, not
+  // only the hovered one, which is seldom estimated.
+  const lumOf = p => { const k = document.createElement('canvas'); k.width = k.height = 16;
+    const x = k.getContext('2d'); x.fillStyle = p; x.fillRect(0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let s = 0;
+    for (let j = 0; j < d.length; j += 4) s += 0.2126 * d[j] + 0.7152 * d[j + 1] + 0.0722 * d[j + 2];
+    return s / (d.length / 4); };
+  const hatch = [];
+  c.getSortedVisibleDatasetMetas().filter(m => m.type === 'bar').forEach(m => m.data.forEach((_, i) => {
+    const rest = m.controller.getStyle(i, false).backgroundColor, hov = m.controller.getStyle(i, true).backgroundColor;
+    if (typeof CanvasPattern === 'undefined' || !(rest instanceof CanvasPattern)) return;
+    if (hov === rest) { hatch.push(`${i} doesn't change on hover (same pattern)`); return; }
+    const [a, b] = [lumOf(rest), lumOf(hov)];
+    if (b > a * 0.9) hatch.push(`${i} barely darkens on hover (${Math.round((1 - b / a) * 100)}%, needs 10%)`);
+  }));
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch, outline, hatch };
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
@@ -601,8 +626,9 @@ def first_line(e):
 
 def hover(page, canvas, tag, fails, must_show=False):
     """Hovers the canvas's middle bar (or the nearest one with a value); the tooltip must fully show, with the bar
-    listed first and good swatches. A canvas that isn't on screen is skipped, unless must_show; anything else that
-    can't be hovered fails. Returns True once hovered, False if it couldn't be (recorded in fails), None if skipped."""
+    listed first and good swatches, and the hovered bar must get its thin ink outline. A canvas that isn't on
+    screen is skipped, unless must_show; anything else that can't be hovered fails. Returns True once hovered,
+    False if it couldn't be (recorded in fails), None if skipped."""
     try:
         pt = canvas.evaluate(HOVER_POINT_JS)
     except PlaywrightError as e:
@@ -624,6 +650,8 @@ def hover(page, canvas, tag, fails, must_show=False):
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
+    fails += [f"{tag} hovered bar has no 1px ink outline (border is {got})" for got in tip["outline"]]
+    fails += [f"{tag} hatched bar {why}" for why in tip["hatch"]]
     return True
 
 
