@@ -1,0 +1,149 @@
+---
+name: review-qa
+description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target), plus --no-merge to do everything but the merge. Only @gitluis starts it; typing it with a PR, without --no-merge, is his approval to merge that PR once every check below passes.
+argument-hint: "[low…max | ultra] [flags] [--no-merge] <PR number | branch | commit | range | path>"
+disable-model-invocation: true
+---
+
+# Review, QA and merge a pull request
+
+@gitluis typed `/review-qa $ARGUMENTS`.
+
+## Read the arguments
+
+They take `/code-review`'s arguments, in its order: an optional effort level, optional flags, then the target.
+
+- **Effort level:** `low` through `max`, or `ultra`. Default `medium`. Always pass a level, so the review never reuses one remembered from an earlier session.
+- **Flags:** any `/code-review` flag, such as `--max-findings <n|all>`, passed through as typed. On a PR, add `--fix` and `--comment` if they weren't typed: the steps below depend on them.
+- **`--no-merge`:** this skill's own flag, anywhere before the target. Don't pass it to `/code-review`. Run every step except the merge: step 6 checks the merge conditions and reports, but posts no approval and doesn't merge. @gitluis approves and merges himself.
+- **Target:** decides which PR this run works on and what the review covers.
+
+| Target | PR this run works on | What `/code-review` reviews |
+|---|---|---|
+| A PR number (`42`, `#42`) or PR link | That PR | The whole PR |
+| A PR number or link with no PR behind it | None: stop (step 0) | Nothing |
+| A PR number, then more target text (`42 abc1234^..HEAD`, `42 js/calc.js`) | That PR | Only the extra target, read against the PR's head as it was before step 1's sync, so the sync merge never widens a range ending at `HEAD`. Sync, QA, the checklist and the merge still cover the whole PR |
+| A branch that is the head of one open PR | That PR | The whole PR |
+| A commit, a range, a path, or a branch with no open PR | None | That target |
+| Nothing | Ask which PR, and stop | |
+
+A word of digits only, with or without `#`, is always a PR number, never a short commit SHA. To review a commit whose short SHA is all digits, give a longer SHA or a range.
+
+**No PR:** review only. Run `/code-review` with the level, flags and target as typed. Don't commit, push, comment, QA or merge. Report the findings in chat as step 7's tables and ask what to do next. If `--fix` was typed, its edits stay uncommitted in the working tree: say so.
+
+**`ultra`:** the cloud review compares the checked-out branch with `master` and reads one word as a PR number, so run it after step 1 with the PR number only (extra target text would become a note to the reviewer, not a narrower review). Pass `--post` instead of `--comment`: its findings arrive later as one PR comment, not as threads. Wait for them before step 3.
+
+## Approval
+
+When the target is a PR, typing `/review-qa` is @gitluis's approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, renumbering, review fixes), as `CLAUDE.md` §0 (Approval before merging) says. It approves nothing else: no other PR and no later run.
+
+With `--no-merge`, it is his go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others (`CLAUDE.md` §0).
+
+- Follow `CLAUDE.md` throughout. If this skill and `CLAUDE.md` disagree, stop and ask @gitluis.
+- Keep `CLAUDE.md` §7 in every commit, comment and screenshot: no figures from a real bill, anywhere.
+
+## 0. Preflight: stop and ask if any of these hold
+
+- The PR number or link names no PR in this repository. Say so; don't review it as a commit, a branch or a path instead.
+- The PR is a draft, or its title doesn't start with a version (`vX.Y.Z` with real numbers). Drafts aren't reviewed for merge: a draft gets its version only when @gitluis marks it ready for review (`CLAUDE.md` §0, Draft PRs). If it's marked ready but has no version yet, say so and ask him to have it numbered first.
+- The PR is closed or already merged.
+- Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CLAUDE.md` §0, Stacked PRs).
+- Its branch is randomly named (`CLAUDE.md` §0, Branch names), except #30.
+
+## 1. Sync with `master` first
+
+So that the review and QA test what will actually merge:
+
+1. Check out the PR's branch and merge the latest `master` into it. Never rebase or force-push.
+2. Resolve conflicts and check the version as `CLAUDE.md` §0 (Syncing with `master`) says. If `master` already has this version or a higher one, renumber and update the PR title.
+3. Push, then comment on the PR with the conflicts resolved and any renumbering (old → new). Skip the comment when the branch was already up to date.
+
+## 2. Review, one round
+
+Run `/code-review <level> <flags> --fix --comment <target>`, with the level, flags and target from the arguments (`--post` instead of `--comment` with `ultra`). `--fix` only edits files and `--comment` posts inline review threads, so finish both yourself.
+
+Sort every finding:
+
+- **Fix in this PR:** problems this PR's own changes introduce or leave incomplete. For example, a bug in the new code, a string that skips `t()` or has no Spanish, a version or CHANGELOG mismatch, or a Manual QA step that's wrong.
+- **Found issues, not fixed yet:** anything that predates this PR or needs its own PR (`CLAUDE.md` §0: never bundle a bug fix into a feature PR).
+- **Not a bug:** false positives, with the reason.
+
+Before committing, undo `--fix`'s edits for every finding sorted as **Found issues, not fixed yet** or **Not a bug**, so only this PR's own fixes are committed. Commit the fixes on the PR's branch as `<what changed> (vX.Y.Z review fix)` and push.
+
+Reply on every thread this review posted, then resolve it, because the ruleset blocks merging while any thread is open:
+
+- **Fixed:** the commit's short SHA.
+- **Deferred:** "Moved to Found issues, not fixed yet", with its recommendation (step 7).
+- **Not a bug:** why.
+
+Don't resolve threads someone else started, or an earlier review's. If any is still open, it blocks the merge: list it in the report.
+
+One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/fingerprint.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
+
+## 3. Update the PR description in place
+
+Follow `.github/pull_request_template.md` and `CLAUDE.md` §0 (PR layout):
+
+- **Files, Behavior, Trade-offs:** add what the fixes changed.
+- **Found issues, not fixed yet:** every deferred finding, one line each with its recommendation. A PR opened before v0.7.5 may still have the old **Found, not fixed** heading: rename it and fill that section, rather than adding a second one.
+- **Automated checks:** re-run `CLAUDE.md` §8 on the latest commit and replace the line and the table, version check included.
+- **Not verified:** anything this run couldn't test, including any part of the PR a narrower review target left out.
+- **Manual QA steps:** update them first if the fixes changed behavior.
+
+Update the PR's `CHANGELOG.md` entry if the fixes changed what it describes.
+
+## 4. QA
+
+1. Run the app as the Manual QA **Setup** line says, in a fresh browser profile. If the sandbox blocks the CDN, serve Chart.js locally (`tools/check_app.py --chartjs`) and say so under Environment.
+2. Load sample bills only. Never load @gitluis's own bills, and never post anything that shows them.
+3. Follow every Manual QA step exactly as written. Cover Simple and Detailed, English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
+4. Take a screenshot of every failure. Screenshots stay in this Claude Code session: show each one in your report, and never commit or upload them.
+5. Post one PR comment:
+   - the heading `## QA results: <passed>/<total> pass`
+   - `**Environment:** <browser, server, profile> · **Commit:** <short SHA>`
+   - a table: Step | Result (✅ Pass, ❌ Fail, ⏭️ Skipped) | Notes
+   - for each failure, a text description: what you did, what you saw, and what the step says you should see
+   - when anything failed, end with: `Screenshots of the failures are in the Claude Code session, not attached here: <session link>`. If the session has no link, say they are in @gitluis's local Claude Code session.
+
+QA failures aren't fixed in this run. They block the merge and go in the report with a recommendation.
+
+## 5. Checklist (the description's last section)
+
+1. If `master` moved since step 1, sync again (step 1) and re-run the automated checks. Re-run QA too if the merge changed `index.html` or `js/`.
+2. Go through each item:
+   - **You can test it and it passes:** tick it and add `Done: <how you checked>`.
+   - **You can test it and it fails:** leave it unticked, add `Failed: <what happened>`, and hold.
+   - **You can't test it** (taste, wording, a real device, or @gitluis's own bills): leave it unticked and hold.
+3. Under the list, add: `Boxes ticked by Claude during /review-qa on <YYYY-MM-DD>, each after a passing test (CLAUDE.md §0).`
+
+## 6. Merge or hold
+
+Merge only when all of these hold:
+
+- every checklist box is ticked;
+- the automated checks pass on the latest commit;
+- QA has no failures;
+- no review thread is open;
+- the PR's branch has no new commits since this run started except yours and those a sync brought in from `master` (anyone else's need @gitluis's fresh approval);
+- no other open PR must merge first (the **Merge order** line, or a stack).
+
+With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking.
+
+Otherwise, then:
+
+1. Post a PR comment recording the approval: `Approved by @gitluis on <YYYY-MM-DD> in chat: "/review-qa $ARGUMENTS" (approval to merge once every check passes; covers this run's commits). Session: <link>`.
+2. Merge with a merge commit (not squash or rebase), titled `<PR title> (#<PR number>)`.
+3. Confirm the merge landed on `master`.
+
+Otherwise don't merge. Leave the branch as it is and say what's blocking.
+
+## 7. Report back in chat
+
+1. **Outcome:** merged; ready for @gitluis to merge (`--no-merge`); or on hold and why.
+2. **Fixed in this PR:** a table, Finding | Fix | Commit.
+3. **Found issues, not fixed yet:** a table, Finding | Severity | Recommendation. A recommendation is one of: its own PR, grouped with another finding, folded into an open PR (name it), won't fix (why), or needs @gitluis's call. Then suggest how to group them into PRs.
+4. **QA:** passed/total, and each failure with its screenshot.
+5. **Checklist:** what you ticked, and what's left for @gitluis and why.
+6. **Knock-on:** open PRs this merge puts out of date with `master`, or whose version it takes.
+
+Don't open issues or PRs, or start follow-up work, without @gitluis's go.
