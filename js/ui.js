@@ -119,7 +119,7 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
-    return `<section class="card empty">
+    return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
@@ -127,12 +127,15 @@ const UI = {
         <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfSoon'))}</p>
+      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
     </section>`;
   },
   wireEmpty(root) {
     $('[data-action="samples"]', root).addEventListener('click', () => UI.loadSamples());
     $('[data-action="import"]', root).addEventListener('click', () => UI.openImport());
+    const card = $('[data-drop]', root);
+    ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
   },
 
   /* ---------- Data in ---------- */
@@ -162,13 +165,46 @@ const UI = {
     if (UI.deleting()) return;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
-    input.addEventListener('change', () => {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'));
-    });
+    input.multiple = true;
+    input.accept = '.pdf,.json,application/pdf,application/json';
+    input.addEventListener('change', () => UI.importFiles(input.files));
     input.click();
+  },
+
+  /**
+   * Files from the picker or a drop: .json goes straight in (an app export or a bill list);
+   * each PDF is read on this device (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the
+   * review page before anything is saved (Q1). Nothing is uploaded anywhere.
+   */
+  importFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    const isJson = f => /\.json$/i.test(f.name) || f.type === 'application/json';
+    const pdfs = files.filter(isPdf), jsons = files.filter(f => !isPdf(f) && isJson(f));
+    if (!pdfs.length && !jsons.length) { UI.toast(t('import.toast.noFiles'), 'warn'); return Promise.resolve(false); }
+    let chain = Promise.resolve();
+    jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
+    if (!pdfs.length) return chain;
+    const reading = t('import.reading', { n: pdfs.length });
+    UI.toast(reading, 'info', 20000);
+    // Only a failure to load pdf.js gets the "couldn't load the PDF reader" message; anything later is a real error.
+    const loaded = () => PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
+    return chain.then(loaded).then(ok => {
+      if (!ok) return false;
+      const results = [];
+      let p = Promise.resolve();
+      pdfs.forEach(f => {
+        p = p.then(() => PdfText.extract(f))
+          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
+          .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
+      });
+      return p.then(() => {
+        // Hide only the "Reading…" note: a .json file's result (loaded, refused) may have replaced it.
+        if ($('#toast').textContent === reading) $('#toast').hidden = true;
+        ImportView.add(results);
+        return true;
+      });
+    });
   },
 
   /**
@@ -189,17 +225,24 @@ const UI = {
     });
   },
 
-  /**
-   * Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken.
-   * A bill already here is skipped; one that changed is replaced only if the user says so (DESIGN.md §3.3).
-   */
+  /** Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken. */
   importText(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
     const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
     const bills = (list || []).filter(Calc.isBill);
     if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    // Reconciliation warnings are recorded at import, never "fixed" (CLAUDE.md §4).
+    return UI.addBills(bills);
+  },
+
+  /**
+   * Adds bills to the workspace, from a .json file or the PDF review page. Reconciles each (warnings
+   * recorded, never "fixed"), strips identifying fields (UI.intake), keeps one account (Q7) by
+   * account key, then sorts by fingerprint (DESIGN.md §3.3): a bill already here is skipped, one
+   * that changed is replaced only if the user says so. Own bills replace the samples.
+   * Resolves true when the bills were taken (even if all were already here), false when refused.
+   */
+  addBills(bills) {
     const checked = bills.map(b => {
       const w = Calc.reconcile(b);
       return w.length ? Object.assign({}, b, { warnings: Array.from(new Set((b.warnings || []).concat(w))) }) : b;
@@ -243,7 +286,7 @@ const UI = {
         // Nothing added or replaced: save only if the stored bills just took the account key.
         const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
         return save.then(() => {
-          const bad = stored.filter(b => b.warnings && b.warnings.length).length;
+          const bad = stored.filter(b => Calc.failsReconcile(b.warnings)).length;
           const parts = [];
           if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
           else {

@@ -307,6 +307,37 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .confirm p { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
 /* [/view-css:settings] */
 
+/* [view-css:import] */
+.imp { display: flex; flex-direction: column; gap: 16px; }
+.imp-intro { max-width: 760px; font-size: 15px; }
+.imp-card { display: flex; flex-direction: column; gap: 12px; }
+.imp-card .card-head { margin-bottom: 0; }
+.imp-warns { margin-top: 2px; }
+.imp-h { font-size: 17px; font-weight: 800; margin-top: 6px; }
+.imp-card .card-sub { margin-top: -6px; }
+.imp-grid { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.imp-grid-2 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.imp input, .imp select {
+  font: inherit; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg);
+  min-height: 42px; padding: 6px 10px; border: 1px solid var(--control); border-radius: 8px; width: 100%; min-width: 0;
+}
+.imp input:focus, .imp select:focus { outline: 3px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.imp-lines { display: flex; flex-direction: column; gap: 12px; }
+.imp-lines td { padding: 6px 8px; }
+.imp-lines td input { min-height: 38px; padding: 4px 8px; }
+.imp-lines .cell-text { min-width: 260px; }
+.imp-lines .cell-int { width: 100px; }
+.imp-lines .cell-rate { width: 130px; }
+.imp-lines .cell-money { width: 120px; }
+.imp-lines td.num input { text-align: right; }
+.imp-lines .icon-btn { min-width: 36px; min-height: 36px; font-size: 20px; }
+.imp-foot { padding-top: 6px; border-top: 1px solid var(--line-soft); }
+.imp-actions { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); }
+.empty.is-over { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--info-bg); }
+/* [/view-css:import] */
+
 /* [view-css:home] */
 .home-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 @media (max-width: 860px) { .home-top { grid-template-columns: 1fr; } }
@@ -441,12 +472,14 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"
   integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
 
-<!-- App: core → i18n → profile → calc → db → ui → views → init -->
+<!-- App: core → i18n → profile → calc → pdf-text → parser → db → ui → views → init. pdf.js itself is pinned (+ SRI) in js/pdf-text.js and loaded only when a PDF is chosen. -->
 <script src="js/core.js"></script>
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
 <script src="js/calc.js"></script>
 <script src="js/fingerprint.js"></script>
+<script src="js/pdf-text.js"></script>
+<script src="js/parser-luma.js"></script>
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
 
@@ -455,6 +488,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/settings.js"></script>
 <script src="js/views-settings.js"></script>
 <!-- [/view:settings] -->
+
+<!-- [view:import] -->
+<script src="js/i18n/import.js"></script>
+<script src="js/views-import.js"></script>
+<!-- [/view:import] -->
 
 <!-- [view:home] -->
 <script src="js/i18n/home.js"></script>
