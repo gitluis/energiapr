@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.7.8] — 2026-11-08
+
+### Importing bills
+- **Imports run one at a time** (`UI.addBills` and `UI.loadSamples` in `js/ui.js`): each import, whether a `.json` file, bills saved from the PDF review page or the example bills, now waits for the one before it and starts from the bills that one saved. Before, a second import that finished while the first was still working out the account key or waiting on its "Replace it with the new one?" question was overwritten when the first one saved: its bills were lost. A second import now waits for the first one's question. An import still waiting when everything is deleted (here or in another tab) is dropped. Found in the review of #31.
+- **Save on the PDF review page counts once** (`ImportView.save` in `js/views-import.js`): a second click while the first save runs is ignored, so a double click shows "Loaded 1 bill." instead of queueing the same bills again and ending on "You already added this bill."
+- **Browsers without the question dialog** (`UI.ask`): browsers that lack `<dialog>` (Safari before 15.4, some in-app browsers) now ask with the browser's own OK / Cancel box, where OK replaces the bill. Before, they always kept the old bill without asking. A page with no question element at all still keeps the stored bill.
+
+### Technical
+- **Checks** (`tools/check_app.py`): two imports at once (the second waits for the first's question, both are kept); bills saved from the PDF review page, and the example bills, wait for an import's question too; an import queued behind a question is dropped when another tab clears everything; without `showModal` the confirm box asks and OK answers yes. These five fail on the previous version. Two more guard this version's own changes: a double click on the review page's Save saves once and says "Loaded 1 bill.", and with no `#ask` element the stored bill is kept without the confirm box.
+
+---
+
 ## [0.7.7] — 2026-11-08
 
 ### Docs
