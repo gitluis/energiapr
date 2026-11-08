@@ -13,7 +13,7 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (UI._panelOpen) UI.togglePanel(false);
-    else if (UI._navOpen) UI.toggleNav(false);
+    else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });
   $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
   // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
