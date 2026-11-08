@@ -32,6 +32,13 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | — | Workflow | _Superseded the same day:_ the visual-design docs first waited on branch `feat-home-consumption-readings` for one combined PR. **Now one independent PR per feature**: a foundation PR (shell, data, calculations), then Settings, Home, Consumption and Readings, each branched from `master`. The visual-design docs went in first as their own PRs, one per tab (#10, #11, #12). **No stacked PRs** without the owner's explicit OK (`CLAUDE.md` §0). |
 | — | Stack | **Day.js dropped**; dates use `Intl`. **PDF import deferred** to its own later PR: until then bills come from the samples or a JSON import. _Done in v0.5.0 (2026-11-06): pdf.js 3.11.174 pinned + SRI, loaded on demand; LUMA parser; review page before saving (Q1). The layout assumptions in `docs/BILL-FORMATS.md` wait on the owner's real bills; page-4 history (`history13`) is not parsed yet. Owner, 2026-11-07: pdf.js loads only when a PDF is chosen; the 13-month history waits for a later PR (no PR or draft for it yet, but keep it in mind). It needs each text item's x position to pair values with months (`docs/BILL-FORMATS.md`, page 4), and its reading type can only be "unknown" (colour only)._ |
 
+## Decided — 2026-11-05 (owner, in chat)
+
+| # | Question | Decision |
+|---|---|---|
+| Q22 | Header, width and chart room | **Revises Q17 and Q18.** Page 1400 px wide. Compact header: active-tab pill as tall as the logo; the level control is an on/off switch labelled **More detail** ("Más detalle"), so the default view has no name and Detailed is an extra; the definitions button is a book icon beside Settings; the sample banner is gone: the header carries a data tag (**Example bills**, amber dot / **Your bills**, green dot; the count on hover) and an **Add bills** button that becomes **Add more bills** once the user's own bills are loaded; the samples are called "example bills" in all visible text; a menu button on phones; tabs are icon + name, the active one collapsing to its icon; the highest month on Consumption is amber. Charts on Home, Consumption and Readings get more room, and the "New rates" legend swatch is redrawn. Recorded in `docs/VISUAL-DESIGN.md` §4 and §7. |
+| Q23 | Where is the language set, and what is the default? | **In Settings only** (no header toggle). **A first visit follows the browser**: Spanish when its first language is Spanish, English otherwise. A saved choice wins afterwards; Clear everything goes back to the browser's language. |
+
 ## Decided — 2026-11-06 (owner, in chat)
 
 | # | Question | Decision |
