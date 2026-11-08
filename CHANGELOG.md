@@ -17,7 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **"Example bills"** — the samples are called example bills in every visible text ("Try with example bills", "Load example bills", messages), and "uploading" becomes "adding" (`js/i18n/core.js`, `js/i18n/settings.js`).
 - **Definitions button** — a book icon next to Settings replaces the round "?"; the panel is placed from the header's real height.
 - **Language** — the header toggle is gone; Settings is the only place to change it. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise (`browserLang()` in `js/core.js`); a saved choice wins afterwards, and Clear everything returns to the browser's language.
-- **Phone menu** — at 760 px and narrower the tabs and controls fold under a menu button.
+- **Phone menu** — at 760 px and narrower the tabs and controls fold under a menu button. Esc closes it and returns focus to the menu button; the definitions panel moves with the header when the menu opens or closes (`UI.placePanel()`).
+- **PDF import wording** — the PDF import from #30 keeps this PR's naming: *Add your bills (PDF or .json)* with *example bills* in its messages, including the toast when example and own bills are mixed.
 
 ### Charts
 - **Highest month in amber** (Consumption) — the tallest bar of *kWh a day, by month* and its legend swatch use a new `--peak` token so it stands out; the Highest tile's figure stays ink.
@@ -29,7 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - `tools/check_app.py` — checks the tab icons, the phone menu, the data tag and Add bills button in each data state, the More detail switch (header and Settings), the Settings language control's styling and the first-visit language (es-PR, es-US, en-US, fr-FR).
-- Text keys: `banner.*` and `shell.langSwitch` removed; `shell.example`, `shell.exampleTip`, `shell.yours`, `shell.yoursTip`, `shell.add`, `shell.addMore`, `shell.menu`, `shell.moreDetail`, `shell.moreDetailTip`, `set.level.text` added; `shell.level`, `shell.simple`, `shell.detailed`, `set.level.simpleText`, `set.level.detailedText` removed (`js/i18n/core.js`).
+- Text keys: `banner.*` and `shell.langSwitch` removed; `shell.example`, `shell.exampleTip` (one/other), `shell.yours`, `shell.yoursTip`, `shell.add`, `shell.addMore`, `shell.menu`, `shell.moreDetail`, `shell.moreDetailTip`, `set.level.text` added; `shell.level`, `shell.simple`, `shell.detailed`, `set.level.simpleText`, `set.level.detailedText` removed (`js/i18n/core.js`).
 
 ---
 
