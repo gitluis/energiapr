@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-08
+
+### Readings
+- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". They now read "Your only bill was not estimated: its reading was real.", "Your only bill was **estimated** instead of read." and "Timeline of 1 bill." (ES: "Tu única factura…", "Línea de tiempo de 1 factura."). With more bills, nothing changes.
+
+### Technical
+- `tools/check_app.py` — Readings with one bill, in English and Spanish, must say "your only bill" and never "1 bills".
+
+---
+
 ## [0.7.2] — 2026-11-06
 
 ### Technical

@@ -50,7 +50,9 @@ const ReadingsView = {
       </section>`;
     }
     const s = [];
-    s.push(tHtml(n ? 'read.detailed.count' : 'read.detailed.countNone', { n, total }));
+    // One bill: "your only bill"; none estimated: the plural follows the number of bills, not the 0 estimated
+    if (total === 1) s.push(tHtml(n ? 'read.detailed.countOnly' : 'read.detailed.countNone', { n: 1, total }));
+    else s.push(n ? tHtml('read.detailed.count', { n, total }) : tHtml('read.detailed.countNone', { n: total, total }));
     if (A.pairs.length) s.push(tHtml(cost > 0.005 ? 'read.detailed.cost' : (cost < -0.005 ? 'read.detailed.saved' : 'read.detailed.costNone'),
       { amount: Fmt.money(Math.abs(cost)), n: A.pairs.length }));
     if (A.corrected.length) s.push(tHtml('read.detailed.corrected', { n: A.corrected.length }));

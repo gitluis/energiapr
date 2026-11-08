@@ -1056,6 +1056,24 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
+        # One bill: Readings speaks of "your only bill", never "1 bills" (EN and ES, Detailed)
+        if "readings" in registered:
+            errors = []
+            ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
+            try:
+                load_samples(page, base)
+                page.evaluate("UI.setBills([State.bills[0]], 'sample')")
+                page.wait_for_function("State.bills.length === 1")
+                for lang, want in (("en", "Your only bill"), ("es", "Tu única factura")):
+                    page.evaluate(f"setLang('{lang}'); setDetailLevel('detailed'); UI.go('readings')")
+                    page.wait_for_selector(".read-head .lead")
+                    text = page.inner_text("main") + " " + (page.get_attribute(".tl-row", "aria-label") or "")
+                    if want not in text or re.search(r"\b1 (bills|facturas)\b", text):
+                        fails.append(f"[one bill {lang}] Readings reads {page.inner_text('.read-head .lead')[:80]!r}")
+            except PlaywrightError as e:
+                fails.append(f"[one bill] Readings could not be checked ({first_line(e)})")
+            fails += [f"[one bill] {e}" for e in errors]
+            ctx.close()
         # First visit: the language follows the browser; a saved choice wins on later visits.
         for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
             ctx = browser.new_context(locale=locale)
