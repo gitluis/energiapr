@@ -476,7 +476,7 @@ const UI = {
   /** cols: [{ label, num?: bool }], rows: [[cellHtml…]] (cells are trusted html) */
   table(cols, rows) {
     return `<div class="table-card"><div class="table-scroll"><table>
-      <thead><tr>${cols.map(c => `<th scope="col" class="${c.num ? 'num' : ''}">${c.srOnly ? `<span class="sr-only">${escapeHtml(c.label)}</span>` : escapeHtml(c.label)}</th>`).join('')}</tr></thead>
+      <thead><tr>${cols.map(c => `<th scope="col" class="${c.num ? 'num' : ''}">${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${r.map((cell, i) => `<td class="${cols[i].num ? 'num' : ''}">${cell}</td>`).join('')}</tr>`).join('')}</tbody>
     </table></div></div>`;
   },

@@ -911,6 +911,11 @@ def check_delete(page, base, fails, tag="[delete]"):
     buttons = len(page.query_selector_all("[data-delete-bill]"))
     if buttons != len(mine):
         bad(f"{buttons} trash cans for {len(mine)} bills")
+    if len(page.query_selector_all("tbody td:first-child [data-delete-bill]")) != buttons:
+        bad("a trash can is not next to its bill's month")
+    if not page.evaluate("""() => { const t = document.querySelector('[data-delete-bill]').getBoundingClientRect();
+        return t.right <= window.innerWidth && t.left >= 0; }"""):
+        bad("the first trash can is off-screen")
 
     middle = BILLS[13]["id"]
     month = page.evaluate("id => Fmt.monthYearLong(State.bills.find(b => b.id === id).period.end.slice(0, 7))", middle)

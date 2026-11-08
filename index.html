@@ -360,9 +360,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .level-detailed .total-line { font-weight: 400; }
 .total-line.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
 .total-line.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
-/* Delete one bill: a quiet trash can in the bills table's last column, warn colour on hover and focus. */
-.del-btn { min-width: 36px; min-height: 36px; color: var(--muted); }
-.del-btn .ico { width: 18px; height: 18px; }
+/* Delete one bill: a small trash can right after the bill's month, the months padded so the icons line up. */
+.bill-cell { display: inline-flex; align-items: center; gap: 4px; }
+.bill-name { min-width: 5.2em; }
+.del-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; color: var(--muted); }
+.del-btn .ico { width: 16px; height: 16px; }
 .del-btn:hover, .del-btn:focus-visible { background: var(--warn-bg); color: var(--warn-ink); }
 /* [/view-css:home] */
 

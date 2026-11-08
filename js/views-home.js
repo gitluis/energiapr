@@ -248,9 +248,8 @@ const HomeView = {
       { label: t('home.col.cents'), num: true }
     ];
     const canDelete = HomeView.canDelete();
-    if (canDelete) cols.push({ label: t('home.col.delete'), srOnly: true });
     const rows = A.rows.slice().reverse().map(r => [
-      escapeHtml(Fmt.monthYear(r.ym)),
+      canDelete ? `<span class="bill-cell"><span class="bill-name">${escapeHtml(Fmt.monthYear(r.ym))}</span>${HomeView.deleteButton(r)}</span>` : escapeHtml(Fmt.monthYear(r.ym)),
       escapeHtml(Fmt.num(r.days)),
       escapeHtml(Fmt.num(r.kwh)),
       escapeHtml(Fmt.num(r.kwhDay, 1)),
@@ -258,7 +257,7 @@ const HomeView = {
       UI.statusChip(r) + (Calc.failsReconcile(r.warnings) ? ' ' + UI.chip(t('status.warning'), 'warn') : ''),
       escapeHtml(Fmt.money(r.current)),
       escapeHtml(Fmt.cents(r.allIn))
-    ].concat(canDelete ? [HomeView.deleteButton(r)] : []));
+    ]);
     const note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
     return UI.expander('home-bills', t('home.table.show'), t('home.table.hide'), UI.table(cols, rows) + note);
   },
