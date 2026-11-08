@@ -12,6 +12,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.7.5] — 2026-11-08
+
+### Docs
+- **Draft PR titles carry no version** (`CLAUDE.md` §0 What every PR includes, Draft PRs and Syncing with `master`, `.github/pull_request_template.md`, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): a draft's title is now the short title alone (e.g. `Home page`) instead of `vX.Y.Z: Home page`. The `vX.Y.Z` placeholder stays as the **Suggested version** at the end of the Summary, and as `X.Y.Z` in `CHANGELOG.md` and `index.html` on the branch. When @gitluis marks a draft ready for review, the version is put at the start of the title. `/draft-pr` opens drafts with the plain title; `/review-qa` stops on a PR whose title doesn't start with a real version, and asks for one if the PR is already marked ready. §0 Opening a PR says where a draft's placeholders are.
+- **Open drafts retitled**: the 15 drafts open on 2026-11-08 with `vX.Y.Z:` in their titles (#32–#34, #41–#45, #47–#50, #54–#56) drop it, e.g. `vX.Y.Z: Costs page` → `Costs page`. Their descriptions keep `**Suggested version:** vX.Y.Z`.
+- **"Found issues, not fixed yet"** (`.github/pull_request_template.md`, `CLAUDE.md` §0 PR layout and `/review-qa`, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): the **Found, not fixed** subsection under What changed is renamed, and so is the table `/review-qa` reports in chat. Same content: problems noticed but left for a later PR, or "None". Open PRs keep their old heading until `/review-qa` next updates their description, which renames it in place rather than adding a second section.
+
+---
+
+## [0.7.4] — 2026-11-07
+
+### Technical
+- **Draw check follows each chart** (`tools/check_app.py`): three follow-ups from #25's second review.
+  - A chart with nothing to paint (no axes shown, and every value empty, or 0 on a bar or slice, or a slice hidden from the legend, like a doughnut of zeros) may be blank, and isn't hovered. Before, it failed as *is blank*. A 0 on a line or point still paints, so a line of zeros must still draw.
+  - "Stuck" now counts from the end Chart.js planned for the chart's own animation (start + duration, delay included): a chart gets 1.5 s past that, so a longer or staggered animation isn't failed. Looping animations don't count. This reads each element's running animations, its positions and its colours and borders, in place of `Chart.animator.running`, which also counted loops. Those are Chart.js internals, so the throwaway test chart must show a planned end while it animates: if a Chart.js upgrade renamed them, the run fails instead of passing every chart.
+  - While it waits, the check looks every 100 ms instead of every frame, and reads a chart's pixels only once it has stopped animating. A failing chart took about 90 full canvas reads; now it takes at most 16.
+
+---
+
+## [0.7.3] — 2026-11-06
+
+### Technical
+- **Hovered bars get a thin black outline** (`js/ui.js`, `docs/VISUAL-DESIGN.md` §7): `ChartKit.applyDefaults` gives every bar on every chart a 1 px `--ink` border while hovered, so the hovered bar is easy to spot whatever its fill. It's a chart default, so pages added later get it without any code of their own. On an estimated bar it replaces the orange frame while hovered. The outline is drawn inside the bar, open at the axis, and nothing shifts.
+- **Hover check** (`tools/check_app.py`): every hovered bar must be drawn with that outline, and every hatched bar must hover to a hatch at least 10% darker on average (option a, about 6%, would fail) (checked on every bar's hover style, not only the hovered one, which is seldom estimated).
+
+### Home
+- **Estimated bars darken on hover** (`js/ui.js`, `js/views-home.js`): hovering a plain bar in **Last 24 bills** turns it a shade darker, but an estimated bar stayed the same, because Chart.js can't darken a hatch pattern. Estimated bars now switch to a hover hatch (`ChartKit.hatch(true)`, made only when a bill is estimated): its background turns a new token, `--est-fill-hover` (`--est-line` at 30% over `--est-fill`, `index.html`, `docs/VISUAL-DESIGN.md` §5.1), clearly darker so the whole bar changes tone like a plain bar does, and its stripes take Chart.js's hover shade of `--est-line` so they keep their contrast. The look was chosen by @gitluis (option b) on 2026-11-08.
+
+---
+
 ## [0.7.2] — 2026-11-06
 
 ### Technical

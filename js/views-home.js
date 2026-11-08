@@ -181,7 +181,10 @@ const HomeView = {
     const rows = HomeView.chartRows(A);
     const last = rows[rows.length - 1];
     const hatch = ChartKit.hatch();
+    // Chart.js darkens a colour on hover by itself, but not a pattern; made only when a bar needs it
+    const hatchHover = rows.some(r => r.readingType === 'estimated') ? ChartKit.hatch(true) : null;
     const bar = ChartKit.css('--bar');
+    const barHover = ChartKit.hoverColor(bar);
     const estLine = ChartKit.css('--est-line');
     const yms = rows.map(r => r.ym);
     const marks = ChartKit.periodMarks(A, rows);
@@ -195,6 +198,7 @@ const HomeView = {
           {
             type: 'bar', label: t('home.legend.kwh'), data: rows.map(r => r.kwh), yAxisID: 'y', order: 3,
             backgroundColor: rows.map(r => (r.readingType === 'estimated' ? hatch : bar)),
+            hoverBackgroundColor: rows.map(r => (r.readingType === 'estimated' ? hatchHover : barHover)),
             borderColor: rows.map(r => (r.readingType === 'estimated' ? estLine : bar)),
             borderWidth: rows.map(r => (r.readingType === 'estimated' ? 1.5 : 0)),
             borderRadius: 4, maxBarThickness: 40, categoryPercentage: 0.72
