@@ -45,7 +45,7 @@ With `--no-merge`, it is his go to sync, fix, update, QA and tick the checklist 
 ## 0. Preflight: stop and ask if any of these hold
 
 - The PR number or link names no PR in this repository. Say so; don't review it as a commit, a branch or a path instead.
-- The PR is a draft, or its title still says `vX.Y.Z`. Drafts aren't reviewed for merge: a draft gets its version only when @gitluis marks it ready for review (`CLAUDE.md` §0, Draft PRs).
+- The PR is a draft, or its title doesn't start with a version (`vX.Y.Z` with real numbers). Drafts aren't reviewed for merge: a draft gets its version only when @gitluis marks it ready for review (`CLAUDE.md` §0, Draft PRs).
 - The PR is closed or already merged.
 - Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CLAUDE.md` §0, Stacked PRs).
 - Its branch is randomly named (`CLAUDE.md` §0, Branch names), except #30.

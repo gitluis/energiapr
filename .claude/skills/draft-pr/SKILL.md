@@ -65,7 +65,7 @@ Remove every part that doesn't apply and every template comment. No `---` separa
 ## 5. Open the draft
 
 1. Push the branch.
-2. Open the PR as a **draft** against `master`, titled `vX.Y.Z: <short title>` with `vX.Y.Z` written literally.
+2. Open the PR as a **draft** against `master`, titled `<short title>` alone, with no version or placeholder.
 3. Add labels from the repo's existing set (`CLAUDE.md` §0: no need to ask).
 4. Don't assign a milestone. If one fits, name it in the report and ask.
 
