@@ -12,22 +12,23 @@ PDF import: a throwaway text PDF is written from one sample (its text comes from
 the real flow: file picker → pdf.js → parser → review page → Save → Home → reload. It is a
 plumbing check, not a synthetic bill (Q2): the owner's real bills are the parser's real test.
 
-Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a
-value: an empty bill, or a bar under 1 px tall, can't be hovered) of every chart on every page, and of a
-throwaway test chart (so the check runs even before any page has a chart), with and without reduced motion;
-the test chart's middle bill is empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully, with at least one row
-and the bar listed first, and its swatches must be solid (no white ring), visible on the dark tooltip, and
-different for series of different colours. A chart on screen that can't be hovered (no chart on
-the canvas, no bars or points with a value) fails. One that isn't on screen is skipped, and one
-that already failed the draw check isn't hovered, so a problem is reported once.
+Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a value: an
+empty bill, or a bar under 1 px tall once drawn, can't be hovered) of every chart on every page, and of
+a throwaway test chart (so the check runs even before any page has a chart), with and without reduced
+motion; with reduced motion at least one page chart must be hovered. The test chart's middle bill is
+empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully,
+with at least one row and the bar listed first, and its swatches must be solid (no white ring), visible
+on the dark tooltip, and different for series of different colours. A chart on screen that can't be
+hovered (no chart on the canvas, no bars or points with a value) fails. One that isn't on screen is
+skipped, and one that already failed the draw check isn't hovered, so a problem is reported once.
 
-Draw: every chart on every page, at both widths, must actually draw: something on its canvas,
-and no animation still going after 1.5 s (bar heights, point positions, pie slice angles). A
-canvas that isn't on screen (hidden, or no size) is skipped, but a page whose charts are all
-hidden fails; one no longer on the page fails. After the hover, a second test chart must draw
-too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
-checked, so this can't pass without testing anything. They're built with new Chart, not
-UI.chart, so no page render can destroy them while they're checked.
+Draw: every chart on every page, at both widths (and on desktop with reduced motion), must actually
+draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions,
+pie slice angles). A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose
+charts are all hidden fails; one no longer on the page fails. After the hover, a second test chart must
+draw too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
+checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
+page render can destroy them while they're checked.
 
 Clear everything (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
 and a reload starts again with 0 bills, both alone and with a second tab open (which must let go
@@ -105,7 +106,9 @@ HOVER_POINT_JS = """(cv) => {
   const raw = m ? c.data.datasets[m.index].data : [], mid = m ? Math.floor(m.data.length / 2) : 0;
   const hasValue = i => raw[i] != null && !m.data[i].skip && Number.isFinite(m.data[i].x) && Number.isFinite(m.data[i].y)
     && m.data[i].circumference !== 0                        // a doughnut slice of 0 has nothing to hover
-    && (m.type !== 'bar' || Math.abs(m.data[i].base - m.data[i].y) >= 1);   // nor a bar of (nearly) 0 height
+    && (m.type !== 'bar' || barHeight(i) >= 1);             // nor a bar of (nearly) 0 height
+  // Its height once drawn (final props), not mid-animation: a bar still growing from the axis isn't empty.
+  function barHeight(i) { const e = m.data[i].getProps(['y', 'base'], true); return Math.abs(e.base - e.y); }
   const i = m ? m.data.map((_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).find(hasValue) : undefined;
   if (i === undefined) return { why: 'no bars or points with a value' };
   const el = m.data[i], r = cv.getBoundingClientRect();
@@ -1082,15 +1085,24 @@ def main():
             hover_test_chart(page, "[desktop reduced-motion]", fails)
             try:
                 load_samples(page, base)
-                for view in [v for v in VIEWS if v in page.evaluate("Object.keys(Views)")]:
+                views = [v for v in VIEWS if v in page.evaluate("Object.keys(Views)")]
+            except PlaywrightError as e:
+                fails.append(f"[desktop reduced-motion] the sample bills did not load ({first_line(e)})")
+                views = []
+            hovered = 0
+            for view in views:
+                tag = f"[desktop reduced-motion {view}]"
+                try:
                     page.goto(f"{base}#/{view}")
                     page.wait_for_timeout(200)                  # charts draw in setTimeout(…, 0); no animation
-                    tag = f"[desktop reduced-motion {view}]"
                     for i, canvas in enumerate(page.query_selector_all("main canvas")):
-                        if check_drawn(page, canvas, f"{tag} chart {i + 1}", fails):
-                            hover(page, canvas, f"{tag} chart {i + 1}", fails)
-            except PlaywrightError as e:
-                fails.append(f"[desktop reduced-motion] page charts could not be checked ({first_line(e)})")
+                        if check_drawn(page, canvas, f"{tag} chart {i + 1}", fails) \
+                                and hover(page, canvas, f"{tag} chart {i + 1}", fails):
+                            hovered += 1
+                except PlaywrightError as e:
+                    fails.append(f"{tag} page charts could not be checked ({first_line(e)})")
+            if views and not hovered:                          # so the pass can't succeed without hovering a page chart
+                fails.append("[desktop reduced-motion] no page chart was hovered")
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
 
