@@ -12,7 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - `README.md` opens with the title and its purpose right after it. "What it will do" becomes **What it does**, covering only Home, Consumption and Readings. Status and the button names ("Try with example bills", "Add your bills") match the app.
   - `docs/DESIGN.md`: a new **§12 Not built yet** holds the Costs, Fuel Check and Big Consumers specs (were §5.4–5.6), fuel and appliance data, the fuel lag, the printed 13-month history, the overlap check and the unbuilt Settings items. Settings becomes §5.4 and describes what it has. The status line no longer says "nothing implemented". §9 describes the real i18n files (`js/i18n/<area>.js`, `.one` / `.other` plurals), and §8 the one reference file, `reference/household-kwh.js`.
   - `CLAUDE.md`: §1 and §3 list only real pages and files (no `views-costs/fuel/consumers.js`, fuel-price or appliance files); §4 and §6 drop rules and view ids for pages that don't exist.
-  - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
+  - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings; the Home flags row lists the missing-months flag. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
   - `js/views-settings.js`, `js/i18n/settings.js`: comments point to DESIGN.md §5.4 (comments only, no behaviour change).
 
 ---
