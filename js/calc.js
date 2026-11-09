@@ -298,6 +298,27 @@ const Calc = {
     };
   },
 
+  /**
+   * One slot per month, oldest to newest, from the first bill to the latest, at most `max` months
+   * (the latest ones). Each slot holds its bill's kWh a day, with an estimate and its catch-up
+   * spread evenly (smoothedKwhDay); a month with no bill keeps an empty slot (value null).
+   */
+  timeline(rows, pairs, max) {
+    if (!rows.length) return [];
+    const s = Calc.smoothedKwhDay(rows, pairs);
+    const yms = rows.map(r => r.ym).sort();
+    const last = yms[yms.length - 1], floor = Calc.addMonths(last, -((max || 24) - 1));
+    const first = yms[0] < floor ? floor : yms[0];
+    const byYm = {};
+    rows.forEach((r, i) => { if (r.ym >= first) byYm[r.ym] = { row: r, value: s[i] }; });
+    const out = [];
+    for (let ym = first; ym <= last; ym = Calc.addMonths(ym, 1)) {
+      const b = byYm[ym];
+      out.push({ ym, row: b ? b.row : null, value: b ? b.value : null });
+    }
+    return out;
+  },
+
   /** Mean kWh/day per calendar month of the bill (named by its period-end month, as the utility labels it). */
   seasonality(rows, pairs) {
     const s = Calc.smoothedKwhDay(rows, pairs);

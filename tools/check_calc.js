@@ -80,6 +80,22 @@ const k = Calc.kpis(A.rows, A.pairs);
 check('highest/lowest leave out the 4 pair bills', k.excluded === 4 && k.highest.readingType === 'actual' && !k.highest.isCatchUp);
 const season = Calc.seasonality(A.rows, A.pairs);
 check('seasonality has a value for all 12 months', season.every(s => s.value != null));
+// Consumption chart (#59): one slot per month, oldest to newest, latest 24 months at most.
+const tl = Calc.timeline(A.rows, A.pairs, 24);
+check('timeline: 24 slots Nov 2024 → Oct 2026, in order', tl.length === 24 && tl[0].ym === '2024-11' && tl[23].ym === '2026-10' &&
+  tl.every((s, i) => i === 0 || s.ym > tl[i - 1].ym), tl.length && (tl[0].ym + ' … ' + tl[tl.length - 1].ym));
+const pair0 = A.pairs[0];
+check('timeline: an estimate and its catch-up share combined kWh a day', near(tl.find(s => s.row === pair0.est).value, pair0.combinedKwhDay, 1e-9) &&
+  near(tl.find(s => s.row === pair0.next).value, pair0.combinedKwhDay, 1e-9));
+const A6 = Calc.analyze(bills.filter(b => b.period.end.slice(0, 7) >= '2025-09' && b.period.end.slice(0, 7) <= '2026-02'));
+const tl6 = Calc.timeline(A6.rows, A6.pairs, 24);
+check('timeline: six bills across New Year run Sep 2025 → Feb 2026', tl6.map(s => s.ym).join() === '2025-09,2025-10,2025-11,2025-12,2026-01,2026-02',
+  tl6.map(s => s.ym).join());
+check('timeline: 12-month cap keeps the latest months', Calc.timeline(A.rows, A.pairs, 12).map(s => s.ym).join() === tl.slice(12).map(s => s.ym).join());
+const tlGap = Calc.timeline(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-12')), [], 24);
+check('timeline: a missing bill keeps an empty slot', tlGap.length === 24 && tlGap.filter(s => s.value == null).map(s => s.ym).join() === '2026-03',
+  tlGap.filter(s => s.value == null).map(s => s.ym).join());
+check('timeline: no bills → no slots', Calc.timeline([], [], 24).length === 0);
 const tr = Calc.trend(A.rows, A.pairs);
 check('trend computed over 12 bills', tr && tr.n === 12, tr && (tr.dir + ' ' + (tr.rel * 100).toFixed(1) + '%'));
 check('no gaps in the samples', A.gaps.length === 0);

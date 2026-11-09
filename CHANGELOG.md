@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Consumption
+- **"kWh a day, by month" runs oldest to newest** (`js/views-consumption.js`, `Calc.timeline` in `js/calc.js`): one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most, with a year label under the first bar and each January as on Home. Before, the chart had 12 fixed bars, January to December, each averaging that month across years: with bills that crossed New Year but covered less than a year, newer bills showed up before older ones with no year, so it read as if all were from one year (#59). A month with no bill keeps an empty slot. The AC-season band shades each June–October stretch shown, and its legend entry only appears when one is shown. The amber bar is now the Highest tile's bill, so tile and chart always agree.
+- **Copy** (`js/i18n/consumption.js`, English and Spanish): the footnote says "One bar per bill, oldest to newest" (plus "your latest 24 months" when older bills are left out) instead of "Average of your bills for each month"; the Detailed subtitle and the chart's screen-reader label name the highest and lowest bills with their year.
+
+### Docs
+- `docs/DESIGN.md` §5.2 and §6, `docs/VISUAL-DESIGN.md` §7 and §8.2: the chart described as a timeline of bills.
+
+### Technical
+- **Checks** (`tools/check_calc.js`, `tools/check_app.py`): `Calc.timeline` order, gaps and the 24-month cap; on the page, six bills crossing New Year in order with their years, the AC bands for two years of example bills, and the amber bar on the Highest bill.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills
