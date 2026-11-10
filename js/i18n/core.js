@@ -25,6 +25,7 @@ I18N.add({
     'shell.add': 'Add bills',
     'shell.addMore': 'Add more bills',
     'shell.privacy': 'Your bills never leave this browser.',
+    'shell.whatWeKeep': 'What we keep from a bill',
 
 
     'empty.eyebrow': 'Welcome',
@@ -136,6 +137,7 @@ I18N.add({
     'shell.add': 'Añadir facturas',
     'shell.addMore': 'Añadir más facturas',
     'shell.privacy': 'Tus facturas nunca salen de este navegador.',
+    'shell.whatWeKeep': 'Qué guardamos de una factura',
 
 
     'empty.eyebrow': 'Bienvenido',

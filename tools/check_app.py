@@ -1074,8 +1074,40 @@ def check_bill_preview(page, base, fails, tag, size):
         page.wait_for_timeout(300)
         if page.evaluate("State.view") != "bill-preview":
             bad("the Settings link did not open the page")
+    # "Back" returns where the page was opened from: Settings here
+    back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
+    if back != "#/settings":
+        bad(f"Back from a page opened from Settings goes to {back!r}")
+    # the other ways in: the footer (every page), the welcome card, the PDF review page next to Save
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(150)
+    if not page.query_selector("#footer a[href='#/bill-preview']"):
+        bad("the footer has no link to the page")
+    if "#/bill-preview" not in page.evaluate("UI.emptyState()"):
+        bad("the welcome card has no link to the page")
+    page.evaluate("ImportView.drafts = [{ key: 'qa', file: 'not-a-bill.pdf', failed: 'notBill', warnings: [] }]; UI.go('import')")
+    page.wait_for_timeout(200)
+    keep = page.query_selector(".imp-actions a[href='#/bill-preview']")
+    if not keep:
+        bad("the review page has no link next to Save")
+    else:
+        keep.click()
+        page.wait_for_timeout(250)
+        back = page.get_attribute(".bp-back", "href")
+        if back != "#/import":
+            bad(f"Back from a page opened from the review page goes to {back!r}")
+        else:
+            page.click(".bp-back")
+            page.wait_for_timeout(200)
+            if page.evaluate("State.view") != "import" or not page.query_selector(".imp-card"):
+                bad("Back did not return to the review page with its bill still there")
+    page.evaluate("ImportView.drafts = []")
     page.goto(f"{base}#/bill-preview")
-    page.wait_for_timeout(300)
+    page.reload()                                       # opened directly: no page to go back to
+    page.wait_for_function("State.loaded", timeout=10000)
+    page.wait_for_timeout(200)
+    if page.get_attribute(".bp-back", "href") != "#/settings":
+        bad("Back on a page opened directly does not fall back to Settings")
     # More detail: shown on and locked, the saved setting untouched
     if page.get_attribute("#level-btn", "aria-checked") != "true" or page.get_attribute("#level-btn", "aria-disabled") != "true":
         if size == "desktop" or page.is_visible("#level-btn"):

@@ -165,6 +165,7 @@ button { font: inherit; color: inherit; }
 .main { max-width: var(--page); margin: 0 auto; padding: 24px var(--gutter) 48px; display: flex; flex-direction: column; gap: var(--gap); }
 .row { display: flex; flex-wrap: wrap; gap: 16px; }
 .row > * { flex: 1 1 220px; }
+.keep-link { font-weight: 700; white-space: nowrap; }
 .footer {
   max-width: var(--page); margin: 0 auto; padding: 20px var(--gutter) 40px; border-top: 1px solid var(--line-soft);
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--muted); font-size: 13px;
@@ -359,7 +360,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .imp-lines td.num input { text-align: right; }
 .imp-lines .icon-btn { min-width: 36px; min-height: 36px; font-size: 20px; }
 .imp-foot { padding-top: 6px; border-top: 1px solid var(--line-soft); }
-.imp-actions { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); }
+.imp-actions { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); align-items: center; }
+.imp-keep { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 15px; }
+@media (max-width: 640px) { .imp-keep { margin-left: 0; } }
 .empty.is-over { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--info-bg); }
 /* [/view-css:import] */
 

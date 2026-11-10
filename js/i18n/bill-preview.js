@@ -3,7 +3,7 @@
 I18N.add({
   en: {
     'tab.bill-preview': 'What we keep from a bill',
-    'bp.back': 'Settings',
+    'bp.back': 'Back',
     'bp.eyebrow': 'Privacy',
     'bp.title': 'What we keep from a bill',
     'bp.intro': 'An example {utility} bill, redrawn with made-up figures. Point at a number on the bill to see what happens to it, or read every field in the table below.',
@@ -150,7 +150,7 @@ I18N.add({
 
   es: {
     'tab.bill-preview': 'Qué guardamos de una factura',
-    'bp.back': 'Ajustes',
+    'bp.back': 'Volver',
     'bp.eyebrow': 'Privacidad',
     'bp.title': 'Qué guardamos de una factura',
     'bp.intro': 'Una factura de ejemplo de {utility}, redibujada con cifras inventadas. Señala un número en la factura para ver qué pasa con él, o lee cada campo en la tabla de abajo.',

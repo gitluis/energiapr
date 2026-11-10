@@ -9,7 +9,12 @@
   Bus.on('settings', () => UI.render());
   // Clear everything in another tab: show the cleared state here, so this tab can't save the old bills back.
   Bus.on('db-deleted', () => SettingsView.showCleared('set.data.clearedElsewhere', 'info'));
-  window.addEventListener('hashchange', () => { UI._navOpen = false; UI.render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', e => {
+    UI._from = (String(e.oldURL || '').split('#')[1] || '').replace(/^\/?/, '') || null;   // for a page's "Back" link (UI.backHref)
+    UI._navOpen = false;
+    UI.render();
+    window.scrollTo(0, 0);
+  });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (UI._panelOpen) UI.togglePanel(false);

@@ -83,7 +83,7 @@ const BillPreview = {
   render() {
     const P = BillPreview;
     return `<div class="bp-top">
-        <a class="bp-back" href="#/settings">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
+        <a class="bp-back" href="${escapeAttr(UI.backHref('settings'))}">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
         <div class="eyebrow">${escapeHtml(t('bp.eyebrow'))}</div>
         <h2 class="settings-title">${escapeHtml(t('bp.title'))}</h2>
         <p class="bp-intro">${escapeHtml(t('bp.intro', { utility: Profile.utility }))}</p>

@@ -18,6 +18,7 @@ registerView('import', {
       <div class="btn-row imp-actions">
         <button type="button" class="btn primary" data-action="save"${n ? '' : ' disabled'}>${escapeHtml(t('import.save', { n }))}</button>
         <button type="button" class="btn" data-action="cancel">${escapeHtml(t('import.cancel'))}</button>
+        ${UI.keepLink('', 'imp-keep')}
       </div>`;
   },
   after(A, root) { ImportView.wire(root); }

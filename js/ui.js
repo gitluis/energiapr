@@ -143,7 +143,17 @@ const UI = {
   },
 
   renderFooter() {
-    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
+    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${escapeHtml(t('shell.privacy'))}${UI.keepLink(' · ')}</span>`;
+  },
+
+  /** Link to the Bill Preview page (what the app keeps from a bill), when that page exists. prefix goes before it. */
+  keepLink(prefix, cls) {
+    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.whatWeKeep'))}</a>` : '';
+  },
+  /** Where "Back" goes on a page reached from several places: the page we came from in this tab, or fallback. */
+  backHref(fallback) {
+    const from = UI._from;
+    return from && from !== State.view && Views[from] ? '#/' + from : '#/' + fallback;
   },
 
   /* ---------- Empty state ---------- */
@@ -156,7 +166,7 @@ const UI = {
         <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
+      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}${UI.keepLink(' ')}</p>
     </section>`;
   },
   wireEmpty(root) {
