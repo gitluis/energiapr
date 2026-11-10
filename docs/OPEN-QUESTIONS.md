@@ -7,7 +7,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | # | Question | Decision |
 |---|---|---|
 | Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. |
-| Q2 | Synthetic sample PDFs? | **No.** Owner tests the parser locally against his own bills (never committed). JSON samples only. |
+| Q2 | Synthetic sample PDFs? | **Yes, as example PDFs** (owner, 2026-11-09, #64; was "No, JSON samples only"): the 24 example bills also exist as watermarked synthetic PDFs in `samples/pdf/`, so people can try Add bills without a bill of their own once `.json` import is gone (#63). "Try with example bills" still loads `samples/bills.json`. The owner still tests the parser locally against his own bills (never committed). |
 | Q3 | Fuel-check framing | **Keep "Fuel Check"** with explicit "what this can / cannot prove" copy. |
 | Q4 | Market series | No preference, so the recommendation applies: **Brent, WTI, No. 6 residual, No. 2 diesel, Henry Hub**, plus **coal (off by default)**. EIA monthly, ~36 months, committed with provenance. |
 | Q5 | Implied fuel cost band | **Include**, labelled "Estimate", with every assumption visible and editable. |

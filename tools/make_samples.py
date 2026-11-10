@@ -8,7 +8,10 @@ arithmetic mirror a real "Servicio Residencial General" bill:
                   + min(kwh, 425) * tier1 + max(kwh-425, 0) * tier2
                   + sum(kwh * clause_rate for each clause)
 
-Run:  python3 tools/make_samples.py        (writes samples/bills/*.json + samples/bills.json)
+Run:  python3 tools/make_samples.py        (writes samples/bills/*.json, samples/bills.json and samples/pdf/*.pdf)
+
+The example PDFs (tools/samplepdf.py) are rendered from samples/bills.json through
+`node tools/check_parser.js --print`, so Node is needed too.
 """
 import json, random
 from datetime import date, timedelta
@@ -216,3 +219,12 @@ for b in bills:
     (OUT / name).write_text(json.dumps(b, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 (ROOT / "samples" / "bills.json").write_text(json.dumps(bills, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(f"wrote {len(bills)} bills to {OUT} and samples/bills.json")
+
+# Example bills as PDFs (#64), from the JSON just written. Watermarked "example" on every page.
+import samplepdf
+samplepdf.PDF_DIR.mkdir(parents=True, exist_ok=True)
+for old in samplepdf.PDF_DIR.glob("*.pdf"):
+    old.unlink()
+for b in bills:
+    (samplepdf.PDF_DIR / samplepdf.name_of(b)).write_bytes(samplepdf.build(b))
+print(f"wrote {len(bills)} example PDFs to {samplepdf.PDF_DIR}")

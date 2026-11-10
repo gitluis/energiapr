@@ -1,0 +1,123 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+3 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
+endobj
+4 0 obj
+<< /Length 1008 >>
+stream
+q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
+q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
+BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
+BT /F1 9 Tf 0 g 36 728 Td (LUMA Energy) Tj ET
+BT /F1 9 Tf 0 g 36 715 Td (Nombre Inventado Pérez) Tj ET
+BT /F1 9 Tf 0 g 36 702 Td (Número de cuenta: 1234567890 Ciclo: 09 Página 1 de 4) Tj ET
+BT /F1 9 Tf 0 g 36 689 Td (Fecha de factura: 02/11/2025) Tj ET
+BT /F1 9 Tf 0 g 36 676 Td (Tarifa: Servicio Residencial General) Tj ET
+BT /F1 9 Tf 0 g 36 663 Td (Total a pagar $270.74) Tj ET
+BT /F1 9 Tf 0 g 36 650 Td (Fecha de vencimiento: 03/16/2025) Tj ET
+BT /F1 9 Tf 0 g 36 637 Td (Consumo \(kWh\) 1,190) Tj ET
+BT /F1 9 Tf 0 g 36 624 Td (Mes anterior 1,210 kWh $0.2275/kWh) Tj ET
+BT /F1 9 Tf 0 g 36 611 Td (Dirección de servicio: CALLE INVENTADA 123) Tj ET
+BT /F1 9 Tf 0 g 36 598 Td (SAN JUAN PR 00901) Tj ET
+BT /F1 8 Tf 0.45 g 36 24 Td (Example 1 / 4  ·  Ejemplo 1 / 4) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 473 >>
+stream
+q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
+q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
+BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
+BT /F1 9 Tf 0 g 36 728 Td (Explicación de los cargos) Tj ET
+BT /F1 9 Tf 0 g 36 715 Td (Ley 57-2014: puede objetar su factura antes de la fecha de vencimiento.) Tj ET
+BT /F1 8 Tf 0.45 g 36 24 Td (Example 2 / 4  ·  Ejemplo 2 / 4) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 1982 >>
+stream
+q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
+q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
+BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
+BT /F1 9 Tf 0 g 36 728 Td (Detalle de la cuenta) Tj ET
+BT /F1 9 Tf 0 g 36 715 Td (Balance anterior $275.25) Tj ET
+BT /F1 9 Tf 0 g 36 702 Td (Pagos recibidos - Gracias -$275.25) Tj ET
+BT /F1 9 Tf 0 g 36 689 Td (Cargos corrientes $270.74) Tj ET
+BT /F1 9 Tf 0 g 36 676 Td (Total a pagar $270.74) Tj ET
+BT /F1 9 Tf 0 g 36 663 Td (Depósito $150.00) Tj ET
+BT /F1 9 Tf 0 g 36 650 Td (Período de facturación: 01/12/2025 - 02/11/2025) Tj ET
+BT /F1 8.5 Tf 0 g 36 637 Td (Número de contador Fecha de lectura anterior Fecha de lectura actual Lectura anterior Lectura actual Constante Consumo kWh Días) Tj ET
+BT /F1 9 Tf 0 g 36 624 Td (123456789 01/12/2025 02/11/2025 4,584 4,703 L 10 1,190 31) Tj ET
+BT /F1 9 Tf 0 g 36 611 Td (Detalle de los cargos corrientes) Tj ET
+BT /F1 9 Tf 0 g 36 598 Td (Cargo por Cliente $4.00) Tj ET
+BT /F1 9 Tf 0 g 36 585 Td (Cargo por Consumo 425 kWh x $0.04944 $21.01) Tj ET
+BT /F1 9 Tf 0 g 36 572 Td (Cargo por Consumo Adicional 765 kWh x $0.05564 $42.56) Tj ET
+BT /F1 9 Tf 0 g 36 559 Td (Cláusula FCA-Ajuste Cargo de Combustible 1,190 kWh x $0.1084 $129.00) Tj ET
+BT /F1 9 Tf 0 g 36 546 Td (Cláusula PPCA-Ajuste por Compra de Energía 1,190 kWh x $0.0434 $51.65) Tj ET
+BT /F1 9 Tf 0 g 36 533 Td (Cláusula CILTA-CELI \(Municipios\) 1,190 kWh x $0.004417 $5.26) Tj ET
+BT /F1 9 Tf 0 g 36 520 Td (Cláusula SUBA-Subsidios HH 1,190 kWh x $0.012558 $14.94) Tj ET
+BT /F1 9 Tf 0 g 36 507 Td (Cláusula SUBA-Subsidios NHH 1,190 kWh x $0.001091 $1.30) Tj ET
+BT /F1 9 Tf 0 g 36 494 Td (Cláusula EE-Cargo Eficiencia Energética 1,190 kWh x $0.000853 $1.02) Tj ET
+BT /F1 9 Tf 0 g 36 481 Td (Subtotal $67.57) Tj ET
+BT /F1 9 Tf 0 g 36 468 Td (Cargos corrientes $270.74) Tj ET
+BT /F1 8 Tf 0.45 g 36 24 Td (Example 3 / 4  ·  Ejemplo 3 / 4) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 478 >>
+stream
+q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
+q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
+BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
+BT /F1 9 Tf 0 g 36 728 Td (Historial de consumo \(kWh\)) Tj ET
+BT /F1 9 Tf 0 g 36 715 Td (Lectura Estimado Ajustado) Tj ET
+BT /F1 9 Tf 0 g 36 702 Td (Costo por kWh) Tj ET
+BT /F1 8 Tf 0.45 g 36 24 Td (Example 4 / 4  ·  Ejemplo 4 / 4) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 10 0 R >>
+endobj
+12 0 obj
+<< /Title (Example bill - not a real bill) /Producer (EnergiaPR tools/make_samples.py) >>
+endobj
+13 0 obj
+<< /Type /Catalog /Pages 3 0 R >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000015 00000 n 
+0000000112 00000 n 
+0000000214 00000 n 
+0000000290 00000 n 
+0000001350 00000 n 
+0000001486 00000 n 
+0000002010 00000 n 
+0000002146 00000 n 
+0000004180 00000 n 
+0000004316 00000 n 
+0000004846 00000 n 
+0000004984 00000 n 
+0000005090 00000 n 
+trailer
+<< /Size 14 /Root 13 0 R /Info 12 0 R >>
+startxref
+5140
+%%EOF

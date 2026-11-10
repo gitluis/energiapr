@@ -4,8 +4,9 @@ Synthetic residential bills for developing and testing EnergíaPR without real b
 
 | File | What it holds |
 |---|---|
-| `bills.json` | All 24 bills in one array (what the app's "Load sample data" button reads) |
+| `bills.json` | All 24 bills in one array (what the app's "Try with example bills" button reads, and the answer key for every check) |
 | `bills/YYYY-MM.json` | One bill per file, named by the month the period **ends** (as the utility labels bills: the "February bill" covers Jan 12 – Feb 11) |
+| `pdf/YYYY-MM.pdf` | The same bill as an **example PDF**, for trying **Add bills** and the review page without a bill of your own. Every page says "EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO" across the top and carries a large diagonal mark |
 
 Coverage: 24 billing periods, **Oct 12 2024 → Oct 11 2026** (files `2024-11.json` … `2026-10.json`).
 
@@ -33,4 +34,8 @@ python3 tools/make_samples.py    # deterministic, fixed seed
 python3 tools/check_samples.py   # every line = kWh × rate, subtotals, totals, meter delta
 ```
 
-Do not hand-edit the JSON; change the generator and rerun both.
+Do not hand-edit the JSON or the PDFs; change the generator and rerun both. `check_samples.py` fails on any PDF in `pdf/` that the generator didn't write, so a real bill can't be left there by mistake.
+
+### The example PDFs
+
+`make_samples.py` writes them after the JSON, through `tools/samplepdf.py`: each bill is rendered as text by `node tools/check_parser.js --print YYYY-MM` (the line layout `docs/BILL-FORMATS.md` records) and set as a plain text PDF on US Letter, with no logo or utility styling. They read back to the right bill, adding up to the cent (`tools/check_app.py`), but they are made from the project's own layout notes, so they don't prove that real bills look that way. The PDF import still reads them through pdf.js from its content network, so trying them needs a connection.

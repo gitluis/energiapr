@@ -35,7 +35,7 @@ I18N.add({
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
     'toast.samplesFailed': "Couldn't load the example bills. Try reloading the page.",
-    'toast.samplesFile': 'Opened from a file, the browser blocks loading the example bills. Use "Add your bills" and pick samples/bills.json.',
+    'toast.samplesFile': 'Opened from a file, the browser blocks loading the example bills. Use "Add your bills" and pick the example PDFs in the samples/pdf folder.',
     'toast.importBad': "That file doesn't look like EnergíaPR bills.",
     'toast.imported.one': 'Loaded 1 bill.',
     'toast.imported.other': 'Loaded {n} bills.',
@@ -145,7 +145,7 @@ I18N.add({
 
     'toast.samplesLoaded': 'Se cargaron {n} facturas de ejemplo. Son inventadas.',
     'toast.samplesFailed': 'No se pudieron cargar las facturas de ejemplo. Intenta recargar la página.',
-    'toast.samplesFile': 'Abierto desde un archivo, el navegador no deja cargar las facturas de ejemplo. Usa «Añade tus facturas» y escoge samples/bills.json.',
+    'toast.samplesFile': 'Abierto desde un archivo, el navegador no deja cargar las facturas de ejemplo. Usa «Añade tus facturas» y escoge los PDF de ejemplo en la carpeta samples/pdf.',
     'toast.importBad': 'Ese archivo no parece tener facturas de EnergíaPR.',
     'toast.imported.one': 'Se cargó 1 factura.',
     'toast.imported.other': 'Se cargaron {n} facturas.',

@@ -318,6 +318,42 @@ def make_test_pdf(tmpdir):
     return path
 
 
+def check_sample_pdfs(page, base, fails):
+    """The example PDFs in samples/pdf/ (#64): pdf.js reads each one back to exactly the text
+    tools/check_parser.js renders for that bill (which check_parser.js proves parses right), and the
+    parser turns it into that bill, adding up to the cent with no warnings."""
+    tag = "[example PDFs]"
+    page.goto(base)
+    page.wait_for_function("State.loaded")
+    for b in BILLS:
+        ym = b["period"]["end"][:7]
+        want = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", ym],
+                              check=True, capture_output=True, text=True, encoding="utf-8").stdout
+        want = [[l for l in p.strip("\n").split("\n") if l] for p in want.split("\f")]
+        got = page.evaluate("""ym => fetch('samples/pdf/' + ym + '.pdf').then(r => r.blob()).then(PdfText.extract).then(out => {
+            const r = ParserLuma.parse(out.pages, { file: ym + '.pdf' });
+            const marks = /^(EXAMPLE BILL|Example \\d|EXAMPLE \u00b7 EJEMPLO)/;
+            return { pages: out.pages.map(p => p.filter(l => !marks.test(l))), failed: r.failed, warnings: r.warnings, bill: r.bill };
+        })""", ym)
+        if got["pages"] != want:
+            diff = next(((i, a, w) for i, (a, w) in enumerate(zip(got["pages"], want)) if a != w), None)
+            fails.append(f"{tag} {ym}.pdf reads back differently from the text it was made from (page {diff[0] + 1 if diff else '?'})")
+            continue
+        bill = got["bill"] or {}
+        if got["failed"] or got["warnings"]:
+            fails.append(f"{tag} {ym}.pdf: failed={got['failed']} warnings={got['warnings']}")
+            continue
+        for path in [("id",), ("kwh",), ("period", "start"), ("period", "end"), ("meter", "readingType"),
+                     ("charges", "current"), ("balance", "total")]:
+            a, w = bill, b
+            for k in path:
+                a, w = (a or {}).get(k), (w or {}).get(k)
+            if a != w:
+                fails.append(f"{tag} {ym}.pdf: {'.'.join(path)} = {a!r}, expected {w!r}")
+        if len(bill.get("charges", {}).get("clauses", [])) != len(b["charges"]["clauses"]) or len(bill.get("adjustments") or []) != len(b.get("adjustments") or []):
+            fails.append(f"{tag} {ym}.pdf: clauses or corrected periods differ from the sample")
+
+
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     """Picker → review page → Save → Home shows the bill → survives a reload."""
     page.goto(f"{base}#/settings")
@@ -1194,6 +1230,7 @@ def main():
 
             if size == "desktop":
                 check_import(page, base, fails)
+                check_sample_pdfs(page, base, fails)
 
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:

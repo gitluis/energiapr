@@ -188,10 +188,12 @@ energiapr/
 ├── samples/
 │   ├── README.md
 │   ├── bills.json        ← All 24 synthetic bills (Oct 2024 → Oct 2026, both formats), one array
-│   └── bills/*.json      ← One synthetic bill per month
+│   ├── bills/*.json      ← One synthetic bill per month
+│   └── pdf/*.pdf         ← The same bills as watermarked example PDFs (Q2), written by make_samples.py
 ├── tools/                ← Maintainer scripts (not part of the app)
-│   ├── make_samples.py   ← Generates samples/ deterministically
-│   ├── check_samples.py  ← Verifies every sample's arithmetic
+│   ├── make_samples.py   ← Generates samples/ deterministically (JSON, then the example PDFs)
+│   ├── samplepdf.py      ← Writes the example PDFs (used by make_samples.py and check_samples.py)
+│   ├── check_samples.py  ← Verifies every sample's arithmetic, and that samples/pdf/ holds only generated PDFs
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
 │   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text)
 │   ├── check_fingerprint.js ← Node: js/fingerprint.js (hashing, account keys, intake, duplicates)
@@ -268,7 +270,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 - No npm, bundler, build step, ES modules, TypeScript, framework.
 - No runtime network calls (keeps the privacy promise and offline use).
-- No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
+- No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net (except `samples/`), and `samples/` is synthetic only: `tools/check_samples.py` fails on any PDF in `samples/pdf/` that the generator didn't write.
 - **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on every file on `master` is published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
@@ -294,7 +296,7 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
 - the import flow: a bill added twice, a changed bill (keep and replace), a second account, nothing identifying in storage or exports, bills saved by an earlier version;
-- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, and `check_app.py` pushes a throwaway text PDF through the whole flow; neither proves the layout. That is done by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
+- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, `check_app.py` reads every example PDF in `samples/pdf/` back to that text and parses it to its sample, and pushes one through the whole flow; none of this proves the layout, because the example PDFs are made from the same assumptions. That is done by the owner against his own bills locally (Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 
 ---
 

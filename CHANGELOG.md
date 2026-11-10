@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Example bills
+- **Example bills as PDFs** (`samples/pdf/2024-11.pdf` … `2026-10.pdf`, new; #64): the 24 example bills also come as synthetic PDFs, so anyone can try **Add your bills** and the review page without a bill of their own. Each is a plain text PDF on US Letter with no logo or utility styling, an invented name, account and meter, **"EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL"** across the top of every page, a large diagonal **EXAMPLE · EJEMPLO** mark and an "Example 1 / 4 · Ejemplo 1 / 4" footer. Each reads back to its sample, adding up to the cent. "Try with example bills" still loads `samples/bills.json`: instant and offline.
+- **Opened from a file** (`toast.samplesFile`): the message now says to pick the example PDFs in the `samples/pdf` folder (was `samples/bills.json`).
+
+### Docs
+- **Q2 revised** (`docs/OPEN-QUESTIONS.md`): example PDFs now exist; the owner still tests the parser against his own bills locally. `docs/DESIGN.md` §3.2 and §10, `samples/README.md`, `README.md`, and `CLAUDE.md` §3 (tree), §7 (the `samples/` exception to the `*.pdf` safety net) and §8.
+
+### Technical
+- **`tools/samplepdf.py`** (new): writes an example PDF from the text `node tools/check_parser.js --print` renders for a bill. Deterministic: the same bill always gives the same bytes. `tools/make_samples.py` writes the 24 PDFs after the JSON (the JSON is unchanged).
+- **Checks**: `tools/check_samples.py` fails on any file in `samples/pdf/` that isn't byte for byte one the generator writes, so a real bill can't sit there unnoticed. `tools/check_app.py` reads every example PDF in the browser with pdf.js and the parser: the text must match what it was made from (watermark lines aside), with no warnings, and the bill's id, period, kWh, reading type, current charges, total, clauses and corrected periods must match its sample.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /* Checks js/parser-luma.js against samples/bills.json. Run: node tools/check_parser.js
  *
- * No synthetic PDFs exist (Q2), so each sample is rendered as TEXT in the line layout
+ * Each sample is rendered as TEXT in the line layout
  * docs/BILL-FORMATS.md records for the LUMA bill ("<label>  <kWh> kWh x $<rate>  $<amount>",
  * the "Consumo kWh Días" meter row, page-3 account detail), then parsed back and compared
  * with the sample. That proves the parser is self-consistent and handles the variants below;
  * only the owner's real bills can prove the layout assumptions (CLAUDE.md §8).
  *
  *   --print <YYYY-MM> [--dates mdy|dmy|dmmmy]   prints the synthetic text of one sample
- *                                               (tools/check_app.py turns it into a test PDF)
+ *                                               (tools/samplepdf.py turns it into the example PDFs in
+ *                                               samples/pdf/, and tools/check_app.py into a test PDF)
  * Node only (no npm packages). Exit code 1 on any failure.
  */
 'use strict';
