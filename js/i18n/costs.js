@@ -41,7 +41,8 @@ I18N.add({
     'costs.chart.title.other': 'Where the money went, last {n} bills',
     'costs.chart.sub': "This period's charges on each bill, split into the same five pieces. Anything carried over from earlier bills is left out.",
     'costs.chart.aria': 'Stacked bar chart of the charges on your last {n} bills, split into base energy, fuel, purchased power, subsidies and other, and the fixed charge. Latest bill, {month}: {total}.',
-    'costs.chart.footnote': 'Tap a bar to see that bill above.',
+    'costs.chart.footnote': 'Hover a bar for its amounts. Tap it to see that bill above.',
+    'costs.tip.corrected': 'Corrected bill: charged again, counted once.',
     'costs.axis': 'Charges',
     'costs.note.corrected.title': 'The outlined bar',
     'costs.note.corrected.text': 'That bill was corrected later. It shows what was charged again, counted once.',
@@ -100,10 +101,6 @@ I18N.add({
     'costs.why.rights.text': 'You can object to a bill before its due date and ask for an investigation ({law}). While it is pending, your service can\'t be cut as long as you pay the average of your last six undisputed bills.',
     'costs.why.links': 'Regulator and consumer advocate:',
 
-    'costs.table.show': "Show every bill's charges",
-    'costs.table.hide': "Hide the bills' charges",
-    'costs.table.note': 'A corrected bill shows what was charged again, counted once.',
-    'costs.table.noteDetailed': 'Every line, as charged. "—" means that bill didn\'t have the charge. A corrected bill shows what was charged again, counted once.',
 
     'clause.CUSTOMER.name': 'Fixed charge',
     'clause.CUSTOMER.short': 'For having an account, whatever you use',
@@ -190,7 +187,8 @@ I18N.add({
     'costs.chart.title.other': 'A dónde fue el dinero, últimas {n} facturas',
     'costs.chart.sub': 'Los cargos de este período en cada factura, divididos en las mismas cinco partes. No incluye balances de facturas anteriores.',
     'costs.chart.aria': 'Gráfica de barras apiladas con los cargos de tus últimas {n} facturas, divididos en energía base, combustible, compra de energía, subsidios y otros, y el cargo fijo. Última factura, {month}: {total}.',
-    'costs.chart.footnote': 'Toca una barra para ver esa factura arriba.',
+    'costs.chart.footnote': 'Pasa el cursor sobre una barra para ver sus cantidades. Tócala para ver esa factura arriba.',
+    'costs.tip.corrected': 'Factura corregida: lo que se volvió a cobrar, contado una sola vez.',
     'costs.axis': 'Cargos',
     'costs.note.corrected.title': 'La barra con borde',
     'costs.note.corrected.text': 'Esa factura se corrigió después. Muestra lo que se volvió a cobrar, contado una sola vez.',
@@ -249,10 +247,6 @@ I18N.add({
     'costs.why.rights.text': 'Puedes objetar una factura antes de su fecha de vencimiento y pedir una investigación ({law}). Mientras esté pendiente, no te pueden cortar el servicio si pagas el promedio de tus últimas seis facturas no objetadas.',
     'costs.why.links': 'Regulador y defensor del consumidor:',
 
-    'costs.table.show': 'Ver los cargos de cada factura',
-    'costs.table.hide': 'Ocultar los cargos de las facturas',
-    'costs.table.note': 'Una factura corregida muestra lo que se volvió a cobrar, contado una sola vez.',
-    'costs.table.noteDetailed': 'Cada línea, tal como se cobró. «—» quiere decir que esa factura no tenía ese cargo. Una factura corregida muestra lo que se volvió a cobrar, contado una sola vez.',
 
     'clause.CUSTOMER.name': 'Cargo fijo',
     'clause.CUSTOMER.short': 'Por tener la cuenta, uses lo que uses',

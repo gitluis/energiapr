@@ -173,7 +173,7 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
 
 - **Five pieces, everywhere on the tab:** base energy · fuel rider · purchased-power rider · subsidies and other riders · fixed charge. They are the five pieces the bill's own breakdown pie prints (when it prints one), so users can reconcile with paper, and each keeps one colour on every chart. Both base-energy tiers are one piece here: the tier split lives on Consumption (§5.2), and a sixth colour would add little (in the samples' second rate period both tiers cost the same).
 - Doughnut for the selected bill (the latest by default; a bill picker, or a tap on a bar, selects another), with the total in the middle and each piece's $ and % beside it. Next to it, the share of the bill that goes to the two riders reset every quarter (fuel + purchased power).
-- Stacked bar per bill (the last 24) in the same five pieces, with the rate-change marker and the corrected outline around the whole bar.
+- Stacked bar per bill (the last 24) in the same five pieces, with the rate-change marker and the corrected outline around the whole bar. Hovering (or tapping) a bar shows that bill's total and every piece's $ and %, so there is no separate per-bill table.
 - **Every line item explained**, one card each, in both languages, with: what it is, who gets the money, how often the rate changes (fuel and purchased-power riders typically quarterly; others per rate order), and its average rate and $ over the uploaded bills. The generic roles are:
 
   | Role | Plain meaning |
@@ -187,10 +187,10 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
 
   The per-utility label, code and wording for each card come from the profile's line-item table.
 
-- Rate history: a small line (sparkline) on each line-item card, the rate on every bill (the bill prints the rate, so this is exact), with the rate-change marker and a gap where a bill doesn't have the line. Line items absent from some bills get "Since <month>" / "Ended · <month>" chips and a flag at the top of the tab. The per-bill table shows "—" for a line a bill doesn't have.
+- Rate history: a small line (sparkline) on each line-item card, the rate on every bill (the bill prints the rate, so this is exact), with the rate-change marker and a gap where a bill doesn't have the line. Line items absent from some bills get "Since <month>" / "Ended · <month>" chips and a flag at the top of the tab.
 - **"What changed"** card for the latest rate change (only when bills on both sides exist; the same change Home's flag names): the first new-period bill's kWh priced with the last old-period bill's rates and with its own — "your <month> usage would have cost $X under the old prices vs $Y now" — with the same two %s as Home (leaving out fuel and purchased power, and with every charge), and a before/after table of every rate behind "Show …".
 - **Switchover note** on that card: when a bill's period started before the rate change's effective date (from the profile) but was billed wholly at the new rates, say so — "your <month> bill charged all <N> days at the new prices, including <D> days before <effective date>; a day-by-day split would have been about $<diff> less" — computed from the user's own bill. The split prices the days before the effective date at the previous bill's rates and the rest at this bill's: fixed charge, base energy (its threshold prorated by days too) and the riders that don't move quarterly; fuel and purchased power are left as billed. Samples: 19 of 30 days, about $5.47 less. Informational, not an accusation.
-- "Why can they charge this?" (§7) sits collapsed at the end of the tab, with links to the regulator and the consumer advocate, then "Show every bill's charges": the five pieces per bill in Simple, every line item in Detailed.
+- "Why can they charge this?" (§7) sits collapsed at the end of the tab, with links to the regulator and the consumer advocate.
 
 ### 5.5 Fuel Check
 

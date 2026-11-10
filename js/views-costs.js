@@ -11,8 +11,7 @@ registerView('costs', {
       C.chartCard(A),
       C.changed(A),
       C.items(A),
-      C.why(),
-      C.billsTable(A)
+      C.why()
     ].join('');
   },
   after(A, root) {
@@ -319,32 +318,6 @@ const CostsView = {
       `<div class="card why-card"><div class="why-notes">${notes}</div>${links}</div>`);
   },
 
-  /* ---------- 7. Every bill's charges ---------- */
-  billsTable(A) {
-    const rows = A.rows.slice().reverse();
-    let cols, body;
-    if (!isDetailed()) {
-      cols = [{ label: t('home.col.bill') }].concat(Calc.COST_GROUPS.map(g => ({ label: CostsView.groupName(g), num: true })), [{ label: t('costs.break.total'), num: true }]);
-      body = rows.map(r => {
-        const b = Calc.breakdown(r);
-        return [CostsView.billCell(r)].concat(Calc.COST_GROUPS.map(g => escapeHtml(Fmt.money(b.groups[g]))), [`<strong>${escapeHtml(Fmt.money(r.current))}</strong>`]);
-      });
-    } else {
-      const items = Calc.lineItems(A.rows);
-      cols = [{ label: t('home.col.bill') }].concat(items.map(it => ({ label: CostsView.itemName(it), num: true })), [{ label: t('costs.break.total'), num: true }]);
-      body = rows.map(r => {
-        const i = A.rows.indexOf(r);
-        return [CostsView.billCell(r)].concat(items.map(it => escapeHtml(it.present[i] ? Fmt.money(it.amounts[i]) : Fmt.NONE)),
-          [`<strong>${escapeHtml(Fmt.money(r.current))}</strong>`]);
-      });
-    }
-    const note = `<p class="table-note">${escapeHtml(t(isDetailed() ? 'costs.table.noteDetailed' : 'costs.table.note'))}</p>`;
-    return UI.expander('costs-bills', t('costs.table.show'), t('costs.table.hide'), UI.table(cols, body) + note);
-  },
-  billCell(r) {
-    return escapeHtml(Fmt.monthYear(r.ym)) + (r.corrected ? ' ' + UI.chip(t('status.corrected'), 'corr') : '');
-  },
-
   /* ---------- Wiring and charts ---------- */
   wire(A, root) {
     const sel = $('#costs-bill', root);
@@ -451,12 +424,16 @@ const CostsView = {
             title: { display: true, text: t('costs.axis'), font: { weight: '600' } } }
         },
         plugins: {
+          // Every piece's $ and % on hover (or tap), in the breakdown card's order: base energy first.
           tooltip: {
-            itemSort: (a, b) => b.datasetIndex - a.datasetIndex,   // top piece first, as stacked
+            itemSort: (a, b) => a.datasetIndex - b.datasetIndex,
             callbacks: {
-              title: items => Fmt.monthYear(yms[items[0].dataIndex]) + ' · ' + Fmt.money(rows[items[0].dataIndex].current) +
-                (rows[items[0].dataIndex].corrected ? ' · ' + t('status.corrected') : ''),
-              label: item => ' ' + item.dataset.label + ': ' + Fmt.money(item.raw),
+              title: items => Fmt.monthYear(yms[items[0].dataIndex]) + ' · ' + Fmt.money(rows[items[0].dataIndex].current),
+              label: item => {
+                const total = rows[item.dataIndex].current;
+                return ' ' + item.dataset.label + ': ' + Fmt.money(item.raw) + ' (' + Fmt.pct(total ? item.raw / total : null) + ')';
+              },
+              footer: items => (rows[items[0].dataIndex].corrected ? t('costs.tip.corrected') : ''),
               // Solid swatch in the piece's colour: its white gap border is a spacer, not part of the series.
               labelColor: item => {
                 const c = item.dataset.backgroundColor;
