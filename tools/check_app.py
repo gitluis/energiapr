@@ -1078,7 +1078,7 @@ def check_bill_preview(page, base, fails, tag, size):
     back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
     if back != "#/settings":
         bad(f"Back from a page opened from Settings goes to {back!r}")
-    # the other ways in: the footer (every page), the welcome card, the PDF review page next to Save
+    # the other ways in: the footer (every page, the review page included) and the welcome card
     page.goto(f"{base}#/home")
     page.wait_for_timeout(150)
     if not page.query_selector("#footer a[href='#/bill-preview']"):
@@ -1087,9 +1087,11 @@ def check_bill_preview(page, base, fails, tag, size):
         bad("the welcome card has no link to the page")
     page.evaluate("ImportView.drafts = [{ key: 'qa', file: 'not-a-bill.pdf', failed: 'notBill', warnings: [] }]; UI.go('import')")
     page.wait_for_timeout(200)
-    keep = page.query_selector(".imp-actions a[href='#/bill-preview']")
+    if page.query_selector(".imp-actions a[href='#/bill-preview']"):
+        bad("the review page's Save row has a link to the page (the footer covers it)")
+    keep = page.query_selector("#footer a[href='#/bill-preview']")
     if not keep:
-        bad("the review page has no link next to Save")
+        bad("the review page's footer has no link to the page")
     else:
         keep.click()
         page.wait_for_timeout(250)

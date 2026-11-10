@@ -250,7 +250,7 @@ Agreed by the owner on 2026-11-09 from a sketch (the "Bill Preview sketch" canva
 | 6 | **Every field on the bill**: table card with columns #, On the bill (name + where), What we keep (pill), How. The current row has a `--surface-2` background and an ink badge. |
 | 7 | **How we hide your account number**: title, intro, then a table card with one row per code (what · made from · → method · result in a 2 px `--muted` box), and three cards: what the codes can do, what they can't, where they live. |
 
-**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we keep from a bill": on its own line under the welcome card's two buttons, alone on the right of the footer, and at the end of the review page's Save / Cancel row (pushed right on wide screens, under the buttons on phones). Settings → Privacy keeps its outlined button "See what we keep from a bill →".
+**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we keep from a bill": on its own line under the welcome card's two buttons, and alone on the right of the footer (every page, the review page included). Settings → Privacy keeps its outlined button "See what we keep from a bill →".
 
 ---
 
