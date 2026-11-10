@@ -106,6 +106,12 @@ def plan(repo):
 
 
 def main(argv):
+    # Windows consoles default to a code page that can't print every character in a PR title.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     dry, push = "--dry-run" in argv, "--push" in argv
     repo = argv[argv.index("--repo") + 1] if "--repo" in argv else "."
     errors, warnings, todo = plan(repo)
@@ -114,7 +120,7 @@ def main(argv):
     if errors:
         print("The latest merge can't be tagged, so nothing was tagged:")
         for e in errors:
-            print("  ✗", e)
+            print("  x", e)
         return 1
     if not todo:
         print("Every version is already tagged.")
@@ -122,7 +128,7 @@ def main(argv):
     created = []
     for c, v in todo:
         subject, link = tag_message(git(repo, "log", "-1", "--format=%s", c).stdout.strip(), v)
-        print(f"{'would tag' if dry else 'tag'} v{v} → {c[:7]}  {subject}")
+        print(f"{'would tag' if dry else 'tag'} v{v} -> {c[:7]}  {subject}")
         if dry:
             continue
         env = dict(os.environ, GIT_COMMITTER_DATE=git(repo, "log", "-1", "--format=%cI", c).stdout.strip())

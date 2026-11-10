@@ -100,7 +100,14 @@ git(r3, "tag", "v0.1.1", "HEAD~1")
 out = run(r3)
 check(out.returncode == 1 and "already exists on" in out.stdout and tags(r3) == ["v0.1.1"], f"taken tag: {out.stdout}")
 
-# 8. --push sends the new tags to origin.
+# 8. A Windows console (cp1252) can print every line, even a PR title it has no character for.
+r6 = repo_with([("0.1.0", None, "v0.1.0: Fuel → bill ✓ (#2)"), ("X.Y.Z", None, "draft")])
+for case, extra in (("dry run", ["--dry-run"]), ("failure", [])):
+    out = subprocess.run([sys.executable, str(SCRIPT), "--repo", r6, *extra], capture_output=True,
+                         env=dict(ENV, PYTHONIOENCODING="cp1252"))
+    check(b"Traceback" not in out.stderr, f"cp1252 {case}: {out.stderr.decode(errors='replace')[-200:]}")
+
+# 9. --push sends the new tags to origin.
 origin = tempfile.mkdtemp()
 git(origin, "init", "-q", "--bare")
 r4 = repo_with([("0.1.0", None, "a"), ("0.1.1", None, "b")])
