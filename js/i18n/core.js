@@ -32,7 +32,7 @@ I18N.add({
     'empty.title': 'See where your electricity money goes',
     'empty.text': 'Load your bill(s) to start. Everything stays in this browser.',
     'empty.samples': 'Try with example bills',
-    'empty.import': 'Add bills (PDF)',
+    'empty.import': 'Add bills (.pdf)',
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
     'toast.samplesFailed': "Couldn't load the example bills. Try reloading the page.",
@@ -143,7 +143,7 @@ I18N.add({
     'empty.title': 'Mira a dónde va tu dinero de la luz',
     'empty.text': 'Carga tu(s) factura(s) para empezar. Todo se queda en este navegador.',
     'empty.samples': 'Probar con facturas de ejemplo',
-    'empty.import': 'Añadir facturas (PDF)',
+    'empty.import': 'Añadir facturas (.pdf)',
 
     'toast.samplesLoaded': 'Se cargaron {n} facturas de ejemplo. Son inventadas.',
     'toast.samplesFailed': 'No se pudieron cargar las facturas de ejemplo. Intenta recargar la página.',
