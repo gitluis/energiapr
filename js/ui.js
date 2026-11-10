@@ -143,7 +143,7 @@ const UI = {
   },
 
   renderFooter() {
-    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${escapeHtml(t('shell.privacy'))}${UI.keepLink(' · ')}</span>`;
+    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
   },
 
   /** Link to the Bill Preview page (what the app keeps from a bill), when that page exists. prefix goes before it. */
@@ -166,7 +166,7 @@ const UI = {
         <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}${UI.keepLink(' ')}</p>
+      ${Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;
   },
   wireEmpty(root) {

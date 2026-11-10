@@ -30,10 +30,9 @@ I18N.add({
 
     'empty.eyebrow': 'Welcome',
     'empty.title': 'See where your electricity money goes',
-    'empty.text': 'Load your bills to start. Everything stays in this browser: no account, no upload.',
+    'empty.text': 'Load your bills to start:',
     'empty.samples': 'Try with example bills',
-    'empty.import': 'Add your bills (PDF or .json)',
-    'empty.pdfNote': 'Pick the PDF of a bill, or drop it here. It is read on this device and nothing is uploaded.',
+    'empty.import': 'Add bills (PDF)',
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
     'toast.samplesFailed': "Couldn't load the example bills. Try reloading the page.",
@@ -142,10 +141,9 @@ I18N.add({
 
     'empty.eyebrow': 'Bienvenido',
     'empty.title': 'Mira a dónde va tu dinero de la luz',
-    'empty.text': 'Carga tus facturas para empezar. Todo se queda en este navegador: sin cuenta y sin subir nada.',
+    'empty.text': 'Carga tus facturas para empezar:',
     'empty.samples': 'Probar con facturas de ejemplo',
-    'empty.import': 'Añade tus facturas (PDF o .json)',
-    'empty.pdfNote': 'Escoge el PDF de una factura, o suéltalo aquí. Se lee en este dispositivo y no se sube nada.',
+    'empty.import': 'Añadir facturas (PDF)',
 
     'toast.samplesLoaded': 'Se cargaron {n} facturas de ejemplo. Son inventadas.',
     'toast.samplesFailed': 'No se pudieron cargar las facturas de ejemplo. Intenta recargar la página.',
