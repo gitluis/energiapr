@@ -1,0 +1,136 @@
+# Contributing to EnergíaPR
+
+How work moves through this repository: issues, branches, pull requests, approvals and versions. It applies to everyone, people and Claude alike. Claude also follows the Claude-only rules in `CLAUDE.md` §0. How the app is built and tested is in `CLAUDE.md` §1–§8.
+
+The owner is @gitluis. Nothing reaches `master` except through a pull request he approves.
+
+## 1. Before you start
+
+- **Privacy.** Never put anything from a real bill in the repository: not in code, docs, samples, commits, issues, pull requests, comments or screenshots. That covers amounts, consumption, dates, readings and which months were estimated, and anything that identifies a person: a name, an address, an account, meter or phone number. Use the example bills in `samples/`, and quote only published tariff rates. The full rule is `CLAUDE.md` §7.
+- **No issue and no pull request without a contributor's go.** Claude creates one only when a contributor has said to.
+- **Everything is written in English:** issues, branches, pull requests and commits. The app itself is in English and Spanish.
+
+## 2. Issues
+
+Issues are the backlog. Every change starts as an issue, and every pull request closes at least one.
+
+- **One goal per issue:** one bug, one feature, one finding. A pull request may close several.
+- **Use a form.** **New issue** offers three: **Bug**, **Feature** and **Task**. Blank issues are turned off. A filed form writes each field's name as a `###` heading with the answer under it, and an empty optional field reads `_No response_`. An issue filed any other way (by Claude through `/new-issue`, for example) uses the same headings in the same order.
+- **Related issues** is required in every form: `Blocked by #N` (must be done first), `Blocks #N`, `Related to #N`, or "None". A `Blocked by` is also set as a GitHub issue dependency, so it shows on the issue and in the list.
+- **Title:** the problem or the goal, in plain words and sentence case, with no period and about 60 characters at most. A bug's title is the symptom a user sees (*Readings chart is empty on phones*), not the fix. No type prefix and no version.
+
+### Labels
+
+Every issue gets exactly one type label:
+
+| Type label | Form | For |
+|---|---|---|
+| `bug` | Bug | Something in the app is wrong |
+| `new-feature` | Feature | A new page or capability |
+| `enhancement` | Feature | Improving something that already exists |
+| `task` | Task | General work that isn't one of the others |
+| `test` | Task | Test and check scripts only |
+| `docs` | Task | `docs/`, the README and other documentation |
+| `workflow` | Task | How we work: this file, `CLAUDE.md`, skills, templates |
+| `data` | Task | Fuel prices and the numbers in `reference/` |
+
+Plus, when they fit:
+
+- **A page label:** `page: home`, `page: consumption`, `page: readings`, `page: costs`, `page: fuel`, `page: consumers`, `page: settings`. No page label means shared or core code.
+- **Extras:** `design`, `accessibility`, `stacked`.
+- **Priority:** `high`, `medium` or `low`. **Required on every bug**, and allowed on any other issue when it matters. For a bug it reflects the effect on the user, not on the code:
+  - `high`: wrong figures shown, a bill lost or not saved, or the app unusable.
+  - `medium`: something is broken but there is a workaround.
+  - `low`: cosmetic, copy or wording.
+
+  If it isn't clear which level fits, ask @gitluis.
+
+Priority and milestone go on the issue only, never on its pull request.
+
+### Assignee, milestone and closing
+
+- **Assignee:** whoever has to act next. @gitluis by default, which includes anything that needs his decision. Whoever starts the pull request takes it over.
+- **Milestone:** consider whether the issue fits an open milestone, and **ask @gitluis before assigning one**.
+- **Won't fix:** close the issue as **not planned**, with the reason in the closing comment. A duplicate is closed as **duplicate**, linking the other issue.
+
+## 3. Branches
+
+- **Never commit directly to `master`,** and never force-push a branch that has a pull request. Every change is on its own branch.
+- **Name:** short and kebab-case. When the work closes one issue, the issue number comes first: `61-fix-issue-date-format`. When it closes several, no number: `workflow-issues-structure`.
+- **Prefix,** after the number when there is one: `fix-`, `feat-`, `enhance-`, `task-`, `test-`, `docs-`, `workflow-` or `data-`, usually matching the type label.
+- **Never a random or auto-generated name.** If one slips through, stop and tell @gitluis before doing anything else on it.
+- **Don't rename a branch that has a pull request:** GitHub closes the pull request. Existing branches keep their names.
+
+## 4. Pull requests
+
+- **Every pull request closes at least one issue, and closes it fully.** Work that can't finish an issue means the issue is split first.
+- **One pull request per goal.** It may close several issues when they are related, such as follow-ups to the same code. Don't bundle unrelated changes, and never a bug fix into a feature.
+- **Revisions asked for in review go on the pull request's own branch,** not into a new pull request.
+- **Description:** follow `.github/pull_request_template.md`, which GitHub fills in when a pull request is opened in the browser. It applies to drafts too. Sections are `##` headings with `###` subsections, with no `---` separators and no collapsed `<details>` blocks. Leave out any part that doesn't apply.
+- **Title:** the change, in plain words: `vX.Y.Z: Short title` once ready for review (e.g. `v0.4.0: Home page`), the short title alone while a draft. No issue number in the title: the merge commit adds the pull request's own number.
+- **Labels:** the type label and page label of the issues it closes, added when it's opened.
+- **Tests:** run the checks in `CLAUDE.md` §8 before opening and after every new commit, and report the results honestly in the description, including what wasn't verified.
+- **A version and a `CHANGELOG.md` entry** (§7), once ready for review.
+
+### Drafts
+
+- **Every new pull request is opened as a draft** unless @gitluis says to open it ready for review. A request to "create a PR" means a draft.
+- **A draft has no version.** Its title is the short title alone. Its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`; the version in `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s.
+- **When @gitluis says it's ready for review,** it gets its version (§7) in a new commit: replace every `X.Y.Z`, set the `CHANGELOG.md` date to that day, update every spot listed in §7, put the version at the start of the title and update the **Suggested version**.
+- A draft's automated checks mark the version check ⏭️ Skipped, with "Draft: no version yet".
+
+### Independent pull requests and stacks
+
+- **Every pull request is independent:** branch from the latest `master` and target `master`. Never base one on another open pull request's branch.
+- **When a change needs code from an unmerged pull request,** wait for it to merge, then branch from the updated `master`. Work can be prepared locally meanwhile, then rebased onto `master` before it's pushed.
+- **If it truly can't wait, ask @gitluis first,** naming the pull request it depends on and why. Stack only after he agrees, and record his OK in a comment on the stacked pull request (who, the date, his words).
+- **In an approved stack:** branch from the pull request it depends on and set that branch as the base; add the `stacked` label, the stacked note and the merge order at the top of the description; merge each earlier pull request's new commits forward into every later branch; merge in order, retargeting the next one to `master` after its base merges.
+- **Merge order:** when one pull request must merge before another (a `Blocked by` issue whose pull request is still open, two pull requests touching the same section, or a stack), the description says so at the top: `**Merge order:** #NN → **#MM (this PR)** → #KK`.
+
+## 5. Syncing with `master` and version numbers
+
+Independent pull requests merge in any order, so two may pick the same version. When GitHub won't merge one because it's out of date or conflicts with `master`:
+
+1. **Merge the latest `master` into the pull request's branch** and resolve the conflicts. Never rebase or force-push a branch that has a pull request. In `CHANGELOG.md`, keep `master`'s entries and put this pull request's entry above them.
+2. **Check its version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s that no other open, ready pull request uses: update the `CHANGELOG.md` heading and date and every spot in §7 in a new commit, and change the title to match. A draft has no version to check: keep its `X.Y.Z` placeholders and take `master`'s version in `README.md` and `CLAUDE.md`.
+3. **Comment on the pull request** with the conflicts resolved and any renumbering (old → new).
+
+## 6. Approval and merging
+
+- **Only @gitluis approves a merge,** in one of three ways: on GitHub (he merges, or comments his approval), in chat with Claude, or by running `/review-qa` on the pull request without `--no-merge`. A chat or `/review-qa` approval is recorded in a pull request comment before merging (`CLAUDE.md` §0).
+- **New commits after an approval need a fresh one,** except the commits added during the `/review-qa` run he started, as long as every check passes.
+- **The checklist** (the description's last section) has one *Done when* item per closed issue plus decisions for @gitluis. An item may be ticked only after it was tested and passed, noting how it was checked. Anything that fails or can't be tested (taste, wording, a real device, the owner's own bills) stays for him.
+- **No merge while a `Blocked by` issue is still open,** or before the pull requests listed ahead of it in its merge order.
+- **Merge with a merge commit** titled `<pull request title> (#N)`. GitHub then closes every issue the description lists with `Closes #N`, and deletes the branch.
+
+**GitHub enforcement.** The repository is private, on @gitluis's GitHub Pro plan (since 2026-11-06), which enforces rulesets on private repositories. Ruleset `master` (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too):
+
+- A pull request is required before merging into `master`, with 0 required approvals (the author can't approve their own pull request; chat approvals are recorded as comments).
+- Every review conversation must be resolved before merging.
+- Force pushes and branch deletion are blocked.
+- Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
+
+Only @gitluis changes repository settings; any change to the ruleset is recorded here.
+
+## 7. Versioning and the changelog
+
+**Every change gets a new version and its own `CHANGELOG.md` entry:** documentation, minor changes, bug fixes, major changes and new features alike. Entries follow Keep a Changelog:
+
+```markdown
+## [X.Y.Z] — YYYY-MM-DD
+
+### Category (View affected, "Docs", or "Technical")
+- **Feature name** — what changed and why, referencing affected files.
+```
+
+Versions are `vX.Y.Z`. Pick the bump from the biggest change in the pull request:
+
+- **Patch (Z):** bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
+- **Minor (Y):** new features, or a change to how the app stores data in the browser that migrates or clears data already saved. Resets Z. Example: v0.4.2 → v0.5.0.
+- **Major (X):** a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
+
+The 70% counts only the app's own code, `index.html` and `js/`: the lines the pull request changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat origin/master...HEAD -- index.html js/`, run right after `git fetch origin master`. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
+
+**Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
+
+A pull request takes its version when it's marked ready for review: the next version after `master`'s that no other open, ready pull request uses. If `master` takes that number first, it's renumbered when synced (§5). On every bump, update `CHANGELOG.md`, the version in `index.html`, `README.md`, and **Current version** at the top of `CLAUDE.md`.
