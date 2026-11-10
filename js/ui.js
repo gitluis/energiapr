@@ -163,8 +163,8 @@ const UI = {
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
-        <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
-        <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
+        <button type="button" class="btn primary" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
       ${Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;

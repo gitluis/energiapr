@@ -30,7 +30,7 @@ I18N.add({
 
     'empty.eyebrow': 'Welcome',
     'empty.title': 'See where your electricity money goes',
-    'empty.text': 'Load your bills to start:',
+    'empty.text': 'Load your bill(s) to start. Everything stays in this browser.',
     'empty.samples': 'Try with example bills',
     'empty.import': 'Add bills (PDF)',
 
@@ -141,7 +141,7 @@ I18N.add({
 
     'empty.eyebrow': 'Bienvenido',
     'empty.title': 'Mira a dónde va tu dinero de la luz',
-    'empty.text': 'Carga tus facturas para empezar:',
+    'empty.text': 'Carga tu(s) factura(s) para empezar. Todo se queda en este navegador.',
     'empty.samples': 'Probar con facturas de ejemplo',
     'empty.import': 'Añadir facturas (PDF)',
 
