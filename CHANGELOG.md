@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.8.0] — 2026-11-09
 
 ### Costs
 - **Costs page** (`js/views-costs.js`, `js/i18n/costs.js`, Costs CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.4 and §7 and the new `docs/VISUAL-DESIGN.md` §8.4, in Simple and Detailed:
