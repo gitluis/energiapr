@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Checks js/fingerprint.js: the SHA-256 against Node's crypto, account keys, what intake drops,
- * and how duplicates, changed bills and second accounts are told apart.
+ * how duplicates, changed bills and second accounts are told apart, and that the Bill Preview field map
+ * (js/billmap-luma.js) agrees with what intake keeps and drops.
  * Every account number, name and address here is invented. Run: node tools/check_fingerprint.js
  * Node only (no npm packages). Exit code 1 on any failure.
  */
@@ -106,6 +107,30 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   const out = JSON.stringify(mine.map(F.forExport));
   check('an export carries no account key or fingerprint', out.indexOf(k1) < 0 && out.indexOf('fingerprint') < 0 && out.indexOf('"key"') < 0);
   check('needsIntake spots a bill from an earlier version', F.needsIntake({ ...mine[0], account: { numberLast4: '0000' } }) && F.needsIntake({ ...mine[0], fingerprint: undefined }) && !F.needsIntake(mine[0]));
+
+  /* ---------- Bill Preview field map (js/billmap-luma.js) agrees with intake ---------- */
+  const M = require(path.join(root, 'js', 'billmap-luma.js'));
+  const byStatus = s => M.fields.filter(f => f.status === s);
+  const keeps = [].concat(...byStatus('saved').map(f => f.keeps || []));
+  const drops = [].concat(...byStatus('never').map(f => f.drops || []));
+  const missingKeep = F.ACCOUNT_KEEP.map(k => 'account.' + k).concat(F.METER_KEEP.map(k => 'meter.' + k)).filter(k => keeps.indexOf(k) < 0);
+  check('every whitelisted account and meter field is a "saved" field on the map', missingKeep.length === 0, missingKeep.join(', '));
+  const badKeep = keeps.filter(k => (k.indexOf('account.') === 0 && F.ACCOUNT_KEEP.indexOf(k.slice(8)) < 0) || (k.indexOf('meter.') === 0 && F.METER_KEEP.indexOf(k.slice(6)) < 0));
+  check('no "saved" field names an account or meter field intake drops', badKeep.length === 0, badKeep.join(', '));
+  const missingDrop = F.TOP_DROP.concat(F.SOURCE_DROP.map(k => 'source.' + k), ['meter.number']).filter(k => drops.indexOf(k) < 0);
+  check('every field intake drops is a "never" field on the map (name, addresses, meter number, file name)', missingDrop.length === 0, missingDrop.join(', '));
+  const keyed = M.fields.filter(f => f.keyed);
+  check('exactly one field is keyed, the account number', keyed.length === 1 && keyed[0].keyed === 'account.number' && keyed[0].status === 'code');
+  check('every field has a status the page knows', M.fields.every(f => ['saved', 'code', 'never', 'skip'].indexOf(f.status) >= 0) && new Set(M.fields.map(f => f.id)).size === M.fields.length);
+  check('every page has at least one mark', [1, 2, 3, 4].every(p => M.onPage(p).length > 0));
+  const sampleFile = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills', M.example.sample + '.json'), 'utf8'));
+  check('the example bill is the ' + M.example.sample + ' sample, unchanged', JSON.stringify(M.example.bill) === JSON.stringify(sampleFile));
+  const exKey = await F.accountKey(M.example.account, M.example.salt);
+  check('the example account code is what fingerprint.js gives for the invented number and salt', exKey === M.example.codes.account);
+  const exStamped = F.stamp(M.example.bill, M.profile, exKey);
+  check('the example bill codes are what fingerprint.js gives (same bill? / same version?)',
+    exStamped.fingerprint.id === M.example.codes.bill && exStamped.fingerprint.content === M.example.codes.content);
+  check('the example account number is invented (not one of the test accounts, 10 digits)', /^\d{10}$/.test(M.example.account) && M.example.account !== OTHER);
 
   console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll fingerprint checks passed');
   process.exit(fails ? 1 : 0);

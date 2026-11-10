@@ -71,6 +71,7 @@ const SettingsView = {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.privacy.title'))}</h3>
       <p>${escapeHtml(t('set.privacy.text'))}</p></div>
+      ${Views['bill-preview'] ? `<a class="btn" href="#/bill-preview">${escapeHtml(t('set.privacy.preview'))}${UI.icon('arrow')}</a>` : ''}
     </section>`;
   },
 

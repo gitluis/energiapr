@@ -236,6 +236,20 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
 
+### 8.4 Bill Preview (Settings → Privacy)
+
+Agreed by the owner on 2026-11-09 from a sketch (the "Bill Preview sketch" canvas, page *v2*). One version only: the page is always Detailed (the header switch shows on and locked, "Always on for this page"). Text runs the full page width, like the tables; no narrower text column.
+
+| # | What |
+|---|---|
+| 1 | "← Settings" link, eyebrow **Privacy**, title **What we keep from a bill**, one-sentence intro. |
+| 2 | **Viewer card** (left, grows) and **side column** (right, ≈340 px; below the viewer on narrow screens). Viewer: a toolbar with page buttons 1–4 (ink pill for the current page) and zoom (− % + Fit) over a grey stage holding the drawn page (620 px wide at 100 %, Arial, as on paper, with a faint rotated "EXAMPLE · EJEMPLO" in the accent colour at 8 %). |
+| 3 | **Marks** on the drawing: saved = 2 px `--ok-dot` outline on an `--ok-bg` fill; code = `--muted` box with a white lock; never = `--ink` box; skip = content at 45 % opacity. Each mark has a round numbered badge (22 px, `--accent`, mono) at its top-right, a real button; the selected field's badge and marks turn `--ink` and thicker. |
+| 4 | **Panel** (2 px `--ink` border): eyebrow "You're pointing at · Page n", 26 px ink badge + field name, status pill (saved `--ok-bg`/`--ok-ink`, code `--muted`/white, never `--ink`/white, skip `--band`/`--muted`), one or two sentences, links "How it works ↓" (code fields) and "Row n in the table ↓" (buttons, not hash links). On phones (≤ 760 px) the panel is a fixed bottom sheet with a close button, opened by a tap on a mark. |
+| 5 | **Legend card** "On this page": swatch, status label, count; "Turned into a code" carries the "How it works ↓" link. Then the info flag "Everything saved stays in this browser…". |
+| 6 | **Every field on the bill**: table card with columns #, On the bill (name + where), What we keep (pill), How. The current row has a `--surface-2` background and an ink badge. |
+| 7 | **How we hide your account number**: title, intro, then a table card with one row per code (what · made from · → method · result in a 2 px `--muted` box), and three cards: what the codes can do, what they can't, where they live. |
+
 ---
 
 ## 9. Responsive and accessible

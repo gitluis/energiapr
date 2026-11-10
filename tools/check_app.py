@@ -48,6 +48,13 @@ Clear everything so nothing is saved meanwhile, and finish once that tab closes.
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
 
+Bill Preview (check_bill_preview, when the page exists): the four pages switch and every field on the map has a
+mark on one of them, badge numbers match the table rows, hovering a mark (or focusing its badge, or hovering a table
+row) updates the side panel to that field, the legend counts match the map, every code shown is the one
+js/fingerprint.js gives, "More detail" shows on and locked without changing the saved setting, the Settings link
+leads there, nothing identifying appears in the drawing (black boxes are empty), zoom buttons change the size,
+and on a phone a tap opens the panel as a bottom sheet.
+
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
 identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
@@ -79,7 +86,7 @@ from playwright.sync_api import Error as PlaywrightError, TimeoutError as Playwr
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
 CDN_PDF = re.compile(r"https://cdn\.jsdelivr\.net/npm/pdfjs-dist@[^/]+/build/(pdf(?:\.worker)?\.min\.js)")
-VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings", "import"]
+VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings", "import", "bill-preview"]
 
 BILLS = json.loads((ROOT / "samples" / "bills.json").read_text(encoding="utf-8"))
 LATEST = sorted(BILLS, key=lambda b: b["period"]["start"])[-1]
@@ -1051,6 +1058,145 @@ def check_ask(page, bad):
         bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
+def check_bill_preview(page, base, fails, tag, size):
+    """Bill Preview: pages, marks, panel, legend, codes, the locked switch and the Settings link (docstring above)."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # the way in: Settings → Privacy
+    page.goto(f"{base}#/settings")
+    page.wait_for_timeout(150)
+    link = page.query_selector("a[href='#/bill-preview']")
+    if not link:
+        bad("Settings has no link to the page")
+    else:
+        link.click()
+        page.wait_for_timeout(300)
+        if page.evaluate("State.view") != "bill-preview":
+            bad("the Settings link did not open the page")
+    page.goto(f"{base}#/bill-preview")
+    page.wait_for_timeout(300)
+    # More detail: shown on and locked, the saved setting untouched
+    if page.get_attribute("#level-btn", "aria-checked") != "true" or page.get_attribute("#level-btn", "aria-disabled") != "true":
+        if size == "desktop" or page.is_visible("#level-btn"):
+            bad("the More detail switch is not shown on and locked")
+    if page.evaluate("document.querySelector('#main').className") != "main level-detailed":
+        bad("the page is not rendered at the Detailed level")
+    if size == "desktop":
+        page.click("#level-btn", force=True)          # aria-disabled: Playwright would otherwise wait for it to be enabled
+    if page.evaluate("State.detailLevel") != "simple" or page.evaluate("lsGet('detailLevel', 'simple')") != "simple":
+        bad("the locked switch changed the saved level")
+    fields = page.evaluate("BillMap.fields.map(f => ({ id: f.id, status: f.status, pages: f.pages }))")
+    # table: one row per field, numbered 1..n, with the status pill
+    rows = page.query_selector_all("#bp-table tbody tr")
+    if len(rows) != len(fields):
+        bad(f"table has {len(rows)} rows for {len(fields)} fields")
+    for i, f in enumerate(fields):
+        row = page.query_selector(f"#bp-row-{f['id']}")
+        if not row:
+            bad(f"no table row for {f['id']}")
+            continue
+        n = row.query_selector(".bp-num").inner_text().strip()
+        if n != str(i + 1):
+            bad(f"row {f['id']} is numbered {n!r}, expected {i + 1}")
+        if not row.query_selector(f".bp-status.is-{f['status']}"):
+            bad(f"row {f['id']} lacks its status pill")
+    # pages: every field with pages has a mark on each of them; legend counts match; no page lacks marks
+    seen = {}
+    for n in range(1, page.evaluate("BillMap.pages") + 1):
+        page.click(f".bp-pg[data-page='{n}']")
+        page.wait_for_timeout(150)
+        if page.get_attribute(f".bp-pg[data-page='{n}']", "aria-pressed") != "true":
+            bad(f"page button {n} is not pressed after a click")
+        if f"PÁGINA {n} DE" not in page.inner_text("#bp-paper"):
+            bad(f"page {n} does not say which page it is")
+        marks = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-mark')).map(m => m.getAttribute('data-field'))")
+        badges = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-badge')).map(b => [b.getAttribute('data-field'), b.textContent.trim()])")
+        for fid in set(marks):
+            seen.setdefault(fid, set()).add(n)
+        for f in fields:
+            if n in f["pages"] and f["id"] not in marks:
+                bad(f"page {n}: no mark for {f['id']}")
+            if n not in f["pages"] and f["id"] in marks:
+                bad(f"page {n}: a mark for {f['id']}, which the map does not put there")
+        for fid, num in badges:
+            want = str([f["id"] for f in fields].index(fid) + 1)
+            if num != want:
+                bad(f"page {n}: badge for {fid} reads {num!r}, expected {want}")
+        counts = page.evaluate("BillMap.counts(%d)" % n)
+        for status in ["saved", "code", "never", "skip"]:
+            shown = page.inner_text(f"#bp-legend .bp-sw.is-{status} ~ b").strip()
+            if shown != str(counts[status]):
+                bad(f"page {n}: legend shows {shown!r} for {status}, map says {counts[status]}")
+        # black boxes are empty: nothing drawn underneath (no text in them)
+        if page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-black')).some(b => b.textContent.trim())"):
+            bad(f"page {n}: a black box has text underneath")
+        if not page.evaluate("getComputedStyle(document.querySelector('#bp-paper .bp-watermark')).opacity") or "EJEMPLO" not in page.inner_text("#bp-paper .bp-watermark"):
+            bad(f"page {n}: no example watermark")
+    for f in fields:
+        if f["pages"] and set(f["pages"]) != seen.get(f["id"], set()):
+            bad(f"{f['id']} is marked on pages {sorted(seen.get(f['id'], []))}, map says {f['pages']}")
+    # nothing identifying in the drawing: the invented account number and no name-like placeholder
+    paper = page.inner_text("#bp-paper")
+    acct = page.evaluate("BillMap.example.account")
+    if acct in paper or acct[-4:] in paper.replace(",", ""):
+        bad("the account number (or its last 4) is drawn on the bill")
+    # panel follows hover (desktop) or tap (phone), and table-row hover
+    page.click(".bp-pg[data-page='3']")
+    page.wait_for_timeout(150)
+    if size == "desktop":
+        page.hover("#bp-paper .bp-mark[data-field='charges']")
+        page.wait_for_timeout(100)
+        if "13" not in page.inner_text("#bp-panel .bp-num") or "is-current" not in (page.get_attribute("#bp-row-charges", "class") or ""):
+            bad("hovering the charges mark did not select field 13 in the panel and table")
+        page.hover("#bp-row-account")
+        page.wait_for_timeout(100)
+        if page.inner_text("#bp-panel .bp-num").strip() != "3":
+            bad("hovering the account row did not select field 3")
+        if not page.query_selector("#bp-panel [data-scroll='bp-codes']"):
+            bad("the panel for the account number has no 'How it works' link")
+        page.focus("#bp-paper .bp-badge[data-field='reading']")
+        page.wait_for_timeout(100)
+        if page.inner_text("#bp-panel .bp-num").strip() != "12":
+            bad("focusing a badge did not select its field")
+        # zoom
+        before = page.evaluate("document.querySelector('#bp-sizer').offsetWidth")
+        page.click("[data-zoom='in']")
+        after = page.evaluate("document.querySelector('#bp-sizer').offsetWidth")
+        if not after > before:
+            bad(f"zoom in did not enlarge the page ({before} → {after})")
+        page.click("[data-zoom='fit']")
+        if page.get_attribute(".bp-fit", "aria-pressed") != "true":
+            bad("Fit is not pressed after clicking it")
+    else:
+        page.click("#bp-paper .bp-badge[data-field='reading']")
+        page.wait_for_timeout(300)
+        if "is-open" not in (page.get_attribute("#bp-panel", "class") or "") or page.inner_text("#bp-panel .bp-num").strip() != "12":
+            bad("tapping a badge did not open the sheet on field 12")
+        page.click("#bp-panel [data-action='sheet-close']")
+        page.wait_for_timeout(250)
+        if "is-open" in (page.get_attribute("#bp-panel", "class") or ""):
+            bad("the sheet did not close")
+    # codes: the three shown are the ones fingerprint.js gives
+    codes = page.evaluate("""() => {
+      const ex = BillMap.example, st = Fingerprint.stamp(ex.bill, BillMap.profile, ex.codes.account);
+      const shown = Array.from(document.querySelectorAll('#bp-codes .bp-code-out code')).map(c => c.textContent.trim());
+      return { shown, want: [ex.codes.account, st.fingerprint.id, st.fingerprint.content], mapWant: [ex.codes.account, ex.codes.bill, ex.codes.content] };
+    }""")
+    if codes["shown"] != codes["want"] or codes["shown"] != codes["mapWant"]:
+        bad(f"the codes shown are not the ones fingerprint.js gives: {codes}")
+    # both languages render without missing keys (the main loop covers the full text checks)
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        for want in ({"en": ["What we keep from a bill", "Every field on the bill", "How we hide your account number"],
+                      "es": ["Qué guardamos de una factura", "Cada campo de la factura", "Cómo ocultamos tu número de cuenta"]}[lang]):
+            if want not in text:
+                bad(f"[{lang}] missing {want!r}")
+    page.evaluate("setLang('en')")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -1140,7 +1286,12 @@ def main():
                         vis = a.query_selector(".tab-label")
                         if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
                             fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
-                    # "More detail" switch: reflects the level and toggles it
+                    # "More detail" switch: reflects the level and toggles it (the loop ends on a page that may lock it: leave it first)
+                    if page.evaluate("UI.levelLocked()"):
+                        page.goto(f"{base}#/settings")
+                        page.wait_for_timeout(150)
+                        if page.is_visible("#nav-toggle"):       # the page change closed the phone menu
+                            page.click("#nav-toggle")
                     want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
                     if page.get_attribute("#level-btn", "aria-checked") != want:
@@ -1192,6 +1343,8 @@ def main():
                 if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                     fails.append(f"[{size} pdf] review page scrolls sideways")
 
+            if "bill-preview" in registered:
+                check_bill_preview(page, base, fails, f"[{size} bill-preview]", size)
             if size == "desktop":
                 check_import(page, base, fails)
 

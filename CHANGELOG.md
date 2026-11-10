@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Bill Preview (new page, Settings → Privacy)
+- **What we keep from a bill** (`js/views-bill-preview.js`, `js/i18n/bill-preview.js`, `js/billmap-luma.js`; `#/bill-preview`, reached from a new link in Settings → Privacy): a redrawn example LUMA bill (all four pages, synthetic figures from `samples/bills/2026-10.json`, no utility logo, an "EXAMPLE · EJEMPLO" watermark) with every field marked by what the app does with it: saved on this device (green outline), turned into a code (grey box with a lock), never read (black box, nothing underneath) or not read (dimmed). Page buttons, zoom (buttons, pinch, double-tap, Ctrl + wheel, keys), drag to pan. A side panel follows the mark being pointed at (hover, tap or keyboard focus) and, on phones, opens as a bottom sheet; a legend counts the page's marks. Below: a table of every field (where it is printed, what we keep, how) that highlights with the drawing, and **How we hide your account number**: the three codes the app makes, what they are made from, the method and the real result for an invented number, plus what the codes can and can't do and where they live. Both languages; the bill's printed labels stay in Spanish. Closes #68.
+- **Always Detailed** (`js/ui.js`): a view can register `detailLocked: true`; the header's More detail switch then shows on and locked ("Always on for this page") without changing the saved setting (`UI.levelLocked`, `UI.level`). Bill Preview is the first such page.
+
+### Technical
+- **Field map check** (`tools/check_fingerprint.js`): the map in `js/billmap-luma.js` must name every field `Fingerprint.intake` keeps (`ACCOUNT_KEEP`, `METER_KEEP`) as saved and every field it drops (`TOP_DROP`, `SOURCE_DROP`, the meter number) as never read, its example bill must equal the sample, and the codes it shows must be what `js/fingerprint.js` computes.
+- **App checks** (`tools/check_app.py`, `check_bill_preview`): the Settings link, the locked switch (setting untouched), one table row per field, a mark on every page the map names and no other, badge numbers, legend counts, empty black boxes, the watermark, no account number in the drawing, hover / focus / row-hover selection and zoom on desktop, the bottom sheet on phones, the codes shown, both languages. The page is in the every-page loop (both languages, both levels, both widths).
+
+### Docs
+- `docs/DESIGN.md` §5.7–5.8, `docs/VISUAL-DESIGN.md` §8.4, `docs/BILL-FORMATS.md` (the LUMA field map), `docs/OPEN-QUESTIONS.md` Q25, `CLAUDE.md` §3, §4 (map kept in step with intake; a locked view; never "encrypted") and §6.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills

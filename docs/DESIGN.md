@@ -218,7 +218,19 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
 ### 5.7 Settings
 
-Language (the only place to change it), More detail (on = Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
+Language (the only place to change it), More detail (on = Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser") with a link to the Bill Preview (§5.8).
+
+### 5.8 Bill Preview (`#/bill-preview`, from Settings → Privacy; not a tab)
+
+Shows, on an example bill, what the app does with every field it prints. Built 2026-11 (`js/views-bill-preview.js`); the owner agreed the design on a sketch first.
+
+- **The drawing.** The profile's bill, redrawn in HTML (not an image, not a PDF: Q2 stands) from a synthetic sample, with no utility logo and an "EXAMPLE · EJEMPLO" watermark on every page. Every field carries one of four marks: **saved** (green outline: kept on this device as printed), **code** (grey box with a lock: read once, turned into a one-way code, discarded), **never** (black box: never read; nothing is drawn underneath, not even placeholder text), **skip** (dimmed: not read, because the app works it out itself or can't read it yet). Printed labels stay in the utility's language; everything around them is translated.
+- **Viewer.** Page buttons, zoom (+ / −, Fit, pinch and double-tap on touch screens, Ctrl + wheel, keys + − 0), drag to pan.
+- **Panel.** Follows the mark being pointed at (hover, tap, or keyboard focus on its numbered badge): field name, status, one or two plain sentences, a link to its table row, and "How it works" for the two code fields. On phones it is a bottom sheet opened by a tap. A legend gives the page's counts per status.
+- **Every field** table: one row per field (number, where on the bill, status, how). Hovering a row selects it too, so the table and the drawing point at each other.
+- **How we hide your account number.** The three codes the app makes (`js/fingerprint.js`): the account code (PBKDF2-SHA-256 of the full number with the browser's salt), "same bill?" and "same version?" (SHA-256), each with what it is made from, the method and the real result for an invented number and the example bill. Then what the codes can and can't do (a pseudonym, not anonymous: slow to guess, not impossible) and where they live (this browser only; Clear everything deletes them, salt included). The user's own account code is never shown.
+- **More detail is always on here** (`detailLocked` on the view): the header switch shows on and locked without touching the saved setting, so the other pages come back as the person left them.
+- **The field map** (`js/billmap-luma.js`, the utility profile's) is the single source for the marks, the counts and the table: each field names the model paths it keeps or drops, and `tools/check_fingerprint.js` fails when the map and `Fingerprint`'s whitelists disagree or when the codes shown are not what the app computes, so the page can't go stale quietly. Another utility profile would bring its own drawing and map.
 
 ---
 

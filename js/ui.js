@@ -39,6 +39,10 @@ const UI = {
     return Views[id] ? id : (Views.home ? 'home' : Object.keys(Views)[0]);
   },
   go(id) { window.location.hash = '#/' + id; },
+  /** True on a page that is always Detailed (def.detailLocked): the switch shows on and does nothing, the saved setting is untouched. */
+  levelLocked() { const v = Views[State.view]; return !!(v && v.detailLocked); },
+  /** The level a page is rendered at: the saved setting, or Detailed on a locked page. */
+  level() { return UI.levelLocked() ? 'detailed' : State.detailLevel; },
 
   /* ---------- Full render ---------- */
   render() {
@@ -53,7 +57,7 @@ const UI = {
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
-    main.className = 'main level-' + State.detailLevel;
+    main.className = 'main level-' + UI.level();
     if (!State.loaded) { main.innerHTML = ''; return; }
     const A = UI.analysis();
     if (!view) {   // no page registered yet: the shell still loads data and shows what it holds
@@ -116,13 +120,16 @@ const UI = {
 
   /** "More detail" on/off switch: off = Simple (the default), on = Detailed. Used in the header and in Settings (hideLabel: the card's heading already names it). */
   levelSwitch(id, hideLabel) {
-    const on = isDetailed();
-    return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}" title="${escapeAttr(t('shell.moreDetailTip'))}">
+    const locked = UI.levelLocked() && !hideLabel;   // the header's switch on a locked page; Settings' own switch is never locked
+    const on = locked || isDetailed();
+    const tip = locked ? t('shell.moreDetailLocked') : t('shell.moreDetailTip');
+    return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}${locked ? ' is-locked' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}"${locked ? ' aria-disabled="true"' : ''} title="${escapeAttr(tip)}">
       <span${hideLabel ? ' class="sr-only"' : ''}>${escapeHtml(t('shell.moreDetail'))}</span><span class="switch" aria-hidden="true"></span></button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
     btn.addEventListener('click', () => {
+      if (btn.getAttribute('aria-disabled') === 'true') { UI.toast(t('shell.moreDetailLocked'), 'info'); return; }
       setDetailLevel(isDetailed() ? 'simple' : 'detailed');
       const again = $('#' + id);   // the header and page re-render; keep keyboard focus on the switch
       if (again) again.focus();
