@@ -1,0 +1,49 @@
+name: Feature
+description: Something new, or an improvement to something that exists.
+body:
+  - type: markdown
+    attributes:
+      value: One feature or improvement per issue. The type label (new feature or enhancement), page and priority are set when the issue is triaged.
+  - type: textarea
+    id: what-why
+    attributes:
+      label: What and why
+      description: What to add or improve, and what problem it solves for the user.
+    validations:
+      required: true
+  - type: textarea
+    id: user-sees
+    attributes:
+      label: What the user would see
+      description: Optional. A short description or sketch, including what changes with More detail on.
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: One to three checkable bullets that say it's finished.
+      placeholder: |
+        - …
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: Optional. What this issue leaves out, so it stays one thing.
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      description: "One per line: `Blocked by #N` (must be done first), `Blocks #N`, or `Related to #N`. Write \"None\" if there are none."
+      placeholder: |
+        Blocked by #12
+        Related to #15
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no real bill data or personal information, such as amounts, a name, address, account number or phone number. That applies to the text and to any screenshots.
+          required: true
