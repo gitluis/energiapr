@@ -125,6 +125,8 @@ This repository (`github.com/gitluis/energiapr`) is **private**, on the owner's 
 - **Force pushes blocked** (non-fast-forward) and **branch deletion blocked**.
 - Allowed merge methods: merge, squash, rebase.
 
+Version tags are protected by the tag ruleset `Version tags` (created by the owner on 2026-11-09, no bypass actors): on tags matching `v*`, **deletion**, **updates** (moving a tag to another commit) and **force pushes** are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§9, Tags).
+
 Claude does not change repository settings; any change to the ruleset is made by the owner and recorded here.
 
 ---

@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Docs
 - **Tags** (`CLAUDE.md` §9): how versions are tagged and what to do when the workflow fails; §3 and §8 list the new files and check.
+- **Version tags ruleset** (`CLAUDE.md` §0, GitHub enforcement): records the owner's `Version tags` ruleset, which stops `v*` tags from being deleted or moved.
 
 ---
 
