@@ -16,7 +16,7 @@
     else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });
   $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
-  // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
+  // A file dropped anywhere on the page is added, instead of the browser opening it.
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', e => {
     if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;

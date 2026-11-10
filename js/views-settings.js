@@ -59,7 +59,6 @@ const SettingsView = {
       <div class="btn-row">
         <button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>
         <button type="button" class="btn" data-action="import"${busy}>${escapeHtml(t('set.data.import'))}</button>
-        <button type="button" class="btn" data-action="export"${n ? '' : ' disabled'}>${escapeHtml(t('set.data.export'))}</button>
         <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
       </div>
       ${confirm}${waiting}
@@ -90,25 +89,9 @@ const SettingsView = {
     const on = (action, fn) => { const b = $('[data-action="' + action + '"]', root); if (b) b.addEventListener('click', fn); };
     on('samples', () => UI.loadSamples());
     on('import', () => UI.openImport());
-    on('export', () => SettingsView.exportJson());
     on('clear', () => { SettingsView._confirm = true; UI.renderView(); const y = $('[data-action="clear-yes"]'); if (y) y.focus(); });
     on('clear-no', () => { SettingsView._confirm = false; UI.renderView(); });
     on('clear-yes', () => SettingsView.clearAll());
-  },
-
-  /** Downloads the stored bills as an app export (re-importable), without account keys or
-   *  fingerprints (Fingerprint.forExport). Generic names, CLAUDE.md §6. */
-  exportJson() {
-    const today = new Date().toISOString().slice(0, 10);
-    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills.map(Fingerprint.forExport) };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'utility-bills-export-' + today + '.json';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-    UI.toast(t('set.data.exported', { n: State.bills.length }), 'ok');
   },
 
   /** Every place that stores data: IndexedDB + localStorage (DB.clearAll) and in-memory state. Reports success only

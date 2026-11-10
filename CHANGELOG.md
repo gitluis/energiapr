@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Adding bills
+- **PDFs only** (`UI.openImport`, `UI.importFiles` in `js/ui.js`; #63): bills come in only as the PDF the utility sends. The file picker offers PDFs only, and the `.json` way in (`UI.importText`, a bill list or an app export) is removed. "Add your bills (PDF or .json)" is now "Add your bills" on the first screen and in Settings.
+- **A file that isn't a PDF is named and turned away** (`js/i18n/import.js`): chosen or dropped on its own, a message says "“notes.json” isn't a PDF. Only bills in PDF format can be added, like the one you download from LUMA Energy." (or "None of these 2 files is a PDF…"). Chosen together with PDFs, the PDFs are read as usual and the other file gets its own card on the review page saying it was skipped. Before, a `.json` file was imported and any other file was ignored with "No PDF or .json file was chosen."
+
+### Settings
+- **Export (.json) removed** (`js/views-settings.js`, `Fingerprint.forExport` in `js/fingerprint.js`; #63): export existed only to be re-imported, and the bill PDFs already do that job, through the review page. The Data note and the Clear everything warning drop their export wording: the warning now says the bill PDFs aren't touched and can be added again. Bills already saved in a browser are kept as they are.
+- **Opened from a file** (`toast.samplesFile`): the message no longer suggests adding `samples/bills.json`; it says to open EnergíaPR from its web address.
+
+### Docs
+- `docs/DESIGN.md` §3.2 (option C removed), §3.3 and Settings; `docs/OPEN-QUESTIONS.md` Q1; `CLAUDE.md` §4, §6 (no export file names) and §8.
+
+### Technical
+- **Checks**: `tools/check_app.py` adds bills through `UI.addBills` instead of `UI.importText`; new checks that the picker accepts PDFs only, that a `.json` file alone (English) and two non-PDF files (Spanish) are named and turned away without opening the review page, and that a `.json` chosen with a PDF gets a skipped card. The export checks there and in `tools/check_fingerprint.js` are retired; the bills-with-no-account-number check now builds them directly.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills

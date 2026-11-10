@@ -50,7 +50,7 @@ can't be built is reported as a failure, and the run goes on.
 
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
-identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
+identifying in storage, bills saved by an earlier version (and a migration that fails),
 the question dialog with a question already open or without showModal (the confirm box), two imports at
 once (one after the other, both kept; also bills saved from the PDF review page, and the example bills,
 behind an open question), and Clear everything.
@@ -418,6 +418,37 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if not page.locator("[data-action=save]").is_disabled():
         fails.append(f"{tag} Save is enabled with nothing to save")
     page.click("[data-action=cancel]")
+    # Only PDFs are taken (#63): the picker offers PDFs only; a file that isn't one is named and turned away,
+    # alone with a message, or as a card next to the PDFs chosen with it.
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    accept = fc.value.element.get_attribute("accept")
+    if accept != ".pdf,application/pdf":
+        fails.append(f"{tag} the file picker accepts {accept!r}, not PDFs only")
+    notes = pathlib.Path(pdf_path).with_name("notes.json")
+    notes.write_text("[]", encoding="utf-8")
+    fc.value.set_files(str(notes))
+    page.wait_for_timeout(300)
+    toast = page.inner_text("#toast")
+    if "\u201cnotes.json\u201d isn't a PDF" not in toast or "LUMA" not in toast or "#/settings" not in page.url:
+        fails.append(f"{tag} a .json file alone: toast {toast!r}, page {page.url}")
+    page.evaluate("setLang('es')")
+    page.evaluate("f => UI.importFiles([new File(['x'], 'a.txt'), new File(['y'], 'b.json')])", None)
+    page.wait_for_timeout(200)
+    toast = page.inner_text("#toast")
+    if "Ninguno de estos 2 archivos es un PDF" not in toast:
+        fails.append(f"{tag} two non-PDF files (Spanish): toast {toast!r}")
+    page.evaluate("setLang('en')")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files([str(junk), str(notes)])
+    page.wait_for_function("document.querySelectorAll('.imp-card').length === 2", timeout=20000)
+    text = page.inner_text("main")
+    if "isn't a PDF, so it was skipped" not in text or "notes.json" not in text or "doesn't look like" not in text:
+        fails.append(f"{tag} a PDF and a .json together: the .json has no skipped card ({text[:300]!r})")
+    page.click("[data-action=cancel]")
 
 
 def watch(page, errors):
@@ -553,10 +584,10 @@ def check_clear_everything(browser, args, base, fails):
         other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
         changed = json.loads(json.dumps(BILLS[-1]))
         changed["meter"]["readingType"] = "estimated" if changed["meter"]["readingType"] == "actual" else "actual"
-        other.evaluate("b => { window.__imp = UI.importText(JSON.stringify([b])); }", changed)
+        other.evaluate("b => { window.__imp = UI.addBills([b]); }", changed)
         other.wait_for_selector("#ask[open]", timeout=5000)
         # A second import queued behind the question must be dropped too, not run on the emptied page.
-        other.evaluate("b => { window.__imp2 = UI.importText(JSON.stringify([b])); }", BILLS[0])
+        other.evaluate("b => { window.__imp2 = UI.addBills([b]); }", BILLS[0])
         clear_everything(page, base)
         wait_toast(page, "set.data.cleared")
         other.wait_for_function("State.bills.length === 0", timeout=5000)
@@ -782,7 +813,7 @@ STORAGE_JS = """async () => {
 
 
 def check_import(page, base, fails):
-    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText, UI.addBills)."""
+    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.addBills)."""
     def bad(msg):
         fails.append(f"[import] {msg}")
 
@@ -795,7 +826,7 @@ def check_import(page, base, fails):
     def imp(bills, answer=None):
         """Imports through the app; answers the question dialog if one opens. Returns the toast."""
         page.evaluate("document.getElementById('toast').textContent = ''")
-        page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", bills)
+        page.evaluate("b => { window.__imp = UI.addBills(b); }", bills)
         if answer:
             page.wait_for_selector("#ask[open]")
             page.click(f"#ask [data-ask={answer}]")
@@ -836,7 +867,7 @@ def check_import(page, base, fails):
     if count() != 9 or "Loaded 3 bills" not in toast or "2 were already here" not in toast:
         bad(f"overlapping file: {count()} bills, toast {toast!r}")
 
-    # Nothing identifying is stored, in either store, and nothing identifying is exported.
+    # Nothing identifying is stored, in either store.
     stored = page.evaluate(STORAGE_JS)
     for secret in [ACCOUNT, ACCOUNT[-4:], NAME, "000111222", ".pdf", "numberLast4", "serviceAddressHash"]:
         if secret in stored:
@@ -844,9 +875,6 @@ def check_import(page, base, fails):
     key = page.evaluate("Fingerprint.keys(State.bills)")
     if len(key) != 1 or not re.fullmatch(r"[0-9a-f]{64}", key[0]) or not page.evaluate("/^[0-9a-f]{32}$/.test(State.salt)"):
         bad("own bills have no account key or salt")
-    exported = page.evaluate("JSON.stringify(State.bills.map(Fingerprint.forExport))")
-    if key and key[0] in exported or "fingerprint" in exported:
-        bad("the export carries an account key or fingerprint")
 
     # A changed bill asks first: keep, then replace. Esc keeps.
     changed = own(BILLS[2])
@@ -856,7 +884,7 @@ def check_import(page, base, fails):
     toast = imp([changed], answer="no")
     if count() != 9 or page.evaluate(now) != was or "left as it was" not in toast:
         bad(f"changed bill, keep: {page.evaluate(now)}, toast {toast!r}")
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [changed])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
     page.wait_for_selector("#ask[open]")
     question = page.inner_text("#ask")
     if "has changed since you added it" not in question or re.search(r"\{\w+\}", question):
@@ -869,7 +897,7 @@ def check_import(page, base, fails):
     if count() != 9 or page.evaluate(now) == was or "was replaced" not in toast:
         bad(f"changed bill, replace: {page.evaluate(now)}, toast {toast!r}")
     page.evaluate("setLang('es')")
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [own(BILLS[2]), own(BILLS[3], kwh=1)])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [own(BILLS[2]), own(BILLS[3], kwh=1)])
     page.wait_for_selector("#ask[open]")
     question = page.inner_text("#ask")
     if "2 facturas cambiaron" not in question or "Reemplazar" not in question:
@@ -889,10 +917,13 @@ def check_import(page, base, fails):
     toast = imp([own(BILLS[13]), BILLS[14]])
     if count() != 9 or page.evaluate(SAMPLE_STORED) or "example bills" not in toast:
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
-    # A bill with no account number (an export) belongs to the account already here.
-    toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
+    # A bill with no account number (none read from its PDF) belongs to the account already here.
+    no_number = json.loads(page.evaluate(
+        "JSON.stringify(State.bills.slice(0, 2).map(b => { const o = Object.assign({}, b); delete o.fingerprint;"
+        " o.account = Object.assign({}, b.account); delete o.account.key; return o; }))"))
+    toast = imp(no_number + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
     if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
-        bad(f"re-importing an export: {count()} bills, toast {toast!r}")
+        bad(f"bills with no account number: {count()} bills, toast {toast!r}")
 
     # Reload: bills, account key and salt survive, and the same file is still recognised.
     salt = page.evaluate("State.salt")
@@ -908,7 +939,7 @@ def check_import(page, base, fails):
     changed5 = own(BILLS[5])
     changed5["meter"]["readingType"] = "estimated" if BILLS[5]["meter"]["readingType"] == "actual" else "actual"
     rt5 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[5]["id"])
-    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.importText(JSON.stringify(b)); }",
+    page.evaluate("([a, b]) => { window.__a = UI.addBills(a); window.__b = UI.addBills(b); }",
                   [[changed5], [own(BILLS[16])]])
     page.wait_for_selector("#ask[open]")
     page.wait_for_timeout(300)
@@ -923,7 +954,7 @@ def check_import(page, base, fails):
     changed6 = own(BILLS[6])
     changed6["meter"]["readingType"] = "estimated" if BILLS[6]["meter"]["readingType"] == "actual" else "actual"
     rt6 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[6]["id"])
-    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.addBills(b); }",
+    page.evaluate("([a, b]) => { window.__a = UI.addBills(a); window.__b = UI.addBills(b); }",
                   [[changed6], [own(BILLS[17])]])
     page.wait_for_selector("#ask[open]")
     page.wait_for_timeout(300)
@@ -937,7 +968,7 @@ def check_import(page, base, fails):
     # Loading the example bills waits for an open question too, then replaces the bills as before.
     changed7 = own(BILLS[7])
     changed7["meter"]["readingType"] = "estimated" if BILLS[7]["meter"]["readingType"] == "actual" else "actual"
-    page.evaluate("b => { window.__a = UI.importText(JSON.stringify(b)); UI.loadSamples(); }", [changed7])
+    page.evaluate("b => { window.__a = UI.addBills(b); UI.loadSamples(); }", [changed7])
     page.wait_for_selector("#ask[open]")
     page.wait_for_timeout(300)
     if count() != 12 or page.evaluate("State.source") != "user":
