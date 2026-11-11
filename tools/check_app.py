@@ -9,8 +9,9 @@ definitions panel) and that a first visit opens in the browser's language. Page-
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
 `node tools/check_parser.js --print`, the layout docs/BILL-FORMATS.md records) and fed through
-the real flow: file picker → pdf.js → parser → review page → Save → Home → reload. It is a
-plumbing check, not a synthetic bill (Q2): the owner's real bills are the parser's real test.
+the real flow: file picker → pdf.js → parser → review page → Save (double-clicked: it saves once) →
+Home → reload. It is a plumbing check, not a synthetic bill (Q2): the owner's real bills are the
+parser's real test.
 
 Hover: on desktop, hovers the middle bar, point or doughnut slice (or the nearest one with a value: an
 empty bill, or a bar under 1 px tall once drawn, can't be hovered) of every chart on every page, and of
@@ -18,15 +19,23 @@ a throwaway test chart (so the check runs even before any page has a chart), wit
 motion; with reduced motion at least one page chart must be hovered. The test chart's middle bill is
 empty and its tooltip shows only over a bar, so the check must find one. The tooltip must show fully,
 with at least one row and the bar listed first, and its swatches must be solid (no white ring), visible
-on the dark tooltip, and different for series of different colours. A chart on screen that can't be
-hovered (no chart on the canvas, no bars or points with a value) fails. One that isn't on screen is
-skipped, and one that already failed the draw check isn't hovered, so a problem is reported once.
+on the dark tooltip, and different for series of different colours. The hovered bar must be drawn with
+its thin ink outline, and every hatched bar must hover to a clearly darker hatch (10% or more). A chart
+on screen that can't be hovered (no chart on the canvas, no bars or points with a value) fails. One that
+isn't on screen, or has nothing to paint (below), is skipped, and one that already failed the draw check
+isn't hovered, so a problem is reported once.
 
 Draw: every chart on every page, at both widths (and on desktop with reduced motion), must actually
-draw: something on its canvas, and no animation still going after 1.5 s (bar heights, point positions,
-pie slice angles). A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose
-charts are all hidden fails; one no longer on the page fails. After the hover, a second test chart must
-draw too, so a hover that breaks every later chart is caught. Both test charts must be on screen and
+draw: something on its canvas, and no animation still going 1.5 s after Chart.js planned it to end (bar
+heights, point positions, pie slice angles, colours and borders), so a chart with a longer animation isn't
+failed; looping animations don't count. A chart with nothing to paint may be blank: no axes shown, and
+every value empty, or 0 on a bar or slice, or a slice hidden from the legend (a doughnut of zeros); a 0 on
+a line still paints. The wait checks every 100 ms, and reads a chart's pixels only once it has stopped
+animating. The planned end comes from Chart.js's internals, so the first test chart, which is animating
+when it's built, must show one: if an upgrade renamed them, the run fails instead of passing every chart.
+A canvas that isn't on screen (hidden, or no size) is skipped, but a page whose charts are all hidden
+fails; one no longer on the page fails. After the hover, a second test chart must draw too, so a hover
+that breaks every later chart is caught. Both test charts must be on screen and
 checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
 page render can destroy them while they're checked.
 
@@ -42,7 +51,9 @@ can't be built is reported as a failure, and the run goes on.
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
 identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
-the question dialog with a question already open or without showModal, and Clear everything.
+the question dialog with a question already open or without showModal (the confirm box), two imports at
+once (one after the other, both kept; also bills saved from the PDF review page, and the example bills,
+behind an open question), and Clear everything.
 Every account number, name and address used is invented.
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
@@ -92,15 +103,33 @@ ON_SCREEN_JS = """(cv => cv.isConnected && !!cv.offsetParent && cv.width > 0 && 
 SCREEN_JS = "(cv) => !cv.isConnected ? 'gone' : __ON_SCREEN__(cv) ? 'shown' : 'hidden'".replace(
     "__ON_SCREEN__", ON_SCREEN_JS)
 
+# EMPTY: a chart with nothing to paint, so a blank canvas is right for it: no axes shown, and every value in its
+# visible datasets empty, or 0 on a bar or slice (a doughnut of zeros, a line of gaps). A 0 on a line or point still
+# paints, so it counts as something; so do values given as objects. A slice hidden from the legend counts as empty.
+EMPTY_JS = """(c => !Object.values(c.scales).some(s => s.options.display !== false)
+  && c.data.datasets.every((ds, i) => {
+    if (!c.isDatasetVisible(i)) return true;
+    const type = c.getDatasetMeta(i).type, arc = ['doughnut', 'pie', 'polarArea'].includes(type);
+    return ds.data.every((v, j) => v == null || (v === 0 && (arc || type === 'bar')) || (arc && !c.getDataVisibility(j)));
+  }))"""
+# RUNNING: when each animation still going on a chart's lines, bars, points and slices is due to end, by Chart.js's
+# own timing (start + duration, delay included): their positions, and their colours and borders (element.options),
+# as Chart.animator.running counted. Looping animations never end, so they aren't counted.
+RUNNING_JS = """(c => c.getSortedVisibleDatasetMetas().flatMap(m => [m.dataset, ...m.data]).filter(Boolean)
+  .flatMap(el => [...Object.values(el.$animations || {}), ...Object.values((el.options && el.options.$animations) || {})])
+  .filter(a => a.active() && !a._loop)
+  .map(a => a._start + a._duration))"""
+
 # Viewport point over the middle bar of a chart (or the middle point if it has no bars), or the nearest one with a
-# value: a gap (a bill with no kWh) shows no tooltip. Otherwise { why } it can't be hovered; skip is set when it's
-# only because the canvas isn't on screen, which isn't a failure for a page chart.
+# value: a gap (a bill with no kWh) shows no tooltip. Otherwise { why } it can't be hovered; skip is set when that
+# isn't a failure for a page chart: the canvas isn't on screen, or the chart has nothing to paint (EMPTY).
 HOVER_POINT_JS = """(cv) => {
   if (!cv.isConnected) return { why: 'no longer on the page' };
   cv.scrollIntoView({ block: 'center', inline: 'center' });
   if (!__ON_SCREEN__(cv)) return { why: 'not on screen', skip: true };
   const c = Chart.getChart(cv);
   if (!c) return { why: 'no chart on it' };
+  if (__EMPTY__(c)) return { why: 'nothing to paint', skip: true };
   const metas = c.getSortedVisibleDatasetMetas();
   const m = metas.find(x => x.type === 'bar') || metas[0];
   const raw = m ? c.data.datasets[m.index].data : [], mid = m ? Math.floor(m.data.length / 2) : 0;
@@ -115,7 +144,7 @@ HOVER_POINT_JS = """(cv) => {
   // A bar: halfway up. A doughnut slice: its middle (its x, y is the doughnut's centre, the empty hole). A point: itself.
   const p = m.type === 'bar' ? { x: el.x, y: (el.y + el.base) / 2 } : (el.tooltipPosition ? el.tooltipPosition(true) : el);
   return { x: r.left + p.x, y: r.top + p.y };
-}""".replace("__ON_SCREEN__", ON_SCREEN_JS)
+}""".replace("__ON_SCREEN__", ON_SCREEN_JS).replace("__EMPTY__", EMPTY_JS)
 
 # Tooltip state, plus what is wrong with its swatches: a white ring (a stroke under 3px, unless it's a bar keeping its
 # own border; see ChartKit.tooltipSwatch),
@@ -133,20 +162,47 @@ TOOLTIP_JS = """(cv) => {
   if ((t.labelColors || []).some((s, i) => !(s.borderWidth >= 3 || (own[i] > 0 && s.borderWidth === own[i])))) swatch.push('not solid (white ring)');
   if (sw.includes(key(t.options.backgroundColor))) swatch.push('same colour as the tooltip');
   if (new Set(sw).size < new Set(series).size) swatch.push('series of different colours share a swatch colour');
-  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch };
+  // Hover outline (ChartKit.applyDefaults): every hovered bar is drawn with a 1px --ink border
+  const ink = ChartKit.css('--ink').toLowerCase(), outline = [];
+  c.getActiveElements().forEach(a => {
+    if (c.getDatasetMeta(a.datasetIndex).type !== 'bar') return;
+    const o = a.element.options;
+    if (key(o.borderColor) !== ink || o.borderWidth !== 1) outline.push(`${o.borderWidth}px ${o.borderColor}`);
+  });
+  // Hatched (estimated) bars must have a hover fill of their own: Chart.js returns a pattern unchanged on hover.
+  // The hover hatch must also be clearly darker: its mean luminance at least 10% under the resting one's, so the
+  // whole bar changes tone and the outline isn't the only sign. Checked on every bar's resolved hover style, not
+  // only the hovered one, which is seldom estimated.
+  const lumOf = p => { const k = document.createElement('canvas'); k.width = k.height = 16;
+    const x = k.getContext('2d'); x.fillStyle = p; x.fillRect(0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let s = 0;
+    for (let j = 0; j < d.length; j += 4) s += 0.2126 * d[j] + 0.7152 * d[j + 1] + 0.0722 * d[j + 2];
+    return s / (d.length / 4); };
+  const hatch = [];
+  c.getSortedVisibleDatasetMetas().filter(m => m.type === 'bar').forEach(m => m.data.forEach((_, i) => {
+    const rest = m.controller.getStyle(i, false).backgroundColor, hov = m.controller.getStyle(i, true).backgroundColor;
+    if (typeof CanvasPattern === 'undefined' || !(rest instanceof CanvasPattern)) return;
+    if (hov === rest) { hatch.push(`${i} doesn't change on hover (same pattern)`); return; }
+    const [a, b] = [lumOf(rest), lumOf(hov)];
+    if (b > a * 0.9) hatch.push(`${i} barely darkens on hover (${Math.round((1 - b / a) * 100)}%, needs 10%)`);
+  }));
+  return { opacity: t.opacity, first: types[0] || null, hasBar: types.includes('bar'), swatch, outline, hatch };
 }"""
 
 # A bar + two lines: Chart.js would list a line first on its own (lower order is drawn on top), and one line
 # is drawn in the tooltip's own colour (ink) while the other has its own. The middle bill is empty and, as on
 # Chart.js's default, a tooltip shows only over a bar, so the hover must find a bar with a value. Built with new Chart, not UI.chart, so
 # the app doesn't track it and no page render destroys it; it still gets ChartKit's defaults, which are global.
+# Returns why RUNNING can't read Chart.js's animations, or null. RUNNING reads Chart.js internals: if an upgrade
+# renamed them, every chart would look finished and pass unchecked. A chart just built is animating (unless motion
+# is reduced, which turns animations off), so RUNNING must find at least one planned end, as a number.
 TEST_CHART_JS = """() => {
   const box = document.createElement('div');
   box.id = 'hover-test';
   box.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:240px;z-index:9999;background:var(--bg)';
   box.innerHTML = '<canvas id="hover-test-chart"></canvas>';
   document.body.appendChild(box);
-  new Chart(box.firstChild, {
+  const c = new Chart(box.firstChild, {
     type: 'bar',
     data: { labels: ['A', 'B', 'C'], datasets: [
       { type: 'bar', label: 'bar', data: [3, null, 4], backgroundColor: ChartKit.css('--bar'), order: 2 },
@@ -155,7 +211,12 @@ TEST_CHART_JS = """() => {
     ] },
     options: { interaction: { mode: 'index', intersect: true } }
   });
-}"""
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  if (!Chart.animator.running(c)) return "a new chart isn't animating";
+  const ends = __RUNNING__(c);
+  if (!ends.length) return 'no running animation found on a new chart';
+  return ends.every(Number.isFinite) ? null : 'a planned end time is not a number';
+}""".replace("__RUNNING__", RUNNING_JS)
 
 # Destroys the test chart, leaving the page's own charts alone, and removes its box (if it got that far).
 REMOVE_TEST_CHART_JS = """() => {
@@ -166,26 +227,39 @@ REMOVE_TEST_CHART_JS = """() => {
 }"""
 
 # Why a chart isn't drawn, or null if it is. check_drawn skips a canvas that isn't on screen before it waits, so
-# here one that isn't (or is no longer on the page) fails. "Stuck" means an animation on any property is still
-# going: bar heights and point positions, pie slice angles.
+# here one that isn't (or is no longer on the page) fails. A blank canvas is fine for a chart with nothing to paint
+# (EMPTY). "Stuck" means an animation on any property is still going (RUNNING): bar heights and point positions,
+# pie slice angles, colours and borders. While waiting (final false), a chart still animating returns at once,
+# without reading its pixels; the final answer reports a blank canvas first.
 # Returns what went wrong instead of throwing, so the rest of the run still reports.
-NOT_DRAWN_JS = """(cv) => {
+NOT_DRAWN_JS = """(cv, o) => {
   try {
+    const { final = true } = o || {};
     if (!cv.isConnected) return 'is no longer on the page';
     if (!__ON_SCREEN__(cv)) return 'is not on screen';
     const c = Chart.getChart(cv);
     if (!c) return 'has no chart';
+    const running = __RUNNING__(c).length > 0;
+    if (running && !final) return 'is still animating';
     const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
     let painted = false;
     for (let i = 3; i < d.length; i += 4) if (d[i]) { painted = true; break; }
-    if (!painted) return 'is blank';
-    const animating = el => Object.values(el.$animations || {}).some(a => a.active());
-    if (Chart.animator.running(c) || c.getSortedVisibleDatasetMetas().some(m => m.data.some(animating))) return 'is stuck mid-animation';
+    if (!painted && !__EMPTY__(c)) return 'is blank';
+    if (running) return 'is stuck mid-animation';
     return null;
   } catch (e) {
     return `could not be checked (${e.message})`;
   }
-}""".replace("__ON_SCREEN__", ON_SCREEN_JS)
+}""".replace("__ON_SCREEN__", ON_SCREEN_JS).replace("__RUNNING__", RUNNING_JS).replace("__EMPTY__", EMPTY_JS)
+
+# Milliseconds until a chart's running animations are due to end, by Chart.js's own timing; 0 if none or no chart.
+ANIMATION_LEFT_JS = """(cv) => {
+  const c = Chart.getChart(cv);
+  return c ? Math.max(0, ...__RUNNING__(c).map(end => end - Date.now())) : 0;
+}""".replace("__RUNNING__", RUNNING_JS)
+
+GRACE_MS = 1500   # how long past its animation's planned end a chart has to be drawn
+POLL_MS = 100     # how often check_drawn looks while it waits
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -289,9 +363,11 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.fill("[data-f='charges.customer.amount']", str(PDF_BILL["charges"]["customer"]["amount"]))
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
     page.wait_for_timeout(100)
-    page.click("[data-action=save]")
+    page.dblclick("[data-action=save]")   # a double click saves once (ImportView._saving) and says so
     page.wait_for_function("State.source === 'user' && State.bills.length === 1", timeout=5000)
     page.wait_for_timeout(300)
+    if "Loaded 1 bill" not in page.inner_text("#toast"):
+        fails.append(f"{tag} a double click on Save ends on {page.inner_text('#toast')!r}, not \"Loaded 1 bill\"")
     saved = page.evaluate("State.bills[0]")
     if saved["id"] != PDF_BILL["id"] or saved["charges"]["current"] != PDF_BILL["charges"]["current"] or saved.get("warnings"):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
@@ -479,6 +555,8 @@ def check_clear_everything(browser, args, base, fails):
         changed["meter"]["readingType"] = "estimated" if changed["meter"]["readingType"] == "actual" else "actual"
         other.evaluate("b => { window.__imp = UI.importText(JSON.stringify([b])); }", changed)
         other.wait_for_selector("#ask[open]", timeout=5000)
+        # A second import queued behind the question must be dropped too, not run on the emptied page.
+        other.evaluate("b => { window.__imp2 = UI.importText(JSON.stringify([b])); }", BILLS[0])
         clear_everything(page, base)
         wait_toast(page, "set.data.cleared")
         other.wait_for_function("State.bills.length === 0", timeout=5000)
@@ -487,6 +565,8 @@ def check_clear_everything(browser, args, base, fails):
             other.click("#ask [data-ask=yes]")
         if other.evaluate("window.__imp") is not False:
             fails.append(f"{tag} the import went ahead after everything was deleted")
+        if other.evaluate("window.__imp2") is not False:
+            fails.append(f"{tag} an import queued behind the question ran after everything was deleted")
         other.wait_for_timeout(300)
         if other.evaluate("State.bills.length"):
             fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills again")
@@ -601,8 +681,9 @@ def first_line(e):
 
 def hover(page, canvas, tag, fails, must_show=False):
     """Hovers the canvas's middle bar (or the nearest one with a value); the tooltip must fully show, with the bar
-    listed first and good swatches. A canvas that isn't on screen is skipped, unless must_show; anything else that
-    can't be hovered fails. Returns True once hovered, False if it couldn't be (recorded in fails), None if skipped."""
+    listed first and good swatches, and the hovered bar must get its thin ink outline. A canvas that isn't on
+    screen is skipped, unless must_show; anything else that can't be hovered fails. Returns True once hovered,
+    False if it couldn't be (recorded in fails), None if skipped."""
     try:
         pt = canvas.evaluate(HOVER_POINT_JS)
     except PlaywrightError as e:
@@ -624,19 +705,24 @@ def hover(page, canvas, tag, fails, must_show=False):
     elif tip["hasBar"] and tip["first"] != "bar":
         fails.append(f"{tag} tooltip lists the {tip['first']} before the bar")
     fails += [f"{tag} tooltip swatch {why}" for why in tip["swatch"]]
+    fails += [f"{tag} hovered bar has no 1px ink outline (border is {got})" for got in tip["outline"]]
+    fails += [f"{tag} hatched bar {why}" for why in tip["hatch"]]
     return True
 
 
 def check_drawn(page, canvas, tag, fails, must_show=False):
-    """The chart must be drawn once its animation is over; waits up to 1.5 s for it. A canvas that isn't on screen
-    is skipped, unless must_show; one no longer on the page fails, since its replacement isn't being checked.
+    """The chart must be drawn once its animation is over. It gets GRACE_MS past the end Chart.js planned for its
+    animations, so a chart with a longer animation isn't failed, checked every POLL_MS. A canvas that isn't on
+    screen is skipped, unless must_show; one no longer on the page fails, since its replacement isn't being checked.
     Returns True if drawn, False if it failed (recorded in fails), None if skipped."""
     try:
         where = canvas.evaluate(SCREEN_JS)
         if where == "hidden" and not must_show:
             return None
         if where == "shown":
-            page.wait_for_function(f"cv => !({NOT_DRAWN_JS})(cv)", arg=canvas, timeout=1500)
+            timeout = GRACE_MS + canvas.evaluate(ANIMATION_LEFT_JS)
+            page.wait_for_function(f"([cv, o]) => !({NOT_DRAWN_JS})(cv, o)", arg=[canvas, {"final": False}],
+                                   polling=POLL_MS, timeout=timeout)
             return True
         why = canvas.evaluate(NOT_DRAWN_JS)                     # gone, or a test chart that isn't on screen
     except PlaywrightError:                                     # timed out, or the page went away
@@ -655,7 +741,9 @@ def hover_test_chart(page, tag, fails):
     Both must be on screen and checked, so this can't pass without testing anything. A test chart that can't be
     built (a chart bug that throws while one is created, say) is reported, and the run goes on."""
     try:
-        page.evaluate(TEST_CHART_JS)
+        why = page.evaluate(TEST_CHART_JS)
+        if why:
+            fails.append(f"{tag} can't read Chart.js's animations ({why}): the draw check would pass every chart")
         page.wait_for_timeout(400)                              # first-draw animation
         hover(page, page.query_selector("#hover-test-chart"), f"{tag} test chart", fails, must_show=True)
         page.evaluate(REMOVE_TEST_CHART_JS)
@@ -694,7 +782,7 @@ STORAGE_JS = """async () => {
 
 
 def check_import(page, base, fails):
-    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText)."""
+    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText, UI.addBills)."""
     def bad(msg):
         fails.append(f"[import] {msg}")
 
@@ -816,6 +904,51 @@ def check_import(page, base, fails):
     if count() != 10 or "already added this bill" not in toast:
         bad(f"after reload: {count()} bills, toast {toast!r}")
 
+    # Two imports at once run one after the other: the second waits for the first one's question, and both are kept.
+    changed5 = own(BILLS[5])
+    changed5["meter"]["readingType"] = "estimated" if BILLS[5]["meter"]["readingType"] == "actual" else "actual"
+    rt5 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[5]["id"])
+    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.importText(JSON.stringify(b)); }",
+                  [[changed5], [own(BILLS[16])]])
+    page.wait_for_selector("#ask[open]")
+    page.wait_for_timeout(300)
+    if count() != 10:
+        bad(f"a second import saved while the first one's question was open: {count()} bills")
+    page.click("#ask [data-ask=yes]")
+    page.evaluate("Promise.all([window.__a, window.__b])")
+    if count() != 11 or page.evaluate(rt5) != changed5["meter"]["readingType"]:
+        bad(f"two imports at once: {count()} bills (11 expected), changed bill reads {page.evaluate(rt5)!r}")
+
+    # Bills saved from the PDF review page (ImportView.save → UI.addBills) wait for an open question too.
+    changed6 = own(BILLS[6])
+    changed6["meter"]["readingType"] = "estimated" if BILLS[6]["meter"]["readingType"] == "actual" else "actual"
+    rt6 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[6]["id"])
+    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.addBills(b); }",
+                  [[changed6], [own(BILLS[17])]])
+    page.wait_for_selector("#ask[open]")
+    page.wait_for_timeout(300)
+    if count() != 11:
+        bad(f"bills from the review page saved while an import's question was open: {count()} bills")
+    page.click("#ask [data-ask=no]")
+    page.evaluate("Promise.all([window.__a, window.__b])")
+    if count() != 12 or page.evaluate(rt6) != BILLS[6]["meter"]["readingType"]:
+        bad(f"review page behind a question: {count()} bills (12 expected), kept bill reads {page.evaluate(rt6)!r}")
+
+    # Loading the example bills waits for an open question too, then replaces the bills as before.
+    changed7 = own(BILLS[7])
+    changed7["meter"]["readingType"] = "estimated" if BILLS[7]["meter"]["readingType"] == "actual" else "actual"
+    page.evaluate("b => { window.__a = UI.importText(JSON.stringify(b)); UI.loadSamples(); }", [changed7])
+    page.wait_for_selector("#ask[open]")
+    page.wait_for_timeout(300)
+    if count() != 12 or page.evaluate("State.source") != "user":
+        bad(f"example bills loaded while an import's question was open: {count()} bills, source {page.evaluate('State.source')}")
+    page.click("#ask [data-ask=no]")
+    page.evaluate("window.__a")
+    try:
+        page.wait_for_function("State.source === 'sample' && State.bills.length === %d" % len(BILLS), timeout=5000)
+    except PlaywrightTimeout:
+        bad(f"example bills after the question: {count()} bills, source {page.evaluate('State.source')}")
+
     # Clear everything removes the salt too.
     page.goto(f"{base}#/settings")
     page.click("[data-action=clear]")
@@ -888,23 +1021,34 @@ ASK_JS = """async () => {
   if (yes) yes.click(); else if (d.open) d.close();
   out.first = await settle(first, 1000);
   d.showModal = undefined;                    // own property: hides HTMLDialogElement.prototype.showModal
+  const confirm0 = window.confirm;
+  window.confirm = text => { out.confirmAsked = text; return true; };   // the user clicks OK
   out.noDialog = await settle(UI.ask({ text: 'third', yes: 'y', no: 'n' }), 1000);
   delete d.showModal;
   if (d.open) d.close();
+  // No question element at all: keep what is stored, and don't fall back to the confirm box.
+  const parent = d.parentNode, next = d.nextSibling;
+  d.remove();
+  out.noElement = await settle(UI.ask({ text: 'fourth', yes: 'y', no: 'n' }), 1000);
+  parent.insertBefore(d, next);
+  window.confirm = confirm0;
   return out;
 }"""
 
 
 def check_ask(page, bad):
-    """A second question while one is open keeps what is stored and leaves the first one working;
-    so does a browser without <dialog>.showModal."""
+    """A second question while one is open keeps what is stored and leaves the first one working.
+    A browser without <dialog>.showModal asks with the browser's confirm box (OK = yes); with no #ask
+    element at all, the stored bill is kept and the confirm box isn't used."""
     r = page.evaluate(ASK_JS)
     if r["second"] != "answered false" or r["shown"] != "first":
         bad(f"a second question while one is open: {r['second']}, dialog shows {r['shown']!r}")
     if r["first"] != "answered true":
         bad(f"the first question after a second one: {r['first']}")
-    if r["noDialog"] != "answered false":
-        bad(f"a question without showModal: {r['noDialog']}")
+    if r["noDialog"] != "answered true" or r.get("confirmAsked") != "third":
+        bad(f"a question without showModal: {r['noDialog']}, confirm box asked {r.get('confirmAsked')!r}")
+    if r["noElement"] != "answered false" or r.get("confirmAsked") != "third":
+        bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
 def main():
