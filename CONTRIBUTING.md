@@ -86,6 +86,8 @@ Priority and milestone go on the issue only, never on its pull request.
 - **If it truly can't wait, ask @gitluis first,** naming the pull request it depends on and why. Stack only after he agrees, and record his OK in a comment on the stacked pull request (who, the date, his words).
 - **In an approved stack:** branch from the pull request it depends on and set that branch as the base; add the `stacked` label, the stacked note and the merge order at the top of the description; merge each earlier pull request's new commits forward into every later branch; merge in order, retargeting the next one to `master` after its base merges.
 - **Merge order:** when one pull request must merge before another (a `Blocked by` issue whose pull request is still open, two pull requests touching the same section, or a stack), the description says so at the top: `**Merge order:** #NN → **#MM (this PR)** → #KK`.
+- **A pull request explains its effect on other pull requests in its own description** (the Summary, plus the merge order or stacked note at the top). It never edits another pull request's description for it; mentioning `#N` puts the link in that pull request's timeline.
+- **When it must merge before an existing pull request,** also set `Blocked by` on that pull request's issue, pointing to this pull request's issue (a GitHub issue dependency). The existing pull request then can't merge while this one's issue is open (§6), and nobody has to read its description to know.
 
 ## 5. Syncing with `master` and version numbers
 
