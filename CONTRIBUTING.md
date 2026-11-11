@@ -102,7 +102,7 @@ Independent pull requests merge in any order, so two may pick the same version. 
 - **Only @gitluis approves a merge,** in one of three ways: on GitHub (he merges, or comments his approval), in chat with Claude, or by running `/review-qa` on the pull request without `--no-merge`. A chat or `/review-qa` approval is recorded in a pull request comment before merging (`CLAUDE.md` §0).
 - **New commits after an approval need a fresh one,** except the commits added during the `/review-qa` run he started, as long as every check passes.
 - **The checklist** (the description's last section) has one *Done when* item per closed issue plus decisions for @gitluis. An item may be ticked only after it was tested and passed, noting how it was checked. Anything that fails or can't be tested (taste, wording, a real device, the owner's own bills) stays for him.
-- **No merge while a `Blocked by` issue is still open,** or before the pull requests listed ahead of it in its merge order.
+- **No merge while a `Blocked by` issue is still open:** one listed in the pull request's **Issues** section, or one set as a GitHub dependency on any issue it closes (§4). Nor before the pull requests listed ahead of it in its merge order.
 - **Merge with a merge commit** titled `<pull request title> (#N)`. GitHub then closes every issue the description lists with `Closes #N`, and deletes the branch.
 
 **GitHub enforcement.** The repository is private, on @gitluis's GitHub Pro plan (since 2026-11-06), which enforces rulesets on private repositories. Ruleset `master` (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too):

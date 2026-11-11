@@ -133,7 +133,7 @@ Merge only when all of these hold:
 - no review thread is open;
 - the PR's branch has no new commits since this run started except yours and those a sync brought in from `master` (anyone else's need @gitluis's fresh approval);
 - no other open PR must merge first (the **Merge order** line, or a stack);
-- no `Blocked by` issue in the **Issues** section is still open;
+- no `Blocked by` issue in the **Issues** section is still open, and no issue this PR closes is blocked by an open issue: read each closed issue's GitHub dependencies (`GET /repos/{owner}/{repo}/issues/{N}/dependencies/blocked_by`, one request per issue). Another PR may have set that dependency without touching this description (`CONTRIBUTING.md` §4);
 - @gitluis typed this run, without `--no-merge` (Approval, above).
 
 With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking.
