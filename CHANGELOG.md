@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.9.0] — 2026-11-10
+## [0.11.0] — 2026-11-11
 
 ### Home
 - **Edit a saved bill** (`js/views-edit.js`, `js/i18n/edit.js`, new; `js/views-home.js`; edit CSS slot in `index.html`): with your own bills loaded, each month in **Show all bills** has a small **Edit** button, which reads **Edited** once the bill has edits. It opens the editor (`#/edit?bill=<id>`): the review page's card with the period dates locked ("To fix a date, delete this bill and add it again."), what the bill says under each changed field, an **Edited** chip, "You changed N figures." with **Reset to original** (asks: **Reset** / **Keep my changes**), and **Save changes** / **Cancel** pinned at the bottom. A total that doesn't add up can be saved and keeps its warning. With More detail on, the table and the chart say when they use edited figures. Example bills can't be edited. Closes #79.
@@ -24,7 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.9.0] — 2026-11-11
 
 ### Home
 - **Delete one bill** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`): with your own bills loaded, every row of **Show all bills** has a small trash can right after the bill's month (lined up down the column, and visible on a phone without scrolling the table), in Simple and Detailed. It asks first ("Delete your March 2026 bill? This can't be undone." — **Delete** / **Keep it**; Esc counts as Keep) and then recomputes every number and chart; a hole left behind shows up in the existing "gap in your bills" flag. The question names what else changes when corrections are involved: deleting a bill that corrects an earlier month sends that month back to its original figures, and deleting a month a later bill corrected keeps the corrected figures. A month shown only from a later bill's correction has no trash can. Example bills have none either; they are still replaced as a set.
