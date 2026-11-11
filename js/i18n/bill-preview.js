@@ -2,10 +2,10 @@
  * The bill's own printed labels stay in Spanish as printed (js/views-bill-preview.js); everything around them is here. */
 I18N.add({
   en: {
-    'tab.bill-preview': 'What we keep from a bill',
+    'tab.bill-preview': 'What we use from a bill',
     'bp.back': 'Back',
     'bp.eyebrow': 'Privacy',
-    'bp.title': 'What we keep from a bill',
+    'bp.title': 'What we use from a bill',
     'bp.intro': 'An example {utility} bill, redrawn with made-up figures. Point at a number on the bill to see what happens to it, or read every field in the table below.',
     'bp.lockedTip': 'Always on for this page',
     'bp.watermark': 'EXAMPLE · EJEMPLO',
@@ -41,7 +41,7 @@ I18N.add({
     'bp.table.sub': "Where it's kept: in this browser only. **Clear everything** removes all of it.",
     'bp.table.n': '#',
     'bp.table.field': 'On the bill',
-    'bp.table.keep': 'What we keep',
+    'bp.table.keep': 'What we use',
     'bp.table.how': 'How',
 
     // fields: name · where on the bill · short (side panel) · how (table)
@@ -145,14 +145,14 @@ I18N.add({
     'bp.codes.where.text': 'Only in this browser. Clear everything deletes them, the secret included.',
 
     // Settings
-    'set.privacy.preview': 'See what we keep from a bill'
+    'set.privacy.preview': 'See what we use from a bill'
   },
 
   es: {
-    'tab.bill-preview': 'Qué guardamos de una factura',
+    'tab.bill-preview': 'Qué usamos de una factura',
     'bp.back': 'Volver',
     'bp.eyebrow': 'Privacidad',
-    'bp.title': 'Qué guardamos de una factura',
+    'bp.title': 'Qué usamos de una factura',
     'bp.intro': 'Una factura de ejemplo de {utility}, redibujada con cifras inventadas. Señala un número en la factura para ver qué pasa con él, o lee cada campo en la tabla de abajo.',
     'bp.lockedTip': 'Siempre activo en esta página',
     'bp.watermark': 'EJEMPLO · EXAMPLE',
@@ -184,7 +184,7 @@ I18N.add({
     'bp.table.sub': 'Dónde se guarda: solo en este navegador. **Borrar todo** lo elimina por completo.',
     'bp.table.n': 'N.º',
     'bp.table.field': 'En la factura',
-    'bp.table.keep': 'Qué guardamos',
+    'bp.table.keep': 'Qué usamos',
     'bp.table.how': 'Cómo',
 
     'bp.f.name.name': 'Tu nombre',
@@ -285,6 +285,6 @@ I18N.add({
     'bp.codes.where.title': 'Dónde viven',
     'bp.codes.where.text': 'Solo en este navegador. Borrar todo los elimina, incluido el secreto.',
 
-    'set.privacy.preview': 'Ver qué guardamos de una factura'
+    'set.privacy.preview': 'Ver qué usamos de una factura'
   }
 });

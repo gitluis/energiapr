@@ -1224,8 +1224,8 @@ def check_bill_preview(page, base, fails, tag, size):
         page.evaluate(f"setLang('{lang}')")
         page.wait_for_timeout(200)
         text = page.inner_text("main")
-        for want in ({"en": ["What we keep from a bill", "Every field on the bill", "How we hide your account number"],
-                      "es": ["Qué guardamos de una factura", "Cada campo de la factura", "Cómo ocultamos tu número de cuenta"]}[lang]):
+        for want in ({"en": ["What we use from a bill", "Every field on the bill", "How we hide your account number"],
+                      "es": ["Qué usamos de una factura", "Cada campo de la factura", "Cómo ocultamos tu número de cuenta"]}[lang]):
             if want not in text:
                 bad(f"[{lang}] missing {want!r}")
     page.evaluate("setLang('en')")
