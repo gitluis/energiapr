@@ -11,7 +11,7 @@ registerView('home', {
       H.billsTable(A)
     ].join('');
   },
-  after(A, root) { HomeView.drawChart(A); HomeView.wireDelete(A, root); }
+  after(A, root) { HomeView.drawChart(A); HomeView.wireEdit(root); }
 });
 
 const HomeView = {
@@ -166,6 +166,9 @@ const HomeView = {
         const months = HomeView.list(marks.at.map(i => Fmt.monthYear(rows[i].ym)));
         notes += `<div class="note"><h3>${escapeHtml(t('home.note.band.title'))}</h3><p>${escapeHtml(t('home.note.band.text', { months }))}</p></div>`;
       }
+      // Bills the user edited (#79): the chart uses their figures, and says so.
+      const edited = rows.filter(x => x.edited).length;
+      if (edited) notes += `<div class="note"><p>${escapeHtml(t('edit.chartNote', { n: edited }))}</p></div>`;
     }
     return UI.card({
       title: t('home.chart.title', { n: rows.length }),
@@ -251,9 +254,9 @@ const HomeView = {
       { label: t('unit.kwhDay'), num: true }, { label: t('home.col.reading') }, { label: t('home.col.charges'), num: true },
       { label: t('home.col.cents'), num: true }
     ];
-    const canDelete = HomeView.canDelete();
+    const canEdit = HomeView.canEdit();
     const rows = A.rows.slice().reverse().map(r => [
-      canDelete ? `<span class="bill-cell"><span class="bill-name">${escapeHtml(Fmt.monthYear(r.ym))}</span>${HomeView.deleteButton(r)}</span>` : escapeHtml(Fmt.monthYear(r.ym)),
+      canEdit ? `<span class="bill-cell"><span class="bill-name">${escapeHtml(Fmt.monthYear(r.ym))}</span>${HomeView.editButton(r)}</span>` : escapeHtml(Fmt.monthYear(r.ym)),
       escapeHtml(Fmt.num(r.days)),
       escapeHtml(Fmt.num(r.kwh)),
       escapeHtml(Fmt.num(r.kwhDay, 1)),
@@ -262,19 +265,25 @@ const HomeView = {
       escapeHtml(Fmt.money(r.current)),
       escapeHtml(Fmt.cents(r.allIn))
     ]);
-    const note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
+    let note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
+    if (isDetailed() && A.rows.some(r => r.edited)) note += `<p class="table-note">${escapeHtml(t('edit.tableNote'))}</p>`;
     return UI.expander('home-bills', t('home.table.show'), t('home.table.hide'), UI.table(cols, rows) + note);
   },
 
-  /* ---------- Deleting one bill ---------- */
+  /* ---------- Editing and deleting one bill (#79; deleting from #50 moved into the editor) ---------- */
   /** Only the user's own bills, never example bills (State.source 'sample'). */
-  canDelete() { return State.source === 'user'; },
+  canEdit() { return State.source === 'user'; },
 
-  /** A stand-in row has no stored bill behind it (its figures live in a later bill's correction): no button. */
-  deleteButton(r) {
+  /**
+   * "Edit" by the month, "Edited" once the bill has edits; both open the editor (js/views-edit.js), where
+   * "Delete this bill" lives. A stand-in row has no stored bill behind it (its figures live in a later bill's
+   * correction): no button.
+   */
+  editButton(r) {
     if (r.standIn) return '';
     const month = Fmt.monthYearLong(r.ym);
-    return `<button type="button" class="icon-btn soft del-btn" data-delete-bill="${escapeAttr(r.id)}" aria-label="${escapeAttr(t('home.del.label', { month }))}" title="${escapeAttr(t('home.del.label', { month }))}">${UI.icon('trash')}</button>`;
+    const label = t(r.edited ? 'edit.labelEdited' : 'edit.label', { month });
+    return `<a class="edit-btn${r.edited ? ' is-edited' : ''}" href="#/edit?bill=${encodeURIComponent(r.id)}" data-edit-bill="${escapeAttr(r.id)}" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${UI.icon('pencil')}<span aria-hidden="true">${escapeHtml(t(r.edited ? 'edit.mark' : 'edit.button'))}</span></a>`;
   },
 
   /**
@@ -289,10 +298,8 @@ const HomeView = {
     return t('home.del.ask', { month });
   },
 
-  wireDelete(A, root) {
-    $$('[data-delete-bill]', root).forEach(b => b.addEventListener('click', () => {
-      const row = A.rows.find(x => x.id === b.getAttribute('data-delete-bill'));
-      if (row) UI.removeBill(row.id, { month: Fmt.monthYearLong(row.ym), text: HomeView.deleteQuestion(A, row) });
-    }));
+  /** A fresh editor for each bill opened: nothing typed earlier and left unsaved carries over. */
+  wireEdit(root) {
+    $$('[data-edit-bill]', root).forEach(a => a.addEventListener('click', () => { if (typeof EditView !== 'undefined') EditView.d = null; }));
   }
 };

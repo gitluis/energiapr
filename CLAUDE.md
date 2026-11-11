@@ -215,6 +215,7 @@ energiapr/
     ├── views-consumers.js
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
+    ├── views-edit.js     ← Edit a saved bill (#/edit?bill=<id>, not a tab; reuses the review card)
     └── init.js           ← Boot IIFE
 ```
 
@@ -226,7 +227,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 4. Core rules
 
-- **The bill model** in `docs/DESIGN.md §4` is the single source of truth. Parsed bills are immutable; user corrections go in `State.billOverrides[billId]`.
+- **The bill model** in `docs/DESIGN.md §4` is the single source of truth. Parsed bills are immutable; user corrections go in `State.billOverrides[billId]` (only the changed fields, stored apart; pages read bills through `Calc.editedBills`, DESIGN.md §4).
 - **Derived numbers are never stored** — all-in $/kWh, tier splits, trends are computed by `calc.js` from the model on every render.
 - **Rates come from the bill**, never from constants in code. The 425-kWh tier boundary, every clause rate, and every clause label are read from the PDF. Unknown `Cláusula …` lines are kept as `code: 'OTHER'`, never dropped. A label may appear twice with different rates (a future prorated period). The bill **format follows the issue date**: the Jul 2026 switchover billed the whole period at new rates.
 - **Rates change over time** (Jul 2026: F1 → F2, see `docs/BILL-FORMATS.md`). Group bills into **rate periods** by identical customer charge + base rates; compute rate-dependent averages per period; mark period boundaries on every time chart.
@@ -256,7 +257,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings | import` (the last two are not tabs).
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | fuel | consumers | settings | import | edit` (the last three are not tabs).
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).

@@ -36,6 +36,67 @@ const Calc = {
       Array.isArray(b.charges.clauses) && b.meter);
   },
 
+  /* ---------- The user's edits (#79): the stored bill is never changed ---------- */
+  /** Every path the editor can change. Whole objects for the parts whose shape can change (lines added or removed). */
+  EDIT_PATHS: ['period.days', 'period.issued', 'period.due', 'kwh', 'meter.prev', 'meter.curr', 'meter.readingType',
+    'charges.customer.amount', 'charges.consumption.kwh', 'charges.consumption.rate', 'charges.consumption.amount',
+    'charges.consumptionAdd', 'charges.clauses', 'charges.current', 'balance.previous', 'balance.payments', 'balance.total'],
+  getPath(o, path) { return path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o); },
+  setPath(o, path, v) {
+    const ks = path.split('.');
+    let x = o;
+    ks.slice(0, -1).forEach(k => { if (x[k] == null) x[k] = {}; x = x[k]; });
+    x[ks[ks.length - 1]] = v;
+  },
+  _same(a, b) { return JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b); },
+  /** The edits that turn bill b into edited: { path: value } for each EDIT_PATHS entry that differs. Empty = no edits. */
+  diffEdits(b, edited) {
+    const ov = {};
+    Calc.EDIT_PATHS.forEach(p => {
+      const v = Calc.getPath(edited, p);
+      if (!Calc._same(Calc.getPath(b, p), v)) ov[p] = v == null ? null : JSON.parse(JSON.stringify(v));
+    });
+    return ov;
+  },
+  /** How many figures an edit changed, for "You changed N figures": one per field, one per changed cell of a line. */
+  countEdits(b, ov) {
+    let n = 0;
+    Object.keys(ov || {}).forEach(p => {
+      const was = Calc.getPath(b, p), now = ov[p];
+      if (p === 'charges.clauses' && Array.isArray(was) && Array.isArray(now) && was.length === now.length) {
+        now.forEach((c, i) => ['label', 'kwh', 'rate', 'amount'].forEach(k => { if (!Calc._same(was[i][k], c[k])) n++; }));
+      } else if (p === 'charges.consumptionAdd' && was && now) {
+        ['kwh', 'rate', 'amount'].forEach(k => { if (!Calc._same(was[k], now[k])) n++; });
+      } else n++;
+    });
+    return n;
+  },
+  /**
+   * Bill b with the user's edits applied, as every page reads it. A copy: b itself stays as it was read.
+   * Subtotals follow the edited lines, and the adds-up warnings ('total', 'line:…') are worked out again.
+   */
+  applyEdits(b, ov) {
+    if (!ov || !Object.keys(ov).length) return b;
+    const e = JSON.parse(JSON.stringify(b));
+    Object.keys(ov).forEach(p => { if (Calc.EDIT_PATHS.indexOf(p) >= 0) Calc.setPath(e, p, ov[p] == null ? null : JSON.parse(JSON.stringify(ov[p]))); });
+    const ch = e.charges;
+    if (ch) {
+      const t2 = ch.consumptionAdd && ch.consumptionAdd.amount != null ? ch.consumptionAdd.amount : 0;
+      ch.serviceSubtotal = Calc.round2((+(ch.customer && ch.customer.amount) || 0) + (+(ch.consumption && ch.consumption.amount) || 0) + t2);
+      ch.clausesSubtotal = Calc.round2((ch.clauses || []).reduce((s, c) => s + (+c.amount || 0), 0));
+    }
+    if (e.balance && e.balance.total == null) e.balance = null;
+    let rec = [];
+    try { rec = Calc.reconcile(e); } catch (err) { /* half-filled: isBill fails and the editor says so */ }
+    e.warnings = (b.warnings || []).filter(w => !Calc.failsReconcile([w])).concat(rec);
+    e.edited = true;
+    return e;
+  },
+  /** Every bill with its edits applied (State.bills, State.billOverrides). */
+  editedBills(bills, overrides) {
+    return bills.map(b => Calc.applyEdits(b, overrides && overrides[b.id]));
+  },
+
   /** Lines of a charges block, in bill order. */
   lines(ch) {
     const out = [{ code: 'CUSTOMER', amount: ch.customer.amount }];
@@ -119,7 +180,7 @@ const Calc = {
       readingType: (b.meter && b.meter.readingType) || 'unknown',
       format: (b.source && b.source.billFormat) || null,
       balance: b.balance || null, comparison: b.comparison || null,
-      warnings: b.warnings || [], corrected: null, standIn: false
+      warnings: b.warnings || [], corrected: null, standIn: false, edited: !!b.edited
     };
     Calc._derive(r);
     return r;

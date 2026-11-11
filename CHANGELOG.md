@@ -8,6 +8,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — YYYY-MM-DD
 
 ### Home
+- **Edit a saved bill** (`js/views-edit.js`, `js/i18n/edit.js`, new; `js/views-home.js`; edit CSS slot in `index.html`): with your own bills loaded, each month in **Show all bills** has a small **Edit** button, which reads **Edited** once the bill has edits. It opens the editor (`#/edit?bill=<id>`): the review page's card with the period dates locked ("To fix a date, delete this bill and add it again."), what the bill says under each changed field, an **Edited** chip, "You changed N figures." with **Reset to original** (asks: **Reset** / **Keep my changes**), and **Save changes** / **Cancel** pinned at the bottom. A total that doesn't add up can be saved and keeps its warning. With More detail on, the table and the chart say when they use edited figures. Example bills can't be edited. Closes #79.
+- **Delete this bill moves into the editor**: the trash can added to the table by the previous entry is gone, so Edit and Delete can't be mis-tapped for each other. **Delete this bill** sits at the bottom of the editor, with the same question and rules.
+
+### Importing bills
+- **Edits and re-added PDFs** (`UI.addBills` in `js/ui.js`): a PDF added again is compared with the bill as read, so the same one is skipped and the edits stay. A reissued bill that would replace an edited one says "Your changes to this bill will be lost." in its question; **Replace** brings it in clean.
+
+### Technical
+- **Edits stored apart** (`js/calc.js`, `js/db.js`, `js/init.js`, `js/ui.js`): `Calc.diffEdits` keeps only the fields that differ from the bill as read, `UI.saveEdits` stores them by bill id in `State.billOverrides` (IndexedDB `meta` record `overrides`, mirrored to `localStorage` key `utility-bills.overrides`), queued with the imports. Every page reads `Calc.editedBills(State.bills, State.billOverrides)`, which applies them to a copy, recomputes the subtotals and the adds-up warnings, and marks the row `edited`. Bills, fingerprints and their own warnings are never changed. Saving the bill list drops the edits of bills that are gone; Clear everything removes the record with everything else. Bills saved before keep working with no edits: nothing to migrate.
+- **The review card serves both pages** (`js/views-import.js`): `ImportView.card(d, i, { edit })`, `ImportView.wire(root, list)` and `ImportView.finish(d)`.
+- **Routing** (`UI.route`, `UI.param`): an address may carry a value after the page (`#/edit?bill=…`).
+- **Icons**: `lock`, `pencil`, `undo`.
+- **Docs**: `docs/DESIGN.md` §4 (the user's edits) and §5.1, `docs/VISUAL-DESIGN.md` §8.1, `CLAUDE.md` §3, §4 and §6.
+- **Checks**: `tools/check_calc.js` (only changed fields kept, the bill as read untouched, subtotals and adds-up worked out again, the row marked); `tools/check_app.py` `check_edit`, desktop and phone (example bills, Edit → editor, locked dates, "On the bill", Cancel, Save, storage apart and mirrored, reload, Reset asks, Keep my changes, a total that doesn't add up, same and reissued PDF, both languages and levels, no sideways scroll, delete drops the edits). `check_delete` now deletes from the editor and checks the table has no trash can.
+
+---
+
+## [X.Y.Z] — YYYY-MM-DD
+
+### Home
 - **Delete one bill** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`): with your own bills loaded, every row of **Show all bills** has a small trash can right after the bill's month (lined up down the column, and visible on a phone without scrolling the table), in Simple and Detailed. It asks first ("Delete your March 2026 bill? This can't be undone." — **Delete** / **Keep it**; Esc counts as Keep) and then recomputes every number and chart; a hole left behind shows up in the existing "gap in your bills" flag. The question names what else changes when corrections are involved: deleting a bill that corrects an earlier month sends that month back to its original figures, and deleting a month a later bill corrected keeps the corrected figures. A month shown only from a later bill's correction has no trash can. Example bills have none either; they are still replaced as a set.
 - **Last bill**: deleting it returns to the first screen and resets the account-key salt (nothing pseudonymous stays behind, and another account can be added); language and detail level stay.
 
