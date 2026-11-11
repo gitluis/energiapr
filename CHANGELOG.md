@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.12.0] — 2026-11-11
 
 ### Bill Preview (new page, Settings → Privacy)
 - **What we keep from a bill** (`js/views-bill-preview.js`, `js/i18n/bill-preview.js`, `js/billmap-luma.js`; `#/bill-preview`, reached from a new link in Settings → Privacy): a redrawn example LUMA bill (all four pages, synthetic figures from `samples/bills/2026-10.json`, no utility logo, an "EXAMPLE · EJEMPLO" watermark) with every field marked by what the app does with it: saved on this device (green outline), turned into a code (grey box with a lock), never read (black box, nothing underneath) or not read (dimmed). Page buttons, zoom (buttons, pinch, double-tap, Ctrl + wheel, keys), drag to pan. A side panel follows the mark being pointed at (hover, tap or keyboard focus) and, on phones, opens as a bottom sheet; a legend counts the page's marks. Below: a table of every field (where it is printed, what we keep, how) that highlights with the drawing, and **How we hide your account number**: the three codes the app makes, what they are made from, the method and the real result for an invented number, plus what the codes can and can't do and where they live. Both languages; the bill's printed labels stay in Spanish. Closes #68.
