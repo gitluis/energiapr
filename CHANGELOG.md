@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-10
+## [0.7.9] — 2026-11-11
 
 ### Docs
 - **Issues are the backlog** (#71, #72): bugs, features and tasks are filed through issue forms (`.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `task.yml`), and `config.yml` turns blank issues off. Every form asks for related issues and has a required privacy checkbox; page and priority stay labels. The PR template (`.github/pull_request_template.md`) now starts with an **Issues** section listing what the PR does about each related issue, leaves the problem and its reproduction steps to the issue, renames **Found issues, not fixed yet** to **New issues found**, adds a *Done when* checklist item per closed issue, and ends with the session link only.
