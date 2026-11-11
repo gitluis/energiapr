@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.7.11] — 2026-11-11
 
 ### Docs
 - **Docs describe what is built** (#57): the docs now say what the app does today, not what it will do.
