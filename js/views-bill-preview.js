@@ -114,14 +114,17 @@ const BillPreview = {
       </section>`;
   },
 
-  /* ---------- Viewer: the drawn page (phones also get a row of page thumbnails above it) ---------- */
+  /* ---------- Viewer: the drawn page (phones also get a row of page thumbnails above it).
+     Side by side, the frame fills the card, which is as tall as the side column, so the bill scrolls inside. ---------- */
   viewer() {
     const P = BillPreview;
     return `<div class="bp-mpages" role="group" aria-label="${escapeAttr(t('bp.page'))}">${P.thumbs()}</div>
-      <div class="bp-stage" id="bp-stage" tabindex="0">
-        <div class="bp-sizer" id="bp-sizer"><div class="bp-paper" id="bp-paper" lang="es">${P['page' + P.page]()}</div></div>
-      </div>
-      <p class="bp-hint small muted">${escapeHtml(t('bp.zoomHint'))}</p>`;
+      <div class="bp-frame">
+        <div class="bp-stage" id="bp-stage" tabindex="0">
+          <div class="bp-sizer" id="bp-sizer"><div class="bp-paper" id="bp-paper" lang="es">${P['page' + P.page]()}</div></div>
+        </div>
+        <p class="bp-hint small muted">${escapeHtml(t('bp.zoomHint'))}</p>
+      </div>`;
   },
 
   /** Side column, top: the pages as thumbnails (the page switcher) and zoom. */

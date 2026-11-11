@@ -520,6 +520,14 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.35; color: var(--ink); display: flex; flex-direction: column; gap: 14px;
 }
 .bp-hint { padding: 8px 14px 10px; }
+/* side by side: the bill card is as tall as the side column and the bill scrolls inside it */
+.bp-frame { display: flex; flex-direction: column; }
+@media (min-width: 1080px) {
+  .bp-layout { align-items: stretch; }
+  .bp-viewer { position: relative; min-height: 480px; }
+  .bp-frame { position: absolute; inset: 0; }
+  .bp-frame .bp-stage { flex: 1; min-height: 0; max-height: none; }
+}
 .bp-watermark { position: absolute; left: 60px; top: 400px; transform: rotate(-30deg); font-size: 64px; font-weight: 800; letter-spacing: .1em; color: var(--accent); opacity: .08; white-space: nowrap; pointer-events: none; }
 /* the drawn bill */
 .bp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -605,6 +613,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .bp-panel-title h3 { font-size: 18px; font-weight: 800; line-height: 26px; }
 .bp-panel p { font-size: 15px; line-height: 1.45; }
 .bp-panel-links { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+/* side by side: room for the longest panel text (Spanish), so the bill card keeps its height while pointing at marks */
+@media (min-width: 1080px) { .bp-panel { min-height: 300px; } }
 .bp-num { flex: none; display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-dark); font-family: var(--font-mono); font-size: 11px; font-weight: 600; line-height: 22px; text-align: center; }
 .bp-num.is-dark { width: 26px; height: 26px; line-height: 26px; font-size: 12px; background: var(--ink); }
 .bp-status { display: inline-flex; align-self: flex-start; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 13px; font-weight: 700; white-space: nowrap; }

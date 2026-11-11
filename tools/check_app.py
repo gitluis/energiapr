@@ -1193,6 +1193,20 @@ def check_bill_preview(page, base, fails, tag, size):
     thumb(3).click()
     page.wait_for_timeout(150)
     if size == "desktop":
+        # side by side, the bill card is as tall as the side column, keeps that height for every field, and the bill scrolls inside
+        heights = page.evaluate("""BillMap.fields.filter(f => f.pages.length).map(f => {
+            const n = f.pages[0]; if (BillPreview.page !== n) BillPreview.showPage(n, document); BillPreview.select(f.id, document);
+            const v = $('#bp-viewer').getBoundingClientRect().height, s = $('.bp-side').getBoundingClientRect().height, st = $('#bp-stage');
+            return [Math.round(v), Math.round(s), st.scrollHeight > st.clientHeight + 1];
+        })""")
+        if any(abs(v - s) > 1 for v, s, _ in heights):
+            bad(f"the bill card is not as tall as the side column: {sorted(set((v, s) for v, s, _ in heights))}")
+        if len(set(v for v, _, _ in heights)) > 1:
+            bad(f"the bill card changes height with the panel: {sorted(set(v for v, _, _ in heights))}")
+        if not all(sc for _, _, sc in heights):
+            bad("the bill does not scroll inside its card")
+        thumb(3).click()
+        page.wait_for_timeout(150)
         page.hover("#bp-paper .bp-mark[data-field='charges']")
         page.wait_for_timeout(100)
         if "13" not in page.inner_text("#bp-panel .bp-num") or "is-current" not in (page.get_attribute("#bp-row-charges", "class") or ""):
