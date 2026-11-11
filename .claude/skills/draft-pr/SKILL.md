@@ -59,6 +59,7 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 1. Push the branch.
 2. Open the pull request as a **draft** against `master`, titled with the short title alone: no version, no issue number.
 3. Add the type and page labels of the issues it closes. Priority and milestone stay on the issues.
+4. Assign each issue it closes to the contributor who asked for this draft, if it isn't assigned yet: opening the draft is when the issue is picked up (`CONTRIBUTING.md` §2). Claude can't be assigned.
 
 ## 6. Report back
 

@@ -1,6 +1,6 @@
 ---
 name: new-issue
-description: File one issue in gitluis/energiapr from the conversation, written with the headings of the issue form it matches (Bug, Feature or Task), with labels, related issues and an assignee. Typing it, or a contributor asking for it, is the go to file that one issue.
+description: File one issue in gitluis/energiapr from the conversation, written with the headings of the issue form it matches (Bug, Feature or Task), with labels and related issues, left unassigned. Typing it, or a contributor asking for it, is the go to file that one issue.
 argument-hint: "[bug | feature | task] [what the issue is about]"
 ---
 
@@ -43,21 +43,22 @@ Notes:
 - **Exactly one type label** (`CONTRIBUTING.md` §2, Labels): `bug` for the Bug form; `new-feature` or `enhancement` for Feature; `task`, `test`, `docs`, `workflow` or `data` for Task.
 - **A page label** when the issue is about one page; none for shared or core code. `design` or `accessibility` when they fit.
 - **Priority:** `high`, `medium` or `low`, required on a bug and judged by the effect on the user. Allowed on other issues only when the contributor asked for one or it clearly matters.
-- **Assignee:** @gitluis, unless the contributor names someone else.
+- **Assignee:** none. The issue stays unassigned until someone picks it up (`CONTRIBUTING.md` §2), unless the contributor says they're taking it now; then assign them.
+- **Needs @gitluis's decision:** when something in the issue is his call, add a comment mentioning @gitluis that says what needs deciding.
 - **Milestone:** don't assign one. If an open milestone fits, name it in the report and ask.
 
 **Stop and ask** before filing when the type, the priority or a dependency isn't clear. Say what you'd pick and why.
 
 ## 4. File it
 
-1. Create the issue with the title, body, labels and assignee.
+1. Create the issue with the title, body and labels.
 2. For each `Blocked by #N`, also add #N as a GitHub issue dependency ("blocked by"). If the API refuses it, say so in the report; the line in the body stays.
 3. Re-read the filed issue: headings in the form's order, the privacy box ticked, the labels right.
 
 ## 5. Report back
 
 1. The issue's number, title and link.
-2. Labels and assignee, and the milestone that fits, if any.
+2. Labels, and the milestone that fits, if any.
 3. Related issues and dependencies set.
 4. Anything you assumed.
 

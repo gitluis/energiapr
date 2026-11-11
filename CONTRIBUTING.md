@@ -49,7 +49,8 @@ Priority and milestone go on the issue only, never on its pull request.
 
 ### Assignee, milestone and closing
 
-- **Assignee:** whoever has to act next. @gitluis by default, which includes anything that needs his decision. Whoever starts the pull request takes it over.
+- **Assignee:** an issue stays unassigned until someone picks it up. Whoever starts the work assigns themselves, at the latest when the draft pull request is opened.
+- **Needs @gitluis's decision:** mention @gitluis in a comment on the issue, saying what needs deciding. The mention notifies him.
 - **Milestone:** consider whether the issue fits an open milestone, and **ask @gitluis before assigning one**.
 - **Won't fix:** close the issue as **not planned**, with the reason in the closing comment. A duplicate is closed as **duplicate**, linking the other issue.
 
