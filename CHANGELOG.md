@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-07
+## [0.12.4] — 2026-11-11
 
 ### Import
 - **No guessed format without an issue date** (`js/parser-luma.js`, `js/views-import.js`): a PDF whose issue date isn't found gets no format (F1/F2) instead of one guessed from the period end, which was wrong for a bill issued after a rate change but ending before it. The review page already asks for the date (`parse:issued`) and sets the format once it is typed in.
