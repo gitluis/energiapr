@@ -1,5 +1,5 @@
 <!-- Title: vX.Y.Z: Short title. Rules: CLAUDE.md §0, PR layout. Delete any part that doesn't apply.
-     New PRs are drafts unless @gitluis says otherwise. Drafts keep vX.Y.Z literally in the title and Suggested version until ready for review (CLAUDE.md §0, Draft PRs). -->
+     New PRs are drafts unless @gitluis says otherwise. A draft's title is the short title alone, with no version; its Suggested version stays vX.Y.Z, literally, until ready for review (CLAUDE.md §0, Draft PRs). -->
 
 **Merge order:** #NN → **#MM (this PR)** → #KK
 <!-- Only when the order matters; otherwise omit -->
@@ -29,7 +29,7 @@ What the user sees or what the app does differently.
 ### Trade-offs
 Choices made and what they cost.
 
-### Found, not fixed
+### Found issues, not fixed yet
 Related problems noticed but left for a later PR.
 
 ## Testing
