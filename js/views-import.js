@@ -26,6 +26,7 @@ registerView('import', {
 const ImportView = {
   drafts: [],   // { key, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' }
   _seq: 0,
+  _saving: false,   // a Save is running: a second click would queue the same bills again (UI.addBills)
 
   /** Adds parsed results (from UI.importFiles) and shows the page. */
   add(list) {
@@ -270,6 +271,7 @@ const ImportView = {
 
   /* ---------- Save ---------- */
   save() {
+    if (ImportView._saving) return;   // a double click: the second run would find them all "already added" and say so
     const ready = ImportView.drafts.filter(d => !d.failed);
     if (ready.some(d => !d.bill.period.start || !d.bill.period.end)) { UI.toast(t('import.needDates'), 'warn', 7000); return; }
     const bills = ready.map(d => {
@@ -287,10 +289,12 @@ const ImportView = {
     const bad = bills.filter(b => !Calc.isBill(b));
     if (bad.length) { UI.toast(t('import.needFields'), 'warn', 7000); return; }
     // UI.addBills says what happened (added, already here, changed) and drops the account number.
+    ImportView._saving = true;
     UI.addBills(bills).then(ok => {
+      ImportView._saving = false;
       if (!ok) return;
       ImportView.drafts = [];
       UI.go('home');
-    });
+    }, () => { ImportView._saving = false; });
   }
 };
