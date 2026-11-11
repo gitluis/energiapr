@@ -118,6 +118,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--bar-light` | `#9CC0E4` | First tier step |
 | `--cell` | `#DCE8F5` | Actual-reading cells in the timeline |
 | `--est-fill` / `--est-line` | `#FBE3BC` / `#C47612` | Estimated: hatch background / hatch stroke and outline |
+| `--est-fill-hover` | `#EBC289` | Estimated, hovered: hatch background (`--est-line` at 30% over `--est-fill`) |
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
@@ -184,6 +185,7 @@ Shared rules:
 - **Rate-period boundary**: a dashed `--ink` vertical line, the label "New rates · <Mon YYYY>", and a `--band` fill after it. Its legend swatch shows the same thing: a dashed line with the band beside it.
 - **Room**: the two Chart.js charts are 380 px tall; legends are 14 px with 18 px between entries.
 - **Estimated** marks use a 45° hatch (`--est-fill` / `--est-line`). **Corrected** marks get a dashed `--corr` outline.
+- **A hovered bar** gets a thin (1 px) `--ink` outline on every bar chart, and its fill turns a shade darker. A hatch's background turns `--est-fill-hover`, clearly darker so the whole bar changes tone like a plain bar, and its stripes take Chart.js's hover shade of `--est-line` so they keep their contrast. The outline is set once for all charts and is drawn inside the bar, so nothing shifts.
 - Below about 760 px, charts **scroll sideways inside their card** instead of shrinking their labels.
 
 | Chart | Tab | Spec |

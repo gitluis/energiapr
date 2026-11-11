@@ -175,12 +175,15 @@ const UI = {
   loadSamples() {
     if (UI.deleting()) return;
     const gen = UI._gen;
-    fetch('samples/bills.json')
+    // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
+    // either be saved over by it or save over the bills it just added.
+    const run = UI._importing.then(() => UI.stale(gen) ? null : fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
       .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
         .then(() => UI.toast(t('toast.samplesLoaded', { n: State.bills.length }), 'ok')))
-      .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000));
+      .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000)));
+    UI._importing = run.catch(() => {});
   },
 
   openImport() {
@@ -257,14 +260,26 @@ const UI = {
     return UI.addBills(bills);
   },
 
+  /** The import running now, if any: the next one waits for it (UI.addBills). */
+  _importing: Promise.resolve(),
+
   /**
    * Adds bills to the workspace, from a .json file or the PDF review page. Reconciles each (warnings
    * recorded, never "fixed"), strips identifying fields (UI.intake), keeps one account (Q7) by
    * account key, then sorts by fingerprint (DESIGN.md §3.3): a bill already here is skipped, one
    * that changed is replaced only if the user says so. Own bills replace the samples.
    * Resolves true when the bills were taken (even if all were already here), false when refused.
+   * Imports run one at a time, so each starts from the bills the one before it saved: a second import waits
+   * for the first one's question instead of saving over it. One queued before Clear everything is dropped.
    */
   addBills(bills) {
+    const gen = UI._gen;
+    const run = UI._importing.then(() => (UI.stale(gen) ? false : UI._addNow(bills)));
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
+  _addNow(bills) {
     const checked = bills.map(b => {
       const w = Calc.reconcile(b);
       return w.length ? Object.assign({}, b, { warnings: Array.from(new Set((b.warnings || []).concat(w))) }) : b;
@@ -335,12 +350,20 @@ const UI = {
 
   /**
    * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
-   * Esc or closing the dialog counts as no, so the safe answer goes in `no`.
+   * Esc or closing the dialog counts as no, so the safe answer goes in `no`. Without <dialog>, the browser's
+   * confirm box asks o.text (OK = yes), so the question should read well with OK and Cancel too.
    */
   ask(o) {
     const d = $('#ask');
-    // No <dialog> support, or a question already open: keep what is stored (the safe answer).
-    if (!d || typeof d.showModal !== 'function' || d.open) return Promise.resolve(false);
+    // No question element on the page: keep what is stored (the safe answer).
+    if (!d) return Promise.resolve(false);
+    // No <dialog> support (older browsers): the browser's own OK / Cancel box, where OK is yes.
+    if (typeof d.showModal !== 'function') {
+      try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
+    }
+    // A question already open: keep what is stored. Not reached from the app (UI.addBills is the only caller, and imports
+    // are queued); kept as a guard so a second question can never replace the first one's text or buttons.
+    if (d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
         <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
@@ -530,6 +553,8 @@ const UI = {
 const ChartKit = {
   css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
   fontMono() { return ChartKit.css('--font-mono'); },
+  /** Chart.js's hover shade of a colour, the one a plain bar turns on hover (the colour itself without Chart.js) */
+  hoverColor(c) { return typeof Chart !== 'undefined' ? Chart.helpers.getHoverColor(c) : c; },
 
   applyDefaults() {
     if (typeof Chart === 'undefined') return;
@@ -541,6 +566,11 @@ const ChartKit = {
     // so colour fades on hover throw and freeze every animation on the page, the tooltip's included.
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
     else Chart.defaults.animation.duration = 300;
+    // Every bar, on every chart, gets a thin ink outline while hovered, whatever its fill: a plain bar's darker
+    // shade is easy to miss, and the outline reads the same on a hatched (estimated) bar, replacing its own frame.
+    // Like that frame it's open at the axis, and Chart.js draws it inside the bar, so nothing moves.
+    Chart.defaults.elements.bar.hoverBorderColor = ChartKit.css('--ink');
+    Chart.defaults.elements.bar.hoverBorderWidth = 1;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
     ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series too dark to see on the tooltip
@@ -620,14 +650,18 @@ const ChartKit = {
     };
   },
 
-  /** 45° hatch: est-fill background, est-line strokes */
-  hatch() {
+  /**
+   * 45° hatch: est-fill background, est-line strokes. With hover, the fill is --est-fill-hover (clearly darker, so
+   * the whole bar changes tone as a plain bar does) and the stripes take Chart.js's hover shade, keeping their contrast.
+   */
+  hatch(hover) {
     const c = document.createElement('canvas');
     c.width = c.height = 8;
     const x = c.getContext('2d');
-    x.fillStyle = ChartKit.css('--est-fill');
+    x.fillStyle = ChartKit.css(hover ? '--est-fill-hover' : '--est-fill');
     x.fillRect(0, 0, 8, 8);
-    x.strokeStyle = ChartKit.css('--est-line');
+    const line = ChartKit.css('--est-line');
+    x.strokeStyle = hover ? ChartKit.hoverColor(line) : line;
     x.lineWidth = 1.6;
     x.beginPath();
     x.moveTo(0, 8); x.lineTo(8, 0);
