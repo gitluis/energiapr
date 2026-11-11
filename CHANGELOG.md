@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Importing bills
+- **The review page says what Save keeps** (`js/views-import.js`, `js/i18n/import.js`, `index.html` import styles): a note with a lock icon directly above **Save N bills** / **Cancel**: "Only the numbers shown on this page are saved in this browser. PDFs are not kept or uploaded." (ES: "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF no se almacenan ni se suben."). The note and the buttons form one bar pinned to the bottom, so the note stays next to Save while scrolling. It reads the same with More detail on or off. Before, "Save" could read as storing the PDFs somewhere, and only Detailed said nothing was uploaded. On phones the bar steps aside while a field is being typed in. Closes #78.
+
+### Technical
+- **Lock icon** (`UI.icon('lock')` in `js/ui.js`).
+- **Docs** (`docs/DESIGN.md` §3.2): what Save keeps and where the note sits.
+- **Checks** (`tools/check_app.py`): the note shows the same text with More detail on and off in both languages, stays in view at the bottom after scrolling to the top of the page, and the "Nothing to check" page has none.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills

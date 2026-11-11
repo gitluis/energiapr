@@ -344,6 +344,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         if got.get(f) != want:
             fails.append(f"{tag} review field {f} = {got.get(f)!r}, expected {want!r}")
     # The page reads in both languages and levels without missing keys
+    stored_note = {"en": "Only the numbers shown on this page are saved in this browser. PDFs are not kept or uploaded.",
+                   "es": "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF no se almacenan ni se suben."}
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
@@ -351,9 +353,22 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             t = page.inner_text("main")
             for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b", t):
                 fails.append(f"{tag} review page ({lang} {level}) shows {bad!r}")
+            # What Save keeps (#78): one note, the same at both levels, in the bar with Save
+            note = page.locator(".imp-actions .imp-stored")
+            if note.count() != 1 or note.inner_text().strip() != stored_note[lang]:
+                fails.append(f"{tag} review page ({lang} {level}) storage note is {note.inner_text() if note.count() else None!r}")
+            elif not page.locator(".imp-actions [data-action=save]").count():
+                fails.append(f"{tag} review page ({lang} {level}) storage note is not in the bar with Save")
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # The bar stays in view at the bottom while the page is scrolled to its top
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(100)
+    box, vh = page.locator(".imp-actions").bounding_box(), page.viewport_size["height"]
+    tall = page.evaluate("document.documentElement.scrollHeight") > vh + 50
+    if tall and (not box or box["y"] < 0 or box["y"] + box["height"] > vh + 1 or box["y"] + box["height"] < vh - 2):
+        fails.append(f"{tag} the Save bar is not pinned to the bottom of the screen at the top of the page ({box}, viewport {vh})")
     # An edit is reflected: change the fixed charge and the bill stops adding up; change it back
     page.fill("[data-f='charges.customer.amount']", "5.00")
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
@@ -407,6 +422,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.wait_for_timeout(200)
     if "Nothing to check" not in page.inner_text("main"):
         fails.append(f"{tag} empty review page missing its message")
+    if page.locator(".imp-actions, .imp-stored").count():
+        fails.append(f"{tag} the empty review page shows the Save bar or its note")
     junk = pathlib.Path(pdf_path).with_name("junk.pdf")
     junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
     with page.expect_file_chooser() as fc:

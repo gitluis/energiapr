@@ -62,6 +62,8 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
 
+**What Save keeps.** Save / Cancel sit in a bar pinned to the bottom of the review page, with one note directly above the buttons: only the numbers shown on the page are saved, in this browser; the PDFs are not kept or uploaded. The note is the same with More detail on or off, because it answers a doubt everyone has at the moment of saving. On phones the bar steps aside while a field is being typed in, so the keyboard doesn't hide the field.
+
 ### 3.3 Data hygiene the importer must do
 
 - **Duplicate detection**: every bill gets two fingerprints (`js/fingerprint.js`), both SHA-256:
