@@ -2,11 +2,13 @@
  * The bill's own printed labels stay in Spanish as printed (js/views-bill-preview.js); everything around them is here. */
 I18N.add({
   en: {
-    'tab.bill-preview': 'What we keep from a bill',
+    'tab.bill-preview': 'What we use from a bill',
     'bp.back': 'Back',
     'bp.eyebrow': 'Privacy',
-    'bp.title': 'What we keep from a bill',
-    'bp.intro': 'An example {utility} bill, redrawn with made-up figures. Point at a number on the bill to see what happens to it, or read every field in the table below.',
+    'bp.title': 'What we use from a bill',
+    'bp.intro': 'An example {utility} bill, redrawn with made-up figures. **EnergíaPR has no server:** what it saves stays in this browser, on this device. Point at a number on the bill to see what happens to it.',
+    'bp.nav.title': 'Pages',
+    'bp.nav.zoom': 'Zoom',
     'bp.lockedTip': 'Always on for this page',
     'bp.watermark': 'EXAMPLE · EJEMPLO',
     'bp.example': 'Example bill, invented figures',
@@ -34,14 +36,14 @@ I18N.add({
     'bp.status.code': 'Turned into a code',
     'bp.status.never': 'Never read',
     'bp.status.skip': 'Not read',
-    'bp.note': 'Everything saved stays in this browser. Nothing is uploaded, and **Clear everything** in Settings removes it.',
+    'bp.note': 'Nothing is sent to us or anyone else. Everything saved is kept only in this browser, on this device, and **Clear everything** in Settings deletes all of it.',
 
     // table
     'bp.table.title': 'Every field on the bill',
-    'bp.table.sub': "Where it's kept: in this browser only. **Clear everything** removes all of it.",
+    'bp.table.summary': '{n} fields: where each is printed, what happens to it, and how',
     'bp.table.n': '#',
     'bp.table.field': 'On the bill',
-    'bp.table.keep': 'What we keep',
+    'bp.table.keep': 'What happens to it',
     'bp.table.how': 'How',
 
     // fields: name · where on the bill · short (side panel) · how (table)
@@ -56,11 +58,11 @@ I18N.add({
     'bp.f.account.name': 'Account number',
     'bp.f.account.where': 'Page 1, top and payment stub',
     'bp.f.account.short': 'Read once to make a code that tells your bills apart, then thrown away.',
-    'bp.f.account.how': 'Read once, in memory, then mixed with a random value made in this browser and scrambled {rounds} times (PBKDF2-SHA-256). Only the result is kept, so we can tell your bills from someone else’s. The number is thrown away.',
+    'bp.f.account.how': 'Read once, in memory, then mixed with a random value made in this browser and scrambled {rounds} times (PBKDF2-SHA-256). Only the result is saved, so we can tell your bills from someone else’s. The number is thrown away.',
     'bp.f.period.name': 'Billing period, issue date, due date, cycle',
     'bp.f.period.where': 'Page 1',
     'bp.f.period.short': 'Used to put your bills in order.',
-    'bp.f.period.how': 'Kept as printed. Used to put bills in order and spot missing months.',
+    'bp.f.period.how': 'Saved as printed. Used to put bills in order and spot missing months.',
     'bp.f.comparison.name': 'Last month and same month last year',
     'bp.f.comparison.where': 'Page 1, the three bars',
     'bp.f.comparison.short': 'The comparison bars, as printed.',
@@ -75,8 +77,8 @@ I18N.add({
     'bp.f.explainer.how': 'Same on every bill. The definitions panel covers it.',
     'bp.f.balance.name': 'Account detail: previous amount, payments, total, deposit',
     'bp.f.balance.where': 'Page 3, and the total at the top of every page',
-    'bp.f.balance.short': 'What you owed, paid and owe now, kept apart from this month’s cost.',
-    'bp.f.balance.how': 'Kept as printed. Shown apart from this period’s charges.',
+    'bp.f.balance.short': 'What you owed, paid and owe now, shown apart from this month’s cost.',
+    'bp.f.balance.how': 'Saved as printed. Shown apart from this period’s charges.',
     'bp.f.pie.name': 'Breakdown pie',
     'bp.f.pie.where': 'Page 3',
     'bp.f.pie.short': 'Not about you: Costs works it out from the charge lines.',
@@ -84,7 +86,7 @@ I18N.add({
     'bp.f.tariff.name': 'Tariff and period',
     'bp.f.tariff.where': 'Page 3',
     'bp.f.tariff.short': 'Your rate and the dates this bill covers.',
-    'bp.f.tariff.how': 'Kept as printed.',
+    'bp.f.tariff.how': 'Saved as printed.',
     'bp.f.meterNumber.name': 'Meter number',
     'bp.f.meterNumber.where': 'Page 3, first column',
     'bp.f.meterNumber.short': 'The number on your meter. The app skips it while reading.',
@@ -92,7 +94,7 @@ I18N.add({
     'bp.f.reading.name': 'Meter readings, dates, kWh, days, constant, {actual} or {estimated}',
     'bp.f.reading.where': 'Page 3, and the kWh box on page 1',
     'bp.f.reading.short': 'Both readings, the kWh and the {actual} or {estimated} letter. That’s how Readings knows which bills were estimated.',
-    'bp.f.reading.how': 'Kept as printed. The letter tells actual ({actual}) from estimated ({estimated}) readings.',
+    'bp.f.reading.how': 'Saved as printed. The letter tells actual ({actual}) from estimated ({estimated}) readings.',
     'bp.f.charges.name': 'Every charge line and rider',
     'bp.f.charges.where': 'Page 3',
     'bp.f.charges.short': 'Every charge and rider, so Costs can show where each dollar went.',
@@ -103,8 +105,8 @@ I18N.add({
     'bp.f.history.how': 'Not read yet: the reading type there is shown by colour only.',
     'bp.f.fileName.name': 'The PDF’s file name',
     'bp.f.fileName.where': 'Not on the bill',
-    'bp.f.fileName.short': 'Never kept.',
-    'bp.f.fileName.how': 'Never kept: a file name can contain your account number.',
+    'bp.f.fileName.short': 'Never saved.',
+    'bp.f.fileName.how': 'Never saved: a file name can contain your account number.',
     'bp.f.codes.name': 'Bill codes',
     'bp.f.codes.where': 'Made by the app',
     'bp.f.codes.short': 'Stop a bill from being counted twice.',
@@ -114,7 +116,8 @@ I18N.add({
     'bp.codes.title': 'How we hide your account number',
     'bp.codes.intro': 'The app makes three codes. The first stands in for your account number; the other two are made for each bill and stop it from being counted twice. Every value below is real output from the app’s code, run on a made-up account number and the example {month} bill.',
     'bp.codes.from': 'Made from',
-    'bp.codes.result': 'Result, kept',
+    'bp.codes.result': 'Result, saved',
+    'bp.codes.summary': 'Three codes, made on this device, with real examples',
     'bp.codes.step.account': 'Code 1 · Once per account',
     'bp.codes.step.bill': 'Code 2 · Each bill',
     'bp.codes.step.content': 'Code 3 · Each bill',
@@ -145,15 +148,17 @@ I18N.add({
     'bp.codes.where.text': 'Only in this browser. Clear everything deletes them, the secret included.',
 
     // Settings
-    'set.privacy.preview': 'See what we keep from a bill'
+    'set.privacy.preview': 'See what we use from a bill'
   },
 
   es: {
-    'tab.bill-preview': 'Qué guardamos de una factura',
+    'tab.bill-preview': 'Qué usamos de una factura',
     'bp.back': 'Volver',
     'bp.eyebrow': 'Privacidad',
-    'bp.title': 'Qué guardamos de una factura',
-    'bp.intro': 'Una factura de ejemplo de {utility}, redibujada con cifras inventadas. Señala un número en la factura para ver qué pasa con él, o lee cada campo en la tabla de abajo.',
+    'bp.title': 'Qué usamos de una factura',
+    'bp.intro': 'Una factura de ejemplo de {utility}, redibujada con cifras inventadas. **EnergíaPR no tiene servidor:** lo que guarda se queda en este navegador, en este dispositivo. Señala un número en la factura para ver qué pasa con él.',
+    'bp.nav.title': 'Páginas',
+    'bp.nav.zoom': 'Zoom',
     'bp.lockedTip': 'Siempre activo en esta página',
     'bp.watermark': 'EJEMPLO · EXAMPLE',
     'bp.example': 'Factura de ejemplo, cifras inventadas',
@@ -178,13 +183,13 @@ I18N.add({
     'bp.status.code': 'Se convierte en un código',
     'bp.status.never': 'Nunca se lee',
     'bp.status.skip': 'No se lee',
-    'bp.note': 'Todo lo que se guarda se queda en este navegador. No se sube nada, y **Borrar todo** en Ajustes lo elimina.',
+    'bp.note': 'No se envía nada a nosotros ni a nadie más. Todo lo que se guarda se queda solo en este navegador, en este dispositivo, y **Borrar todo** en Ajustes lo elimina por completo.',
 
     'bp.table.title': 'Cada campo de la factura',
-    'bp.table.sub': 'Dónde se guarda: solo en este navegador. **Borrar todo** lo elimina por completo.',
+    'bp.table.summary': '{n} campos: dónde está impreso cada uno, qué pasa con él y cómo',
     'bp.table.n': 'N.º',
     'bp.table.field': 'En la factura',
-    'bp.table.keep': 'Qué guardamos',
+    'bp.table.keep': 'Qué pasa con ello',
     'bp.table.how': 'Cómo',
 
     'bp.f.name.name': 'Tu nombre',
@@ -256,6 +261,7 @@ I18N.add({
     'bp.codes.intro': 'La aplicación crea tres códigos. El primero sustituye a tu número de cuenta; los otros dos se crean para cada factura y evitan que se cuente dos veces. Cada valor de abajo es el resultado real del código de la aplicación, corrido con un número de cuenta inventado y la factura de ejemplo de {month}.',
     'bp.codes.from': 'Se crea a partir de',
     'bp.codes.result': 'Resultado, lo que se guarda',
+    'bp.codes.summary': 'Tres códigos, creados en este dispositivo, con ejemplos reales',
     'bp.codes.step.account': 'Código 1 · Una vez por cuenta',
     'bp.codes.step.bill': 'Código 2 · Cada factura',
     'bp.codes.step.content': 'Código 3 · Cada factura',
@@ -285,6 +291,6 @@ I18N.add({
     'bp.codes.where.title': 'Dónde viven',
     'bp.codes.where.text': 'Solo en este navegador. Borrar todo los elimina, incluido el secreto.',
 
-    'set.privacy.preview': 'Ver qué guardamos de una factura'
+    'set.privacy.preview': 'Ver qué usamos de una factura'
   }
 });

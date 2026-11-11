@@ -1078,6 +1078,8 @@ def check_bill_preview(page, base, fails, tag, size):
     back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
     if back != "#/settings":
         bad(f"Back from a page opened from Settings goes to {back!r}")
+    if "keep" in page.inner_text("main").lower():
+        bad("the page still says 'keep'")
     # the other ways in: the footer (every page, the review page included) and the welcome card
     page.goto(f"{base}#/home")
     page.wait_for_timeout(150)
@@ -1137,11 +1139,23 @@ def check_bill_preview(page, base, fails, tag, size):
             bad(f"row {f['id']} lacks its status pill")
     # pages: every field with pages has a mark on each of them; legend counts match; no page lacks marks
     seen = {}
+    thumb = lambda n: page.locator(f".bp-thumb[data-page='{n}']:visible").first   # side column on desktop, above the bill on phones
+    # the two sections under the bill start closed
+    for name in ["table", "codes"]:
+        if page.get_attribute(f"#bp-fold-{name} .bp-fold-btn", "aria-expanded") != "false" or page.is_visible(f"#bp-fold-{name}-body"):
+            bad(f"the {name} section is not closed when the page opens")
     for n in range(1, page.evaluate("BillMap.pages") + 1):
-        page.click(f".bp-pg[data-page='{n}']")
+        thumb(n).click()
         page.wait_for_timeout(150)
-        if page.get_attribute(f".bp-pg[data-page='{n}']", "aria-pressed") != "true":
-            bad(f"page button {n} is not pressed after a click")
+        if thumb(n).get_attribute("aria-pressed") != "true":
+            bad(f"page thumbnail {n} is not pressed after a click")
+        # the legend's code row is a link only when this page has a code on it, and sits on the same line either way
+        has_code = page.evaluate("BillMap.counts(%d).code" % n) > 0
+        if bool(page.query_selector("#bp-legend .bp-leg-link")) != has_code:
+            bad(f"page {n}: the legend's 'Turned into a code' link is {'missing' if has_code else 'shown with a count of 0'}")
+        tops = page.evaluate("Array.from(document.querySelectorAll('#bp-legend .bp-leg-label')).map(e => e.getBoundingClientRect().height)")
+        if len(set(round(h) for h in tops)) > 1:
+            bad(f"page {n}: legend labels have different heights {tops}")
         if f"PÁGINA {n} DE" not in page.inner_text("#bp-paper"):
             bad(f"page {n} does not say which page it is")
         marks = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-mark')).map(m => m.getAttribute('data-field'))")
@@ -1176,19 +1190,31 @@ def check_bill_preview(page, base, fails, tag, size):
     if acct in paper or acct[-4:] in paper.replace(",", ""):
         bad("the account number (or its last 4) is drawn on the bill")
     # panel follows hover (desktop) or tap (phone), and table-row hover
-    page.click(".bp-pg[data-page='3']")
+    thumb(3).click()
     page.wait_for_timeout(150)
     if size == "desktop":
         page.hover("#bp-paper .bp-mark[data-field='charges']")
         page.wait_for_timeout(100)
         if "13" not in page.inner_text("#bp-panel .bp-num") or "is-current" not in (page.get_attribute("#bp-row-charges", "class") or ""):
             bad("hovering the charges mark did not select field 13 in the panel and table")
+        page.click("#bp-panel [data-scroll^='bp-row-']")        # "Row 13 in the table" opens the closed table
+        page.wait_for_timeout(300)
+        if not page.is_visible("#bp-fold-table-body") or page.get_attribute("#bp-fold-table .bp-fold-btn", "aria-expanded") != "true":
+            bad("'Row n in the table' did not open the table")
         page.hover("#bp-row-account")
         page.wait_for_timeout(100)
         if page.inner_text("#bp-panel .bp-num").strip() != "3":
             bad("hovering the account row did not select field 3")
-        if not page.query_selector("#bp-panel [data-scroll='bp-codes']"):
+        if not page.query_selector("#bp-panel [data-scroll='bp-fold-codes']"):
             bad("the panel for the account number has no 'How it works' link")
+        else:
+            page.click("#bp-panel [data-scroll='bp-fold-codes']")
+            page.wait_for_timeout(300)
+            if not page.is_visible("#bp-fold-codes-body"):
+                bad("'How it works' did not open the codes section")
+        page.click("#bp-fold-codes .bp-fold-btn")                 # its own button closes it again
+        if page.is_visible("#bp-fold-codes-body"):
+            bad("the codes section's button did not close it")
         page.focus("#bp-paper .bp-badge[data-field='reading']")
         page.wait_for_timeout(100)
         if page.inner_text("#bp-panel .bp-num").strip() != "12":
@@ -1224,8 +1250,8 @@ def check_bill_preview(page, base, fails, tag, size):
         page.evaluate(f"setLang('{lang}')")
         page.wait_for_timeout(200)
         text = page.inner_text("main")
-        for want in ({"en": ["What we keep from a bill", "Every field on the bill", "How we hide your account number"],
-                      "es": ["Qué guardamos de una factura", "Cada campo de la factura", "Cómo ocultamos tu número de cuenta"]}[lang]):
+        for want in ({"en": ["What we use from a bill", "has no server", "Every field on the bill", "How we hide your account number"],
+                      "es": ["Qué usamos de una factura", "no tiene servidor", "Cada campo de la factura", "Cómo ocultamos tu número de cuenta"]}[lang]):
             if want not in text:
                 bad(f"[{lang}] missing {want!r}")
     page.evaluate("setLang('en')")

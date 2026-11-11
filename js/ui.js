@@ -148,7 +148,7 @@ const UI = {
 
   /** Link to the Bill Preview page (what the app keeps from a bill), when that page exists. prefix goes before it. */
   keepLink(prefix, cls) {
-    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.whatWeKeep'))}</a>` : '';
+    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.whatWeUse'))}</a>` : '';
   },
   /** Where "Back" goes on a page reached from several places: the page we came from in this tab, or fallback. */
   backHref(fallback) {

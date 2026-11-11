@@ -216,7 +216,7 @@ energiapr/
     ├── views-consumers.js
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
-    ├── views-bill-preview.js ← Bill Preview: what we keep from a bill, on a redrawn example (#/bill-preview from Settings → Privacy, not a tab)
+    ├── views-bill-preview.js ← Bill Preview: what we use from a bill, on a redrawn example (#/bill-preview from Settings → Privacy, not a tab)
     └── init.js           ← Boot IIFE
 ```
 

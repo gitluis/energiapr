@@ -27,6 +27,7 @@ const BillPreview = {
   sel: 'reading',
   zoom: null,            // null = fit
   sheetOpen: false,      // phones: the panel is a bottom sheet, opened by a tap
+  open: { table: false, codes: false },   // the two sections under the bill start closed
 
   /* ---------- Helpers ---------- */
   bill() { return BillMap.example.bill; },
@@ -86,42 +87,67 @@ const BillPreview = {
         <a class="bp-back" href="${escapeAttr(UI.backHref('settings'))}">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
         <div class="eyebrow">${escapeHtml(t('bp.eyebrow'))}</div>
         <h2 class="settings-title">${escapeHtml(t('bp.title'))}</h2>
-        <p class="bp-intro">${escapeHtml(t('bp.intro', { utility: Profile.utility }))}</p>
+        <p class="bp-intro">${tHtml('bp.intro', { utility: Profile.utility })}</p>
       </div>
       <div class="bp-layout">
         <section class="card bp-viewer" id="bp-viewer" aria-label="${escapeAttr(t('bp.example'))}">${P.viewer()}</section>
         <aside class="bp-side">
+          <section class="card bp-nav" id="bp-nav">${P.nav()}</section>
           <section class="card bp-panel" id="bp-panel" aria-live="polite">${P.panel()}</section>
           <section class="card bp-legend" id="bp-legend">${P.legend()}</section>
           <p class="flag tone-info bp-note">${UI.icon('info')}<span>${tHtml('bp.note')}</span></p>
         </aside>
       </div>
-      <section class="table-card bp-table" id="bp-table">${P.table()}</section>
-      <section class="bp-codes" id="bp-codes">${P.codes()}</section>`;
+      ${P.fold('table', t('bp.table.title'), t('bp.table.summary', { n: BillMap.fields.length }), `<div class="table-card bp-table" id="bp-table">${P.table()}</div>`)}
+      ${P.fold('codes', t('bp.codes.title'), t('bp.codes.summary'), `<div class="bp-codes" id="bp-codes">${P.codes()}</div>`)}`;
   },
 
-  /* ---------- Viewer: toolbar + the drawn page ---------- */
+  /** A section under the bill, closed until opened (by its own button or by a link that points into it). */
+  fold(name, title, summary, body) {
+    const open = BillPreview.open[name];
+    return `<section class="bp-fold${open ? ' is-open' : ''}" id="bp-fold-${name}" data-fold="${name}">
+        <button type="button" class="bp-fold-btn" aria-expanded="${open}" aria-controls="bp-fold-${name}-body">
+          <span class="bp-chev" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" focusable="false"><path d="M9 6l6 6-6 6"/></svg></span>
+          <span class="bp-fold-text"><span class="bp-fold-title">${escapeHtml(title)}</span><span class="bp-fold-sub">${escapeHtml(summary)}</span></span>
+        </button>
+        <div class="bp-fold-body" id="bp-fold-${name}-body"${open ? '' : ' hidden'}>${body}</div>
+      </section>`;
+  },
+
+  /* ---------- Viewer: the drawn page (phones also get a row of page thumbnails above it) ---------- */
   viewer() {
     const P = BillPreview;
-    const pages = [];
-    for (let n = 1; n <= BillMap.pages; n++) {
-      pages.push(`<button type="button" class="bp-pg" data-page="${n}" aria-pressed="${n === P.page}" aria-label="${escapeAttr(t('bp.pageN', { n }))}">${n}</button>`);
-    }
-    const pct = P.zoom == null ? '' : Math.round(P.zoom * 100) + '%';
-    return `<div class="bp-bar">
-        <span class="bp-muted">${escapeHtml(t('bp.page'))}</span>
-        <div class="bp-pages" role="group" aria-label="${escapeAttr(t('bp.page'))}">${pages.join('')}</div>
-        <div class="bp-zoom">
-          <button type="button" class="bp-zbtn" data-zoom="out" aria-label="${escapeAttr(t('bp.zoomOut'))}">−</button>
-          <span class="bp-zpct" id="bp-zpct" aria-live="off">${escapeHtml(pct)}</span>
-          <button type="button" class="bp-zbtn" data-zoom="in" aria-label="${escapeAttr(t('bp.zoomIn'))}">+</button>
-          <button type="button" class="bp-zbtn bp-fit" data-zoom="fit" aria-pressed="${P.zoom == null}">${escapeHtml(t('bp.fit'))}</button>
-        </div>
-      </div>
+    return `<div class="bp-mpages" role="group" aria-label="${escapeAttr(t('bp.page'))}">${P.thumbs()}</div>
       <div class="bp-stage" id="bp-stage" tabindex="0">
         <div class="bp-sizer" id="bp-sizer"><div class="bp-paper" id="bp-paper" lang="es">${P['page' + P.page]()}</div></div>
       </div>
       <p class="bp-hint small muted">${escapeHtml(t('bp.zoomHint'))}</p>`;
+  },
+
+  /** Side column, top: the pages as thumbnails (the page switcher) and zoom. */
+  nav() {
+    const P = BillPreview;
+    const pct = Math.round((P.zoom == null ? P._fit || 1 : P.zoom) * 100) + '%';
+    return `<div class="eyebrow">${escapeHtml(t('bp.nav.title'))}</div>
+      <div class="bp-thumbs" role="group" aria-label="${escapeAttr(t('bp.page'))}">${P.thumbs()}</div>
+      <div class="bp-zoom">
+        <span class="small muted">${escapeHtml(t('bp.nav.zoom'))}</span>
+        <button type="button" class="bp-zbtn" data-zoom="out" aria-label="${escapeAttr(t('bp.zoomOut'))}">−</button>
+        <span class="bp-zpct" id="bp-zpct" aria-live="off">${escapeHtml(pct)}</span>
+        <button type="button" class="bp-zbtn" data-zoom="in" aria-label="${escapeAttr(t('bp.zoomIn'))}">+</button>
+        <button type="button" class="bp-zbtn bp-fit" data-zoom="fit" aria-pressed="${P.zoom == null}">${escapeHtml(t('bp.fit'))}</button>
+      </div>`;
+  },
+
+  /** One small picture per page, drawn from the field map: a bar per mark on that page, in its status colour. */
+  thumbs() {
+    const P = BillPreview, out = [];
+    for (let n = 1; n <= BillMap.pages; n++) {
+      const bars = BillMap.onPage(n).map(f => `<span class="bp-tb is-${f.status}"></span>`).join('');
+      out.push(`<button type="button" class="bp-thumb" data-page="${n}" aria-pressed="${n === P.page}" aria-label="${escapeAttr(t('bp.pageN', { n }))}">
+          <span class="bp-thumb-paper" aria-hidden="true">${bars}</span><span class="bp-thumb-n">${n}</span></button>`);
+    }
+    return out.join('');
   },
 
   page1() {
@@ -244,7 +270,7 @@ const BillPreview = {
     const n = BillMap.number(f.id);
     const onPage = f.pages.indexOf(P.page) >= 0 ? P.page : f.pages[0];
     const where = onPage ? t('bp.panel.on', { n: onPage }) : t('bp.panel.offBill');
-    const how = f.status === 'code' ? `<button type="button" class="bp-link" data-scroll="bp-codes">${escapeHtml(t('bp.panel.how'))} ↓</button>` : '';
+    const how = f.status === 'code' ? `<button type="button" class="bp-link" data-scroll="bp-fold-codes">${escapeHtml(t('bp.panel.how'))} ↓</button>` : '';
     return `<div class="bp-panel-head">
         <div class="eyebrow">${escapeHtml(t('bp.panel.eyebrow'))} · ${escapeHtml(where)}</div>
         <button type="button" class="icon-btn bp-sheet-close" data-action="sheet-close" aria-label="${escapeAttr(t('bp.panel.close'))}">${UI.icon('close')}</button>
@@ -260,10 +286,12 @@ const BillPreview = {
     const item = (s, html) => `<li><span class="bp-sw is-${s}" aria-hidden="true"></span>${html}<b>${c[s]}</b></li>`;
     return `<div class="eyebrow">${escapeHtml(t('bp.legend.title'))}</div>
       <ul class="bp-leg">
-        ${item('saved', `<span>${escapeHtml(t('bp.status.saved'))}</span>`)}
-        ${item('code', `<span>${escapeHtml(t('bp.status.code'))}<br><button type="button" class="bp-link" data-scroll="bp-codes">${escapeHtml(t('bp.panel.how'))} ↓</button></span>`)}
-        ${item('never', `<span>${escapeHtml(t('bp.status.never'))}</span>`)}
-        ${item('skip', `<span class="muted">${escapeHtml(t('bp.status.skip'))}</span>`)}
+        ${item('saved', `<span class="bp-leg-label">${escapeHtml(t('bp.status.saved'))}</span>`)}
+        ${item('code', c.code
+          ? `<button type="button" class="bp-leg-label bp-leg-link" data-scroll="bp-fold-codes">${escapeHtml(t('bp.status.code'))} ↓</button>`
+          : `<span class="bp-leg-label">${escapeHtml(t('bp.status.code'))}</span>`)}
+        ${item('never', `<span class="bp-leg-label">${escapeHtml(t('bp.status.never'))}</span>`)}
+        ${item('skip', `<span class="bp-leg-label muted">${escapeHtml(t('bp.status.skip'))}</span>`)}
       </ul>`;
   },
 
@@ -271,7 +299,7 @@ const BillPreview = {
   table() {
     const P = BillPreview, vars = P.fieldVars();
     const rows = BillMap.fields.map((f, i) => {
-      const how = f.status === 'code' ? ` <button type="button" class="bp-link" data-scroll="bp-codes">${escapeHtml(t('bp.panel.how'))} ↓</button>` : '';
+      const how = f.status === 'code' ? ` <button type="button" class="bp-link" data-scroll="bp-fold-codes">${escapeHtml(t('bp.panel.how'))} ↓</button>` : '';
       return `<tr class="bp-row${f.id === P.sel ? ' is-current' : ''}" id="bp-row-${escapeAttr(f.id)}" data-field="${escapeAttr(f.id)}">
         <td><span class="bp-num">${i + 1}</span></td>
         <td><b>${escapeHtml(P.fieldName(f))}</b><br><span class="muted small">${escapeHtml(t('bp.f.' + f.id + '.where'))}</span></td>
@@ -279,8 +307,7 @@ const BillPreview = {
         <td class="bp-how">${escapeHtml(t('bp.f.' + f.id + '.how', vars))}${how}</td>
       </tr>`;
     }).join('');
-    return `<div class="bp-table-head"><h3>${escapeHtml(t('bp.table.title'))}</h3><span class="muted">${tHtml('bp.table.sub')}</span></div>
-      <div class="table-scroll"><table>
+    return `<div class="table-scroll"><table>
         <thead><tr><th>${escapeHtml(t('bp.table.n'))}</th><th>${escapeHtml(t('bp.table.field'))}</th><th>${escapeHtml(t('bp.table.keep'))}</th><th>${escapeHtml(t('bp.table.how'))}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>`;
@@ -300,8 +327,7 @@ const BillPreview = {
         <div class="bp-code-out"><span class="eyebrow">${escapeHtml(t('bp.codes.result'))}</span><code>${escapeHtml(out)}</code></div>
       </div>`;
     const card = (k, html) => `<div class="card bp-codecard"><b>${escapeHtml(t('bp.codes.' + k + '.title'))}</b><span>${html}</span></div>`;
-    return `<h3>${escapeHtml(t('bp.codes.title'))}</h3>
-      <p>${escapeHtml(t('bp.codes.intro', { month: Fmt.monthYearLong(b.period.end) }))}</p>
+    return `<p>${escapeHtml(t('bp.codes.intro', { month: Fmt.monthYearLong(b.period.end) }))}</p>
       <div class="table-card bp-codelist">
         ${code('account', 'account', t('bp.codes.account.method', vars), [[t('bp.codes.in.account'), ex.account], [t('bp.codes.in.salt'), ex.salt]], ex.codes.account)}
         ${code('bill', 'bill', t('bp.codes.method.sha'), [[t('bp.codes.in.utility'), BillMap.profile], [t('bp.codes.in.accountCode'), short], [t('bp.codes.in.period'), b.period.start + ' → ' + b.period.end]], stamped.fingerprint.id)}
@@ -318,25 +344,45 @@ const BillPreview = {
   wire(root) {
     const P = BillPreview;
     P.wireViewer(root);
+    P.wireNav(root);
     P.wireMarks($('#bp-table', root));
     P.wireScroll(root);
+    $$('.bp-fold-btn', root).forEach(btn => btn.addEventListener('click', () => {
+      const name = btn.closest('.bp-fold').getAttribute('data-fold');
+      P.setFold(name, !P.open[name], root);
+    }));
     const close = $('[data-action="sheet-close"]', root);
     if (close) close.addEventListener('click', () => P.openSheet(false, root));
   },
 
-  /** The viewer is re-rendered on its own when the page changes, so its wiring is separate. */
+  /** The viewer and the side column's page card are re-rendered when the page changes, so their wiring is separate. */
   wireViewer(root) {
     const P = BillPreview;
     const viewer = $('#bp-viewer', root);
-    $$('.bp-pg', viewer).forEach(btn => btn.addEventListener('click', () => P.showPage(+btn.getAttribute('data-page'), root)));
-    $$('[data-zoom]', viewer).forEach(btn => btn.addEventListener('click', () => {
+    $$('.bp-thumb', viewer).forEach(btn => btn.addEventListener('click', () => P.showPage(+btn.getAttribute('data-page'), root)));
+    P.wireStage(root);
+    P.wireMarks(viewer);
+    P.setZoom(P.zoom, root);
+  },
+  wireNav(root) {
+    const P = BillPreview, nav = $('#bp-nav', root);
+    if (!nav) return;
+    $$('.bp-thumb', nav).forEach(btn => btn.addEventListener('click', () => P.showPage(+btn.getAttribute('data-page'), root)));
+    $$('[data-zoom]', nav).forEach(btn => btn.addEventListener('click', () => {
       const z = btn.getAttribute('data-zoom');
       if (z === 'fit') P.setZoom(null, root);
       else P.setZoom((P.zoom == null ? P.fitZoom(root) : P.zoom) * (z === 'in' ? 1.25 : 0.8), root);
     }));
-    P.wireStage(root);
-    P.wireMarks(viewer);
-    P.setZoom(P.zoom, root);
+  },
+
+  /** Open or close a section under the bill, in place (no re-render, so the drawing and the selection stay). */
+  setFold(name, open, root) {
+    const P = BillPreview, sec = $('#bp-fold-' + name, root);
+    P.open[name] = !!open;
+    if (!sec) return;
+    sec.classList.toggle('is-open', P.open[name]);
+    $('.bp-fold-btn', sec).setAttribute('aria-expanded', String(P.open[name]));
+    $('.bp-fold-body', sec).hidden = !P.open[name];
   },
 
   /** Scroll links are buttons, not hash links: the hash belongs to the router. */
@@ -346,7 +392,10 @@ const BillPreview = {
       const el = $('#' + btn.getAttribute('data-scroll'), r);
       if (!el) return;
       P.openSheet(false, r);
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // a link into a closed section opens it first
+      const fold = el.classList.contains('bp-fold') ? el : el.closest('.bp-fold');
+      if (fold) P.setFold(fold.getAttribute('data-fold'), true, r);
+      el.scrollIntoView({ behavior: 'smooth', block: el.classList.contains('bp-row') ? 'center' : 'start' });
       if (el.classList.contains('bp-row')) P.select(el.getAttribute('data-field'), r);
     }));
   },
@@ -397,8 +446,10 @@ const BillPreview = {
     const stage = $('#bp-stage', root);
     const scroll = stage ? { l: stage.scrollLeft, t: stage.scrollTop } : null;
     viewer.innerHTML = P.viewer();
+    $('#bp-nav', root).innerHTML = P.nav();
     $('#bp-legend', root).innerHTML = P.legend();
     P.wireViewer(root);
+    P.wireNav(root);
     P.wireScroll($('#bp-legend', root), root);
     P.select(P.sel, root);
     if (scroll) { const s = $('#bp-stage', root); s.scrollLeft = scroll.l; s.scrollTop = 0; }
@@ -417,6 +468,7 @@ const BillPreview = {
     const paper = $('#bp-paper', root), sizer = $('#bp-sizer', root), pct = $('#bp-zpct', root), fit = $('.bp-fit', root);
     if (!paper || !sizer) return;
     const scale = P.zoom == null ? P.fitZoom(root) : P.zoom;
+    if (P.zoom == null) P._fit = scale;
     paper.style.transform = `scale(${scale})`;
     sizer.style.width = Math.round(P.PAPER_W * scale) + 'px';
     sizer.style.height = Math.round(paper.offsetHeight * scale) + 'px';

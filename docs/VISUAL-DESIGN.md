@@ -238,19 +238,21 @@ When the **latest bill is estimated**, the "Latest reading" tile turns warn, and
 
 ### 8.4 Bill Preview (Settings → Privacy)
 
-Agreed by the owner on 2026-11-09 from a sketch (the "Bill Preview sketch" canvas, page *v2*). One version only: the page is always Detailed (the header switch shows on and locked, "Always on for this page"). Text runs the full page width, like the tables; no narrower text column.
+Agreed by the owner on 2026-11-09 from a sketch (the "Bill Preview sketch" canvas, page *v2*), revised 2026-11-11 ("Bill Preview side column ideas", idea 2.1, and "Bill Preview layout options", option 3). One version only: the page is always Detailed (the header switch shows on and locked, "Always on for this page"). Text runs the full page width, like the tables; no narrower text column.
 
 | # | What |
 |---|---|
-| 1 | "← Back" link (to the page it came from, else Settings), eyebrow **Privacy**, title **What we keep from a bill**, one-sentence intro. |
-| 2 | **Viewer card** (left, grows) and **side column** (right, ≈340 px; below the viewer on narrow screens). Viewer: a toolbar with page buttons 1–4 (ink pill for the current page) and zoom (− % + Fit) over a grey stage holding the drawn page (620 px wide at 100 %, Arial, as on paper, with a faint rotated "EXAMPLE · EJEMPLO" in the accent colour at 8 %). |
+| 1 | "← Back" link (to the page it came from, else Settings), eyebrow **Privacy**, title **What we use from a bill**, an intro whose bold "EnergíaPR has no server:" says what it saves stays in this browser. |
+| 2 | **Viewer card** (left, grows) and **side column** (right, ≈340 px; below the viewer on narrow screens). Viewer: no toolbar, just a grey stage holding the drawn page (620 px wide at 100 %, Arial, as on paper, with a faint rotated "EXAMPLE · EJEMPLO" in the accent colour at 8 %). |
+| 2a | **Pages card**, top of the side column: eyebrow **Pages**, four thumbnails (US Letter shape, 2 px `--control` border, `--ink` for the current page, its number under it in bold) each drawn from the field map as a stack of bars in the status colours; then a divided row **Zoom** · − · % · + · **Fit**. On phones (≤ 760 px) this card is hidden and a row of smaller thumbnails sits at the top of the viewer card instead. |
 | 3 | **Marks** on the drawing: saved = 2 px `--ok-dot` outline on an `--ok-bg` fill; code = `--muted` box with a white lock; never = `--ink` box; skip = content at 45 % opacity. Each mark has a round numbered badge (22 px, `--accent`, mono) at its top-right, a real button; the selected field's badge and marks turn `--ink` and thicker. |
 | 4 | **Panel** (2 px `--ink` border): eyebrow "You're pointing at · Page n", 26 px ink badge + field name, status pill (saved `--ok-bg`/`--ok-ink`, code `--muted`/white, never `--ink`/white, skip `--band`/`--muted`), one or two sentences, links "How it works ↓" (code fields) and "Row n in the table ↓" (buttons, not hash links). On phones (≤ 760 px) the panel is a fixed bottom sheet with a close button, opened by a tap on a mark. |
-| 5 | **Legend card** "On this page": swatch, status label, count; "Turned into a code" carries the "How it works ↓" link. Then the info flag "Everything saved stays in this browser…". |
-| 6 | **Every field on the bill**: table card with columns #, On the bill (name + where), What we keep (pill), How. The current row has a `--surface-2` background and an ink badge. |
-| 7 | **How we hide your account number**: title, intro, then a table card with one row per code (what · made from · → method · result in a 2 px `--muted` box), and three cards: what the codes can do, what they can't, where they live. |
+| 5 | **Legend card** "On this page": swatch, status label, count, every label on the same 24 px line. "Turned into a code ↓" is an underlined accent link (to the codes section) only when the page's count is 1 or more, plain text otherwise. Then the info flag "Nothing is sent to us or anyone else. Everything saved is kept only in this browser, on this device, and **Clear everything** in Settings deletes all of it." |
+| 5a | **Sections**, below the bill and side column, each starting 48 px below the block above with a 1 px `--line` divider: a full-width button (36 px round `--surface-2` chevron that turns 90° when open, title 20 px / 800, summary 14 px `--muted`), closed by default. |
+| 6 | **Every field on the bill** (inside its section): table card with columns #, On the bill (name + where), What happens to it (pill), How. The current row has a `--surface-2` background and an ink badge. |
+| 7 | **How we hide your account number** (inside its section): intro, then a table card with one row per code (what · made from · → method · result in a 2 px `--muted` box), and three cards: what the codes can do, what they can't, where they live. |
 
-**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we keep from a bill": on its own line under the welcome card's two buttons, and alone on the right of the footer (every page, the review page included). Settings → Privacy keeps its outlined button "See what we keep from a bill →".
+**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we use from a bill": on its own line under the welcome card's two buttons, and alone on the right of the footer (every page, the review page included). Settings → Privacy keeps its outlined button "See what we use from a bill →".
 
 ---
 
