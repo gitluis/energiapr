@@ -32,6 +32,8 @@ I18N.add({
 
     // legend
     'bp.legend.title': 'On this page',
+    'bp.peek.text': 'A close-up of an example bill. Your name is never saved, and your account number becomes a code.',
+    'bp.peek.cta': 'See the whole example bill',
     'bp.status.saved': 'Saved on this device',
     'bp.status.code': 'Turned into a code',
     'bp.status.never': 'Never read',
@@ -179,6 +181,8 @@ I18N.add({
     'bp.panel.close': 'Cerrar',
 
     'bp.legend.title': 'En esta página',
+    'bp.peek.text': 'Un acercamiento a una factura de ejemplo. Tu nombre nunca se guarda y tu número de cuenta se convierte en un código.',
+    'bp.peek.cta': 'Ver la factura de ejemplo completa',
     'bp.status.saved': 'Se guarda en este dispositivo',
     'bp.status.code': 'Se convierte en un código',
     'bp.status.never': 'Nunca se lee',

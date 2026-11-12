@@ -252,7 +252,7 @@ Agreed by the owner on 2026-11-09 from a sketch (the "Bill Preview sketch" canva
 | 6 | **Every field on the bill** (inside its section): table card with columns #, On the bill (name + where), What happens to it (pill), How. The current row has a `--surface-2` background and an ink badge. |
 | 7 | **How we hide your account number** (inside its section): intro, then a table card with one row per code (what · made from · → method · result in a 2 px `--muted` box), and three cards: what the codes can do, what they can't, where they live. |
 
-**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we use from a bill": on its own line under the welcome card's two buttons, and alone on the right of the footer (every page, the review page included). Settings → Privacy keeps its outlined button "See what we use from a bill →".
+**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we use from a bill", alone on the right of the footer (every page, the review page included). **Welcome close-up** (#106, sketch *Welcome B · a peek at the bill*): when nothing is loaded, the welcome card (left, ≈ 1.05 fr) and a card on its right (≈ 1 fr, same height; stacked below 900 px): eyebrow **What we use from a bill**, one sentence, then a `--surface-2` panel holding the top of page 1 drawn at 13 px (12 px on phones) with its marks and badges, fading out over its last 96 px into a blue pill **See the whole example bill →**; the whole panel is one link to the page on page 1. Under it, a key of the three marks it shows (hidden on phones). Settings → Privacy keeps its outlined button "See what we use from a bill →".
 
 ---
 

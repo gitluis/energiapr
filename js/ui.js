@@ -158,6 +158,12 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
+    // With the Bill Preview page, a close-up of the example bill sits next to the welcome card (stacked on phones).
+    const peek = Views['bill-preview'] && typeof BillPreview !== 'undefined';
+    const card = UI.welcomeCard(!peek);
+    return peek ? `<div class="welcome">${card}${BillPreview.peek()}</div>` : card;
+  },
+  welcomeCard(withLink) {
     return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
@@ -166,7 +172,7 @@ const UI = {
         <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn primary" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
-      ${Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
+      ${withLink && Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;
   },
   wireEmpty(root) {
@@ -175,6 +181,8 @@ const UI = {
     const card = $('[data-drop]', root);
     ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('is-over'); }));
     ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
+    const peek = $('[data-bp-page]', root);
+    if (peek) peek.addEventListener('click', () => BillPreview.openOn(Number(peek.dataset.bpPage)));
   },
 
   /* ---------- Data in ---------- */

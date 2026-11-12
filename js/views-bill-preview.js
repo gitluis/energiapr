@@ -51,6 +51,8 @@ const BillPreview = {
   /** A numbered badge: a button, so keyboard users can reach every mark. */
   badge(f, extraClass) {
     const n = BillMap.number(f.id);
+    // the welcome card's close-up is one big link: its badges are pictures, not buttons
+    if (BillPreview._static) return `<span class="bp-badge${extraClass ? ' ' + extraClass : ''}" aria-hidden="true">${n}</span>`;
     return `<button type="button" class="bp-badge${extraClass ? ' ' + extraClass : ''}${f.id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(f.id)}"
       aria-label="${escapeAttr(t('bp.markLabel', { n, name: BillPreview.fieldName(f) }))}" aria-pressed="${f.id === BillPreview.sel}">${n}</button>`;
   },
@@ -153,6 +155,51 @@ const BillPreview = {
     return out.join('');
   },
 
+  /* Pieces of page 1 shared with the welcome card's close-up (peek), so the two can't drift apart. */
+  whoBlock() {
+    const P = BillPreview;
+    return `<div class="bp-stack">
+          <b class="bp-h1">Su factura de electricidad</b>
+          ${P.box('name', 150)}
+          <span class="bp-line">Su número de cuenta: ${P.lockBox('account')}</span>
+        </div>`;
+  },
+  periodBlock(b) {
+    const P = BillPreview;
+    return P.mark('period', `<span class="bp-text">Para el periodo del ${escapeHtml(P.esLong(b.period.start))} al ${escapeHtml(P.esLong(b.period.end))}&nbsp; Fecha de expedición de esta factura: ${escapeHtml(P.esLong(b.period.issued))}</span><span class="bp-text">Ciclo de facturación: ${escapeHtml(b.account.cycle)}</span>`, { block: true, cls: 'bp-stack' });
+  },
+  totalBox(b) { return BillPreview.mark('balance', `<span class="bp-boxlabel">CANTIDAD TOTAL ADEUDADA</span><b class="bp-big">${BillPreview.usd(b.balance.total)}</b>`, { block: true, cls: 'bp-boxed' }); },
+  usageBox(b) { return BillPreview.mark('reading', `<span class="bp-boxlabel">CONSUMO</span><b class="bp-big">${BillPreview.kwh(b.kwh)} kWh</b>`, { block: true, cls: 'bp-boxed' }); },
+
+  /** The welcome card's companion: a close-up of the top of page 1, one link that opens this page on page 1. */
+  peek() {
+    const P = BillPreview, b = P.bill(), sel = P.sel;
+    P.sel = null; P._static = true;     // nothing highlighted, badges as pictures
+    const paper = `<div class="bp-peek-paper" lang="es" aria-hidden="true">
+        ${P.whoBlock()}
+        ${P.periodBlock(b)}
+        <div class="bp-peek-boxes">${P.totalBox(b)}${P.usageBox(b)}</div>
+        <span class="bp-greyline" style="width:70%"></span><span class="bp-greyline" style="width:90%"></span>
+      </div>`;
+    P.sel = sel; P._static = false;
+    const key = ['saved', 'code', 'never'].map(s => `<li><span class="bp-sw is-${s}" aria-hidden="true"></span>${escapeHtml(t('bp.status.' + s))}</li>`).join('');
+    return `<section class="card bp-peek" aria-labelledby="bp-peek-title">
+        <div class="eyebrow" id="bp-peek-title">${escapeHtml(t('bp.title'))}</div>
+        <p class="bp-peek-text">${escapeHtml(t('bp.peek.text'))}</p>
+        <a class="bp-peek-link" href="#/bill-preview" data-bp-page="1">
+          ${paper}
+          <span class="bp-peek-fade" aria-hidden="true"></span>
+          <span class="bp-peek-cta">${escapeHtml(t('bp.peek.cta'))} <span aria-hidden="true">→</span></span>
+        </a>
+        <ul class="bp-peek-key">${key}</ul>
+      </section>`;
+  },
+  /** Opens the page on page n, with its first mark in the panel (the close-up's link). */
+  openOn(n) {
+    const P = BillPreview;
+    P.page = n; P.sel = P.FIRST[n]; P.zoom = null;
+  },
+
   page1() {
     const P = BillPreview, b = P.bill(), c = b.comparison, days = BillMap.example.comparisonDays;
     const bars = [
@@ -169,18 +216,14 @@ const BillPreview = {
     const avg = { day: b.charges.current / b.period.days, kwhDay: b.kwh / b.period.days, rate12: b.history13.slice(1).reduce((s, h) => s + h.costPerKwh, 0) / 12 };
     return `${P.watermark()}
       <div class="bp-head">
-        <div class="bp-stack">
-          <b class="bp-h1">Su factura de electricidad</b>
-          ${P.box('name', 150)}
-          <span class="bp-line">Su número de cuenta: ${P.lockBox('account')}</span>
-        </div>
+        ${P.whoBlock()}
         <span class="bp-muted">${P.pageOf(1)}</span>
       </div>
-      ${P.mark('period', `<span class="bp-text">Para el periodo del ${escapeHtml(P.esLong(b.period.start))} al ${escapeHtml(P.esLong(b.period.end))}&nbsp; Fecha de expedición de esta factura: ${escapeHtml(P.esLong(b.period.issued))}</span><span class="bp-text">Ciclo de facturación: ${escapeHtml(b.account.cycle)}</span>`, { block: true, cls: 'bp-stack' })}
+      ${P.periodBlock(b)}
       <div class="bp-boxes">
-        ${P.mark('balance', `<span class="bp-boxlabel">CANTIDAD TOTAL ADEUDADA</span><b class="bp-big">${P.usd(b.balance.total)}</b>`, { block: true, cls: 'bp-boxed' })}
+        ${P.totalBox(b)}
         ${P.mark('period', `<span class="bp-boxlabel">FECHA DE VENCIMIENTO</span><b class="bp-mid">${escapeHtml(P.esLong(b.period.due))}</b>`, { block: true, cls: 'bp-boxed' })}
-        ${P.mark('reading', `<span class="bp-boxlabel">CONSUMO</span><b class="bp-big">${P.kwh(b.kwh)} kWh</b>`, { block: true, cls: 'bp-boxed' })}
+        ${P.usageBox(b)}
       </div>
       ${P.mark('comparison', `<b class="bp-h2">Comparación de consumo</b><div class="bp-cbars">${barHtml}</div><span class="bp-small">▨ Lectura estimada &nbsp; ■ Lectura actual</span>`, { block: true, cls: 'bp-stack bp-pad' })}
       ${P.mark('averages', `<div class="bp-avg"><span>Costo promedio por día</span><b>${P.usd(avg.day)}</b></div>

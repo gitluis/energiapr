@@ -1058,6 +1058,64 @@ def check_ask(page, bad):
         bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
+def check_welcome_peek(page, base, bad, size):
+    """The welcome card's close-up of page 1 (#106): beside the card (stacked on phones), marked like page 1, one link to page 1."""
+    # the welcome card shows only with nothing loaded: set the bills aside and put them back at the end
+    page.evaluate("window._qaKeep = [State.bills, State.source]; UI.setBills([], null)")
+    page.wait_for_timeout(200)
+    try:
+        _check_welcome_peek(page, base, bad, size)
+    finally:
+        page.evaluate("UI.setBills(window._qaKeep[0], window._qaKeep[1])")
+        page.wait_for_timeout(200)
+
+
+def _check_welcome_peek(page, base, bad, size):
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    if not page.query_selector(".welcome .empty") or not page.query_selector(".welcome .bp-peek"):
+        bad("welcome close-up: the welcome card and its close-up are not shown together")
+        return
+    if page.query_selector(".empty a[href='#/bill-preview']"):
+        bad("welcome close-up: the old text link is still under the welcome buttons")
+    a = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.welcome .empty'), r('.bp-peek')].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.height)]); })()")
+    side = a[1][0] > a[0][0] and abs(a[1][1] - a[0][1]) <= 1
+    if size == "desktop" and not (side and abs(a[0][2] - a[1][2]) <= 1):
+        bad(f"welcome close-up: not beside the welcome card at the same height ({a})")
+    if size == "phone" and not (a[1][1] > a[0][1] + a[0][2] - 1):
+        bad(f"welcome close-up: not stacked under the welcome card on a phone ({a})")
+    # marks: the same fields, statuses and badge numbers as the field map; no account number, empty black boxes
+    marks = page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-mark')).map(m => [m.dataset.field, (m.className.match(/is-(saved|code|never|skip)/) || [])[1], (m.querySelector('.bp-badge') || {}).textContent || ''])")
+    want = page.evaluate("['name', 'account', 'period', 'balance', 'reading'].map(id => [id, BillMap.field(id).status, String(BillMap.number(id))])")
+    if marks != want:
+        bad(f"welcome close-up: marks {marks} != field map {want}")
+    if page.query_selector(".bp-peek button"):
+        bad("welcome close-up: has buttons inside its link (badges must be pictures)")
+    text = page.inner_text(".bp-peek")
+    acct = page.evaluate("BillMap.example.account")
+    if acct in text or acct[-4:] in text.replace(",", ""):
+        bad("welcome close-up: the account number (or its last 4) is drawn")
+    if page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-black')).some(b => b.textContent.trim())"):
+        bad("welcome close-up: a black box holds text")
+    # one link: opens the Bill Preview on page 1, Back returns here
+    page.evaluate("BillPreview.page = 3")
+    page.focus(".bp-peek-link")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    got = page.evaluate("[State.view, BillPreview.page, BillPreview.sel]")
+    if got != ["bill-preview", 1, "account"]:
+        bad(f"welcome close-up: the link opened {got}, not page 1 with the account number")
+    back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
+    if back != "#/home":
+        bad(f"welcome close-up: Back goes to {back!r}, not the welcome card")
+    page.evaluate("setLang('es')")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    if "Ver la factura de ejemplo completa" not in page.inner_text(".bp-peek-cta"):
+        bad("welcome close-up: Spanish button text missing")
+    page.evaluate("setLang('en')")
+
+
 def check_bill_preview(page, base, fails, tag, size):
     """Bill Preview: pages, marks, panel, legend, codes, the locked switch and the Settings link (docstring above)."""
     def bad(msg):
@@ -1087,6 +1145,7 @@ def check_bill_preview(page, base, fails, tag, size):
         bad("the footer has no link to the page")
     if "#/bill-preview" not in page.evaluate("UI.emptyState()"):
         bad("the welcome card has no link to the page")
+    check_welcome_peek(page, base, bad, size)
     page.evaluate("ImportView.drafts = [{ key: 'qa', file: 'not-a-bill.pdf', failed: 'notBill', warnings: [] }]; UI.go('import')")
     page.wait_for_timeout(200)
     if page.query_selector(".imp-actions a[href='#/bill-preview']"):
