@@ -32,7 +32,7 @@ I18N.add({
 
     // legend
     'bp.legend.title': 'On this page',
-    'bp.status.saved': 'Saved on this device',
+    'bp.status.saved': 'Saved in this browser',
     'bp.status.code': 'Turned into a code',
     'bp.status.never': 'Never read',
     'bp.status.skip': 'Not read',
@@ -179,7 +179,7 @@ I18N.add({
     'bp.panel.close': 'Cerrar',
 
     'bp.legend.title': 'En esta página',
-    'bp.status.saved': 'Se guarda en este dispositivo',
+    'bp.status.saved': 'Se guarda en este navegador',
     'bp.status.code': 'Se convierte en un código',
     'bp.status.never': 'Nunca se lee',
     'bp.status.skip': 'No se lee',
