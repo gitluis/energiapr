@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-07
+## [0.12.6] — 2026-11-12
 
 ### Technical
 - **`tools/check_app.py` no longer fails by chance**: the import check searched everything stored for the invented account number's last 4 digits, and the random account key, salt and fingerprints contain them in about 1 run in 50. Short values are now searched with long hex runs taken out (`leaked()`); long ones are still searched everywhere.
