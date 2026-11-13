@@ -191,30 +191,30 @@ const UI = {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.pdf,.json,application/pdf,application/json';
+    input.accept = '.pdf,application/pdf';
     input.addEventListener('change', () => UI.importFiles(input.files));
     input.click();
   },
 
   /**
-   * Files from the picker or a drop: .json goes straight in (an app export or a bill list);
-   * each PDF is read on this device (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the
-   * review page before anything is saved (Q1). Nothing is uploaded anywhere.
+   * Files from the picker or a drop. Only PDFs are taken (#63): each one is read on this device
+   * (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the review page before anything is
+   * saved (Q1). Nothing is uploaded anywhere. A file that isn't a PDF is turned away by name: on its
+   * own with a message, or next to PDFs as a card on the review page saying it was skipped.
    */
   importFiles(fileList) {
     const files = Array.from(fileList || []);
     const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
-    const isJson = f => /\.json$/i.test(f.name) || f.type === 'application/json';
-    const pdfs = files.filter(isPdf), jsons = files.filter(f => !isPdf(f) && isJson(f));
-    if (!pdfs.length && !jsons.length) { UI.toast(t('import.toast.noFiles'), 'warn'); return Promise.resolve(false); }
-    let chain = Promise.resolve();
-    jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
-    if (!pdfs.length) return chain;
+    const pdfs = files.filter(isPdf), others = files.filter(f => !isPdf(f));
+    if (!pdfs.length) {
+      if (!files.length) UI.toast(t('import.toast.noFiles'), 'warn');
+      else UI.toast(t('import.toast.notPdf', { n: others.length, file: others[0].name, utility: Profile.utility }), 'warn', 9000);
+      return Promise.resolve(false);
+    }
     const reading = t('import.reading', { n: pdfs.length });
     UI.toast(reading, 'info', 20000);
     // Only a failure to load pdf.js gets the "couldn't load the PDF reader" message; anything later is a real error.
-    const loaded = () => PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
-    return chain.then(loaded).then(ok => {
+    return PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; }).then(ok => {
       if (!ok) return false;
       const results = [];
       let p = Promise.resolve();
@@ -224,7 +224,7 @@ const UI = {
           .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
       });
       return p.then(() => {
-        // Hide only the "Reading…" note: a .json file's result (loaded, refused) may have replaced it.
+        others.forEach(f => results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'notPdf' }));
         if ($('#toast').textContent === reading) $('#toast').hidden = true;
         ImportView.add(results);
         return true;
@@ -248,16 +248,6 @@ const UI = {
       const key = Fingerprint.keys(bills)[0] || null;
       return bills.map(b => Fingerprint.stamp(b, Profile.id, key));
     });
-  },
-
-  /** Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken. */
-  importText(text) {
-    let data;
-    try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
-    const bills = (list || []).filter(Calc.isBill);
-    if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    return UI.addBills(bills);
   },
 
   /** The import running now, if any: the next one waits for it (UI.addBills). */

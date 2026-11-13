@@ -56,9 +56,9 @@ A printed history is valuable: **one bill can give a year or more of consumption
 |---|---|---|---|
 | **A. PDF upload + client-side text extraction** (recommended) | `pdf.js` from CDN, extract positioned text, regex/anchor parser keyed on the labels defined in the utility's profile | Zero effort for the user; works offline; bills are text PDFs | Parser is coupled to each utility's layout and breaks when the utility changes its bill (it has happened, §7.3); scanned/photographed bills fail |
 | **B. Guided manual entry** | A form mirroring the account-detail section (kWh, days, each rider rate) | Layout-proof; works for any bill | Tedious for 24 bills; typo risk |
-| **C. CSV/JSON import** | Documented schema (§4), spreadsheet template | Power users, bulk | Not "average person" |
+| **C. CSV/JSON import** (removed, #63) | Documented schema (§4), spreadsheet template | Power users, bulk | Not "average person" |
 
-**Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free; C is the export/import of the internal model. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
+**Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free. C was the export and re-import of the internal model and was removed (#63): bills come in only as PDFs, the user's PDFs are the copy, and adding them again goes through the review card. A file that isn't a PDF is named and turned away. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
 
 _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
 
@@ -73,10 +73,10 @@ _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position
 - **Gap detection**: missing months in the sequence → flag on the Overview ("We have Feb and Apr but not Mar").
 - **Overlap/inconsistency**: a bill's printed history disagreeing with another bill's itemised figure for the same month → flag, prefer the itemised (actually billed) figure.
 - **Arithmetic check**: Σ line items must equal this period's charges; each line = kWh × rate within $0.01 rounding. Mismatch → warn (this is also how we catch parser errors).
-- **Multiple accounts**: v1 supports **one account** per workspace and turns away bills whose account key differs from the one already there (Q7). A bill with no account number (a re-imported export, the samples) is taken as belonging to that account. Sample bills are never mixed into the user's own.
+- **Multiple accounts**: v1 supports **one account** per workspace and turns away bills whose account key differs from the one already there (Q7). A bill with no account number (none read from its PDF, the samples) is taken as belonging to that account. Sample bills are never mixed into the user's own.
 - **Redaction (Q14, revised Q24)**: nothing that identifies the customer is stored. At intake the customer name, addresses, account number (whole or in part), meter number and source file name are dropped; only a whitelist of account and meter fields survives (`Fingerprint.ACCOUNT_KEEP`, `METER_KEEP`), so a new identifying field can't be stored by accident.
   - **Account key**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations) and a random salt created in this browser, then discarded. The key only tells one account from another.
-  - **It is a pseudonym, not anonymous data.** Someone holding both the key and the salt could still try every possible account number; the slow derivation makes that expensive, not impossible. So the key, the salt and the fingerprints stay in the browser: exports leave them out, and "Clear everything" deletes them.
+  - **It is a pseudonym, not anonymous data.** Someone holding both the key and the salt could still try every possible account number; the slow derivation makes that expensive, not impossible. So the key, the salt and the fingerprints never leave the browser, and "Clear everything" deletes them.
   - A partial number (a last-4) is never keyed or stored: it has too few possibilities to protect.
   - Without Web Crypto (a page served over plain http) no key is derived; the number is still discarded and the bill is treated as having no account number.
 - **Reading type** comes from the marker the bill prints next to the current meter reading (the profile defines the letters: actual, estimated, anything else `unknown`). If the printed history encodes reading type only visually (e.g. by colour), history months default to `unknown` unless another uploaded bill supplies that month's marker.
@@ -219,7 +219,7 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
 ### 5.7 Settings
 
-Language (the only place to change it), More detail (on = Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
+Language (the only place to change it), More detail (on = Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (load example bills, add bill PDFs, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
 
 ---
 
