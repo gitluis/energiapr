@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.7.12] — 2026-11-11
+## [0.7.13] — 2026-11-13
 
 ### Consumption
 - **"kWh a day, by month" runs oldest to newest** (`js/views-consumption.js`, `Calc.timeline` in `js/calc.js`): one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most, with a year label under the first bar and each January as on Home. Before, the chart had 12 fixed bars, January to December, each averaging that month across years: with bills that crossed New Year but covered less than a year, newer bills showed up before older ones with no year, so it read as if all were from one year (#59). A month with no bill keeps an empty slot. The AC-season band shades each June–October stretch shown, and its legend entry only appears when one is shown. The amber bar is now the Highest tile's bill, so tile and chart always agree.
