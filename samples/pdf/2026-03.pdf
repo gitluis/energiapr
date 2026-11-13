@@ -57,14 +57,14 @@ BT /F1 9 Tf 0 g 36 728 Td (Detalle de la cuenta) Tj ET
 BT /F1 9 Tf 0 g 36 715 Td (Balance anterior $309.92) Tj ET
 BT /F1 9 Tf 0 g 36 702 Td (Pagos recibidos - Gracias -$309.92) Tj ET
 BT /F1 9 Tf 0 g 36 689 Td (Ajuste de Factura -$14.85) Tj ET
-BT /F1 9 Tf 0 g 36 676 Td (Cargos Cancelados 12/13/2025 - 01/11/2026 -$322.15) Tj ET
-BT /F1 9 Tf 0 g 36 663 Td (Cargos Refacturados 12/13/2025 - 01/11/2026 $307.30) Tj ET
+BT /F1 9 Tf 0 g 36 676 Td (Cargos Cancelados 12/12/2025 - 01/11/2026 -$322.15) Tj ET
+BT /F1 9 Tf 0 g 36 663 Td (Cargos Refacturados 12/12/2025 - 01/11/2026 $307.30) Tj ET
 BT /F1 9 Tf 0 g 36 650 Td (Cargos corrientes $252.39) Tj ET
 BT /F1 9 Tf 0 g 36 637 Td (Total a pagar $237.54) Tj ET
 BT /F1 9 Tf 0 g 36 624 Td (Depósito $150.00) Tj ET
-BT /F1 9 Tf 0 g 36 611 Td (Período de facturación: 02/12/2026 - 03/11/2026) Tj ET
+BT /F1 9 Tf 0 g 36 611 Td (Período de facturación: 02/11/2026 - 03/11/2026) Tj ET
 BT /F1 8.5 Tf 0 g 36 598 Td (Número de contador Fecha de lectura anterior Fecha de lectura actual Lectura anterior Lectura actual Constante Consumo kWh Días) Tj ET
-BT /F1 9 Tf 0 g 36 585 Td (123456789 02/12/2026 03/11/2026 6,310 6,406 L 10 960 28) Tj ET
+BT /F1 9 Tf 0 g 36 585 Td (123456789 02/11/2026 03/11/2026 6,310 6,406 L 10 960 28) Tj ET
 BT /F1 9 Tf 0 g 36 572 Td (Detalle de los cargos corrientes) Tj ET
 BT /F1 9 Tf 0 g 36 559 Td (Cargo por Cliente $4.00) Tj ET
 BT /F1 9 Tf 0 g 36 546 Td (Cargo por Consumo 425 kWh x $0.04944 $21.01) Tj ET
@@ -106,7 +106,7 @@ stream
 q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
 q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
 BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
-BT /F1 9 Tf 0 g 36 728 Td (Detalle de Cargos Cancelados 12/13/2025 - 01/11/2026) Tj ET
+BT /F1 9 Tf 0 g 36 728 Td (Detalle de Cargos Cancelados 12/12/2025 - 01/11/2026) Tj ET
 BT /F1 9 Tf 0 g 36 715 Td (Razón de cancelación: error en calcular la factura) Tj ET
 BT /F1 9 Tf 0 g 36 702 Td (Cargo por Cliente $4.00) Tj ET
 BT /F1 9 Tf 0 g 36 689 Td (Cargo por Consumo 425 kWh x $0.04944 $21.01) Tj ET
@@ -131,7 +131,7 @@ stream
 q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
 q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
 BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
-BT /F1 9 Tf 0 g 36 728 Td (Detalle de Cargos Refacturados 12/13/2025 - 01/11/2026) Tj ET
+BT /F1 9 Tf 0 g 36 728 Td (Detalle de Cargos Refacturados 12/12/2025 - 01/11/2026) Tj ET
 BT /F1 9 Tf 0 g 36 715 Td (Cargo por Cliente $4.00) Tj ET
 BT /F1 9 Tf 0 g 36 702 Td (Cargo por Consumo 425 kWh x $0.04944 $21.01) Tj ET
 BT /F1 9 Tf 0 g 36 689 Td (Cargo por Consumo Adicional 745 kWh x $0.05564 $41.45) Tj ET
