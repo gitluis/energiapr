@@ -44,9 +44,9 @@ If a check fails because of this branch, fix it before opening. If it fails for 
 
 Fill `.github/pull_request_template.md`, following its comments. Remove every part that doesn't apply and every comment.
 
+- **Summary:** the change, not the problem (that's in the issue), ending `**Suggested version:** vX.Y.Z`, written literally.
 - **Issues:** one `Closes #N` line per issue it closes; `Blocked by #N` (open or closed) and `Related to #N` with why it's left, from each issue's **Related issues**. Add the **Merge order** line while a `Blocked by` issue's pull request is still open.
 - **Effect on other open pull requests** goes in this description only (Summary, merge order); never edit theirs. When this one must merge before an existing pull request, set `Blocked by` on that pull request's issue, pointing to this one's issue, as a GitHub issue dependency, and say so in the report (`CONTRIBUTING.md` §4).
-- **Summary:** the change, not the problem (that's in the issue), ending `**Suggested version:** vX.Y.Z`, written literally.
 - **Root cause:** bugs only, one line per issue.
 - **Behavior:** UI changes are described for Simple and More detail, English and Spanish; screenshots stay in the session (`CLAUDE.md` §0). Storage changes say what happens to data already saved.
 - **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.

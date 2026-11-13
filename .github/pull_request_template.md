@@ -7,16 +7,16 @@
 > **Stacked on #NN**
 <!-- Only for a stack @gitluis approved; otherwise omit -->
 
+## Summary
+What the change is, in a few lines. The problem is described in the issue.
+
+**Suggested version:** vX.Y.Z
+
 ## Issues
 - Closes #N
 - Blocked by #N (open / closed)
 - Related to #N: why it's left out
 <!-- Every related issue, with what this PR does about it. A PR closes an issue fully or not at all. One "Closes" line per issue so GitHub closes each one. -->
-
-## Summary
-What the change is, in a few lines. The problem is described in the issue.
-
-**Suggested version:** vX.Y.Z
 
 ## Root cause
 <!-- Bugs only. One line per issue when this PR closes several. -->
