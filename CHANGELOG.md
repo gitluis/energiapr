@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.13.0] — 2026-11-12
 
 ### Home (welcome card)
 - **A close-up of the example bill beside the welcome card** (`js/views-bill-preview.js`, `js/ui.js`, `js/i18n/bill-preview.js`, `index.html`): with nothing loaded, the welcome card now has a companion on its right (below it on narrow screens): "What we use from a bill", one sentence (your name is never saved, your account number becomes a code), and the top of page 1 of the example bill marked the way the Bill Preview marks it: the name as a black box, the account number as a grey code with a lock, the period, total owed and usage in green, each with its badge number. It fades into **See the whole example bill →**; the whole close-up is one link that opens the Bill Preview on page 1, and ← Back returns to the welcome card. It is drawn by the same functions as page 1 (`whoBlock`, `periodBlock`, `totalBox`, `usageBox`), so the two can't drift apart. The text link under the welcome card's buttons is gone (the footer link stays). Closes #106.
