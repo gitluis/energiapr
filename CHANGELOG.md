@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-13
+
+### Technical
+- **Pinned checkout action** (`.github/workflows/tag-versions.yml`): `actions/checkout` is pinned to the commit of v7.0.1 (`3d3c42e`) instead of the moving `@v4` tag, so a new release can't change what the tagging workflow runs without a PR here. v7 runs on Node 24, which also clears the warning GitHub showed on every run because v4 targets Node 20, which GitHub is retiring. The version is kept in a comment next to the hash.
+
+### Docs
+- **Pinned actions rule** (`CLAUDE.md` §9, Tags): actions in workflows are pinned to a full commit SHA, with the version in a comment beside it.
+
 ## [0.7.9] — 2026-11-10
 
 ### Technical
