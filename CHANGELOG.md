@@ -28,6 +28,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`docs/BILL-FORMATS.md`** (LUMA profile, generation mix): sourced shares, which plants burn what, the coal deadline, and why there is no residual price.
 - **`docs/VISUAL-DESIGN.md`**: §8.5 Fuel Check, two charts in §7, the charge-group colours in §5.1. **`CLAUDE.md` §3**: the data files' names.
 - **`docs/OPEN-QUESTIONS.md`**: Q4 (residual and coal) and Q20.
+## [0.8.0] — 2026-11-09
+
+### Costs
+- **Costs page** (`js/views-costs.js`, `js/i18n/costs.js`, Costs CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.4 and §7 and the new `docs/VISUAL-DESIGN.md` §8.4, in Simple and Detailed:
+  - **This bill, piece by piece**: a doughnut of the selected bill's charges in five pieces (base energy, fuel, purchased power, subsidies and other, fixed charge), the same five the bill's own pie prints, with each piece's $ and %. A **Bill** picker (or a tap on a bar in the chart below) shows another bill; the latest is shown by default.
+  - **Fuel + purchased power**: the share of the bill that goes to the two riders the regulator resets every quarter, with a share bar.
+  - **Flags**, only when true: charges that started or ended (in the samples, the two temporary riders, Sep 2025 → Jun 2026).
+  - **Where the money went**: one stacked bar per bill (last 24) in the same five pieces, with the rate-change band and the corrected outline round the whole bar. Hovering (or tapping) a bar shows the bill's total and every piece's $ and %, base energy first, with a footer on a corrected bill.
+  - **What changed** for the latest rate change: the same kWh priced with the old and the new rates, the same two %s Home shows, every rate before and after behind "Show …", and the **switchover note** when a bill was billed wholly at the new rates although part of its period came before the change (samples: 19 of 30 days, a day-by-day split ≈ $5.47 less).
+  - **Each charge, explained**: one card per line item on any bill, biggest first, with its current rate, a sparkline of its rate on every bill, "Changes every quarter" / "Since" / "Ended" chips and a one-line meaning; Detailed adds who gets the money, how often it changes and the average.
+  - **Why can they charge this?** (collapsed). There is no per-bill table: the chart's tooltip carries each bill's amounts (design locked by @gitluis on 2026-11-09).
+
+### Technical
+- **Calculations** (`js/calc.js`): `Calc.breakdown`, `Calc.lineItems`, `Calc.compareRates` and `Calc.switchover`, checked in `tools/check_calc.js` (pieces add up to every bill; line items that start and end; the switchover split).
+- **Charge-group colours** (`index.html` tokens `--c-base`, `--c-fuel`, `--c-purchased`, `--c-other`, `--c-fixed`): a categorical set whose order passed a colour-blindness check of neighbouring pairs; recorded in `docs/VISUAL-DESIGN.md` §5.1.
+- **Profile** (`js/profile-luma.js`): the generator, the asset owner and the Jul 1 2026 rate change's effective date, for the Costs copy and the switchover note.
+- **Browser checks** (`tools/check_app.py`): Costs must show the latest bill's charges; the stacked chart's tooltip must show every bill's total and its five pieces with $ and %, with a footer only on a corrected bill; the per-bill table must be gone.
+
+### Docs
+- **`docs/DESIGN.md` §5.4, §6**: the five pieces used everywhere on Costs (both base tiers as one), sparklines as the rate history, the What changed and switchover method; two rows in the calculations table.
+- **`docs/VISUAL-DESIGN.md`**: §8.4 Costs, four Costs charts in §7, the charge-group colours in §5.1.
+- **`docs/OPEN-QUESTIONS.md` Q20**: Costs, Fuel Check and Big Consumers are built from the existing system and approved in their PRs; the Costs design is locked (2026-11-09).
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills

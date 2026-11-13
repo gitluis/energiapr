@@ -92,6 +92,11 @@ EXPECT = {
         "en": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
         "es": [f"{LATEST['kwh']:,}", f"${LATEST['balance']['total']:,.2f}"],
     },
+    # Costs: the latest bill's charges, in the breakdown's total
+    "costs": {
+        "en": [f"${LATEST['charges']['current']:,.2f}"],
+        "es": [f"${LATEST['charges']['current']:,.2f}"],
+    },
     # Fuel Check: the latest bill's fuel charge in ¢ per kWh
     "fuel": {
         "en": [f"{next(c['rate'] for c in LATEST['charges']['clauses'] if c['code'] == 'FCA') * 100:.2f}¢"],
@@ -684,6 +689,41 @@ def first_line(e):
     return next((ln for ln in (e.message or str(e)).splitlines() if ln.strip()), type(e).__name__)
 
 
+# Costs' stacked chart: the tooltip for bill i, as Chart.js would show it on hover (title, body lines, footer).
+COSTS_TIP_JS = """(i) => {
+  const c = Chart.getChart(document.querySelector('#costs-chart canvas, canvas#costs-chart'));
+  if (!c) return null;
+  const els = c.data.datasets.map((d, k) => ({ datasetIndex: k, index: i }));
+  c.tooltip.setActiveElements(els, { x: 0, y: 0 });
+  c.update('none');
+  const t = c.tooltip;
+  return { title: t.title, body: t.body.map(b => b.lines.join(' ')), footer: t.footer, n: c.data.labels.length };
+}"""
+
+
+def check_costs_tooltip(page, tag, fails):
+    """The stacked bars' tooltip replaces the per-bill table: the bill's total, then every piece's $ and %
+    (base energy first), and a footer on a corrected bill. The table's expander must be gone."""
+    if page.locator("[data-expander=costs-bills]").count():
+        fails.append(f"{tag} the 'Show every bill's charges' table is still there")
+    probe = page.evaluate(COSTS_TIP_JS, 0)
+    if probe is None:
+        fails.append(f"{tag} no stacked chart to check the tooltip on")
+        return
+    n = probe["n"]
+    rows = page.evaluate(f"UI.analysis().rows.slice(-{n}).map(r => ({{ current: r.current, corrected: !!r.corrected }}))")
+    for i, row in enumerate(rows):
+        tip = page.evaluate(COSTS_TIP_JS, i)
+        total = f"${row['current']:,.2f}"
+        if not tip["title"] or total not in tip["title"][0]:
+            fails.append(f"{tag} tooltip {i}: title {tip['title']!r} lacks the total {total}")
+        if len(tip["body"]) != 5 or not all(re.search(r"\$[\d,]+\.\d\d \(\d+\s?%\)", b) for b in tip["body"]):
+            fails.append(f"{tag} tooltip {i}: expected five pieces with $ and %, got {tip['body']!r}")
+        if bool(tip["footer"]) != row["corrected"]:
+            fails.append(f"{tag} tooltip {i}: footer {tip['footer']!r} for a {'corrected' if row['corrected'] else 'normal'} bill")
+    page.evaluate("Chart.getChart(document.querySelector('#costs-chart canvas, canvas#costs-chart')).tooltip.setActiveElements([], {x: 0, y: 0})")
+
+
 def hover(page, canvas, tag, fails, must_show=False):
     """Hovers the canvas's middle bar (or the nearest one with a value); the tooltip must fully show, with the bar
     listed first and good swatches, and the hovered bar must get its thin ink outline. A canvas that isn't on
@@ -1125,6 +1165,8 @@ def main():
                             for i, canvas in enumerate(canvases):
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                            if view == "costs":
+                                check_costs_tooltip(page, tag, fails)
                     # header: on phones the controls sit under the menu button
                     if page.is_visible("#nav-toggle"):
                         if page.is_visible("#defs-btn"):

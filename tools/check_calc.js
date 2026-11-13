@@ -88,6 +88,27 @@ check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].
 
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
 
+// Costs (DESIGN.md §5.4): five pieces that add up to each bill; line items that start and end; the rate change.
+const brk = A.rows.map(r => Calc.breakdown(r));
+check('cost pieces add up to every bill\'s charges', A.rows.every((r, i) =>
+  Math.abs(Calc.round2(Calc.sum(Object.values(brk[i].groups))) - r.current) <= 0.011));
+const lb = brk[brk.length - 1];
+check('latest bill: fuel + purchased power = $289.07 (59%)', lb.moving === 289.07 && near(lb.movingShare, 0.587, 0.001),
+  lb.moving + ' · ' + (lb.movingShare * 100).toFixed(1) + '%');
+const items = Calc.lineItems(A.rows);
+check('10 line items (both base tiers are one)', items.length === 10, items.map(it => it.key).join(', '));
+const pen = items.find(it => it.key === 'PENSIONES');
+check('Pensions started Sep 2025 and ended Jun 2026 (10 bills)', pen && pen.started.ym === '2025-09' && pen.ended.ym === '2026-06' && pen.n === 10,
+  pen && (pen.started.ym + ' → ' + pen.ended.ym + ', ' + pen.n));
+const base = items.find(it => it.key === 'BASE');
+check('base energy now 8.648¢ for every kWh (tier 2 = tier 1)', base.latest === 0.08648 && base.latestT2 === 0.08648);
+const cr = Calc.compareRates(rc.prevRow, rc.row);
+check('what changed: fixed charge $4 → $8, two riders removed',
+  cr.find(c => c.code === 'CUSTOMER').after === 8 && cr.filter(c => c.after == null).map(c => c.code).join() === 'PENSIONES,PROVISIONAL');
+const sw = Calc.switchover(rc.row, rc.prevRow, '2026-07-01', A.threshold, A.periods);
+check('switchover: 19 of 30 days before Jul 1, a day split ≈ $5.47 less', sw && sw.daysBefore === 19 && sw.daysAfter === 11 && sw.diff === 5.47,
+  sw && (sw.daysBefore + '/' + (sw.daysBefore + sw.daysAfter) + ' days, ' + sw.diff));
+check('no switchover for a bill that starts after the change', Calc.switchover(A.latest, A.rows[A.rows.length - 2], '2026-07-01', A.threshold, A.periods) === null);
 // Fuel Check (DESIGN.md §5.5, §6): bill ↔ market month, the delay finder and the estimate.
 // The data files are browser scripts (const NAME = {...}); run each in a fresh context and read its value.
 const loadJs = (file, name) => require('vm').runInNewContext(fs.readFileSync(path.join(root, file), 'utf8') + '\n' + name, {});

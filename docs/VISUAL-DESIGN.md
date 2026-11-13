@@ -1,6 +1,6 @@
 # EnergíaPR — Visual Design
 
-> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Fuel Check (§8.5) is designed from this system without a mockup (vX.Y.Z), compared against Home, and approved or revised in its PR. Costs, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
+> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Costs (§8.4) and Fuel Check (§8.5) are designed from this system without a mockup, compared against Home, and approved or revised in their PRs. Big Consumers and Settings are not designed yet; when they are, they reuse this system.
 >
 > This document says how the app *looks and reads*. What each tab computes and why is in `docs/DESIGN.md`; utility wording (labels, reading markers, rider names, contacts) comes from the utility's profile in `docs/BILL-FORMATS.md`. Every figure quoted here comes from the synthetic samples in `samples/`.
 >
@@ -199,10 +199,14 @@ Shared rules:
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar (44 px tall) per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell (64 px tall) per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two horizontal bars, 20 px tall (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
+| **Bill, piece by piece** | Costs | A doughnut (cutout 64%) of the selected bill's five charge groups in the `--c-*` colours, with a 2 px white gap between slices and the total in the middle; beside it, each piece's $ and %. |
+| **Where the money went** | Costs | One stacked bar per bill (last 24) in the five charge groups, bottom to top base · fuel · purchased · other · fixed, with a 2 px white gap between pieces and a rounded top. Rate-period boundary as on Home; a corrected bill gets the dashed outline round the whole bar. The tooltip shows the month and the bill's total, then every piece's $ and % in the breakdown card's order (base energy first), and a footer line on a corrected bill; it replaces a per-bill table. Tapping a bar selects that bill above. |
+| **Share bar** | Costs | One 14 px pill: fuel and purchased power as segments in their colours, the rest of the bill in `--band`. |
+| **Rate sparkline** | Costs | Inline SVG on each line-item card: the rate on every bill in the item's group colour, gaps where a bill doesn't have it, the rate-period band and dashed line, and a dot on the latest value. |
 | **Fuel charge vs fuel prices** | Fuel Check | Lines indexed to 100 at the first bill, one y-axis, a dashed `--ink-2` line at 100. Riders in their charge-group colours, 3 px (fuel; purchased power when toggled on); market prices 2 px in ink told apart by dash: Brent solid, natural gas dashed, diesel dotted, WTI dash-dot in `--muted`. Each line's latest index is labelled at its end. No rate-period band (riders aren't part of a rate period). |
 | **Estimate range** | Fuel Check | The fuel rider (3 px, `--c-fuel`) over a `--band` area between the oil-plant line (dashed `--ink-2`) on top and the gas-plant line (dotted `--ink-2`) below, in ¢ per kWh from 0. Bills above the whole range get a dot. |
 
-Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts, and both Fuel Check charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
+Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts, the Costs doughnut and stacked bars, and both Fuel Check charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars, the mini bars, the share bar and the rate sparklines are plain HTML/CSS/SVG.
 
 ---
 
@@ -240,6 +244,21 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | 5 | Expander **"Show all readings"**: bill, reading, days, kWh, kWh a day, note. | Same, with longer notes. |
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
+
+### 8.4 Costs
+
+Built like Home: a two-card top row (2 : 1, stacking on phones), flags, one main chart card, then supporting cards and expanders.
+
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | **Breakdown card**: eyebrow "<Month YYYY> bill · this period's charges", a **Bill** picker (newest first), the doughnut and a five-row list ($ and %, then the total). **Share card** on the right: "Fuel + purchased power", the % at 56 px, "of the <Mon YYYY> bill" and "$X of $Y", the share bar with its two labels, an info chip "Changes every quarter" and a link to Fuel Check once that page exists. | A lead sentence naming the biggest piece, and a note that the paper bill prints the same five pieces. The share card's text is a sentence: how much went to the two riders and that the regulator resets both every quarter. |
+| 2 | **Flags** (only when true): "New charges since <month>: …", "Charges ended after <month>: …". | The same as full sentences. |
+| 3 | **Chart card** "Where the money went, last 24 bills", legend of the five pieces, footnote "Hover a bar for its amounts. Tap it to see that bill above." | Subtitle (charges only, carried balances left out) and, when a bill was corrected, a note on the outlined bar. |
+| 4 | **"What changed in <month>"** (latest rate change only): two tiles, old prices → new prices, for the same kWh; chips with the % leaving out fuel and the % with every charge; the switchover note when it applies; expander "Show every price, before and after" (charge, old, new, change; fuel and purchased power tagged "Changes every quarter"; removed riders as an ok chip). | One lead sentence with both prices and both %s, and the switchover note as full sentences. |
+| 5 | **"Each charge, explained"**: one card per line item that appears on any bill, current items biggest first, ended ones last on a `--surface-2` card. Each card: colour swatch and name, "Now" (or "Until <month>") with the rate in ¢ per kWh (the fixed charge in $ a bill; base energy adds its rate above the threshold when it differs), the sparkline, chips, and a one-line meaning. | Adds the full meaning, who gets the money, how often it changes, and the average rate and $ over the bills. |
+| 6 | Expander **"Why can they charge this?"**: four notes (who sets the prices, base rate vs. riders, a law or order behind each rider, your rights) and links to the regulator and the consumer advocate. | Same. |
+
+Rates in ¢ show two decimals from 10¢ up and three below (11.01¢, 8.648¢, 0.085¢), so the small riders don't round to 0.
 
 ### 8.5 Fuel Check
 
