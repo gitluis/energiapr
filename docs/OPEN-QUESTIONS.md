@@ -9,7 +9,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. |
 | Q2 | Synthetic sample PDFs? | **No.** Owner tests the parser locally against his own bills (never committed). JSON samples only. |
 | Q3 | Fuel-check framing | **Keep "Fuel Check"** with explicit "what this can / cannot prove" copy. |
-| Q4 | Market series | No preference, so the recommendation applies: **Brent, WTI, No. 6 residual, No. 2 diesel, Henry Hub**, plus **coal (off by default)**. EIA monthly, ~36 months, committed with provenance. _2026-11-06 (Fuel Check, vX.Y.Z): No. 6 residual has no current EIA series (surveys suspended since 2022), so Brent stands in for it; coal is not sourced yet and is left out until it is._ |
+| Q4 | Market series | No preference, so the recommendation applies: **Brent, WTI, No. 6 residual, No. 2 diesel, Henry Hub**, plus **coal (off by default)**. EIA monthly, ~36 months, committed with provenance. _2026-11-06 (Fuel Check, v0.14.0): No. 6 residual has no current EIA series (surveys suspended since 2022), so Brent stands in for it; coal is not sourced yet and is left out until it is._ |
 | Q5 | Implied fuel cost band | **Include**, labelled "Estimate", with every assumption visible and editable. |
 | Q6 | Reference numbers | **Island-average defaults**, each row cited, user-adjustable hours/day. |
 | Q7 | Accounts per workspace | **One**, with a warning if a second account number appears. |
