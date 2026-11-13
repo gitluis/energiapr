@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-07
+## [0.12.7] — 2026-11-12
 
 ### Settings
 - **"Everything was deleted" in the language you were using** (`SettingsView.showCleared` in `js/views-settings.js`): Clear everything puts the language back to English, and the message was built after that, so someone using the app in Spanish got it in English. It's now built first: "Se borró todo de este navegador." The page itself still goes back to English, Simple. The same holds for the message a second tab shows.
