@@ -5,12 +5,12 @@ Synthetic residential bills for developing and testing EnergíaPR without real b
 | File | What it holds |
 |---|---|
 | `bills.json` | All 24 bills in one array (what the app's "Try with example bills" button reads, and the answer key for every check) |
-| `bills/YYYY-MM.json` | One bill per file, named by the month the period **ends** (as the utility labels bills: the "February bill" covers Jan 12 – Feb 11) |
+| `bills/YYYY-MM.json` | One bill per file, named by the month the period **ends** (as the utility labels bills: the "February bill" covers Jan 11 – Feb 11, from one reading date to the next) |
 | `pdf/YYYY-MM.pdf` | The same bill as an **example PDF**, for trying **Add bills** and the review page without a bill of your own. Every page says "EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO" across the top and carries a large diagonal mark |
 
-Coverage: 24 billing periods, **Oct 12 2024 → Oct 11 2026** (files `2024-11.json` … `2026-10.json`).
+Coverage: 24 billing periods, **Oct 11 2024 → Oct 11 2026** (files `2024-11.json` … `2026-10.json`).
 
-Periods follow the assumption made before real bills were read: each starts the day after the previous one ends, and `days` counts both ends. Real LUMA bills start on the previous reading date and count the days between the two dates, so consecutive bills share a date (`docs/BILL-FORMATS.md`, Layout differences recorded). Regenerating the samples to match is a separate change.
+Periods follow LUMA's convention: each runs from the previous reading date to the current one, so consecutive bills share a date, and `days` counts the days between the two dates (`docs/BILL-FORMATS.md`, Layout differences recorded).
 
 ## What the set deliberately exercises
 

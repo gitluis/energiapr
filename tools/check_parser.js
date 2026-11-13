@@ -239,7 +239,7 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
   const dm = iso => { const [, m, d] = iso.split('-'); return `${+d}-${MES[+m - 1]}`; };
   const dec = v => int(v) + '.00';
   const b = bills.find(x => x.source.billFormat === 'F2' && x.meter.readingType === 'estimated' && x.balance.deposit != null);
-  const start = Parser.addDays(b.period.start, -1);   // LUMA's period starts on the previous reading date
+  const start = b.period.start;   // the samples follow LUMA: the period starts on the previous reading date
   const bal = b.balance, marker = Profile.markers.estimated;
   const pages = [
     ['PÁGINA 1 DE 4', 'Su factura de electricidad NOMBRE INVENTADO', `Su número de cuenta: ${ACCOUNT}`,
