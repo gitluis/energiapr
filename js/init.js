@@ -1,7 +1,7 @@
 /* EnergíaPR — init.js: boot. Loaded last. */
 (function boot() {
   'use strict';
-  State.lang = lsGet('lang', 'en') === 'es' ? 'es' : 'en';
+  State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
   State.detailLevel = lsGet('detailLevel', 'simple') === 'detailed' ? 'detailed' : 'simple';
   document.documentElement.lang = State.lang;
   ChartKit.applyDefaults();
@@ -14,8 +14,20 @@
   window.addEventListener('storage', e => {
     if (e.key === LS_PREFIX + 'bills' && e.newValue === null && !DB._deleting) SettingsView.clearedElsewhere();
   });
-  window.addEventListener('hashchange', () => { UI.render(); window.scrollTo(0, 0); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI._panelOpen) UI.togglePanel(false); });
+  window.addEventListener('hashchange', () => { UI._navOpen = false; UI.render(); window.scrollTo(0, 0); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (UI._panelOpen) UI.togglePanel(false);
+    else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
+  });
+  $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
+  // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
+  document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    UI.importFiles(e.dataTransfer.files);
+  });
 
   UI.render();   // shell first, then the stored bills
   DB.load().then(res => {
