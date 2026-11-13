@@ -1167,6 +1167,9 @@ def check_bill_preview(page, base, fails, tag, size):
                 bad(f"page {n}: no mark for {f['id']}")
             if n not in f["pages"] and f["id"] in marks:
                 bad(f"page {n}: a mark for {f['id']}, which the map does not put there")
+        unbadged = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-mark')).filter(m => !m.querySelector(':scope > .bp-badge')).map(m => m.getAttribute('data-field'))")
+        if unbadged:
+            bad(f"page {n}: marks without a badge: {unbadged}")
         for fid, num in badges:
             want = str([f["id"] for f in fields].index(fid) + 1)
             if num != want:
