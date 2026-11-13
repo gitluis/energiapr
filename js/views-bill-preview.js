@@ -56,12 +56,12 @@ const BillPreview = {
     return `<button type="button" class="bp-badge${extraClass ? ' ' + extraClass : ''}${f.id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(f.id)}"
       aria-label="${escapeAttr(t('bp.markLabel', { n, name: BillPreview.fieldName(f) }))}" aria-pressed="${f.id === BillPreview.sel}">${n}</button>`;
   },
-  /** A marked region of the drawing. pos: where the badge sits (tr by default). */
+  /** A marked region of the drawing. Every mark carries its badge, repeats included (the payment stub, ID localidad): full transparency. pos: where the badge sits (tr by default). */
   mark(id, inner, opts) {
     const o = opts || {};
     const f = BillMap.field(id);
     const tag = o.block ? 'div' : 'span';
-    return `<${tag} class="bp-mark is-${f.status}${o.cls ? ' ' + o.cls : ''}${id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(id)}"${o.style ? ' style="' + escapeAttr(o.style) + '"' : ''}>${inner}${o.noBadge ? '' : BillPreview.badge(f, 'at-' + (o.pos || 'tr'))}</${tag}>`;
+    return `<${tag} class="bp-mark is-${f.status}${o.cls ? ' ' + o.cls : ''}${id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(id)}"${o.style ? ' style="' + escapeAttr(o.style) + '"' : ''}>${inner}${BillPreview.badge(f, 'at-' + (o.pos || 'tr'))}</${tag}>`;
   },
   /** A black box: nothing underneath, by design. */
   box(id, w, opts) {
@@ -233,14 +233,14 @@ const BillPreview = {
         <span class="bp-small bp-muted">Desprenda y envíe con su pago</span>
         <div class="bp-stub-cols">
           <div class="bp-stack">
-            <span class="bp-line">Cuenta: ${P.lockBox('account', { noBadge: true })}</span>
-            ${P.mark('balance', `<span class="bp-text">Cantidad adeudada: ${P.usd(b.balance.total)}</span>`, { cls: 'bp-inline', noBadge: true })}
-            ${P.mark('period', `<span class="bp-text">Fecha de vencimiento: ${escapeHtml(P.esLong(b.period.due))}</span>`, { cls: 'bp-inline', noBadge: true })}
+            <span class="bp-line">Cuenta: ${P.lockBox('account')}</span>
+            ${P.mark('balance', `<span class="bp-text">Cantidad adeudada: ${P.usd(b.balance.total)}</span>`, { cls: 'bp-inline' })}
+            ${P.mark('period', `<span class="bp-text">Fecha de vencimiento: ${escapeHtml(P.esLong(b.period.due))}</span>`, { cls: 'bp-inline' })}
           </div>
           <div class="bp-stack">
-            ${P.box('name', 200, { noBadge: true })}
+            ${P.box('name', 200)}
             ${P.box('address', 220)}
-            ${P.box('address', 170, { noBadge: true })}
+            ${P.box('address', 170)}
           </div>
         </div>
       </div>`;
@@ -280,7 +280,7 @@ const BillPreview = {
       </div>
       <div class="bp-stack">
         <b class="bp-h2">Información del medidor y del servicio</b>
-        <span class="bp-line">Dirección del servicio: ${P.box('address', 210)} <span class="bp-sp">ID localidad:</span> ${P.box('address', 80, { noBadge: true })}</span>
+        <span class="bp-line">Dirección del servicio: ${P.box('address', 210)} <span class="bp-sp">ID localidad:</span> ${P.box('address', 80)}</span>
         ${P.mark('tariff', `<span class="bp-text">Tarifa: ${escapeHtml(b.account.tariffLabel)} &nbsp; Periodo: ${escapeHtml(P.esShort(b.period.start))} a ${escapeHtml(P.esShort(b.period.end))} &nbsp; Próxima lectura: ${escapeHtml(P.esShort(P.nextReading(b), 'dm'))}</span>`, { cls: 'bp-inline bp-self' })}
         <div class="bp-mhead"><span>Número de contador</span><span>Fecha de lectura</span><span>Lectura actual</span><span>Fecha lectura anterior</span><span>Lectura anterior</span><span>Consumo kWh</span><span>Días</span><span>Constante</span></div>
         <div class="bp-mrow">
