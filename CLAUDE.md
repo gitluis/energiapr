@@ -2,7 +2,7 @@
 
 > Read this file at the start of every session. It says what this project is, how it is built, and the rules for any change. Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.7.8 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import**, **Consumption** and **Readings**, with the compact header and wider page.
+**Current version:** v0.7.9 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import**, **Consumption** and **Readings**, with the compact header and wider page.
 
 ---
 
@@ -125,6 +125,8 @@ This repository (`github.com/gitluis/energiapr`) is **private**, on the owner's 
 - **Force pushes blocked** (non-fast-forward) and **branch deletion blocked**.
 - Allowed merge methods: merge, squash, rebase.
 
+Version tags are protected by the tag ruleset `Version tags` (created by the owner on 2026-11-09, no bypass actors): on tags matching `v*`, **deletion**, **updates** (moving a tag to another commit) and **force pushes** are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§9, Tags).
+
 Claude does not change repository settings; any change to the ruleset is made by the owner and recorded here.
 
 ---
@@ -167,7 +169,9 @@ energiapr/
 ├── LICENSE               ← MIT
 ├── .gitignore
 ├── .github/
-│   └── pull_request_template.md ← PR description layout (§0)
+│   ├── pull_request_template.md ← PR description layout (§0)
+│   └── workflows/
+│       └── tag-versions.yml ← Tags each version merged to `master` (§9, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs, session links kept (§0)
 │   └── skills/           ← Project skills (§0, Skills)
@@ -286,6 +290,7 @@ python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
 node tools/check_parser.js       # parser vs the samples rendered as text (layout per docs/BILL-FORMATS.md)
 node tools/check_fingerprint.js  # hashing, account keys, what intake drops, duplicates
+python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
 ```
 
@@ -320,3 +325,5 @@ The 70% counts only the app's own code, `index.html` and `js/`: the lines the PR
 **Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
 A PR picks its number when it's opened, or when it is marked ready for review if it was opened as a draft (§0, Draft PRs); if `master` takes that number first, the PR is renumbered when it's synced (§0). On every bump update: `CHANGELOG.md`, the version in `index.html` (once it exists), `README.md`, and **Current version** at the top of this file.
+
+**Tags.** Every version merged to `master` gets an annotated git tag `vX.Y.Z` on the merge commit that shipped it, so a GitHub Release can be made from any of them. The workflow `.github/workflows/tag-versions.yml` runs `tools/tag_versions.py` on every push to `master` (and on demand from the Actions tab). It reads the version from the top `CHANGELOG.md` heading, checks it against `index.html`, and tags every first-parent commit on `master` that isn't tagged yet, dated to its merge, with the PR title as the message. It tags nothing and fails the run when the latest merge's version is still the `X.Y.Z` placeholder, differs from `index.html`, wasn't bumped, or already belongs to another commit; fix it in a new PR, whose merge is then tagged. The bad merge itself stays untagged, and later runs list it as skipped. Tags are never made by hand, never moved and never deleted. Creating GitHub Releases is up to @gitluis.
