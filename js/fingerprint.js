@@ -25,7 +25,7 @@ const Fingerprint = {
   /* Fields that survive intake. Everything else under account / meter is dropped, so a new
    * identifying field can never be stored by accident. */
   ACCOUNT_KEEP: ['tariff', 'tariffLabel', 'cycle'],
-  METER_KEEP: ['prev', 'curr', 'constant', 'readingType'],
+  METER_KEEP: ['prev', 'curr', 'constant', 'readingType', 'marker'],   // marker: the printed L/E letter
   SOURCE_DROP: ['file'],                                    // a file name can carry an account number
   TOP_DROP: ['customer', 'customerName', 'name', 'address', 'serviceAddress', 'mailingAddress'],
 
