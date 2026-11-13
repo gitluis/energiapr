@@ -28,9 +28,9 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 |---|---|
 | **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; fuel prices are committed reference data (§8). **No AI tab, ever** (owner decision Q12). |
-| **Bilingual, English default** | Every visible string goes through `t(key)`. Spanish/English toggle icon in the header, persisted. |
+| **Bilingual** | Every visible string goes through `t(key)`. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise; the language is then changed in Settings and persisted. |
 | **Hosting** | GitHub Pages from `master` once the owner switches it on (not yet; that site will be public even though the repository is private, and will serve every file on `master`, docs included; bills still never leave the browser), plus opening `index.html` locally, which is how the app runs until then and stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
-| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch (**Simple \| Detailed**, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A **?** panel defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
+| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `fuel-prices/` and `reference/` hold public, cited data only. |
 
 ---
@@ -59,6 +59,8 @@ A printed history is valuable: **one bill can give a year or more of consumption
 | **C. CSV/JSON import** | Documented schema (§4), spreadsheet template | Power users, bulk | Not "average person" |
 
 **Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free; C is the export/import of the internal model. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
+
+_Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
 
 ### 3.3 Data hygiene the importer must do
 
@@ -92,6 +94,8 @@ One record per billed period. Money in USD, energy in kWh, rates in $/kWh. Field
   account: { tariff: 'GRS', cycle: '09', key: '<64 hex>' },          // key: §3.3, absent when no account number was seen; never the number
   fingerprint: { v: 1, id: '<64 hex>', content: '<64 hex>' },        // §3.3: same bill? / same version of it?
   period: { start: '2026-01-12', end: '2026-02-11', days: 31, issued: '2026-02-11', due: '2026-03-16' },
+                                     // LUMA: start = previous reading date, end = current reading date, days as printed (between
+                                     // the two dates); consecutive bills share a date. The samples still count both ends (§10)
   meter: { prev: 6192, curr: 6310, constant: 10, readingType: 'actual' | 'estimated' | 'unknown' },  // from the printed marker
   kwh: 1180,
   charges: {
@@ -126,7 +130,7 @@ Rider codes are an **open enum** — the parser keeps any rider line it does not
 
 ## 5. The tabs
 
-Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the **?** definitions panel (`docs/VISUAL-DESIGN.md` §3).
+Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
 
 ### 5.1 Home (Overview)
 
@@ -150,7 +154,7 @@ Six tabs plus Settings. Each tab: key numbers → one chart → "Show …" expan
   - avg kWh in tier 1, avg kWh in tier 2, avg total;
   - avg $ in tier 1, avg $ in tier 2, avg $ both;
   - the tier-2 premium in plain words, read from the rates: e.g. "every kWh above <threshold> cost ~0.6¢ more in the base charge", or, when both tiers share one rate, "there is no extra price above <threshold> kWh: every kWh costs the same base rate". The split stays visible as long as the bill prints it.
-- Benchmark line: typical Puerto Rico residential monthly kWh (sourced; see Q6).
+- Benchmark line: a cited reference consumption for a Puerto Rico home (Q6, Q21), drawn in kWh a day. v1 uses EIA's 2023–24 average per residential customer, ≈460 kWh a month (≈15.1 kWh a day): each year's residential sales ÷ residential customers, the two years averaged, labelled "Typical PR home (EIA)" with its caveats (billed sales, so rooftop solar pulls it down; every account counts) (`reference/household-kwh.js`).
 
 ### 5.3 Readings (estimated vs actual)
 
@@ -214,7 +218,7 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
 ### 5.7 Settings
 
-Language, detail level (Simple / Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
+Language (the only place to change it), More detail (on = Detailed, same setting as the header switch), theme (later: light only until a dark palette exists, Q19), data (import/export JSON, clear everything), fuel-data version (once the Fuel Check exists), privacy note ("your bills never leave this browser").
 
 ---
 
@@ -272,7 +276,7 @@ No fabricated numbers: every reference value carries a source URL and date, visi
 ## 9. Internationalisation
 
 - `js/i18n/en.json`, `js/i18n/es.json`; `t('key', {vars})` with ICU-style plurals for the few cases that need them.
-- Default `en`; toggle is a flag/globe icon top-right; choice stored in localStorage.
+- A first visit follows the browser (`es` when its first language is Spanish, `en` otherwise); the language is changed in Settings; the choice is stored in localStorage.
 - Numbers/dates use `Intl.NumberFormat` / `Intl.DateTimeFormat` with the active locale (`en-PR` / `es-PR`); currency always USD.
 - Bill labels stay in the bill's own language in the parser (that is what the PDF says) and are mapped to i18n keys for display.
 
@@ -280,7 +284,7 @@ No fabricated numbers: every reference value carries a source URL and date, visi
 
 ## 10. Samples (synthetic)
 
-`samples/bills/` holds **24 synthetic monthly bills** (periods Oct 2024 → Oct 2026, files `2024-11.json` … `2026-10.json`, named by period-end month as the utility labels them) in the §4 JSON model, generated by `tools/make_samples.py` against the LUMA profile. They follow that profile's structure, labels and arithmetic, **covering both of its formats** (20 × F1, 4 × F2; the bill spanning the rate change is billed wholly at the new rates, per the profile), but **everything in them is invented**. They include: two estimated months each followed by a catch-up actual (one per format), one corrected bill (Jan 2026 cancelled and rebilled by the Mar 2026 bill), quarterly fuel and purchased-power rider drift, two temporary riders that start and later end, and two unpaid months that carry a balance forward. Σ line items = current charges in every file (checked by `tools/check_samples.py`).
+`samples/bills/` holds **24 synthetic monthly bills** (periods Oct 2024 → Oct 2026, files `2024-11.json` … `2026-10.json`, named by period-end month as the utility labels them) in the §4 JSON model, generated by `tools/make_samples.py` against the LUMA profile. They follow that profile's structure, labels and arithmetic, **covering both of its formats** (20 × F1, 4 × F2; the bill spanning the rate change is billed wholly at the new rates, per the profile), but **everything in them is invented**. They include: two estimated months each followed by a catch-up actual (one per format), one corrected bill (Jan 2026 cancelled and rebilled by the Mar 2026 bill), quarterly fuel and purchased-power rider drift, two temporary riders that start and later end, and two unpaid months that carry a balance forward. Σ line items = current charges in every file (checked by `tools/check_samples.py`). Their periods still follow the assumption made before real bills were read: a period starts the day after the previous one ends and its days count both ends. Real LUMA bills start on the previous reading date, count the days between the two dates, and share the boundary date with the next bill (`docs/BILL-FORMATS.md`, Layout differences recorded); regenerating the samples to match is its own change.
 
 A combined `samples/bills.json` (array) lets the app's "Load sample data" button work with one fetch. No synthetic PDFs (Q2): parser testing uses the owner's real bills locally.
 
