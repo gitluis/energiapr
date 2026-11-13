@@ -147,6 +147,7 @@ const SettingsView = {
     State.source = null;
     State.salt = null;
     State.billOverrides = {};
+    if (typeof ImportView !== 'undefined') ImportView.drafts = [];   // PDFs read but not saved (they hold the account number in memory)
     State.lang = browserLang();                    // back to the first-visit language (Q23)
     State.detailLevel = 'simple';
     document.documentElement.lang = State.lang;

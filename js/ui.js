@@ -132,6 +132,7 @@ const UI = {
   toggleNav(force) {
     UI._navOpen = force == null ? !UI._navOpen : force;
     UI.renderHeader();
+    if (UI._panelOpen) UI.placePanel();   // the header just changed height
   },
 
   renderFooter() {
@@ -140,7 +141,7 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
-    return `<section class="card empty">
+    return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
@@ -148,12 +149,15 @@ const UI = {
         <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfSoon'))}</p>
+      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
     </section>`;
   },
   wireEmpty(root) {
     $('[data-action="samples"]', root).addEventListener('click', () => UI.loadSamples());
     $('[data-action="import"]', root).addEventListener('click', () => UI.openImport());
+    const card = $('[data-drop]', root);
+    ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
   },
 
   /* ---------- Data in ---------- */
@@ -171,25 +175,61 @@ const UI = {
   loadSamples() {
     if (UI.deleting()) return;
     const gen = UI._gen;
-    fetch('samples/bills.json')
+    // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
+    // either be saved over by it or save over the bills it just added.
+    const run = UI._importing.then(() => UI.stale(gen) ? null : fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
       .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
         .then(() => UI.toast(t('toast.samplesLoaded', { n: State.bills.length }), 'ok')))
-      .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000));
+      .catch(() => UI.toast(window.location.protocol === 'file:' ? t('toast.samplesFile') : t('toast.samplesFailed'), 'warn', 9000)));
+    UI._importing = run.catch(() => {});
   },
 
   openImport() {
     if (UI.deleting()) return;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
-    input.addEventListener('change', () => {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'));
-    });
+    input.multiple = true;
+    input.accept = '.pdf,.json,application/pdf,application/json';
+    input.addEventListener('change', () => UI.importFiles(input.files));
     input.click();
+  },
+
+  /**
+   * Files from the picker or a drop: .json goes straight in (an app export or a bill list);
+   * each PDF is read on this device (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the
+   * review page before anything is saved (Q1). Nothing is uploaded anywhere.
+   */
+  importFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    const isJson = f => /\.json$/i.test(f.name) || f.type === 'application/json';
+    const pdfs = files.filter(isPdf), jsons = files.filter(f => !isPdf(f) && isJson(f));
+    if (!pdfs.length && !jsons.length) { UI.toast(t('import.toast.noFiles'), 'warn'); return Promise.resolve(false); }
+    let chain = Promise.resolve();
+    jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
+    if (!pdfs.length) return chain;
+    const reading = t('import.reading', { n: pdfs.length });
+    UI.toast(reading, 'info', 20000);
+    // Only a failure to load pdf.js gets the "couldn't load the PDF reader" message; anything later is a real error.
+    const loaded = () => PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
+    return chain.then(loaded).then(ok => {
+      if (!ok) return false;
+      const results = [];
+      let p = Promise.resolve();
+      pdfs.forEach(f => {
+        p = p.then(() => PdfText.extract(f))
+          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
+          .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
+      });
+      return p.then(() => {
+        // Hide only the "Reading…" note: a .json file's result (loaded, refused) may have replaced it.
+        if ($('#toast').textContent === reading) $('#toast').hidden = true;
+        ImportView.add(results);
+        return true;
+      });
+    });
   },
 
   /**
@@ -210,17 +250,36 @@ const UI = {
     });
   },
 
-  /**
-   * Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken.
-   * A bill already here is skipped; one that changed is replaced only if the user says so (DESIGN.md §3.3).
-   */
+  /** Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken. */
   importText(text) {
     let data;
     try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
     const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
     const bills = (list || []).filter(Calc.isBill);
     if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    // Reconciliation warnings are recorded at import, never "fixed" (CLAUDE.md §4).
+    return UI.addBills(bills);
+  },
+
+  /** The import running now, if any: the next one waits for it (UI.addBills). */
+  _importing: Promise.resolve(),
+
+  /**
+   * Adds bills to the workspace, from a .json file or the PDF review page. Reconciles each (warnings
+   * recorded, never "fixed"), strips identifying fields (UI.intake), keeps one account (Q7) by
+   * account key, then sorts by fingerprint (DESIGN.md §3.3): a bill already here is skipped, one
+   * that changed is replaced only if the user says so. Own bills replace the samples.
+   * Resolves true when the bills were taken (even if all were already here), false when refused.
+   * Imports run one at a time, so each starts from the bills the one before it saved: a second import waits
+   * for the first one's question instead of saving over it. One queued before Clear everything is dropped.
+   */
+  addBills(bills) {
+    const gen = UI._gen;
+    const run = UI._importing.then(() => (UI.stale(gen) ? false : UI._addNow(bills)));
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
+  _addNow(bills) {
     const checked = bills.map(b => {
       const w = Calc.reconcile(b);
       return w.length ? Object.assign({}, b, { warnings: Array.from(new Set((b.warnings || []).concat(w))) }) : b;
@@ -264,7 +323,7 @@ const UI = {
         // Nothing added or replaced: save only if the stored bills just took the account key.
         const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
         return save.then(() => {
-          const bad = stored.filter(b => b.warnings && b.warnings.length).length;
+          const bad = stored.filter(b => Calc.failsReconcile(b.warnings)).length;
           const parts = [];
           if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
           else {
@@ -291,12 +350,20 @@ const UI = {
 
   /**
    * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
-   * Esc or closing the dialog counts as no, so the safe answer goes in `no`.
+   * Esc or closing the dialog counts as no, so the safe answer goes in `no`. Without <dialog>, the browser's
+   * confirm box asks o.text (OK = yes), so the question should read well with OK and Cancel too.
    */
   ask(o) {
     const d = $('#ask');
-    // No <dialog> support, or a question already open: keep what is stored (the safe answer).
-    if (!d || typeof d.showModal !== 'function' || d.open) return Promise.resolve(false);
+    // No question element on the page: keep what is stored (the safe answer).
+    if (!d) return Promise.resolve(false);
+    // No <dialog> support (older browsers): the browser's own OK / Cancel box, where OK is yes.
+    if (typeof d.showModal !== 'function') {
+      try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
+    }
+    // A question already open: keep what is stored. Not reached from the app (UI.addBills is the only caller, and imports
+    // are queued); kept as a guard so a second question can never replace the first one's text or buttons.
+    if (d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
         <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
@@ -323,6 +390,9 @@ const UI = {
     else { $('#defs-panel').hidden = true; if (btn) btn.focus(); }
   },
 
+  /** Under the header: its height changes when it wraps or the phone menu is open. */
+  placePanel() { $('#defs-panel').style.top = ($('.header').offsetHeight + 6) + 'px'; },
+
   renderPanel() {
     const vars = {
       marker: '', regulator: Profile.regulator.short + ' (' + Profile.regulator.name + ')',
@@ -334,7 +404,7 @@ const UI = {
     }).join('');
     const p = $('#defs-panel');
     p.hidden = false;
-    p.style.top = ($('.header').offsetHeight + 6) + 'px';   // the header's height changes when it wraps or the phone menu is open
+    UI.placePanel();
     p.innerHTML = `<div class="panel-head"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
       <button type="button" class="icon-btn round soft" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">×</button></div>
       <dl class="defs">${items}</dl>`;
@@ -358,7 +428,6 @@ const UI = {
       'tab-home': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
       'tab-consumption': '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.8.7-1.3 1.6-1.5 2.5h-4c-.2-.9-.7-1.8-1.5-2.5z"/>',
       'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
-      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
@@ -402,7 +471,7 @@ const UI = {
       : `<div class="flag tone-${tone}">${inner}</div>`;
   },
 
-  /** legend: [{ label, kind: 'bar'|'est'|'corr'|'line'|'band'|'dash'|'light' }] */
+  /** legend: [{ label, kind: 'bar'|'est'|'corr'|'line'|'band'|'dash'|'light'|'peak' }] */
   legend(items) {
     return `<ul class="legend">${items.map(i => `<li><span class="sw sw-${i.kind}" aria-hidden="true"></span>${escapeHtml(i.label)}</li>`).join('')}</ul>`;
   },
@@ -484,6 +553,8 @@ const UI = {
 const ChartKit = {
   css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
   fontMono() { return ChartKit.css('--font-mono'); },
+  /** Chart.js's hover shade of a colour, the one a plain bar turns on hover (the colour itself without Chart.js) */
+  hoverColor(c) { return typeof Chart !== 'undefined' ? Chart.helpers.getHoverColor(c) : c; },
 
   applyDefaults() {
     if (typeof Chart === 'undefined') return;
@@ -495,6 +566,11 @@ const ChartKit = {
     // so colour fades on hover throw and freeze every animation on the page, the tooltip's included.
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
     else Chart.defaults.animation.duration = 300;
+    // Every bar, on every chart, gets a thin ink outline while hovered, whatever its fill: a plain bar's darker
+    // shade is easy to miss, and the outline reads the same on a hatched (estimated) bar, replacing its own frame.
+    // Like that frame it's open at the axis, and Chart.js draws it inside the bar, so nothing moves.
+    Chart.defaults.elements.bar.hoverBorderColor = ChartKit.css('--ink');
+    Chart.defaults.elements.bar.hoverBorderWidth = 1;
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = ChartKit.css('--ink');
     ChartKit._onDark = ChartKit.css('--on-dark');   // swatch colour for a series too dark to see on the tooltip
@@ -574,14 +650,18 @@ const ChartKit = {
     };
   },
 
-  /** 45° hatch: est-fill background, est-line strokes */
-  hatch() {
+  /**
+   * 45° hatch: est-fill background, est-line strokes. With hover, the fill is --est-fill-hover (clearly darker, so
+   * the whole bar changes tone as a plain bar does) and the stripes take Chart.js's hover shade, keeping their contrast.
+   */
+  hatch(hover) {
     const c = document.createElement('canvas');
     c.width = c.height = 8;
     const x = c.getContext('2d');
-    x.fillStyle = ChartKit.css('--est-fill');
+    x.fillStyle = ChartKit.css(hover ? '--est-fill-hover' : '--est-fill');
     x.fillRect(0, 0, 8, 8);
-    x.strokeStyle = ChartKit.css('--est-line');
+    const line = ChartKit.css('--est-line');
+    x.strokeStyle = hover ? ChartKit.hoverColor(line) : line;
     x.lineWidth = 1.6;
     x.beginPath();
     x.moveTo(0, 8); x.lineTo(8, 0);

@@ -1,0 +1,293 @@
+#!/usr/bin/env node
+/* Checks js/parser-luma.js against samples/bills.json. Run: node tools/check_parser.js
+ *
+ * No synthetic PDFs exist (Q2), so each sample is rendered as TEXT in the line layout
+ * docs/BILL-FORMATS.md records for the LUMA bill ("<label>  <kWh> kWh x $<rate>  $<amount>",
+ * the "Consumo kWh Días" meter row, page-3 account detail), then parsed back and compared
+ * with the sample. That proves the parser is self-consistent and handles the variants below;
+ * only the owner's real bills can prove the layout assumptions (CLAUDE.md §8).
+ *
+ *   --print <YYYY-MM> [--dates mdy|dmy|dmmmy]   prints the synthetic text of one sample
+ *                                               (tools/check_app.py turns it into a test PDF)
+ * Node only (no npm packages). Exit code 1 on any failure.
+ */
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const root = path.join(__dirname, '..');
+global.Profile = require(path.join(root, 'js', 'profile-luma.js'));
+const Calc = require(path.join(root, 'js', 'calc.js'));
+const Parser = require(path.join(root, 'js', 'parser-luma.js'));
+const Fingerprint = require(path.join(root, 'js', 'fingerprint.js'));
+const ACCOUNT = '1234567890';   // invented
+const bills = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
+
+/* ---------- Synthetic text of a bill (layout per docs/BILL-FORMATS.md; every figure from the sample) ---------- */
+const money = v => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const int = v => v.toLocaleString('en-US');
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fmtDate(iso, style) {
+  const [y, m, d] = iso.split('-');
+  if (style === 'dmy') return `${d}/${m}/${y}`;
+  if (style === 'dmmmy') return `${d}/${MES[+m - 1]}/${y}`;
+  return `${m}/${d}/${y}`;                      // mdy (default)
+}
+function chargeLines(ch) {
+  const out = [`Cargo por Cliente ${money(ch.customer.amount)}`];
+  const t = ch.consumption;
+  out.push(`Cargo por Consumo ${int(t.kwh)} kWh x $${t.rate} ${money(t.amount)}`);
+  if (ch.consumptionAdd) out.push(`Cargo por Consumo Adicional ${int(ch.consumptionAdd.kwh)} kWh x $${ch.consumptionAdd.rate} ${money(ch.consumptionAdd.amount)}`);
+  ch.clauses.forEach(c => out.push(`${c.label} ${int(c.kwh)} kWh x $${c.rate} ${money(c.amount)}`));
+  return out;
+}
+function textOf(b, o) {
+  o = o || {};
+  const D = iso => fmtDate(iso, o.dates);
+  const marker = b.meter.readingType === 'actual' ? Profile.markers.actual : (b.meter.readingType === 'estimated' ? Profile.markers.estimated : 'X');
+  const p1 = [
+    'LUMA Energy', 'Nombre Inventado Pérez',
+    `Número de cuenta: ${ACCOUNT} Ciclo: ${b.account.cycle} Página 1 de 4`,
+    o.stacked ? 'Fecha de factura' : `Fecha de factura: ${D(b.period.issued)}`
+  ];
+  if (o.stacked) p1.push(D(b.period.issued));
+  p1.push(`Tarifa: ${b.account.tariffLabel}`, `Total a pagar ${money(b.balance.total)}`,
+    o.stacked ? 'Fecha de vencimiento' : `Fecha de vencimiento: ${D(b.period.due)}`);
+  if (o.stacked) p1.push(D(b.period.due));
+  p1.push(`Consumo (kWh) ${int(b.kwh)}`);
+  const cmp = b.comparison || {};
+  if (cmp.sameMonthLastYear) p1.push(`Mismo mes año anterior ${int(cmp.sameMonthLastYear.kwh)} kWh $${cmp.sameMonthLastYear.rate}/kWh`);
+  if (cmp.prevMonth) p1.push(`Mes anterior ${int(cmp.prevMonth.kwh)} kWh $${cmp.prevMonth.rate}/kWh`);
+  p1.push('Dirección de servicio: CALLE INVENTADA 123', 'SAN JUAN PR 00901');
+  const p2 = ['Explicación de los cargos', 'Ley 57-2014: puede objetar su factura antes de la fecha de vencimiento.'];
+  const col2 = o.twoColumns ? ['Tarifa Base – Cargo Fijo 1.6%', 'Tarifa Base – Cargo Variable 20.1%', 'Cargo de Combustible 40.2%', 'Compra de Energía 17.9%', 'Subsidios, CILTA y Otros 20.2%'] : [];
+  const bal = b.balance;
+  const p3 = ['Detalle de la cuenta',
+    `${bal.previous > 0 && bal.payments === 0 ? 'Balance Pague Inmediatamente' : 'Balance anterior'} ${money(bal.previous)} ${col2[0] || ''}`.trim(),
+    `Pagos recibidos - Gracias ${money(o.unsignedPayments ? Math.abs(bal.payments) : bal.payments)} ${col2[1] || ''}`.trim()];
+  if (b.adjustments && b.adjustments.length) {
+    p3.push(`Ajuste de Factura ${money(bal.adjustments)} ${col2[2] || ''}`.trim());
+    b.adjustments.forEach(a => {
+      p3.push(`Cargos Cancelados ${D(a.periodStart)} - ${D(a.periodEnd)} ${money(a.cancelled.amount)}`);
+      p3.push(`Cargos Refacturados ${D(a.periodStart)} - ${D(a.periodEnd)} ${money(a.rebilled.amount)}`);
+    });
+  }
+  if (!o.noCurrent) p3.push(`Cargos corrientes ${money(b.charges.current)} ${col2[3] || ''}`.trim());
+  p3.push(`Total a pagar ${money(bal.total)} ${col2[4] || ''}`.trim());
+  if (bal.deposit != null) p3.push(`Depósito ${money(bal.deposit)}`);
+  if (!o.noPeriodLine) p3.push(`Período de facturación: ${D(b.period.start)} - ${D(b.period.end)}`);
+  p3.push('Número de contador Fecha de lectura anterior Fecha de lectura actual Lectura anterior Lectura actual Constante Consumo kWh Días');
+  const prevRead = b.period.start;   // LUMA: the period starts on the previous reading date
+  p3.push(`123456789 ${D(prevRead)} ${D(b.period.end)} ${int(b.meter.prev)} ${int(b.meter.curr)} ${marker} ${b.meter.constant} ${int(b.kwh)} ${b.period.days}`);
+  p3.push('Detalle de los cargos corrientes');
+  p3.push(...chargeLines(b.charges));
+  if (o.unknownClause) p3.push('Cláusula NUEVA-Algo que no existe 960 kWh x $0.001 $0.96');
+  p3.push(`Subtotal ${money(b.charges.serviceSubtotal)}`);
+  if (!o.noCurrent) p3.push(`Cargos corrientes ${money(b.charges.current)}`);
+  const p4 = ['Historial de consumo (kWh)', 'Lectura Estimado Ajustado', 'Costo por kWh'];
+  const pages = [p1, p2, p3, p4];
+  (b.adjustments || []).forEach(a => {
+    const p5 = [`Detalle de Cargos Cancelados ${D(a.periodStart)} - ${D(a.periodEnd)}`, `Razón de cancelación: ${a.reason}`];
+    p5.push(...chargeLines(a.rebilled.charges).map((l, i) => i === 0 ? l : l));   // cancelled lines mirror the rebilled kWh in the sample
+    // The sample only records the cancelled amount, so render it as its own line set at the old FCA rate:
+    p5.length = 2;
+    const old = JSON.parse(JSON.stringify(a.rebilled.charges));
+    const fca = old.clauses.find(c => c.code === 'FCA');
+    const delta = Calc.round2(-a.cancelled.amount - a.rebilled.amount);
+    fca.amount = Calc.round2(fca.amount + delta); fca.rate = +(fca.amount / fca.kwh).toFixed(6);
+    p5.push(...chargeLines(old));
+    const p6 = [`Detalle de Cargos Refacturados ${D(a.periodStart)} - ${D(a.periodEnd)}`];
+    p6.push(...chargeLines(a.rebilled.charges));
+    pages.push(p5, p6);
+  });
+  return pages;
+}
+
+/* ---------- CLI: --print ---------- */
+const argv = process.argv.slice(2);
+if (argv[0] === '--print') {
+  const ym = argv[1];
+  const b = bills.find(x => x.period.end.slice(0, 7) === ym);
+  if (!b) { console.error('no sample ends in ' + ym); process.exit(2); }
+  const di = argv.indexOf('--dates');
+  const pages = textOf(b, { dates: di > 0 ? argv[di + 1] : 'mdy' });
+  process.stdout.write(pages.map(p => p.join('\n')).join('\n\f\n') + '\n');
+  process.exit(0);
+}
+
+/* ---------- Checks ---------- */
+let fails = 0;
+function check(name, ok, detail) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  — ' + detail : ''));
+  if (!ok) fails++;
+}
+const canon = v => Array.isArray(v) ? v.map(canon) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = canon(v[k]); return o; }, {}) : v);
+const eq = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+const stripLineLabels = ch => Object.assign({}, ch, { clauses: ch.clauses.map(c => ({ code: c.code, label: c.label, kwh: c.kwh, rate: c.rate, amount: c.amount })) });
+
+function compare(b, r, tag) {
+  const p = r.bill;
+  const probs = [];
+  if (!p) return ['no bill (' + r.failed + ')'];
+  if (p.id !== b.id) probs.push('id ' + p.id);
+  ['start', 'end', 'days', 'issued', 'due'].forEach(k => { if (p.period[k] !== b.period[k]) probs.push('period.' + k + ' ' + p.period[k]); });
+  if (p.kwh !== b.kwh) probs.push('kwh ' + p.kwh);
+  ['prev', 'curr', 'constant', 'readingType'].forEach(k => { if (p.meter[k] !== b.meter[k]) probs.push('meter.' + k + ' ' + p.meter[k]); });
+  if ('number' in p.meter) probs.push('meter.number kept');
+  if (!eq(stripLineLabels(p.charges), stripLineLabels(b.charges))) probs.push('charges differ: ' + JSON.stringify(p.charges).slice(0, 200));
+  if (p.account.number !== ACCOUNT) probs.push('account ' + p.account.number);
+  if (p.account.cycle !== b.account.cycle) probs.push('cycle ' + p.account.cycle);
+  if (p.account.tariff !== b.account.tariff) probs.push('tariff ' + p.account.tariff);
+  ['previous', 'payments', 'adjustments', 'total', 'deposit'].forEach(k => { if (p.balance[k] !== b.balance[k]) probs.push('balance.' + k + ' ' + p.balance[k]); });
+  if (p.source.billFormat !== b.source.billFormat) probs.push('format ' + p.source.billFormat);
+  const cmp = b.comparison || {};
+  ['prevMonth', 'sameMonthLastYear'].forEach(k => {
+    if (cmp[k] && (!p.comparison[k] || p.comparison[k].kwh !== cmp[k].kwh || p.comparison[k].rate !== cmp[k].rate)) probs.push('comparison.' + k + ' ' + JSON.stringify(p.comparison[k]));
+  });
+  if (Calc.reconcile(p).length) probs.push('does not reconcile: ' + Calc.reconcile(p).join(','));
+  if (r.warnings.length) probs.push('warnings: ' + r.warnings.join(','));
+  return probs;
+}
+
+// 1. Every sample round-trips, in the three date styles.
+['mdy', 'dmy', 'dmmmy'].forEach(style => {
+  const bad = [];
+  bills.forEach(b => {
+    const r = Parser.parse(textOf(b, { dates: style }), { file: b.source.file });
+    const probs = compare(b, r);
+    if (probs.length) bad.push(b.id + ': ' + probs.join('; '));
+  });
+  check(`all ${bills.length} samples round-trip through the parser (${style} dates)`, bad.length === 0, bad.slice(0, 3).join(' | '));
+});
+
+// 2. The corrected bill's cancelled/rebilled pages become adjustments[] that match the sample.
+const corr = bills.find(b => b.adjustments && b.adjustments.length);
+{
+  const r = Parser.parse(textOf(corr), {});
+  const a = r.bill.adjustments[0], s = corr.adjustments[0];
+  check('corrected bill: one adjustment, replacing the right period', r.bill.adjustments.length === 1 && a.replacesBillId === s.replacesBillId && a.periodStart === s.periodStart && a.periodEnd === s.periodEnd,
+    JSON.stringify(r.bill.adjustments.map(x => x.replacesBillId)));
+  check('corrected bill: rebilled charges, kWh and net match', a && a.rebilled.kwh === s.rebilled.kwh && a.rebilled.amount === s.rebilled.amount && eq(stripLineLabels(a.rebilled.charges), stripLineLabels(s.rebilled.charges)) && a.net === s.net && a.cancelled.amount === s.cancelled.amount,
+    a && `rebilled ${a.rebilled.amount}, cancelled ${a.cancelled.amount}, net ${a.net}`);
+  check('corrected bill: reason kept', a && a.reason === s.reason, a && a.reason);
+  check('corrected bill: this period\'s charges exclude the rebilled lines', r.bill.charges.current === corr.charges.current && r.bill.kwh === corr.kwh);
+}
+
+// 3. Variants.
+const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
+{
+  const r = Parser.parse(textOf(one, { unknownClause: true }), {});
+  const other = r.bill.charges.clauses.find(c => c.code === 'OTHER');
+  check('unknown "Cláusula" line is kept as OTHER with its label', !!other && other.label === 'Cláusula NUEVA-Algo que no existe' && other.amount === 0.96);
+  check('…and then the bill no longer reconciles (never silently fixed)', Calc.reconcile(r.bill).indexOf('total') >= 0);
+}
+{
+  const r = Parser.parse(textOf(one, { noCurrent: true, noPeriodLine: true }), {});
+  check('missing "Cargos corrientes" → filled from the lines + parse:current warning', r.bill.charges.current === one.charges.current && r.warnings.indexOf('parse:current') >= 0, r.warnings.join(','));
+  check('period from the reading dates when no period line (starts on the previous reading date)', r.bill.period.start === one.period.start && r.bill.period.end === one.period.end && r.bill.period.days === one.period.days,
+    r.bill.period.start + ' → ' + r.bill.period.end);
+}
+{
+  const r = Parser.parse(textOf(one, { twoColumns: true, stacked: true, unsignedPayments: true }), {});
+  check('two columns merged into one line, stacked dates, unsigned payments', compare(one, r).length === 0, compare(one, r).join('; '));
+}
+{
+  const est = bills.find(b => b.meter.readingType === 'estimated');
+  const r = Parser.parse(textOf(est), {});
+  check('estimated marker → readingType estimated', r.bill.meter.readingType === 'estimated' && r.bill.meter.marker === Profile.markers.estimated);
+  const odd = JSON.parse(JSON.stringify(est)); odd.meter.readingType = 'weird';
+  const r2 = Parser.parse(textOf(odd), {});
+  check('other marker letter → unknown + warning, never guessed', r2.bill.meter.readingType === 'unknown' && r2.warnings.indexOf('parse:readingTypeUnknown') >= 0 && r2.bill.meter.marker === 'X');
+}
+{
+  const f2 = bills.find(b => b.source.billFormat === 'F2'), f1 = bills.find(b => b.source.billFormat === 'F1');
+  check('format follows the issue date (F1 / F2)', Parser.parse(textOf(f1), {}).bill.source.billFormat === 'F1' && Parser.parse(textOf(f2), {}).bill.source.billFormat === 'F2');
+}
+// 4. Review fixes: signs, the account digit run, lines before the current-charges heading, the meter row.
+{
+  const vals = s => Parser.amountsIn(s).map(a => a.value);
+  check('a sign touches its amount: two columns and a dash separator keep their signs',
+    eq(vals('$120.00 -$120.00'), [120, -120]) && eq(vals('Cargo por Cliente - $4.00'), [4]) && eq(vals('($12.00) $12.00 CR 12.00- -$1.00 $-2.00'), [-12, -12, -12, -1, -2]),
+    JSON.stringify([vals('$120.00 -$120.00'), vals('Cargo por Cliente - $4.00'), vals('($12.00) $12.00 CR 12.00- -$1.00 $-2.00')]));
+  const pages = textOf(one);
+  // The issue date printed right after the number (two columns merged): it must not join the account number.
+  pages[0] = pages[0].map(l => l.indexOf('Número de cuenta') === 0 ? `Número de cuenta ${ACCOUNT} ${fmtDate(one.period.issued)} Ciclo: ${one.account.cycle}` : l);
+  // A charge-shaped line on page 2, before "Detalle de los cargos corrientes": not this period's.
+  pages[1] = pages[1].concat(['Ejemplo: Cargo por Consumo 100 kWh x $0.10 $10.00']);
+  const r = Parser.parse(pages, {});
+  check('account: only the digit run after "Número de cuenta", never a date from the next column', r.bill.account.number === ACCOUNT, r.bill.account.number);
+  const nfd = textOf(one);
+  nfd[0] = nfd[0].map(l => l.indexOf('Número de cuenta') === 0 ? l.normalize('NFD') : l);
+  const rn = Parser.parse(nfd, {});
+  check('account: found when the PDF stores "ú" as two characters', rn.bill.account.number === ACCOUNT, String(rn.bill.account.number));
+  check('a charge-shaped line before "Detalle de los cargos corrientes" is not counted', compare(one, r).length === 0, compare(one, r).join('; '));
+  const credit = textOf(one);
+  const at = credit[2].indexOf('Detalle de los cargos corrientes');
+  credit[2].splice(at + 1, 0, 'Cláusula NUEVA-Crédito 100 kWh x $0.01 -$1.00');
+  const c = Parser.parse(credit, {}).bill.charges.clauses.find(x => x.code === 'OTHER');
+  check('a credit charge line printed "-$1.00" is read as negative', !!c && c.amount === -1, c && String(c.amount));
+  const meter = Parser.flatten([['Lectura del contador', 'Cargo por Consumo 400 kWh x $0.10 $40.00', '123456789 01/01/2026 01/31/2026 1,000 1,400 L 1 400 30']]);
+  check('a charge line is never taken for the meter row (its "x" is not a marker)', Parser._meterRow(meter, 0) === 2, String(Parser._meterRow(meter, 0)));
+}
+// 5. LUMA's real layout, as seen on the owner's F2 bills (layout only; every figure here comes from a sample):
+//    the issue date on the period line, "Cantidad Total Adeudada", the meter row with the marker after the current
+//    reading and the previous reading after its date, readings with decimals, "Días" one less than the inclusive
+//    count, and "contador" in page 2's prose before the real heading.
+{
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const long = iso => { const [y, m, d] = iso.split('-'); return `${+d} de ${MESES[+m - 1]} de ${y}`; };
+  const dm = iso => { const [, m, d] = iso.split('-'); return `${+d}-${MES[+m - 1]}`; };
+  const dec = v => int(v) + '.00';
+  const b = bills.find(x => x.source.billFormat === 'F2' && x.meter.readingType === 'estimated' && x.balance.deposit != null);
+  const start = Parser.addDays(b.period.start, -1);   // LUMA's period starts on the previous reading date
+  const bal = b.balance, marker = Profile.markers.estimated;
+  const pages = [
+    ['PÁGINA 1 DE 4', 'Su factura de electricidad NOMBRE INVENTADO', `Su número de cuenta: ${ACCOUNT}`,
+      `Para el periodo del ${long(start)} al ${long(b.period.end)} Fecha de expedición de esta factura: ${long(b.period.issued)}`,
+      `Ciclo de facturación: ${b.account.cycle}`, 'Fecha de vencimiento:', long(b.period.due)],
+    ['• La lectura de contadores y pedir una investigación de su', 'Las horas de operación de la OIPC son de', 'lunes a viernes de 8:00 am a 5 pm'],
+    [`Cantidad total adeudada al ${long(b.period.due)}: ${money(bal.total)} PÁGINA 3 DE 4`, 'DETALLE DE LA CUENTA DESGLOSE DEL CARGO DE ELECTRICIDAD',
+      `Balance Pague Inmediatamente ${money(bal.previous + bal.payments)} 40.5%`, `Cantidad adeudada del periodo anterior ${money(bal.previous)}`,
+      `Pagos acreditados ${money(Math.abs(bal.payments))} Combustible`, `Cargos corrientes ${money(b.charges.current)} Energía`,
+      `Cantidad Total Adeudada ${money(bal.total)}`, `Depósito(s) o bono(s) recibido(s): ${money(bal.deposit)}`,
+      'INFORMACIÓN DEL MEDIDOR Y DEL SERVICIO', `Tarifa: ${b.account.tariffLabel} Periodo: ${dm(start)}-${start.slice(0, 4)} a ${dm(b.period.end)}-${b.period.end.slice(0, 4)}`,
+      'Consumo', 'Número de Fecha de Lectura Fecha de Lectura', 'Constante', 'contador lectura actual lectura anterior anterior', 'kWh Días',
+      `000123456 ${dm(b.period.end)} ${dec(b.meter.curr)} ${marker} ${dm(start)} ${dec(b.meter.prev)} ${dec(b.kwh)} ${b.period.days} ${b.meter.constant}`,
+      'DETALLE DE LOS CARGOS CORRIENTES', 'DESCRIPCIÓN TARIFA CARGO', 'Cargos por Servicio', ...chargeLines(b.charges), `Total ${money(b.charges.current)}`]
+  ];
+  const r = Parser.parse(pages, {});
+  const m = r.bill.meter, p = r.bill.period;
+  check('LUMA layout: no warnings', r.warnings.length === 0, r.warnings.join(','));
+  check('LUMA layout: meter row (marker after the current reading, decimals, prose "contador" skipped)',
+    m.readingType === 'estimated' && m.prev === b.meter.prev && m.curr === b.meter.curr && m.constant === b.meter.constant && r.bill.kwh === b.kwh,
+    JSON.stringify(m));
+  check('LUMA layout: issue date after "Fecha de expedición", not the period\'s first date', p.issued === b.period.issued && p.due === b.period.due && p.start === start && p.end === b.period.end && p.days === b.period.days,
+    JSON.stringify(p));
+  check('LUMA layout: balance from "Cantidad adeudada del periodo anterior", "Pagos acreditados", "Cantidad Total Adeudada"',
+    r.bill.balance && r.bill.balance.previous === bal.previous && r.bill.balance.payments === bal.payments && r.bill.balance.total === bal.total && r.bill.balance.deposit === bal.deposit,
+    JSON.stringify(r.bill.balance));
+  check('LUMA layout: "Ciclo de facturación"', r.bill.account.cycle === b.account.cycle, r.bill.account.cycle);
+}
+{
+  // A month with no use: the meter row's 0 kWh matches the lines' 0 kWh (no false parse:kwh). Invented figures.
+  const zero = Parser.parse([['Su número de cuenta: ' + ACCOUNT, 'Para el periodo del 1 de agosto de 2026 al 1 de septiembre de 2026 Fecha de expedición de esta factura: 2 de septiembre de 2026', 'Fecha de vencimiento:', '5 de octubre de 2026'],
+    ['contador lectura actual lectura anterior anterior', '000123456 1-sep 5000.00 L 1-ago 5000.00 0.00 31 10', 'DETALLE DE LOS CARGOS CORRIENTES', 'Cargo por Cliente $8.00', 'Cargo por Consumo 0 kWh x $0.08648 $0.00',
+      'Cláusula FCA-Ajuste Cargo de Combustible 0 kWh x $0.11 $0.00', 'Cargos corrientes $8.00', 'Cantidad Total Adeudada $8.00']], {});
+  check('0 kWh on the meter row and the lines: no kWh warning', zero.bill.kwh === 0 && zero.warnings.indexOf('parse:kwh') < 0, zero.warnings.join(','));
+}
+check('empty text → failed: noText', Parser.parse([[], []], {}).failed === 'noText');
+check('text without charge lines → failed: notBill', Parser.parse([['Hola', 'Total a pagar $12.00']], {}).failed === 'notBill');
+const privacy = (() => {
+  const r = Parser.parse(textOf(one), { file: 'bill-' + ACCOUNT + '.pdf' });
+  const txt = JSON.stringify(r.bill);
+  check('privacy: no name, address, meter number or file name in the model', ['Inventado', 'CALLE', '123456789 ', '"number":"123456789"', '.pdf'].every(x => txt.indexOf(x) < 0) && !('number' in r.bill.meter) && !('file' in r.bill.source));
+  check('privacy: the full account number is handed over for the account key', r.bill.account.number === ACCOUNT);
+  return Fingerprint.intake(r.bill, { salt: 'ab'.repeat(16) }).then(kept => {
+    const out = JSON.stringify(kept);
+    check('privacy: after intake the account number is gone and a key is there', out.indexOf(ACCOUNT) < 0 && out.indexOf(ACCOUNT.slice(-4)) < 0 && /^[0-9a-f]{64}$/.test(kept.account.key) && kept.meter.marker === r.bill.meter.marker);
+  });
+})();
+
+privacy.then(() => {
+  console.log(fails ? `\n${fails} check(s) failed` : '\nAll parser checks passed');
+  process.exit(fails ? 1 : 0);
+});

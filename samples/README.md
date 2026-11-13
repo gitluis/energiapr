@@ -9,6 +9,8 @@ Synthetic residential bills for developing and testing EnergíaPR without real b
 
 Coverage: 24 billing periods, **Oct 12 2024 → Oct 11 2026** (files `2024-11.json` … `2026-10.json`).
 
+Periods follow the assumption made before real bills were read: each starts the day after the previous one ends, and `days` counts both ends. Real LUMA bills start on the previous reading date and count the days between the two dates, so consecutive bills share a date (`docs/BILL-FORMATS.md`, Layout differences recorded). Regenerating the samples to match is a separate change.
+
 ## What the set deliberately exercises
 
 - **Both bill formats** (`source.billFormat`):
