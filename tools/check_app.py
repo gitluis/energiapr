@@ -904,6 +904,19 @@ def check_import(page, base, fails):
     if count() != 10 or "already added this bill" not in toast:
         bad(f"after reload: {count()} bills, toast {toast!r}")
 
+    # Bills stamped by an earlier fingerprint version are re-stamped on the next visit and saved back; the account
+    # key stays the same, so the same file is still recognised.
+    page.evaluate("DB.save(State.bills.map(b => ({ ...b, fingerprint: { ...b.fingerprint, v: Fingerprint.V - 1 } })), State.source, State.salt)")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.wait_for_timeout(300)
+    restamped = page.evaluate("DB.load().then(r => r.bills.every(b => b.fingerprint.v === Fingerprint.V))")
+    if count() != 10 or not restamped or page.evaluate("Fingerprint.keys(State.bills)") != key:
+        bad(f"older fingerprints: {count()} bills, re-stamped and saved {restamped}, same account key {page.evaluate('Fingerprint.keys(State.bills)') == key}")
+    toast = imp(mine[:1])
+    if count() != 10 or "already added this bill" not in toast:
+        bad(f"after re-stamping: {count()} bills, toast {toast!r}")
+
     # Two imports at once run one after the other: the second waits for the first one's question, and both are kept.
     changed5 = own(BILLS[5])
     changed5["meter"]["readingType"] = "estimated" if BILLS[5]["meter"]["readingType"] == "actual" else "actual"
@@ -948,18 +961,6 @@ def check_import(page, base, fails):
         page.wait_for_function("State.source === 'sample' && State.bills.length === %d" % len(BILLS), timeout=5000)
     except PlaywrightTimeout:
         bad(f"example bills after the question: {count()} bills, source {page.evaluate('State.source')}")
-    # Bills stamped by an earlier fingerprint version are re-stamped on the next visit and saved back; the account
-    # key stays the same, so the same file is still recognised.
-    page.evaluate("DB.save(State.bills.map(b => ({ ...b, fingerprint: { ...b.fingerprint, v: Fingerprint.V - 1 } })), State.source, State.salt)")
-    page.reload()
-    page.wait_for_function("State.loaded")
-    page.wait_for_timeout(300)
-    restamped = page.evaluate("DB.load().then(r => r.bills.every(b => b.fingerprint.v === Fingerprint.V))")
-    if count() != 10 or not restamped or page.evaluate("Fingerprint.keys(State.bills)") != key:
-        bad(f"older fingerprints: {count()} bills, re-stamped and saved {restamped}, same account key {page.evaluate('Fingerprint.keys(State.bills)') == key}")
-    toast = imp(mine[:1])
-    if count() != 10 or "already added this bill" not in toast:
-        bad(f"after re-stamping: {count()} bills, toast {toast!r}")
 
     # Clear everything removes the salt too.
     page.goto(f"{base}#/settings")
