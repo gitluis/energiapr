@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-07
+## [0.15.0] — 2026-11-12
 
 ### Importing bills
 - **A corrected bill is recognised when only its lines change** (`Fingerprint.content` in `js/fingerprint.js`): the content fingerprint covered kWh, this period's charges and reading type, so a reissue that moved money between clause lines, corrected a rate, the days or the meter readings, but kept the same kWh and total, was skipped as "You already added this bill" and the wrong lines stayed. It now also covers the days, the meter readings and every charge line (code, kWh, rate, amount), so such a bill asks "Replace it with the new one?". Labels are left out: a reprint isn't a change. Found in the review of #31.
