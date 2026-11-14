@@ -196,7 +196,9 @@ energiapr/
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
 │   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text)
 │   ├── check_fingerprint.js ← Node: js/fingerprint.js (hashing, account keys, intake, duplicates)
-│   └── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (JSON and PDF)
+│   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (JSON and PDF)
+│   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, §9 Tags)
+│   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 └── js/
     ├── core.js           ← State, helpers, lsGet/lsSet, formatting, t()/tHtml()/tl()
     ├── i18n/             ← core.js (shell, definitions) + one file per page
