@@ -1,6 +1,6 @@
 ---
 name: review-qa
-description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target), plus --no-merge to do everything but the merge. Typed by @gitluis with a PR, without --no-merge, it is his approval to merge that PR once every check below passes; started by anyone else, or by Claude on its own, it runs as --no-merge.
+description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target), plus --no-merge to do everything but the merge. Typed by @gitluis with a PR, without --no-merge, it is his approval to merge that PR once every check below passes; started by anyone else, or by Claude at a contributor's request, it runs as --no-merge.
 argument-hint: "[low…max | ultra] [flags] [--no-merge] <PR number | branch | commit | range | path>"
 ---
 
@@ -36,7 +36,7 @@ A word of digits only, with or without `#`, is always a PR number, never a short
 
 Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/review-qa` with a PR, without `--no-merge`, that is his approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, renumbering, review fixes). It approves nothing else: no other PR and no later run.
 
-**Anyone else's run, or one you started yourself, is a `--no-merge` run** whatever the arguments say. So is a run with `--no-merge`: it is the go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others.
+**Anyone else's run, or one you started at a contributor's request, is a `--no-merge` run** whatever the arguments say. So is a run with `--no-merge`: it is the go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others.
 
 - Follow `CONTRIBUTING.md` and `CLAUDE.md`. If this skill and either file disagree, stop and ask @gitluis.
 
@@ -49,7 +49,7 @@ Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/revi
 - The PR is closed or already merged.
 - Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CONTRIBUTING.md` §4).
 - Its branch is randomly named (`CLAUDE.md` §0).
-- Its description closes no issue (`Closes #N`). Every PR closes at least one (`CONTRIBUTING.md` §4); ask for the issue first.
+- Its description closes no issue (no `Closes #N`, or another GitHub closing keyword such as `Fixes #N` or `Resolves #N`). Every PR closes at least one (`CONTRIBUTING.md` §4); ask for the issue first.
 
 Not a stop: a description still in the layout from before issues (no **Issues** section, a **How to reproduce the bug** section) is moved to the current template in step 3, with the reproduction steps left in the issue.
 
@@ -98,9 +98,9 @@ Update the PR's `CHANGELOG.md` entry if the fixes changed what it describes.
 
 ## 4. QA
 
-1. Run the app as the Manual QA **Setup** line says, in a fresh browser profile. If the sandbox blocks the CDN, serve Chart.js locally (`tools/check_app.py --chartjs`) and say so under Environment.
+1. Run the app as the Manual QA **Setup** line says, in a fresh browser profile. If the sandbox blocks the CDN, serve Chart.js and pdf.js locally (`tools/check_app.py --chartjs`, `--pdfjs`) and say so under Environment.
 2. Load sample bills only. Never load @gitluis's own bills, and never post anything that shows them.
-3. Follow every Manual QA step exactly as written. Cover Simple and Detailed, English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
+3. Follow every Manual QA step exactly as written. Cover More detail off and on, English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
 4. Some steps you may not carry out: one that starts a skill (`/new-issue`, `/draft-pr` or `/review-qa`, which would file an issue, open a pull request or merge one), or one that needs @gitluis's own bills, a real device or his judgement. Don't skip them silently. Desk-check each against the files it depends on (a skill's `SKILL.md`, `CONTRIBUTING.md`, `CLAUDE.md`) and the facts you can look up (whether that issue or PR exists, whether it's a draft), mark it ⏭️ Skipped, and say in Notes why and what you checked. If the desk check shows the step can't give what it says you should see, mark it ❌ Fail instead and describe why.
 5. Take a screenshot of every failure. Screenshots stay in this Claude Code session: show each one in your report, and never commit or upload them.
 6. Post one PR comment:

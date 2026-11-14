@@ -6,7 +6,7 @@ argument-hint: "[bug | feature | task] [what the issue is about]"
 
 # File an issue
 
-A contributor asked for `/new-issue $ARGUMENTS`. That is the go to file **one** issue (`CLAUDE.md` §0). It doesn't approve a milestone, a pull request or any other issue.
+A contributor asked for `/new-issue $ARGUMENTS`. That is the go to file **one** issue (`CLAUDE.md` §0). It doesn't approve a milestone, a pull request or any other issue. If no contributor asked, and you only noticed something while working, don't run this: propose the issue instead (`CLAUDE.md` §0, Go and approval).
 
 - Follow `CONTRIBUTING.md` §2 (Issues). If this skill and `CONTRIBUTING.md` disagree, stop and ask @gitluis.
 - Keep `CLAUDE.md` §7: nothing from a real bill, and nothing that identifies a person.
@@ -52,7 +52,7 @@ Notes:
 ## 4. File it
 
 1. Create the issue with the title, body and labels.
-2. For each `Blocked by #N`, also add #N as a GitHub issue dependency ("blocked by"). If the API refuses it, say so in the report; the line in the body stays.
+2. For each `Blocked by #N`, also add #N as a GitHub issue dependency ("blocked by"): `POST /repos/{owner}/{repo}/issues/{new issue number}/dependencies/blocked_by` with `issue_id` set to #N's numeric `id` (from `GET /repos/{owner}/{repo}/issues/{N}`), not its number. If the API refuses it, say so in the report; the line in the body stays.
 3. Re-read the filed issue: headings in the form's order, the privacy box ticked, the labels right.
 
 ## 5. Report back

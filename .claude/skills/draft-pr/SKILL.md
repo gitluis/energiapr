@@ -6,7 +6,7 @@ argument-hint: "[branch] [short title]"
 
 # Open a draft PR
 
-A contributor asked for `/draft-pr $ARGUMENTS`. That is the go to open **one** draft pull request (`CLAUDE.md` §0). It doesn't approve filing an issue, marking the draft ready for review, a milestone, a stack, or a merge.
+A contributor asked for `/draft-pr $ARGUMENTS`. That is the go to open **one** draft pull request (`CLAUDE.md` §0). It doesn't approve filing an issue, marking the draft ready for review, a milestone, a stack, or a merge. If no contributor asked for a draft, don't run this (`CLAUDE.md` §0, Go and approval).
 
 - Follow `CONTRIBUTING.md` §3–§5 and §7, and `CLAUDE.md`. If this skill and either file disagree, stop and ask @gitluis.
 - Keep `CLAUDE.md` §7 in every commit and in the description: nothing from a real bill, anywhere.
