@@ -113,7 +113,9 @@ Independent pull requests merge in any order, so two may pick the same version. 
 - Force pushes and branch deletion are blocked.
 - Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
 
-Only @gitluis changes repository settings; any change to the ruleset is recorded here.
+Tag ruleset `Version tags` (created 2026-11-09, no bypass actors): on tags matching `v*`, deletion, updates (moving a tag to another commit) and force pushes are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§7, Tags).
+
+Only @gitluis changes repository settings; any change to a ruleset is recorded here.
 
 ## 7. Versioning and the changelog
 
@@ -137,3 +139,5 @@ The 70% counts only the app's own code, `index.html` and `js/`: the lines the pu
 **Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
 A pull request takes its version when it's marked ready for review: the next version after `master`'s that no other open, ready pull request uses. If `master` takes that number first, it's renumbered when synced (§5). On every bump, update `CHANGELOG.md`, the version in `index.html`, `README.md`, and **Current version** at the top of `CLAUDE.md`.
+
+**Tags.** Every version merged to `master` gets an annotated git tag `vX.Y.Z` on the merge commit that shipped it, so a GitHub Release can be made from any of them. The workflow `.github/workflows/tag-versions.yml` runs `tools/tag_versions.py` on every push to `master` (and on demand from the Actions tab). It reads the version from the top `CHANGELOG.md` heading, checks it against `index.html`, and tags every first-parent commit on `master` that isn't tagged yet, dated to its merge, with the pull request title as the message. It tags nothing and fails the run when the latest merge's version is still the `X.Y.Z` placeholder, differs from `index.html`, wasn't bumped, or already belongs to another commit; fix it in a new pull request, whose merge is then tagged. The bad merge itself stays untagged, and later runs list it as skipped. Tags are never made by hand, never moved and never deleted (the `Version tags` ruleset, §6). Actions the workflow uses are pinned to a full commit SHA, with the version in a comment beside it (`actions/checkout@<sha> # v7.0.1`); updating one is its own pull request. Creating GitHub Releases is up to @gitluis.

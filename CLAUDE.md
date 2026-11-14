@@ -82,7 +82,9 @@ energiapr/
 ├── .gitignore
 ├── .github/
 │   ├── ISSUE_TEMPLATE/   ← Issue forms: bug.yml, feature.yml, task.yml; config.yml turns blank issues off
-│   └── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
+│   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
+│   └── workflows/
+│       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs, session links kept (§0)
 │   └── skills/           ← Project skills (§0, Skills)
@@ -202,6 +204,7 @@ python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
 node tools/check_parser.js       # parser vs the samples rendered as text (layout per docs/BILL-FORMATS.md)
 node tools/check_fingerprint.js  # hashing, account keys, what intake drops, duplicates
+python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
 ```
 
@@ -216,4 +219,4 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 
 ## 9. Changelog discipline
 
-Moved to `CONTRIBUTING.md` §7 (Versioning and the changelog): every change gets a version and a `CHANGELOG.md` entry.
+Moved to `CONTRIBUTING.md` §7 (Versioning and the changelog): every change gets a version and a `CHANGELOG.md` entry, and every version merged to `master` gets a tag (§7, Tags).
