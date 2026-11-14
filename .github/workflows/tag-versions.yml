@@ -1,0 +1,32 @@
+# Tag every version merged to master as vX.Y.Z (CLAUDE.md §9, Tags).
+# Runs on each push to master (only merged PRs reach it) and on demand from the Actions tab.
+# The first run also tags every earlier version. Tags only; GitHub Releases stay manual.
+name: Tag versions
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: tag-versions
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tag new versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: python3 tools/tag_versions.py --push

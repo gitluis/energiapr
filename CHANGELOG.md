@@ -15,6 +15,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings; the Home flags row lists the missing-months flag. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
   - `js/views-settings.js`, `js/i18n/settings.js`: comments point to DESIGN.md §5.4 (comments only, no behaviour change).
 
+## [0.7.10] — 2026-11-13
+
+### Technical
+- **Pinned checkout action** (`.github/workflows/tag-versions.yml`): `actions/checkout` is pinned to the commit of v7.0.1 (`3d3c42e`) instead of the moving `@v4` tag, so a new release can't change what the tagging workflow runs without a PR here. v7 runs on Node 24, which also clears the warning GitHub showed on every run because v4 targets Node 20, which GitHub is retiring. The version is kept in a comment next to the hash.
+
+### Docs
+- **Pinned actions rule** (`CLAUDE.md` §9, Tags): actions in workflows are pinned to a full commit SHA, with the version in a comment beside it.
+
+## [0.7.9] — 2026-11-10
+
+### Technical
+- **Version tags** (`.github/workflows/tag-versions.yml`, `tools/tag_versions.py`): every version merged to `master` now gets an annotated `vX.Y.Z` tag on the merge commit that shipped it, so GitHub Releases can be made from them later. The workflow runs on every push to `master` and from the Actions tab (a run started on any other branch does nothing), and tags every merge not tagged yet, dated to its merge with the PR title as its message. The 35 versions already merged (v0.1.0 → v0.7.8) were tagged on 2026-11-09 by running the same script by hand, so the workflow's first run only tags this version. The version comes from the top `CHANGELOG.md` heading and must match `index.html`; on the latest merge, a placeholder, a mismatch, a missing bump or a version already used by another commit fails the run and tags nothing; an older merge with one of these is listed and skipped, so one bad merge can't block every later run. Re-running is safe. Its output prints on any console, including Windows (an arrow in it crashed the first local run). Closes #61.
+- **Checks** (`tools/check_tag_versions.py`): the tagging script on throwaway repositories: normal history, re-runs, a later merge, dry run, the four failures, an older bad merge skipped, output on a Windows console, a tag already on another commit, and the push.
+
+### Docs
+- **Tags** (`CLAUDE.md` §9): how versions are tagged and what to do when the workflow fails; §3 and §8 list the new files and check.
+- **Version tags ruleset** (`CLAUDE.md` §0, GitHub enforcement): records the owner's `Version tags` ruleset, which stops `v*` tags from being deleted or moved.
+
 ---
 
 ## [0.7.8] — 2026-11-08
