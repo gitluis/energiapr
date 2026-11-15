@@ -35,8 +35,8 @@ What the user sees or what the app does differently.
 Choices made and what they cost.
 
 ### New issues found
-Links to issues filed with @gitluis's go, or "None".
-<!-- Proposals wait for his go in one PR comment (or in chat) and are linked here once filed -->
+Links to issues filed with a contributor's go, or "None".
+<!-- Proposals wait for that go in one PR comment (or in chat) and are linked here once filed -->
 
 ## Testing
 
