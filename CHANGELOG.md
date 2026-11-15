@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-15
+
+### Technical
+- **Help for the tagging script** (`tools/tag_versions.py`): `-h` and `--help` print its usage and stop. Before, the script ignored options it didn't know, so asking for help ran it for real and tagged every untagged version in the current branch's history (locally; nothing is pushed without `--push`). The usage lists the new option. Closes #110.
+- **Checks** (`tools/check_tag_versions.py`): both options on a throwaway repository with untagged versions print the usage, exit 0 and create no tag. They fail on the previous version.
+
+---
+
 ## [0.7.10] — 2026-11-13
 
 ### Technical

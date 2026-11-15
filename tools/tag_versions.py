@@ -17,9 +17,10 @@ Each tag carries the PR title, e.g. "v0.7.8: Imports run one at a time (#42)", a
 and is dated to the merge, so tags list in the order versions shipped.
 
 Usage:
-  python3 tools/tag_versions.py [--dry-run] [--push] [--repo PATH]
+  python3 tools/tag_versions.py [--dry-run] [--push] [--repo PATH] [-h | --help]
   --dry-run  print what would be tagged; create nothing
   --push     push the new tags to origin in one atomic push
+  -h, --help print this help and stop; run nothing
 GITHUB_REPOSITORY / GITHUB_SERVER_URL (set in GitHub Actions) add the PR link, and, with `gh` and
 GH_TOKEN, the PR title for old "Merge pull request #N from …" merges. Without them the merge
 commit's own subject is used.
@@ -112,6 +113,9 @@ def main(argv):
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
+    if "-h" in argv or "--help" in argv:
+        print(__doc__.strip())
+        return 0
     dry, push = "--dry-run" in argv, "--push" in argv
     repo = argv[argv.index("--repo") + 1] if "--repo" in argv else "."
     errors, warnings, todo = plan(repo)
