@@ -15,7 +15,9 @@ body:
     id: user-sees
     attributes:
       label: What the user would see
-      description: Optional. A short description or sketch, including what changes with More detail on.
+      description: What changes on screen, including with More detail on. If nothing visible changes, say so and what changes instead (for example, how bills are stored).
+    validations:
+      required: true
   - type: textarea
     id: done-when
     attributes:
