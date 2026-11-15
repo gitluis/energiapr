@@ -33,7 +33,7 @@ See `CLAUDE.md` §3.
 
 ## Contributing / workflow
 
-Every change goes through its own branch and pull request, with a `CHANGELOG.md` entry. See `CLAUDE.md` §0.
+Every change starts as an issue and goes through its own branch and pull request, with a `CHANGELOG.md` entry. See `CONTRIBUTING.md`.
 
 ---
 
