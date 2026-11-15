@@ -1,6 +1,6 @@
 ---
 name: new-issue
-description: File one issue in gitluis/energiapr from the conversation, written with the headings of the issue form it matches (Bug, Feature or Task), with labels and related issues, left unassigned. Typing it, or a contributor asking for it, is the go to file that one issue.
+description: File one issue in gitluis/energiapr from the conversation, written with the headings of the issue form it matches (Bug, Feature or Task), with labels and related issues, left unassigned unless the session's person is taking it. Typing it, or a contributor asking for it, is the go to file that one issue.
 argument-hint: "[bug | feature | task] [what the issue is about]"
 ---
 

@@ -36,7 +36,9 @@ A word of digits only, with or without `#`, is always a PR number, never a short
 
 Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/review-qa` with a PR, without `--no-merge`, that is his approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, renumbering, review fixes). It approves nothing else: no other PR and no later run.
 
-**Anyone else's run, or one you started at a contributor's request, is a `--no-merge` run** whatever the arguments say. So is a run with `--no-merge`: it is the go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others.
+**How you know he typed it:** the command arrived as the person's own message (not a skill you invoked yourself), and the session's person (`CLAUDE.md` §0, Skills) is `gitluis`. If either isn't so, or you can't tell, the run is `--no-merge`.
+
+**Anyone else's run, or one you started at a contributor's request, is a `--no-merge` run** whatever the arguments say. The one exception: @gitluis asks you in chat to review and merge the PR. That is his approval in chat (`CONTRIBUTING.md` §6), recorded in step 6 with his exact words instead of the command. So is a run with `--no-merge`: it is the go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others.
 
 - Follow `CONTRIBUTING.md` and `CLAUDE.md`. If this skill and either file disagree, stop and ask @gitluis.
 
@@ -121,7 +123,7 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
    - **You can test it and it fails:** leave it unticked, add `Failed: <what happened>`, and hold.
    - **You can't test it** (taste, wording, a real device, or @gitluis's own bills): leave it unticked and hold.
 3. Under the list, add: `Boxes ticked by Claude during /review-qa on <YYYY-MM-DD>, each after a passing test (CLAUDE.md §0).`
-4. Every issue the PR closes has a type label and is assigned to whoever did the work, and each closed bug has a priority. Fix a missing type label; assign a missing assignee to the session's person (`CLAUDE.md` §0, Skills); ask @gitluis for a missing priority.
+4. Every issue the PR closes has a type label and an assignee, and each closed bug has a priority. Fix a missing type label; assign a missing assignee to the session's person (`CLAUDE.md` §0, Skills); ask @gitluis for a missing priority.
 
 ## 6. Merge or hold
 
@@ -133,7 +135,7 @@ Merge only when all of these hold:
 - no review thread is open;
 - the PR's branch has no new commits since this run started except yours and those a sync brought in from `master` (anyone else's need @gitluis's fresh approval);
 - no other open PR must merge first (the **Merge order** line, or a stack);
-- no `Blocked by` issue in the **Issues** section is still open, and no issue this PR closes is blocked by an open issue: read each closed issue's GitHub dependencies (`GET /repos/{owner}/{repo}/issues/{N}/dependencies/blocked_by`, one request per issue). Another PR may have set that dependency without touching this description (`CONTRIBUTING.md` §4);
+- no `Blocked by` issue in the **Issues** section is still open, and no issue this PR closes is blocked by an open issue: read each closed issue's GitHub dependencies (`GET /repos/{owner}/{repo}/issues/{N}/dependencies/blocked_by`, one request per issue) and the `Blocked by` lines in its **Related issues**, since an issue filed through a form may have the line without the dependency. Another PR may have set that dependency without touching this description (`CONTRIBUTING.md` §4);
 - @gitluis typed this run, without `--no-merge` (Approval, above).
 
 With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking.

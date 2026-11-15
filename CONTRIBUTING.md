@@ -16,7 +16,7 @@ Issues are the backlog. Every change starts as an issue, and every pull request 
 
 - **One goal per issue:** one bug, one feature, one finding. A pull request may close several.
 - **Use a form.** **New issue** offers three: **Bug**, **Feature** and **Task**. Blank issues are turned off. A filed form writes each field's name as a `###` heading with the answer under it, and an empty optional field reads `_No response_`. An issue filed any other way (by Claude through `/new-issue`, for example) uses the same headings in the same order.
-- **Related issues** is required in every form: `Blocked by #N` (must be done first), `Blocks #N`, `Related to #N`, or "None". A `Blocked by` is also set as a GitHub issue dependency, so it shows on the issue and in the list.
+- **Related issues** is required in every form: `Blocked by #N` (must be done first), `Blocks #N`, `Related to #N`, or "None". Whoever files the issue also sets each `Blocked by` as a GitHub issue dependency, so it shows on the issue and in the list (`/new-issue` does it for you).
 - **Title:** the problem or the goal, in plain words and sentence case, with no period and about 60 characters at most. A bug's title is the symptom a user sees (*Readings chart is empty on phones*), not the fix. No type prefix and no version.
 
 ### Labels
@@ -84,7 +84,7 @@ Priority and milestone go on the issue only, never on its pull request.
 
 - **Every pull request is independent:** branch from the latest `master` and target `master`. Never base one on another open pull request's branch.
 - **When a change needs code from an unmerged pull request,** wait for it to merge, then branch from the updated `master`. Work can be prepared locally meanwhile, then rebased onto `master` before it's pushed.
-- **If it truly can't wait, ask @gitluis first,** naming the pull request it depends on and why. Stack only after he agrees, and record his OK in a comment on the stacked pull request (who, the date, his words).
+- **If it truly can't wait, ask @gitluis first,** naming the pull request it depends on and why. Stack only after he agrees, and record his OK in a comment on the stacked pull request: who, the date, his exact words and, when it was given in a Claude session, a link to it.
 - **In an approved stack:** branch from the pull request it depends on and set that branch as the base; add the `stacked` label, the stacked note and the merge order at the top of the description; merge each earlier pull request's new commits forward into every later branch; merge in order, retargeting the next one to `master` after its base merges.
 - **Merge order:** when one pull request must merge before another (a `Blocked by` issue whose pull request is still open, two pull requests touching the same section, or a stack), the description says so at the top: `**Merge order:** #NN → **#MM (this PR)** → #KK`.
 - **A pull request explains its effect on other pull requests in its own description** (the Summary, plus the merge order or stacked note at the top). It never edits another pull request's description for it; mentioning `#N` puts the link in that pull request's timeline.

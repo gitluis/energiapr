@@ -45,7 +45,7 @@ Links to issues filed with a contributor's go, or "None".
 
 | Check | Result | Notes |
 |---|---|---|
-| Version matches CHANGELOG, CLAUDE.md and is next after master | ✅ Pass | |
+| Version matches CHANGELOG, index.html, README and CLAUDE.md, and is next after master | ✅ Pass | |
 | ... | | |
 <!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Drafts mark the version check ⏭️ Skipped: "Draft: no version yet". -->
 

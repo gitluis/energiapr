@@ -88,7 +88,7 @@ energiapr/
 │   └── workflows/
 │       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
-│   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs, session links kept (§0)
+│   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs (§0)
 │   └── skills/           ← Project skills (§0, Skills)
 │       ├── new-issue/SKILL.md ← /new-issue: file one issue with its form's headings
 │       ├── draft-pr/SKILL.md  ← /draft-pr: open a draft PR that closes an issue
