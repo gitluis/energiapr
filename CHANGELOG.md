@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-15
+
+### Docs
+- **Claude branch ruleset** (`CONTRIBUTING.md` §6): records the target of `Block Claude from pushing random branches`, `claude/**/*`, set by @gitluis on 2026-11-15, instead of saying it blocks nothing yet; GitHub shows 0 branches whenever none of them exist. Closes #112.
+
+---
+
 ## [0.7.11] — 2026-11-13
 
 ### Docs

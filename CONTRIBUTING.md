@@ -114,7 +114,7 @@ Independent pull requests merge in any order, so two may pick the same version. 
   - Force pushes and branch deletion are blocked.
   - Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
 - **`Version tags`** (created 2026-11-09, no bypass actors), on tags matching `v*`: deletion, updates (moving a tag to another commit) and force pushes are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§7, Tags).
-- **`Block Claude from pushing random branches`**, meant for Claude Code's auto-named `claude/…` working branches (`CLAUDE.md` §0). GitHub shows it targeting 0 branches while such branches exist, so it doesn't block them yet; until it does, the rule in `CLAUDE.md` §0 is what keeps them out.
+- **`Block Claude from pushing random branches`**, meant for Claude Code's auto-named `claude/…` working branches (`CLAUDE.md` §0). It targets `claude/**/*` (set 2026-11-15), so its rules apply to every such branch. GitHub shows it applying to 0 branches whenever none exist on the repository, which is the normal state.
 
 Only @gitluis changes repository settings; any change to a ruleset is recorded here.
 
