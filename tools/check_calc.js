@@ -96,6 +96,15 @@ const tlGap = Calc.timeline(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-1
 check('timeline: a missing bill keeps an empty slot', tlGap.length === 24 && tlGap.filter(s => s.value == null).map(s => s.ym).join() === '2026-03',
   tlGap.filter(s => s.value == null).map(s => s.ym).join());
 check('timeline: no bills → no slots', Calc.timeline([], [], 24).length === 0);
+// Reading dates drift and a short February fits no period end, so two bills can end in the same month
+// (illustrative dates): both keep a bar and no month shows as missing, as Calc.gaps finds no gap.
+const tRow = (start, end, kwh) => { const days = Calc.daysBetween(start, end) + 1;
+  return { id: 'bill_' + start, start, end, days, ym: end.slice(0, 7), kwh, kwhDay: kwh / days }; };
+const drift = [tRow('2025-12-02', '2026-01-01', 400), tRow('2026-01-02', '2026-01-31', 600),
+  tRow('2026-02-01', '2026-03-02', 450), tRow('2026-03-03', '2026-04-01', 420)];
+const tlDrift = Calc.timeline(drift, [], 24);
+check('timeline: two bills ending in the same month both keep a bar, no empty slot', Calc.gaps(drift).length === 0 &&
+  tlDrift.length === 4 && tlDrift.every((x, i) => x.row === drift[i]), tlDrift.map(x => x.ym + (x.row ? '' : ' (empty)')).join());
 const tr = Calc.trend(A.rows, A.pairs);
 check('trend computed over 12 bills', tr && tr.n === 12, tr && (tr.dir + ' ' + (tr.rel * 100).toFixed(1) + '%'));
 check('no gaps in the samples', A.gaps.length === 0);

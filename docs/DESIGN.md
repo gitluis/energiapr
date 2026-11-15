@@ -148,7 +148,7 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 ### 5.2 Consumption
 
 - KPIs: average kWh/month, average kWh/day (days-normalised — bills are 29–32 days), highest and lowest month, 12-month trend (linear slope in kWh/month, shown as "rising / flat / falling"). Highest and lowest are by kWh/day and **leave out estimate → catch-up pairs**, which don't show a normal month.
-- kWh a day by bill: one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most (a month with no bill keeps an empty slot). Puerto Rico summers are the AC peak, so each AC season (Jun–Oct) shown is shaded. An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high. The bar for the Highest bill is highlighted.
+- kWh a day by bill: one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most (a missing bill keeps an empty slot for each month it leaves out; two bills that end in the same month both get a bar). When older bills are left out, the chart says so (the footnote in Simple, a note in Detailed). Puerto Rico summers are the AC peak, so each AC season (Jun–Oct) shown is shaded. An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high. The bar for the Highest bill is highlighted.
 - Year-over-year table: each month vs the same month a year earlier.
 - **Tier split (required when the bill prints tiers):** base energy up to the tier threshold vs above it. Show for each bill and as averages **per rate period** (mixing periods would average two different prices):
   - avg kWh in tier 1, avg kWh in tier 2, avg total;
@@ -194,7 +194,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 | YoY | `(kwh_m − kwh_{m−12}) / kwh_{m−12}` | Also cross-check against the bill's own printed % |
 | Estimation cost | `Σ charged(pair) − Σ price_b(kwhEven_b)`, with `kwhEven_b = (kwh_est + kwh_next) × days_b / (days_est + days_next)` rounded to whole kWh (as bills count them; the other bill gets the rest) and each bill b priced at its own tiers and riders, each line rounded to the cent | Covers tier, rider and rate-change effects in one formula |
 | Catch-up pair | every estimated bill whose next bill is actual; `factor = kwhDay_next / mean(kwhDay over the 6 bills before the estimate)` | Always shown; the factor is displayed, not used as a filter |
-| kWh a day by bill | each bill's kWh/day, oldest to newest, latest 24 months; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | `Calc.timeline` |
+| kWh a day by bill | each bill's kWh/day, oldest to newest, latest 24 months, with an empty slot for each month a gap (Calc.gaps) leaves out; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | `Calc.timeline` |
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
 
 ---

@@ -1062,8 +1062,9 @@ SEASON_JS = """() => {
     values: ds.data,
     peakAt: ds.backgroundColor.map((col, i) => (col === peak ? i : -1)).filter(i => i >= 0),
     highestAt: (() => { const A = UI.analysis(), h = Calc.kpis(A.rows, A.pairs).highest;
-      return h ? Calc.timeline(A.rows, A.pairs, 24).findIndex(s => s.ym === h.ym) : -1; })(),
+      return h ? Calc.timeline(A.rows, A.pairs, 24).findIndex(s => s.row === h) : -1; })(),
     bands: ((c.options.plugins.epBands || {}).bands || []).map(b => [b.from, b.to, !!b.label]),
+    legend: [...document.querySelector('#cons-season').closest('.card').querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
     foot: (document.querySelector('#cons-season').closest('.card').innerText || '')
   };
 }"""
@@ -1093,6 +1094,32 @@ def check_consumption_timeline(page, base, fails):
         fails.append(f"{tag} amber bar at {got['peakAt']}, the Highest tile's bill is at {got['highestAt']}")
     if "One bar per bill" not in got["foot"] or "Average of" in got["foot"]:
         fails.append(f"{tag} example bills footnote: {got['foot'][-200:]!r}")
+    if "Highest month" not in got["legend"] or "your latest" in got["foot"]:
+        fails.append(f"{tag} example bills: legend {got['legend']}, footnote {got['foot'][-200:]!r}")
+
+    # Older bills left out (a 12-month chart over the 24 bills): the footnote says so, and so does a
+    # Detailed note, since Detailed has no footnote.
+    # Re-rendered in place (no navigation), so the override isn't lost to a reload.
+    def read_capped(level):
+        page.evaluate(f"ConsumptionView.MAX_MONTHS = 12; ConsumptionView._dataOf = null; setDetailLevel('{level}'); UI.render()")
+        page.wait_for_timeout(450)
+        return page.evaluate(SEASON_JS)
+
+    got = read_capped("simple")
+    if not got or got["n"] != 12 or "your latest 12 months" not in got["foot"]:
+        fails.append(f"{tag} 12-month cap, Simple: {got and got['n']} bars, footnote {got and got['foot'][-200:]!r}")
+    got = read_capped("detailed")
+    if not got or "Only your latest 12 months" not in got["foot"]:
+        fails.append(f"{tag} 12-month cap, Detailed: no note saying older bills are left out")
+    page.evaluate("ConsumptionView.MAX_MONTHS = 24; ConsumptionView._dataOf = null; setDetailLevel('simple'); UI.render()")
+
+    # Only an estimate and its catch-up: no Highest tile, so no amber bar and no "Highest month" in the legend.
+    page.evaluate("""() => { const p = UI.analysis().pairs[0];
+      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id), 'user'); }""")
+    got = read()
+    if not got or got["n"] != 2 or got["peakAt"] or "Highest month" in got["legend"]:
+        fails.append(f"{tag} estimate + catch-up only: amber at {got and got['peakAt']}, legend {got and got['legend']}")
+    load_samples(page, base)
 
     # Six bills crossing New Year (the bug): Sep 2025 → Feb 2026, in order, with both years.
     page.evaluate("""() => UI.setBills(State.bills.filter(b => b.period.end.slice(0, 7) >= '2025-09'

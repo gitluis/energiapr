@@ -21,9 +21,14 @@ const ConsumptionView = {
     const trend = Calc.trend(A.rows, A.pairs);
     const kpis = Calc.kpis(A.rows, A.pairs);
     const line = Calc.timeline(A.rows, A.pairs, ConsumptionView.MAX_MONTHS);
+    // The amber bar is the Highest tile's bill, so the tile and the chart always agree
+    // (-1 when it isn't on the chart: older than the latest months, or no Highest at all).
+    const peakIdx = kpis.highest ? line.findIndex(s => s.row === kpis.highest) : -1;
+    const runs = ConsumptionView.seasonRuns(line);
+    const clipped = line.filter(s => s.row).length < A.rows.length;
     const tiers = A.threshold == null ? [] : Calc.tiers(A.rows, A.periods);
     ConsumptionView._dataOf = A;
-    ConsumptionView._data = { trend, kpis, line, tiers, bench: ConsumptionView.benchmark() };
+    ConsumptionView._data = { trend, kpis, line, peakIdx, runs, clipped, tiers, bench: ConsumptionView.benchmark() };
     return ConsumptionView._data;
   },
 
@@ -102,16 +107,20 @@ const ConsumptionView = {
 
   /* ---------- 3. kWh a day, by month ---------- */
   seasonCard(A, d) {
-    const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }, { label: t('cons.legend.peak'), kind: 'peak' }];
-    if (ConsumptionView.seasonRuns(d.line).length) legend.push({ label: t('cons.legend.season'), kind: 'season' });
+    const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }];
+    if (d.peakIdx >= 0) legend.push({ label: t('cons.legend.peak'), kind: 'peak' });
+    if (d.runs.length) legend.push({ label: t('cons.legend.season'), kind: 'season' });
     if (d.bench) legend.push({ label: t('cons.legend.bench'), kind: 'dash' });
-    const clipped = d.line.length && A.rows.some(r => r.ym < d.line[0].ym);
-    const foot = [t('cons.foot.perBill'), clipped ? t('cons.foot.latest', { n: ConsumptionView.MAX_MONTHS }) : null,
+    const foot = [t('cons.foot.perBill'), d.clipped ? t('cons.foot.latest', { n: ConsumptionView.MAX_MONTHS }) : null,
       A.pairs.length ? t('cons.foot.spread') : null,
       d.bench ? t('cons.foot.bench', { kwh: Fmt.num(d.bench.row.kwhPerMonth), years: ConsumptionView.benchYears(d.bench) }) : null].filter(Boolean).join(' · ');
     let notes = '';
     if (isDetailed()) {
       notes += `<div class="note"><h3>${escapeHtml(t('cons.note.month.title'))}</h3><p>${escapeHtml(t('cons.note.month.text'))}</p></div>`;
+      if (d.clipped) {
+        const n = ConsumptionView.MAX_MONTHS;
+        notes += `<div class="note"><h3>${escapeHtml(t('cons.note.latest.title', { n }))}</h3><p>${escapeHtml(t('cons.note.latest.text', { n }))}</p></div>`;
+      }
       if (A.pairs.length) notes += `<div class="note"><h3>${escapeHtml(t('cons.note.spread.title'))}</h3><p>${escapeHtml(t('cons.note.spread.text'))}</p></div>`;
       if (d.bench) {
         notes += `<div class="note"><h3>${escapeHtml(t('cons.note.bench.title'))}</h3><p>${escapeHtml(t('cons.note.bench.text', { kwh: Fmt.num(d.bench.row.kwhPerMonth), day: Fmt.num(d.bench.perDay, 1) }))}
@@ -134,13 +143,11 @@ const ConsumptionView = {
   },
 
   drawSeason(A, d) {
-    const line = d.line, yms = line.map(s => s.ym);
+    const line = d.line, yms = line.map(s => s.ym), peakIdx = d.peakIdx;
     const vals = line.map(s => (s.value == null ? null : +s.value.toFixed(1)));
-    // The amber bar is the Highest tile's bill, so the tile and the chart always agree.
-    const peakIdx = d.kpis.highest ? line.findIndex(s => s.row === d.kpis.highest) : -1;
     const top = Math.max.apply(null, vals.filter(v => v != null).concat(d.bench ? [d.bench.perDay] : []));
     // Label every band wide enough for the words; if none is, label the widest.
-    const runs = ConsumptionView.seasonRuns(line);
+    const runs = d.runs;
     const widest = runs.reduce((a, r) => (a && a.to - a.from >= r.to - r.from ? a : r), null);
     const bands = runs.map(r => ({ from: r.from, to: r.to, colorVar: '--season', labelColorVar: '--season-ink',
       label: (r.to - r.from >= 2 || r === widest) ? t('cons.legend.season') : '' }));
