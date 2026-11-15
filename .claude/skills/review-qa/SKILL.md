@@ -121,7 +121,7 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
    - **You can test it and it fails:** leave it unticked, add `Failed: <what happened>`, and hold.
    - **You can't test it** (taste, wording, a real device, or @gitluis's own bills): leave it unticked and hold.
 3. Under the list, add: `Boxes ticked by Claude during /review-qa on <YYYY-MM-DD>, each after a passing test (CLAUDE.md §0).`
-4. Every issue the PR closes has a type label and is assigned to whoever did the work, and each closed bug has a priority. Fix a missing type label; assign a missing assignee to the contributor who opened the PR or asked for it; ask @gitluis for a missing priority.
+4. Every issue the PR closes has a type label and is assigned to whoever did the work, and each closed bug has a priority. Fix a missing type label; assign a missing assignee to the session's person (`CLAUDE.md` §0, Skills); ask @gitluis for a missing priority.
 
 ## 6. Merge or hold
 

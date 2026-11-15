@@ -49,7 +49,7 @@ Priority and milestone go on the issue only, never on its pull request.
 
 ### Assignee, milestone and closing
 
-- **Assignee:** an issue stays unassigned until someone picks it up. Whoever starts the work assigns themselves, at the latest when the draft pull request is opened.
+- **Assignee:** an issue stays unassigned until someone picks it up. Whoever starts the work assigns themselves, at the latest when the draft pull request is opened. When Claude opens the draft, it assigns the person in that session (`CLAUDE.md` §0).
 - **Needs @gitluis's decision:** mention @gitluis in a comment on the issue, saying what needs deciding. The mention notifies him.
 - **Milestone:** consider whether the issue fits an open milestone, and **ask @gitluis before assigning one**.
 - **Won't fix:** close the issue as **not planned**, with the reason in the closing comment. A duplicate is closed as **duplicate**, linking the other issue.
@@ -106,14 +106,15 @@ Independent pull requests merge in any order, so two may pick the same version. 
 - **No merge while a `Blocked by` issue is still open:** one listed in the pull request's **Issues** section, or one set as a GitHub dependency on any issue it closes (§4). Nor before the pull requests listed ahead of it in its merge order.
 - **Merge with a merge commit** titled `<pull request title> (#N)`. GitHub then closes every issue the description lists with `Closes #N`, and deletes the branch.
 
-**GitHub enforcement.** The repository is private, on @gitluis's GitHub Pro plan (since 2026-11-06), which enforces rulesets on private repositories. Ruleset `master` (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too):
+**GitHub enforcement.** The repository is private, on @gitluis's GitHub Pro plan (since 2026-11-06), which enforces rulesets on private repositories. It has three rulesets, listed by their names under **Settings → Rules**:
 
-- A pull request is required before merging into `master`, with 0 required approvals (the author can't approve their own pull request; chat approvals are recorded as comments).
-- Every review conversation must be resolved before merging.
-- Force pushes and branch deletion are blocked.
-- Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
-
-Tag ruleset `Version tags` (created 2026-11-09, no bypass actors): on tags matching `v*`, deletion, updates (moving a tag to another commit) and force pushes are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§7, Tags).
+- **`Block force-push to master`** (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too), on `master`:
+  - A pull request is required before merging into `master`, with 0 required approvals (the author can't approve their own pull request; chat approvals are recorded as comments).
+  - Every review conversation must be resolved before merging.
+  - Force pushes and branch deletion are blocked.
+  - Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
+- **`Version tags`** (created 2026-11-09, no bypass actors), on tags matching `v*`: deletion, updates (moving a tag to another commit) and force pushes are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§7, Tags).
+- **`Block Claude from pushing random branches`**, meant for Claude Code's auto-named `claude/…` working branches (`CLAUDE.md` §0). GitHub shows it targeting 0 branches while such branches exist, so it doesn't block them yet; until it does, the rule in `CLAUDE.md` §0 is what keeps them out.
 
 Only @gitluis changes repository settings; any change to a ruleset is recorded here.
 

@@ -43,7 +43,7 @@ Notes:
 - **Exactly one type label** (`CONTRIBUTING.md` §2, Labels): `bug` for the Bug form; `new-feature` or `enhancement` for Feature; `task`, `test`, `docs`, `workflow` or `data` for Task.
 - **A page label** when the issue is about one page; none for shared or core code. `design` or `accessibility` when they fit.
 - **Priority:** `high`, `medium` or `low`, required on a bug and judged by the effect on the user. Allowed on other issues only when the contributor asked for one or it clearly matters.
-- **Assignee:** none. The issue stays unassigned until someone picks it up (`CONTRIBUTING.md` §2), unless the contributor says they're taking it now; then assign them.
+- **Assignee:** none. The issue stays unassigned until someone picks it up (`CONTRIBUTING.md` §2), unless the session's person says they're taking it now; then assign them (`CLAUDE.md` §0, Skills).
 - **Needs @gitluis's decision:** when something in the issue is his call, add a comment mentioning @gitluis that says what needs deciding.
 - **Milestone:** don't assign one. If an open milestone fits, name it in the report and ask.
 

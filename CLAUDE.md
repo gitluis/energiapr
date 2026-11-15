@@ -38,6 +38,8 @@ Three project skills in `.claude/skills/` carry out `CONTRIBUTING.md`. A contrib
 - **`/draft-pr [branch] [short title]`** opens one draft pull request that closes the work's issue(s). It is the go for that one draft. It stops when the work has no issue and asks for `/new-issue` first; it never files an issue itself.
 - **`/review-qa [effort] [flags] [--no-merge] <target>`** reviews, tests, ticks the checklist and merges one ready pull request. Started by @gitluis without `--no-merge`, it is his approval to merge once every check passes, covering the commits added during that run. Started by anyone else, or by Claude at a contributor's request, it runs as `--no-merge`: everything but the merge.
 
+**Assignee:** when a skill assigns an issue, it assigns the session's person: the GitHub account this session acts as (the login the GitHub tools report, such as `get_me`). Claude itself can't be assigned.
+
 Each skill's `SKILL.md` has its steps.
 
 ---
