@@ -1,4 +1,4 @@
-# Tag every version merged to master as vX.Y.Z (CLAUDE.md §9, Tags).
+# Tag every version merged to master as vX.Y.Z (CONTRIBUTING.md §7, Tags).
 # Runs on each push to master (only merged PRs reach it) and on demand from the Actions tab.
 # The first run also tags every earlier version. Tags only; GitHub Releases stay manual.
 name: Tag versions
