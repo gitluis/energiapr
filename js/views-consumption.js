@@ -174,7 +174,7 @@ const ConsumptionView = {
             title: items => Fmt.monthYear(yms[items[0].dataIndex]),
             label: item => ' ' + Fmt.num(item.raw, 1) + ' ' + t('unit.kwhDay') } },
           epBands: { bands },
-          epBarValues: { datasetIndex: 0, format: v => Fmt.num(v, 1) },
+          epBarValues: { datasetIndex: 0, format: v => Fmt.num(v, 1), first: peakIdx },
           epHLine: d.bench ? { value: d.bench.perDay, label: t('cons.benchLabel', { v: Fmt.num(d.bench.perDay, 1) }) } : {}
         }
       },

@@ -1065,6 +1065,7 @@ SEASON_JS = """() => {
       return h ? Calc.timeline(A.rows, A.pairs, 24).findIndex(s => s.row === h) : -1; })(),
     bands: ((c.options.plugins.epBands || {}).bands || []).map(b => [b.from, b.to, !!b.label]),
     legend: [...document.querySelector('#cons-season').closest('.card').querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
+    labels: c.$epBarValues || [],
     foot: (document.querySelector('#cons-season').closest('.card').innerText || '')
   };
 }"""
@@ -1149,7 +1150,30 @@ def check_consumption_timeline(page, base, fails):
       return [s.scrollLeft, s.scrollWidth - s.clientWidth]; }""")
     if pos[1] <= 0 or abs(pos[0] - pos[1]) > 1:
         fails.append(f"{tag} phone: chart opens at scroll {pos[0]} of {pos[1]}, not at the newest bill")
+    # Value labels (#102): no two drawn labels touch; the amber bar and the newest bar keep theirs.
+    got = page.evaluate(SEASON_JS)
+    check_bar_labels(got, f"{tag} phone", fails, must_skip=True)
     page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto(f"{base}#/consumption")
+    page.wait_for_timeout(450)
+    check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails, must_skip=False)
+
+
+def check_bar_labels(got, tag, fails, must_skip):
+    """Bar value labels: at least ChartKit's 4 px apart, amber and newest bars labelled; on desktop every bar is."""
+    boxes, gap = got["labels"], 4
+    touching = [(a["i"], b["i"]) for k, a in enumerate(boxes) for b in boxes[k + 1:]
+                if a["x0"] < b["x1"] + gap and b["x0"] < a["x1"] + gap and a["y0"] < b["y1"] + gap and b["y0"] < a["y1"] + gap]
+    if touching:
+        fails.append(f"{tag} value labels touch on bars {touching}")
+    shown = {b["i"] for b in boxes}
+    bars = [i for i, v in enumerate(got["values"]) if v is not None]
+    if got["highestAt"] not in shown or bars[-1] not in shown:
+        fails.append(f"{tag} value labels: amber bar {got['highestAt']} or newest bar {bars[-1]} unlabelled ({sorted(shown)})")
+    if must_skip and len(shown) == len(bars):
+        fails.append(f"{tag} every bar labelled at phone width: expected some left out on the example bills")
+    if not must_skip and len(shown) != len(bars):
+        fails.append(f"{tag} only {len(shown)} of {len(bars)} bars labelled on desktop")
 
 
 def main():

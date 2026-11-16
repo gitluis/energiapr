@@ -788,20 +788,37 @@ const ChartKit = {
     }
   },
 
-  /** options.plugins.epBarValues = { datasetIndex, format(v) } — value above each bar */
+  /** options.plugins.epBarValues = { datasetIndex, format(v), first } — value above each bar.
+   *  A label that would touch one already drawn (narrow screens, neighbouring bars of similar height) is left out;
+   *  the tooltip still shows it. Placed first: bar `first` (e.g. the highest month), then newest to oldest.
+   *  The labels drawn are kept on chart.$epBarValues as { i, x0, x1, y0, y1 } boxes, for the checks. */
   barValues: {
     id: 'epBarValues',
+    GAP: 4,
     afterDatasetsDraw(chart, args, o) {
       if (!o || !o.format) return;
       const ds = chart.data.datasets[o.datasetIndex || 0];
       const meta = chart.getDatasetMeta(o.datasetIndex || 0);
-      const ctx = chart.ctx;
+      const ctx = chart.ctx, gap = ChartKit.barValues.GAP, h = 11;
       ctx.save();
       ctx.font = '600 11px ' + ChartKit.fontMono();
       ctx.fillStyle = ChartKit.css('--ink');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      meta.data.forEach((el, i) => { if (ds.data[i] != null) ctx.fillText(o.format(ds.data[i]), el.x, el.y - 4); });
+      const order = meta.data.map((el, i) => i).reverse();
+      if (o.first != null && o.first >= 0 && o.first < order.length) order.splice(order.indexOf(o.first), 1), order.unshift(o.first);
+      const drawn = [];
+      order.forEach(i => {
+        const el = meta.data[i];
+        if (!el || ds.data[i] == null) return;
+        const text = o.format(ds.data[i]), w = ctx.measureText(text).width;
+        const box = { i, x0: el.x - w / 2, x1: el.x + w / 2, y0: el.y - 4 - h, y1: el.y - 4 };
+        const clash = drawn.some(b => box.x0 < b.x1 + gap && b.x0 < box.x1 + gap && box.y0 < b.y1 + gap && b.y0 < box.y1 + gap);
+        if (clash) return;
+        drawn.push(box);
+        ctx.fillText(text, el.x, el.y - 4);
+      });
+      chart.$epBarValues = drawn;
       ctx.restore();
     }
   },
