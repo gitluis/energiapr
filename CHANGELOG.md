@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-16
+
+### Technical
+- **`Calc.seasonality` removed** (#114): since v0.7.13 the Consumption chart draws `Calc.timeline`, and no page called `Calc.seasonality` (the mean kWh a day per calendar month) any more. Removed from `js/calc.js` with its check in `tools/check_calc.js`; `CLAUDE.md` §3 describes `calc.js` without it. No change in the app.
+
 ## [0.7.13] — 2026-11-13
 
 ### Consumption
