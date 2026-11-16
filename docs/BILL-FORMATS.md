@@ -35,7 +35,7 @@ Labels below are as the PDF's text layer gives them (what pdf.js reads), which i
 - **Page 2:** static explanation of charges, subsidies, reconciliation clauses and Ley 57-2014 objection rights (source text for the "Why can they charge this?" explainer). Its prose mentions "contadores" (meters), so a meter-heading search must not stop at the first match.
 - **Page 3:**
   - *Detalle de la cuenta:* "Balance" (with "Pague Inmediatamente" when the previous amount is unpaid), "Cantidad adeudada del periodo anterior", "Pagos acreditados" (printed without a sign), "Cargos corrientes", "Cantidad Total Adeudada", then "Depósito(s) o bono(s) recibido(s): $…" below the box. "Balance" is the previous amount less the payments; the total is previous + payments + current charges.
-  - *Desglose* pie: Tarifa Base – Cargo Variable / Cargo de Combustible / Compra de Energía / Subsidios, CILTA y Otros / Tarifa Base – Cargo Fijo. The Costs tab mirrors this pie so users can reconcile with paper. In the text layer its labels and percentages interleave with the *Detalle de la cuenta* lines (two columns merged), so each amount is read right after its own label.
+  - *Desglose* pie: Tarifa Base – Cargo Variable / Cargo de Combustible / Compra de Energía / Subsidios, CILTA y Otros / Tarifa Base – Cargo Fijo. The parser doesn't read the pie; the Costs page, not built yet (`docs/DESIGN.md` §12.1), is designed to mirror it so users can reconcile with paper. In the text layer its labels and percentages interleave with the *Detalle de la cuenta* lines (two columns merged), so each amount is read right after its own label.
   - *Información del medidor y del servicio:* "Dirección del servicio" and "ID localidad" (never read); "Tarifa: <tariff> Periodo: <dd-mmm-yyyy> a <dd-mmm-yyyy> Próxima lectura: <dd-mmm>". Meter table columns, left to right: **Número de contador · Fecha de lectura · Lectura actual (the reading-type marker right after it) · Fecha de lectura anterior · Lectura anterior · Consumo kWh · Días · Constante**. Its header wraps over several text lines; the row reads, for example (illustrative): `000123456 1-sep 5100.00 L 1-ago 5000.00 1,000.00 31 10`. Reading dates are `d-mmm` with no year; readings and kWh print with two decimals; the constant is 10.
   - *Detalle de los cargos corrientes:* "DESCRIPCIÓN TARIFA CARGO", then "Cargos por Servicio" (Cargo por Cliente, the two Cargo por Consumo lines, "Subtotal"), "Cláusulas de Reconciliación" (one "Cláusula …" line each, "Subtotal") and "Total", which equals "Cargos corrientes".
 - **Billing period and days:** the period runs **from the previous reading date to the current reading date**, and "Días" counts the days between them (one less than counting both ends). Consecutive bills share the boundary date: one bill's end is the next bill's start, and its current reading is the next bill's previous reading.
@@ -133,11 +133,11 @@ Net effect, worked from the published rates for an **illustrative 1,000-kWh mont
 - The parser still accepts a label appearing twice with different rates (cheap insurance; LUMA could prorate in a future rate change).
 - **App implication:** when a bill's period starts before a rate change's effective date but is billed wholly at the new rates, the rate-change card says so plainly and shows the difference against a day-weighted split, computed from the user's own bill. The card presents this as information, not an accusation, and cites the order's wording.
 
-### Generation mix (for the Fuel Check)
+### Generation mix (for the Fuel Check, not built yet: `docs/DESIGN.md` §12.1)
 
 - Fuel rider (FCA) ↔ oil and gas burned by PREPA/Genera units: **No. 6 residual** (steam units), **No. 2 diesel** (combustion turbines), **LNG** at San Juan 5&6 (proxy: Henry Hub).
 - Purchased-power rider (PPCA) ↔ private plants: **EcoEléctrica** (gas-indexed, proxy: Henry Hub), **AES Guayama** (coal, contract through 2027), solar farms.
-- Default heat-rate assumptions live in `reference/heat-rates.json`.
+- Default heat-rate assumptions are to be cited in `reference/heat-rates.json`, which doesn't exist yet (`docs/DESIGN.md` §12.3).
 
 ### Corrected bills ("Ajustado"): from LUMA's filing, not yet seen on a real bill
 

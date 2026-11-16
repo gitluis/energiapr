@@ -1,4 +1,4 @@
-/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.7). Opened from the gear, not a tab.
+/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.5). Opened from the gear, not a tab.
  * Visual design not mocked up yet (Q20): reuses the system in VISUAL-DESIGN.md.
  */
 'use strict';
