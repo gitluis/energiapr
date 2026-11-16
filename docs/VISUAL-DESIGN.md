@@ -1,6 +1,6 @@
 # EnergíaPR — Visual Design
 
-> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Costs, Fuel Check, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
+> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Settings was built from this system without a mockup (Q20). Pages not built yet are listed in `docs/DESIGN.md` §12; this document covers only what is built.
 >
 > This document says how the app *looks and reads*. What each tab computes and why is in `docs/DESIGN.md`; utility wording (labels, reading markers, rider names, contacts) comes from the utility's profile in `docs/BILL-FORMATS.md`. Every figure quoted here comes from the synthetic samples in `samples/`.
 >
@@ -37,7 +37,7 @@ The user never sees the words "Simple" or "Detailed": the default view has no na
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.7).
+- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.4).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
@@ -75,7 +75,7 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 **Header** (white, 1 px bottom border), wrapping on narrow screens, left to right:
 
 1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
-2. **Tabs**: Home · Consumption · Readings · Costs · Fuel Check · Big Consumers. Every tab is an icon and its name (house, light bulb, dial; the other three get icons when built). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
+2. **Tabs**: Home · Consumption · Readings. Every tab is an icon and its name (house, light bulb, dial). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
 3. **Controls**, right-aligned:
    - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
    - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
@@ -131,7 +131,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 
 Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
-**Dark theme**: Settings offers a theme option, but the dark palette is **not designed yet** (`docs/OPEN-QUESTIONS.md` Q19). Until it is, the app ships light only.
+**Light only.** There is no dark palette and no theme control (`docs/OPEN-QUESTIONS.md` Q19).
 
 ### 5.2 Type
 
@@ -192,12 +192,12 @@ Shared rules:
 | Chart | Tab | Spec |
 |---|---|---|
 | **Last 24 bills** | Home | Bars of kWh per bill on the left axis. A line of the all-in ¢/kWh on the right axis, drawn in `--ink` with a white halo, with its endpoint dotted and labelled. Bars up to 40 px wide. Hatched estimated bars, a corrected outline, the rate-period boundary, month labels and a year label at each January. |
-| **kWh a day, by month** | Consumption | 12 bars (Jan–Dec), each averaging that calendar month across years, with its value on top. Bars up to 64 px wide. The peak bar is `--peak` (amber); the Highest tile's figure stays ink. An AC-season band (`--season`) runs Jun–Oct. An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
+| **kWh a day, by month** | Consumption | One bar per bill, oldest on the left and newest on the right, for the latest 24 months at most; a missing bill keeps an empty slot for each month it leaves out. Each bar has its value on top. Bars up to 64 px wide. Month labels and a year label under the first bar and each January, as on Home. The Highest tile's bill is `--peak` (amber), and the legend shows **Highest month** only when that bill is on the chart; the tile's figure stays ink. An AC-season band (`--season`) shades each Jun–Oct stretch shown, labelled when at least three months wide (or the widest one). An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar (44 px tall) per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell (64 px tall) per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two horizontal bars, 20 px tall (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
 
-Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
+Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and Consumption charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
 
 ---
 
@@ -210,7 +210,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | # | Simple | Detailed |
 |---|---|---|
 | 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh a day" and "¢ per kWh, all-in" beside it; chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
-| 2 | **Flags** row: estimated count · fuel share · rate change (§5.1 rule). | The same flags as full sentences. |
+| 2 | **Flags** row: estimated count · missing months · fuel share (only when it is the biggest piece) · rate change (§5.1 rule). | The same flags as full sentences. |
 | 3 | **Chart card** "Last 24 bills", footnote "1 kWh = a 1,000-watt hair dryer running for 1 hour". | Subtitle, plus two notes: "What is a kWh?" and "Why the shaded area?". |
 | 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. | Same, plus a note that corrected bills show the rebilled amount once. |
 
@@ -220,7 +220,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 |---|---|---|
 | 1 | Eyebrow with the date range and a trend chip ("Rising · last 12 months"). | The average and trend sentences, and the kWh-a-day note. |
 | 2 | **4 stat tiles**: average a month, average a day, highest, lowest (kWh a day, leaving out estimate/catch-up pairs). | 5 tiles (adds the trend), plus a note on the exclusion. |
-| 3 | **Chart card** "kWh a day, by month", footnote "Average of both years · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, and the smoothing note. |
+| 3 | **Chart card** "kWh a day, by month", footnote "One bar per bill, oldest to newest · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, the smoothing note, and a note when older bills are left out. |
 | 4 | **Tier card**: one stacked bar per rate period, each with its chip. | Two comparison cards, one per rate period: stacked bar, a table (kWh, cost, price each) and the premium sentence, then a note that base energy is only part of the price. |
 | 5 | Expander **"Show year over year"**: month, this year, year before, change, note chip. | Adds kWh a day for both years and longer notes. |
 

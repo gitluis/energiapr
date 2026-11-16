@@ -10,7 +10,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - **Claude branch ruleset** (`CONTRIBUTING.md` §6): records the target of `Block Claude from pushing random branches`, `claude/**/*`, set by @gitluis on 2026-11-15, instead of saying it blocks nothing yet; GitHub shows 0 branches whenever none of them exist. Closes #112.
 
----
+## [0.7.13] — 2026-11-13
+
+### Consumption
+- **"kWh a day, by month" runs oldest to newest** (`js/views-consumption.js`, `Calc.timeline` in `js/calc.js`): one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most, with a year label under the first bar and each January as on Home. Before, the chart had 12 fixed bars, January to December, each averaging that month across years: with bills that crossed New Year but covered less than a year, newer bills showed up before older ones with no year, so it read as if all were from one year (#59). A missing bill keeps an empty slot for each month it leaves out, and two bills that end in the same month (reading dates drift) both keep their bar. The AC-season band shades each June–October stretch shown, and its legend entry only appears when one is shown. The amber bar is now the Highest tile's bill, so tile and chart always agree; its **Highest month** legend entry shows only when that bill is on the chart.
+- **Copy** (`js/i18n/consumption.js`, English and Spanish): the footnote says "One bar per bill, oldest to newest" (plus "your latest 24 months" when older bills are left out, which Detailed says in a note of its own) instead of "Average of your bills for each month"; the Detailed subtitle and the chart's screen-reader label name the highest and lowest bills with their year.
+
+### Docs
+- `docs/DESIGN.md` §5.2 and §6, `docs/VISUAL-DESIGN.md` §7 and §8.2: the chart described as a timeline of bills.
+
+### Technical
+- **Checks** (`tools/check_calc.js`, `tools/check_app.py`): `Calc.timeline` order, gaps, two bills ending in the same month and the 24-month cap; on the page, six bills crossing New Year in order with their years, the AC bands for two years of example bills, the amber bar on the Highest bill, the left-out-bills footnote and Detailed note, and no **Highest month** legend entry when no bar is amber.
+
+## [0.7.12] — 2026-11-13
+
+### Docs
+- **Docs describe what is built** (#57): the docs now say what the app does today, not what it will do.
+  - `README.md` opens with the title and its purpose right after it. "What it will do" becomes **What it does**, covering only Home, Consumption and Readings. Status and the button names ("Try with example bills", "Add your bills") match the app.
+  - `docs/DESIGN.md`: a new **§12 Not built yet** holds the Costs, Fuel Check and Big Consumers specs (were §5.4–5.6), fuel and appliance data, the fuel lag, the printed 13-month history, the overlap check and the unbuilt Settings items. Settings becomes §5.4 and describes what it has. The status line no longer says "nothing implemented". §9 describes the real i18n files (`js/i18n/<area>.js`, `.one` / `.other` plurals), and §8 the one reference file, `reference/household-kwh.js`.
+  - `CLAUDE.md`: §1 and §3 list only real pages and files (no `views-costs/fuel/consumers.js`, fuel-price or appliance files), and §3 now lists every file in `tools/`, including `tag_versions.py` and `check_tag_versions.py`; §4 and §6 drop rules and view ids for pages that don't exist.
+  - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings; the Home flags row lists the missing-months flag. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
+  - `js/views-settings.js`, `js/i18n/settings.js`: comments point to DESIGN.md §5.4 (comments only, no behaviour change).
 
 ## [0.7.11] — 2026-11-13
 
