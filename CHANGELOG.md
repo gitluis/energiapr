@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-16
+## [0.7.17] — 2026-11-16
 
 ### Consumption
 - **Bar values no longer run together on phones** (#102, `ChartKit.barValues` in `js/ui.js`, `js/views-consumption.js`): on **kWh a day, by month**, two neighbouring tall bars of similar height could print their values touching ("47.347.3"). Each value is now measured, and one that would come within 4 px of a value already drawn is left out; the tooltip still shows it. The Highest month's bar is labelled first, then bars from newest to oldest, so the amber bar and the newest bill always keep theirs. Desktop is unchanged (every bar has room for its value).
