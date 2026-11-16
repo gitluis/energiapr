@@ -1181,15 +1181,88 @@ def check_consumption_timeline(page, base, fails):
     page.evaluate("setLang('en')")
     load_samples(page, base)
 
-    # Phone width: the chart scrolls sideways and opens at the newest bill.
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(f"{base}#/consumption")
-    page.wait_for_timeout(450)
-    pos = page.evaluate("""() => { const s = document.querySelector('#cons-season').closest('.chart-scroll');
-      return [s.scrollLeft, s.scrollWidth - s.clientWidth]; }""")
-    if pos[1] <= 0 or abs(pos[0] - pos[1]) > 1:
-        fails.append(f"{tag} phone: chart opens at scroll {pos[0]} of {pos[1]}, not at the newest bill")
-    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+SCROLL_JS = """id => { const cv = document.getElementById(id); const s = cv && cv.closest('.chart-scroll');
+  return s ? [Math.round(s.scrollLeft), s.scrollWidth - s.clientWidth] : null; }"""
+SCROLLERS = {"home": "home-chart", "consumption": "cons-season", "costs": "costs-chart"}
+
+
+def check_phone_scroll(browser, args, base, fails):
+    """Phone width (#101): every sideways-scrolling bill chart opens at the newest bill; a page that redraws
+    itself (More detail, language, a tap on a Costs bar) keeps the chart where it was scrolled; a page opened
+    again starts at the newest bill."""
+    errors = []
+    ctx, page = open_page(browser, args, errors, viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    try:
+        page.goto(base)
+        load_samples(page, base)
+        registered = page.evaluate("Object.keys(Views)")
+        views = [v for v in SCROLLERS if v in registered]
+        if len(views) < len(SCROLLERS):
+            fails.append(f"[phone scroll] pages missing: {[v for v in SCROLLERS if v not in registered]}")
+
+        def pos(view):
+            return page.evaluate(SCROLL_JS, SCROLLERS[view])
+
+        def at_end(p):
+            return p and p[1] > 0 and abs(p[0] - p[1]) <= 1
+
+        for lang in ["en", "es"]:
+            for level in ["simple", "detailed"]:
+                page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+                for view in views:
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(250)
+                    p = pos(view)
+                    if not at_end(p):
+                        fails.append(f"[phone scroll {lang} {level} {view}] chart opens at {p}, not at the newest bill")
+        page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+        for view in views:
+            tag = f"[phone scroll {view}]"
+            page.goto(f"{base}#/{view}")
+            page.wait_for_timeout(250)
+            page.evaluate("id => { document.getElementById(id).closest('.chart-scroll').scrollLeft = 0; }", SCROLLERS[view])
+            page.evaluate("setDetailLevel('detailed')")
+            page.wait_for_timeout(250)
+            p = pos(view)
+            if not p or p[0] != 0:
+                fails.append(f"{tag} More detail redraw moved the chart to {p}, not kept at the oldest bill")
+            page.evaluate("setLang('es')")
+            page.wait_for_timeout(250)
+            p = pos(view)
+            if not p or p[0] != 0:
+                fails.append(f"{tag} language redraw moved the chart to {p}, not kept at the oldest bill")
+            page.evaluate("setLang('en'); setDetailLevel('simple')")
+            page.wait_for_timeout(250)
+            page.goto(f"{base}#/settings")
+            page.goto(f"{base}#/{view}")
+            page.wait_for_timeout(250)
+            if not at_end(pos(view)):
+                fails.append(f"{tag} opened again at {pos(view)}, not at the newest bill")
+
+        if "costs" in views:
+            tag = "[phone scroll costs tap]"
+            page.goto(f"{base}#/costs")
+            page.wait_for_timeout(250)
+            page.evaluate("""() => { const s = document.getElementById('costs-chart').closest('.chart-scroll');
+              s.scrollIntoView({ block: 'center' }); s.scrollLeft = 0; }""")
+            pt = page.evaluate("""() => { const cv = document.getElementById('costs-chart'); const c = Chart.getChart(cv);
+              const bar = c.getDatasetMeta(0).data[0]; const r = cv.getBoundingClientRect();
+              return [r.left + bar.x, r.top + (bar.y + bar.base) / 2 - 4]; }""")
+            page.mouse.click(pt[0], pt[1])
+            page.wait_for_timeout(300)
+            first = page.evaluate("CostsView.chartRows(UI.analysis())[0].id")
+            if page.evaluate("CostsView._sel") != first:
+                fails.append(f"{tag} tapping the oldest bar did not select its bill")
+            p = pos("costs")
+            if not p or p[0] != 0:
+                fails.append(f"{tag} tapping a bar moved the chart to {p}, away from the tapped bill")
+    except PlaywrightError as e:
+        fails.append(f"[phone scroll] could not be checked ({first_line(e)})")
+    fails += [f"[phone scroll] {e}" for e in errors]
+    ctx.close()
 
 
 def main():
@@ -1395,6 +1468,7 @@ def main():
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
 
+        check_phone_scroll(browser, args, base, fails)
         check_clear_everything(browser, args, base, fails)
         browser.close()
     httpd.shutdown()

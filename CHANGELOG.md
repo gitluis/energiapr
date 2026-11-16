@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.8.1] — 2026-11-16
+
+### Home, Costs
+- **Phone charts open at the newest bill** (#101): on narrow screens, Home's **Last 24 bills** and Costs' **Where the money went** now open scrolled to the newest bill, as Consumption's chart already did; scrolling left reaches the older ones. Before, they opened at the oldest bill with the newest off-screen to the right.
+- **A redraw keeps the scroll** (`js/ui.js`): when a page redraws itself (the More detail switch, the language, a tap on a Costs bar to see that bill), each sideways chart stays where it was scrolled, so a tapped older bar doesn't jump out of view. Opening the page again starts at the newest bill.
+
+### Technical
+- **One place for it** (`js/ui.js`): `UI.chart` scrolls any chart inside a `.chart-scroll` box to the newest bill, and `UI.renderView` remembers each chart's position while the same page redraws. Consumption's own copy of the scroll (from #60) is removed (`js/views-consumption.js`).
+- **Browser checks** (`tools/check_app.py`): a new phone-width pass for Home, Consumption and Costs, in both languages and both levels: each chart opens at the newest bill; More detail and language redraws keep a chart scrolled to the oldest bill; leaving and coming back starts at the newest again; tapping Costs' oldest bar selects it without moving the chart. It replaces the Consumption-only phone check.
+
+### Docs
+- **`docs/VISUAL-DESIGN.md` §7**: charts of bills open at the newest bill on narrow screens and keep their scroll while the page redraws.
+
 ## [0.8.0] — 2026-11-09
 
 ### Costs
