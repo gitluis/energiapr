@@ -1121,8 +1121,10 @@ def check_bill_preview(page, base, fails, tag, size):
     def bad(msg):
         fails.append(f"{tag} {msg}")
     page.evaluate("setLang('en'); setDetailLevel('simple')")
-    # the way in: Settings → Privacy
+    # the way in: Settings → Privacy, from a fresh load, so this is the first visit in this tab
     page.goto(f"{base}#/settings")
+    page.reload()
+    page.wait_for_function("State.loaded")
     page.wait_for_timeout(150)
     link = page.query_selector("a[href='#/bill-preview']")
     if not link:
@@ -1136,6 +1138,21 @@ def check_bill_preview(page, base, fails, tag, size):
     back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
     if back != "#/settings":
         bad(f"Back from a page opened from Settings goes to {back!r}")
+    # the first visit opens page 1 with the account number in the panel
+    if page.evaluate("[BillPreview.page, BillPreview.sel]") != [1, "account"]:
+        bad(f"the first visit opens {page.evaluate('[BillPreview.page, BillPreview.sel]')}, not page 1 with the account number")
+    # leaving and coming back in the same tab keeps the reader's place; a reload starts on page 1 again; nothing is stored either way
+    page.evaluate("BillPreview.showPage(4, document); BillPreview.select('history', document)")
+    keys_before = page.evaluate("Object.keys(localStorage).sort().join(',')")
+    page.goto(f"{base}#/settings"); page.wait_for_timeout(150)
+    page.goto(f"{base}#/bill-preview"); page.wait_for_timeout(300)
+    if page.evaluate("[BillPreview.page, BillPreview.sel]") != [4, "history"]:
+        bad(f"coming back in the same tab lost the place: {page.evaluate('[BillPreview.page, BillPreview.sel]')}")
+    if page.evaluate("Object.keys(localStorage).sort().join(',')") != keys_before or "page" in page.url.split("#")[-1].replace("bill-preview", ""):
+        bad("the reader's place was written to storage or the address")
+    page.reload(); page.wait_for_function("State.loaded"); page.wait_for_timeout(300)
+    if page.evaluate("[BillPreview.page, BillPreview.sel]") != [1, "account"]:
+        bad(f"after a reload the page opens {page.evaluate('[BillPreview.page, BillPreview.sel]')}, not page 1")
     if "keep" in page.inner_text("main").lower():
         bad("the page still says 'keep'")
     # the other ways in: the footer (every page, the review page included) and the welcome card

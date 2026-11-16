@@ -22,9 +22,11 @@ const BillPreview = {
   PAPER_W: 620,          // CSS px of the drawn page at 100%
   ZOOM_MIN: 0.4,
   ZOOM_MAX: 3,
-  page: 3,               // the page with the most marks opens first
+  // Where the reader is. Page 1 the first time; after that, back where they left off for as long as the tab stays open.
+  // Kept in memory only, never in storage or the address: nothing about how someone moves around the app is saved.
+  page: 1,
   FIRST: { 1: 'account', 2: 'explainer', 3: 'reading', 4: 'history' },   // what the panel shows when a page opens
-  sel: 'reading',
+  sel: 'account',
   zoom: null,            // null = fit
   sheetOpen: false,      // phones: the panel is a bottom sheet, opened by a tap
   open: { table: false, codes: false },   // the two sections under the bill start closed
