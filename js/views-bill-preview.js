@@ -1,14 +1,46 @@
-/* EnergíaPR — views-bill-preview.js: Bill Preview (DESIGN.md §5.5, VISUAL-DESIGN.md §8.4).
+/* EnergíaPR — views-bill-preview.js: privacy page 1, "What do we read from a bill?" (DESIGN.md §5.5, VISUAL-DESIGN.md §8.4).
  * Reached from Settings → Privacy (#/bill-preview), not a tab. Shows a redrawn example bill (synthetic figures from
- * js/billmap-luma.js) with every field marked by what the app does with it, a panel that follows the mark being
- * pointed at, a table of every field, and how the account number becomes a code. "More detail" is always on here
- * (detailLocked): the page is the explanation, so there is no shorter version of it.
+ * js/billmap-luma.js) with every field marked by what the app does with it, and a panel that follows the mark being
+ * pointed at. Pages 2 and 3 (views-privacy-use.js, views-privacy-stored.js) explain the codes and where things are
+ * kept; PrivacyNav below links the three. "More detail" is always on here (detailLocked): the page is the
+ * explanation, so there is no shorter version of it.
  *
  * The drawing is HTML, not an image: it zooms with CSS, its text stays selectable and readable by assistive tech,
  * and the black boxes have nothing underneath. Printed labels stay in Spanish, as on paper (docs/BILL-FORMATS.md);
  * everything around them goes through t().
  */
 'use strict';
+
+/** The three privacy pages, in order, and the bar that links each to the next (DESIGN.md §5.5). */
+const PrivacyNav = {
+  pages: [
+    { n: 1, route: 'bill-preview', key: 'pv.title.1' },
+    { n: 2, route: 'privacy-use', key: 'pv.title.2' },
+    { n: 3, route: 'privacy-stored', key: 'pv.title.3' }
+  ],
+  href(n) { return '#/' + PrivacyNav.pages[n - 1].route; },
+  /** The page's top: Back, "Privacy · n of 3", its title and the intro (HTML from the caller). */
+  top(n, intro) {
+    return `<div class="bp-top">
+        <a class="bp-back" href="${escapeAttr(UI.backHref('settings'))}">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
+        <div class="eyebrow">${escapeHtml(t('pv.eyebrow', { n }))}</div>
+        <h2 class="settings-title">${escapeHtml(t(PrivacyNav.pages[n - 1].key))}</h2>
+        ${intro}
+      </div>`;
+  },
+  /** The bar at the bottom: the previous page on the left, the next on the right. */
+  bar(n) {
+    const prev = n > 1 ? `<a class="pv-prev" href="${PrivacyNav.href(n - 1)}">← ${escapeHtml(t(PrivacyNav.pages[n - 2].key))}</a>` : '<span></span>';
+    const next = n < 3 ? `<a class="pv-next" href="${PrivacyNav.href(n + 1)}">${escapeHtml(t('pv.next', { title: t(PrivacyNav.pages[n].key) }))} →</a>` : '<span></span>';
+    return `<nav class="pv-bar" aria-label="${escapeAttr(t('pv.barLabel'))}">${prev}${next}</nav>`;
+  },
+  /** "Page 1", "Pages 1 and 3", "Pages 1, 2, 3 and 4". */
+  pagesText(pages) {
+    if (pages.length === 1) return t('bp.pages.one', { n: pages[0] });
+    const list = pages.slice(0, -1).join(', ') + ' ' + t('bp.pages.and') + ' ' + pages[pages.length - 1];
+    return t('bp.pages.many', { list });
+  }
+};
 
 registerView('bill-preview', {
   tab: false,
@@ -29,7 +61,6 @@ const BillPreview = {
   sel: 'account',
   zoom: null,            // null = fit
   sheetOpen: false,      // phones: the panel is a bottom sheet, opened by a tap
-  open: { table: false, codes: false },   // the two sections under the bill start closed
 
   /* ---------- Helpers ---------- */
   bill() { return BillMap.example.bill; },
@@ -84,40 +115,23 @@ const BillPreview = {
 
   /* ---------- Render ---------- */
   render() {
-    const P = BillPreview;
-    return `<div class="bp-top">
-        <a class="bp-back" href="${escapeAttr(UI.backHref('settings'))}">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
-        <div class="eyebrow">${escapeHtml(t('bp.eyebrow'))}</div>
-        <h2 class="settings-title">${escapeHtml(t('bp.title'))}</h2>
-        <p class="bp-intro">${tHtml('bp.intro', { utility: Profile.utility })}</p>
-      </div>
+    const P = BillPreview, u = { utility: Profile.utility };
+    return `${PrivacyNav.top(1, `<p class="bp-intro"><span class="pv-desk">${tHtml('bp.intro', u)}</span><span class="pv-phone">${tHtml('bp.intro.phone', u)}</span></p>`)}
       <div class="bp-layout">
         <section class="card bp-viewer" id="bp-viewer" aria-label="${escapeAttr(t('bp.example'))}">${P.viewer()}</section>
         <aside class="bp-side">
           <section class="card bp-nav" id="bp-nav">${P.nav()}</section>
           <section class="card bp-panel" id="bp-panel" aria-live="polite">${P.panel()}</section>
           <section class="card bp-legend" id="bp-legend">${P.legend()}</section>
+          <section class="card bp-offbill" id="bp-offbill">${P.offBill()}</section>
           <p class="flag tone-info bp-note">${UI.icon('info')}<span>${tHtml('bp.note')}</span></p>
         </aside>
       </div>
-      ${P.fold('table', t('bp.table.title'), t('bp.table.summary', { n: BillMap.fields.length }), `<div class="table-card bp-table" id="bp-table">${P.table()}</div>`)}
-      ${P.fold('codes', t('bp.codes.title'), t('bp.codes.summary'), `<div class="bp-codes" id="bp-codes">${P.codes()}</div>`)}`;
+      ${PrivacyNav.bar(1)}`;
   },
 
-  /** A section under the bill, closed until opened (by its own button or by a link that points into it). */
-  fold(name, title, summary, body) {
-    const open = BillPreview.open[name];
-    return `<section class="bp-fold${open ? ' is-open' : ''}" id="bp-fold-${name}" data-fold="${name}">
-        <button type="button" class="bp-fold-btn" aria-expanded="${open}" aria-controls="bp-fold-${name}-body">
-          <span class="bp-chev" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" focusable="false"><path d="M9 6l6 6-6 6"/></svg></span>
-          <span class="bp-fold-text"><span class="bp-fold-title">${escapeHtml(title)}</span><span class="bp-fold-sub">${escapeHtml(summary)}</span></span>
-        </button>
-        <div class="bp-fold-body" id="bp-fold-${name}-body"${open ? '' : ' hidden'}>${body}</div>
-      </section>`;
-  },
-
-  /* ---------- Viewer: the drawn page (phones also get a row of page thumbnails above it).
-     Side by side, the frame fills the card, which is as tall as the side column, so the bill scrolls inside. ---------- */
+  /* ---------- Viewer: the drawn page, whole (phones also get a row of page thumbnails above it).
+     Fit fills the card's width; the card grows to the page's height, so the bill never scrolls up and down inside. ---------- */
   viewer() {
     const P = BillPreview;
     return `<div class="bp-mpages" role="group" aria-label="${escapeAttr(t('bp.page'))}">${P.thumbs()}</div>
@@ -272,18 +286,22 @@ const BillPreview = {
   /* ---------- Side panel: the field being pointed at ---------- */
   panel() {
     const P = BillPreview, f = BillMap.field(P.sel) || BillMap.fields[0];
-    const n = BillMap.number(f.id);
-    const onPage = f.pages.indexOf(P.page) >= 0 ? P.page : f.pages[0];
-    const where = onPage ? t('bp.panel.on', { n: onPage }) : t('bp.panel.offBill');
-    const how = f.status === 'code' ? `<button type="button" class="bp-link" data-scroll="bp-fold-codes">${escapeHtml(t('bp.panel.how'))} ↓</button>` : '';
+    const n = BillMap.number(f.id), total = BillMap.fields.length;
+    const where = f.pages.length ? PrivacyNav.pagesText(f.pages) : t('bp.f.' + f.id + '.where');
+    const how = f.status === 'code' ? `<div class="bp-panel-links"><a class="bp-link" href="${PrivacyNav.href(2)}">${escapeHtml(t('bp.panel.how'))} →</a></div>` : '';
     return `<div class="bp-panel-head">
-        <div class="eyebrow">${escapeHtml(t('bp.panel.eyebrow'))} · ${escapeHtml(where)}</div>
+        <div class="bp-where">${escapeHtml(where)}</div>
         <button type="button" class="icon-btn bp-sheet-close" data-action="sheet-close" aria-label="${escapeAttr(t('bp.panel.close'))}">${UI.icon('close')}</button>
       </div>
       <div class="bp-panel-title"><span class="bp-num is-dark">${n}</span><h3>${escapeHtml(P.fieldName(f))}</h3></div>
       ${P.statusChip(f.status)}
-      <p>${escapeHtml(t('bp.f.' + f.id + '.short', P.fieldVars()))}</p>
-      <div class="bp-panel-links">${how}<button type="button" class="bp-link" data-scroll="bp-row-${escapeAttr(f.id)}">${escapeHtml(t('bp.panel.row', { n }))} ↓</button></div>`;
+      <p>${escapeHtml(t('bp.f.' + f.id + '.how', P.fieldVars()))}</p>
+      ${how}
+      <div class="bp-step">
+        <button type="button" class="bp-zbtn" data-step="-1" aria-label="${escapeAttr(t('bp.step.prev'))}">‹</button>
+        <span class="bp-zpct">${escapeHtml(t('bp.step.pos', { n, total }))}</span>
+        <button type="button" class="bp-zbtn" data-step="1" aria-label="${escapeAttr(t('bp.step.next'))}">›</button>
+      </div>`;
   },
 
   legend() {
@@ -293,56 +311,19 @@ const BillPreview = {
       <ul class="bp-leg">
         ${item('saved', `<span class="bp-leg-label">${escapeHtml(t('bp.status.saved'))}</span>`)}
         ${item('code', c.code
-          ? `<button type="button" class="bp-leg-label bp-leg-link" data-scroll="bp-fold-codes">${escapeHtml(t('bp.status.code'))} ↓</button>`
+          ? `<a class="bp-leg-label bp-leg-link" href="${PrivacyNav.href(2)}">${escapeHtml(t('bp.status.code'))} →</a>`
           : `<span class="bp-leg-label">${escapeHtml(t('bp.status.code'))}</span>`)}
         ${item('never', `<span class="bp-leg-label">${escapeHtml(t('bp.status.never'))}</span>`)}
         ${item('skip', `<span class="bp-leg-label muted">${escapeHtml(t('bp.status.skip'))}</span>`)}
       </ul>`;
   },
 
-  /* ---------- Every field ---------- */
-  table() {
-    const P = BillPreview, vars = P.fieldVars();
-    const rows = BillMap.fields.map((f, i) => {
-      const how = f.status === 'code' ? ` <button type="button" class="bp-link" data-scroll="bp-fold-codes">${escapeHtml(t('bp.panel.how'))} ↓</button>` : '';
-      return `<tr class="bp-row${f.id === P.sel ? ' is-current' : ''}" id="bp-row-${escapeAttr(f.id)}" data-field="${escapeAttr(f.id)}">
-        <td><span class="bp-num">${i + 1}</span></td>
-        <td><b>${escapeHtml(P.fieldName(f))}</b><br><span class="muted small">${escapeHtml(t('bp.f.' + f.id + '.where'))}</span></td>
-        <td>${P.statusChip(f.status)}</td>
-        <td class="bp-how">${escapeHtml(t('bp.f.' + f.id + '.how', vars))}${how}</td>
-      </tr>`;
-    }).join('');
-    return `<div class="table-scroll"><table>
-        <thead><tr><th>${escapeHtml(t('bp.table.n'))}</th><th>${escapeHtml(t('bp.table.field'))}</th><th>${escapeHtml(t('bp.table.keep'))}</th><th>${escapeHtml(t('bp.table.how'))}</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table></div>`;
-  },
-
-  /* ---------- How we hide the account number ---------- */
-  codes() {
-    const P = BillPreview, ex = BillMap.example, b = ex.bill, vars = P.fieldVars();
-    // The two bill codes are worked out here and now (plain SHA-256); the account code needs Web Crypto, so the
-    // checked value from the map is shown (tools/check_fingerprint.js proves all three).
-    const stamped = Fingerprint.stamp(b, BillMap.profile, ex.codes.account);
-    const short = ex.codes.account.slice(0, 8) + '…' + ex.codes.account.slice(-7);
-    const code = (key, step, method, inputs, out) => `<div class="bp-code">
-        <div class="bp-code-what"><span class="eyebrow">${escapeHtml(t('bp.codes.step.' + step))}</span><b>${escapeHtml(t('bp.codes.' + key + '.name'))}</b><span class="muted">${escapeHtml(t('bp.codes.' + key + '.why'))}</span></div>
-        <div class="bp-code-in"><span class="eyebrow">${escapeHtml(t('bp.codes.from'))}</span>${inputs.map(x => `<div class="bp-code-row"><span>${escapeHtml(x[0])}</span><code>${escapeHtml(x[1])}</code></div>`).join('')}</div>
-        <div class="bp-code-arrow">${UI.icon('arrow')}<span class="small muted">${escapeHtml(method)}</span></div>
-        <div class="bp-code-out"><span class="eyebrow">${escapeHtml(t('bp.codes.result'))}</span><code>${escapeHtml(out)}</code></div>
-      </div>`;
-    const card = (k, html) => `<div class="card bp-codecard"><b>${escapeHtml(t('bp.codes.' + k + '.title'))}</b><span>${html}</span></div>`;
-    return `<p>${escapeHtml(t('bp.codes.intro', { month: Fmt.monthYearLong(b.period.end) }))}</p>
-      <div class="table-card bp-codelist">
-        ${code('account', 'account', t('bp.codes.account.method', vars), [[t('bp.codes.in.account'), ex.account], [t('bp.codes.in.salt'), ex.salt]], ex.codes.account)}
-        ${code('bill', 'bill', t('bp.codes.method.sha'), [[t('bp.codes.in.utility'), BillMap.profile], [t('bp.codes.in.accountCode'), short], [t('bp.codes.in.period'), b.period.start + ' → ' + b.period.end]], stamped.fingerprint.id)}
-        ${code('content', 'content', t('bp.codes.method.sha'), [[t('bp.codes.in.kwh'), P.kwh(b.kwh)], [t('bp.codes.in.current'), P.usd(b.charges.current)], [t('bp.codes.in.readingType'), t('bp.codes.in.readingType.' + b.meter.readingType)]], stamped.fingerprint.content)}
-      </div>
-      <div class="bp-codecards">
-        ${card('can', escapeHtml(t('bp.codes.can.text')))}
-        ${card('cant', escapeHtml(t('bp.codes.cant.text', vars)))}
-        ${card('where', escapeHtml(t('bp.codes.where.text')))}
-      </div>`;
+  /** The fields that aren't printed on the bill (the PDF's file name, the codes the app makes): a list that selects them. */
+  offBill() {
+    const P = BillPreview;
+    const rows = BillMap.fields.filter(f => !f.pages.length).map(f => `<li><button type="button" class="bp-offrow${f.id === P.sel ? ' is-current' : ''}" data-field="${escapeAttr(f.id)}">
+        <span class="bp-num">${BillMap.number(f.id)}</span><span class="bp-sw is-${f.status}" aria-hidden="true"></span><span class="bp-off-name">${escapeHtml(P.fieldName(f))}</span></button></li>`).join('');
+    return `<div class="eyebrow">${escapeHtml(t('bp.panel.offBill'))}</div><ul class="bp-off">${rows}</ul>`;
   },
 
   /* ---------- Behaviour ---------- */
@@ -350,14 +331,26 @@ const BillPreview = {
     const P = BillPreview;
     P.wireViewer(root);
     P.wireNav(root);
-    P.wireMarks($('#bp-table', root));
-    P.wireScroll(root);
-    $$('.bp-fold-btn', root).forEach(btn => btn.addEventListener('click', () => {
-      const name = btn.closest('.bp-fold').getAttribute('data-fold');
-      P.setFold(name, !P.open[name], root);
-    }));
-    const close = $('[data-action="sheet-close"]', root);
+    P.wireMarks($('#bp-offbill', root));
+    P.wirePanel(root);
+  },
+  /** The panel is re-rendered on every selection: its close button and its ‹ › through all the fields. */
+  wirePanel(root) {
+    const P = BillPreview, panel = $('#bp-panel', root);
+    if (!panel) return;
+    const close = $('[data-action="sheet-close"]', panel);
     if (close) close.addEventListener('click', () => P.openSheet(false, root));
+    $$('[data-step]', panel).forEach(btn => btn.addEventListener('click', () => P.step(+btn.getAttribute('data-step'), root)));
+  },
+  /** ‹ › go through all the fields in number order, turning the page when the next one is on another page. */
+  step(d, root) {
+    const P = BillPreview, list = BillMap.fields, i = BillMap.number(P.sel) - 1;
+    const f = list[(i + d + list.length) % list.length];
+    P.sel = f.id;
+    if (f.pages.length && f.pages.indexOf(P.page) < 0) P.showPage(f.pages[0], root);
+    else P.select(f.id, root);
+    const btn = $(`#bp-panel [data-step="${d}"]`, root);
+    if (btn) btn.focus();
   },
 
   /** The viewer and the side column's page card are re-rendered when the page changes, so their wiring is separate. */
@@ -380,32 +373,7 @@ const BillPreview = {
     }));
   },
 
-  /** Open or close a section under the bill, in place (no re-render, so the drawing and the selection stay). */
-  setFold(name, open, root) {
-    const P = BillPreview, sec = $('#bp-fold-' + name, root);
-    P.open[name] = !!open;
-    if (!sec) return;
-    sec.classList.toggle('is-open', P.open[name]);
-    $('.bp-fold-btn', sec).setAttribute('aria-expanded', String(P.open[name]));
-    $('.bp-fold-body', sec).hidden = !P.open[name];
-  },
-
-  /** Scroll links are buttons, not hash links: the hash belongs to the router. */
-  wireScroll(scope, root) {
-    const P = BillPreview, r = root || scope;
-    $$('[data-scroll]', scope).forEach(btn => btn.addEventListener('click', () => {
-      const el = $('#' + btn.getAttribute('data-scroll'), r);
-      if (!el) return;
-      P.openSheet(false, r);
-      // a link into a closed section opens it first
-      const fold = el.classList.contains('bp-fold') ? el : el.closest('.bp-fold');
-      if (fold) P.setFold(fold.getAttribute('data-fold'), true, r);
-      el.scrollIntoView({ behavior: 'smooth', block: el.classList.contains('bp-row') ? 'center' : 'start' });
-      if (el.classList.contains('bp-row')) P.select(el.getAttribute('data-field'), r);
-    }));
-  },
-
-  /** Hover, focus or tap on a mark, badge or table row selects that field. A tap on a phone also opens the sheet. */
+  /** Hover, focus or tap on a mark, badge or off-bill row selects that field. A tap on a phone also opens the sheet. */
   wireMarks(scope) {
     const P = BillPreview, root = $('#main');
     $$('[data-field]', scope).forEach(el => {
@@ -413,9 +381,8 @@ const BillPreview = {
       el.addEventListener('mouseenter', () => P.select(id, root));
       el.addEventListener('focus', () => P.select(id, root));
       el.addEventListener('click', e => {
-        if (e.target.closest('[data-scroll]')) return;
         P.select(id, root);
-        if (el.classList.contains('bp-badge') || el.classList.contains('bp-mark')) { e.stopPropagation(); P.openSheet(true, root); }
+        if (el.classList.contains('bp-badge') || el.classList.contains('bp-mark') || el.classList.contains('bp-offrow')) { e.stopPropagation(); P.openSheet(true, root); }
       });
     });
   },
@@ -429,8 +396,7 @@ const BillPreview = {
     const panel = $('#bp-panel', root);
     if (!panel) return;
     panel.innerHTML = P.panel();
-    P.wireScroll(panel, root);
-    $('[data-action="sheet-close"]', panel).addEventListener('click', () => P.openSheet(false, root));
+    P.wirePanel(root);
   },
 
   openSheet(open, root) {
@@ -455,16 +421,15 @@ const BillPreview = {
     $('#bp-legend', root).innerHTML = P.legend();
     P.wireViewer(root);
     P.wireNav(root);
-    P.wireScroll($('#bp-legend', root), root);
     P.select(P.sel, root);
     if (scroll) { const s = $('#bp-stage', root); s.scrollLeft = scroll.l; s.scrollTop = 0; }
   },
 
-  /* ---------- Zoom: the paper is scaled with a transform; the sizer gives the scroll box its real size ---------- */
+  /* ---------- Zoom: the paper is scaled with a transform; the sizer gives the box its real size. Fit fills the width. ---------- */
   fitZoom(root) {
     const stage = $('#bp-stage', root);
     const w = stage ? stage.clientWidth - 2 * BillPreview.stagePad(stage) : BillPreview.PAPER_W;
-    return Math.max(BillPreview.ZOOM_MIN, Math.min(1, w / BillPreview.PAPER_W));
+    return Math.max(BillPreview.ZOOM_MIN, Math.min(BillPreview.ZOOM_MAX, w / BillPreview.PAPER_W));
   },
   stagePad(stage) { return parseFloat(getComputedStyle(stage).paddingLeft) || 0; },
   setZoom(z, root) {

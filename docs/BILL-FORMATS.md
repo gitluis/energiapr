@@ -133,9 +133,9 @@ Net effect, worked from the published rates for an **illustrative 1,000-kWh mont
 - The parser still accepts a label appearing twice with different rates (cheap insurance; LUMA could prorate in a future rate change).
 - **App implication:** when a bill's period starts before a rate change's effective date but is billed wholly at the new rates, the rate-change card says so plainly and shows the difference against a day-weighted split, computed from the user's own bill. The card presents this as information, not an accusation, and cites the order's wording.
 
-### Bill Preview field map (`js/billmap-luma.js`)
+### Privacy pages field map (`js/billmap-luma.js`)
 
-What the Bill Preview page (`docs/DESIGN.md` §5.5) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_fingerprint.js` keeps this list and `js/fingerprint.js` in step.
+What privacy page 1 (`docs/DESIGN.md` §5.5) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_fingerprint.js` keeps this list and `js/fingerprint.js` in step.
 
 | # | Field | Pages | Status | Model |
 |---|---|---|---|---|

@@ -123,7 +123,7 @@ energiapr/
     ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
     ├── calc.js           ← Pure calculations: tiers, trends, seasonality, gaps, comparisons, rate-change %, estimation cost
     ├── fingerprint.js    ← Account key, bill and content fingerprints, intake (drops identifying fields)
-    ├── billmap-luma.js   ← Bill Preview field map for the LUMA profile: every printed field, its status, pages and model paths, plus the example bill
+    ├── billmap-luma.js   ← Privacy pages' field map for the LUMA profile: every printed field, its status, pages and model paths, plus the example bill
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, More detail switch, phone menu), chart helpers
     ├── views-home.js     ← Home
@@ -131,11 +131,13 @@ energiapr/
     ├── views-readings.js
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
-    ├── views-bill-preview.js ← Bill Preview: what we use from a bill, on a redrawn example (#/bill-preview from Settings → Privacy, not a tab)
+    ├── views-bill-preview.js ← Privacy page 1: what we read from a bill, on a redrawn example (#/bill-preview from Settings → Privacy, not a tab); PrivacyNav links the three
+    ├── views-privacy-use.js  ← Privacy page 2: how and where each number is used, and the three codes (#/privacy-use, not a tab)
+    ├── views-privacy-stored.js ← Privacy page 3: where the data is stored, a diagram of eight pieces (#/privacy-stored, not a tab)
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → fingerprint → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`. The Bill Preview slot loads `billmap-luma.js` before its i18n and view.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → fingerprint → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`. The bill-preview slot loads `billmap-luma.js` before its i18n and view.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings behind the gear icon. A new page adds its own files, slots and row in this tree.
 
@@ -173,7 +175,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | bill-preview` (the last three are not tabs). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | bill-preview | privacy-use | privacy-stored` (the last five are not tabs; the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).
