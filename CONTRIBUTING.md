@@ -75,9 +75,9 @@ Priority and milestone go on the issue only, never on its pull request.
 
 ### Drafts
 
-- **Every new pull request is opened as a draft** unless @gitluis says to open it ready for review. A request to "create a PR" means a draft.
+- **Every new pull request is opened as a draft** unless @gitluis or a collaborator (someone with write access to the repository) says to open it ready for review. A request to "create a PR" means a draft.
 - **A draft has no version.** Its title is the short title alone. Its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`; the version in `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s.
-- **When @gitluis says it's ready for review,** it gets its version (§7) in a new commit: replace every `X.Y.Z`, set the `CHANGELOG.md` date to that day, update every spot listed in §7, put the version at the start of the title and update the **Suggested version**.
+- **When @gitluis or a collaborator marks it ready for review,** it gets its version (§7) in a new commit: replace every `X.Y.Z`, set the `CHANGELOG.md` date to that day, update every spot listed in §7, put the version at the start of the title and update the **Suggested version**.
 - A draft's automated checks mark the version check ⏭️ Skipped, with "Draft: no version yet".
 
 ### Independent pull requests and stacks
@@ -137,7 +137,7 @@ Versions are `vX.Y.Z`. Pick the bump from the biggest change in the pull request
 
 The 70% counts only the app's own code, `index.html` and `js/`: the lines the pull request changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat origin/master...HEAD -- index.html js/`, run right after `git fetch origin master`. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
 
-**Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
+**1.0.0 — first usable release** (Q11). 1.0.0 ships when all of these are on `master`: the app is hosted at its own domain; PDF import works for the supported utility; every built page is complete in English and Spanish; the privacy pages are live. The pull request that completes the last item takes 1.0.0, whatever its own change would bump. Until then, versions stay 0.x, and a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
 A pull request takes its version when it's marked ready for review: the next version after `master`'s that no other open, ready pull request uses. If `master` takes that number first, it's renumbered when synced (§5). On every bump, update `CHANGELOG.md`, the version in `index.html`, `README.md`, and **Current version** at the top of `CLAUDE.md`.
 

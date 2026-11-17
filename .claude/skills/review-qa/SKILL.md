@@ -47,7 +47,7 @@ Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/revi
 ## 0. Preflight: stop and ask if any of these hold
 
 - The PR number or link names no PR in this repository. Say so; don't review it as a commit, a branch or a path instead.
-- The PR is a draft, or its title doesn't start with a version (`vX.Y.Z` with real numbers). Drafts aren't reviewed for merge: a draft gets its version only when @gitluis marks it ready for review (`CONTRIBUTING.md` §4, Drafts). If it's marked ready but has no version yet, say so and ask him to have it numbered first.
+- The PR is a draft, or its title doesn't start with a version (`vX.Y.Z` with real numbers). Drafts aren't reviewed for merge: a draft gets its version only when @gitluis or a collaborator marks it ready for review (`CONTRIBUTING.md` §4, Drafts). If it's marked ready but has no version yet, say so and ask for it to be numbered first.
 - The PR is closed or already merged.
 - Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CONTRIBUTING.md` §4).
 - Its branch is randomly named (`CLAUDE.md` §0).

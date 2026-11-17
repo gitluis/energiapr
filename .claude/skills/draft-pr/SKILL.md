@@ -70,4 +70,4 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 5. The checklist questions for @gitluis.
 6. Issues worth filing that came up, as proposals.
 
-It gets its version only when @gitluis says it's ready for review (`CONTRIBUTING.md` §4, Drafts). Don't mark it ready, or start other work, without his go.
+It gets its version only when @gitluis or a collaborator marks it ready for review (`CONTRIBUTING.md` §4, Drafts). Don't mark it ready, or start other work, without the go of @gitluis or a collaborator.
