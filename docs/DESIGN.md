@@ -60,7 +60,7 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 **Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free; C is the export/import of the internal model. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
 
-_Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
+_Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history (`history13`) is read from the page that carries it, using each text item's position: the bar values come out of the text layer grouped by height, so each is paired with the month label nearest to it on the x axis, and the cost-per-kWh line the same way. Its reading type is `unknown` (shown by colour only). When the page can't be read in full, the months that were read are kept and a `parse:history` warning says so.
 
 ### 3.3 Data hygiene the importer must do
 
@@ -78,6 +78,7 @@ _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position
   - A partial number (a last-4) is never keyed or stored: it has too few possibilities to protect.
   - Without Web Crypto (a page served over plain http) no key is derived; the number is still discarded and the bill is treated as having no account number.
 - **Reading type** comes from the marker the bill prints next to the current meter reading (the profile defines the letters: actual, estimated, anything else `unknown`). If the printed history encodes reading type only visually (e.g. by colour), history months default to `unknown` unless another uploaded bill supplies that month's marker.
+- **Printed history vs added bills** (`Calc.history`): a month with its own added bill always uses that bill; another bill's printed history only fills months with no bill of their own, and those months carry kWh and cost per kWh only (no charges, reading type or estimate), so pages that need those (Readings, Costs) leave them out. When the printed histories of two or more bills disagree about a month with no bill of its own, the newest bill whose history covers that month wins, month by month: an older bill still fills the months only its history reaches. A printed history that disagrees with a month's own bill, or with a newer history, is listed and said in the Detailed view; nothing is averaged or guessed. The history goes with its bill: deleting the bill, or Clear everything, removes it.
 
 ---
 
@@ -115,8 +116,8 @@ One record per billed period. Money in USD, energy in kWh, rates in $/kWh. Field
                                      //   cancelled: { kwh, amount<0 }, rebilled: { kwh, amount, charges }, net }
                                      //   — the rebilled period REPLACES the original bill; never double-count
   balance: { previous: 322.15, payments: -322.15, adjustments: 0, total: 309.92, deposit: 150.00 },  // total owed, shown separately
-  history13: [ { ym: '2025-02', kwh: 1190, type: 'actual', costPerKwh: 0.2275 }, … ],  // printed history: in the samples;
-                                     //   the PDF parser leaves it empty for now (§12.4)
+  history13: [ { ym: '2025-02', kwh: 1190, type: 'actual', costPerKwh: 0.2275 }, … ],  // printed history (§3.2, §3.3): kWh and cost
+                                     //   per kWh for 13 months; type 'unknown' from a PDF (colour only), set in the samples
   comparison: { sameMonthLastYear: { kwh: 1190, rate: 0.2275 }, prevMonth: { … } },  // printed comparison
   warnings: []                       // reconciliation / parse warnings, shown in the UI
 }
@@ -142,13 +143,13 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
   - "⚠ There is a gap in your bills (missing: …)."
   - "ℹ Fuel cost is **X%** of your bill — the single biggest piece."
   - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data; only the latest change, since "new rates since <month>" holds until the next one). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
-- Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more.
+- Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more. Months with no bill of their own that a bill's printed history covers (§3.3) are drawn as lighter bars, **From your bill's history** in the legend and tooltip, with the printed cost per kWh on the line; the title counts bills only. Simple says so in the footnote; Detailed adds a note saying which bill they come from and any month a history disagrees about.
 - A tiny "What is a kWh?" explainer: *one kWh = running a 1,000-watt appliance (a hair dryer) for one hour.*
 
 ### 5.2 Consumption
 
 - KPIs: average kWh/month, average kWh/day (days-normalised — bills are 29–32 days), highest and lowest month, 12-month trend (linear slope in kWh/month, shown as "rising / flat / falling"). Highest and lowest are by kWh/day and **leave out estimate → catch-up pairs**, which don't show a normal month.
-- kWh a day by bill: one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most (a missing bill keeps an empty slot for each month it leaves out; two bills that end in the same month both get a bar). When older bills are left out, the chart says so (the footnote in Simple, a note in Detailed). Puerto Rico summers are the AC peak, so each AC season (Jun–Oct) shown is shaded. An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high. The bar for the Highest bill is highlighted.
+- kWh a day by bill: one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most (a missing bill keeps an empty slot for each month it leaves out; two bills that end in the same month both get a bar). When older bills are left out, the chart says so (the footnote in Simple, a note in Detailed). Puerto Rico summers are the AC peak, so each AC season (Jun–Oct) shown is shaded. An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high. The bar for the Highest bill is highlighted. Months known only from a bill's printed history (§3.3) fill the empty slots and the months before the first bill, as lighter bars at the printed kWh ÷ the calendar month's days (a printed month has no reading dates); they never enter the KPIs, the trend or the year-over-year table.
 - Year-over-year table: each month vs the same month a year earlier.
 - **Tier split (required when the bill prints tiers):** base energy up to the tier threshold vs above it. Show for each bill and as averages **per rate period** (mixing periods would average two different prices):
   - avg kWh in tier 1, avg kWh in tier 2, avg total;
@@ -318,6 +319,5 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
   Which market series map to which plants is in the LUMA profile (`docs/BILL-FORMATS.md`, Generation mix).
 - **Fuel lag** (§6 for the others): `argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag})`, shown only with ≥ 12 bills.
 - **Rate history per line item** and the **"Why are they allowed to charge riders?"** explainer (§7) in full, on Costs. Costs shows the line items that *exist in at least one bill*, with "—" where absent, annotated "charge ended" / "charge started".
-- **Printed 13-month history** (`history13`): the PDF parser leaves it empty. It needs each text item's x position to pair values with months, and its reading type can only be `unknown` (page 4 shows it by colour only; `docs/BILL-FORMATS.md`).
-- **Overlap check**: a bill's printed history disagreeing with another bill's itemised figure for the same month → flag, prefer the itemised (actually billed) figure. Waits on `history13`.
+- **Bill Preview's note on the printed history**: the page (#68) still says the history isn't read; the field table marks it as used once that copy is updated.
 - **Settings**: a fuel-data version line (with Fuel Check) and a theme choice (only once a dark palette is designed, Q19).

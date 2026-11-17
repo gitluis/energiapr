@@ -220,7 +220,7 @@ const UI = {
       let p = Promise.resolve();
       pdfs.forEach(f => {
         p = p.then(() => PdfText.extract(f))
-          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
+          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name, items: out.items }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
           .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
       });
       return p.then(() => {
@@ -469,6 +469,18 @@ const UI = {
     return href
       ? `<a class="flag tone-${tone}" href="${escapeAttr(href)}">${inner}</a>`
       : `<div class="flag tone-${tone}">${inner}</div>`;
+  },
+
+  /** Detailed note under a chart with lighter bars (#104): where the printed-history months come from, any month a
+   *  history disagrees about (the bill, or the newest history, wins), plus an optional page-specific sentence. */
+  historyNote(A, hist, extra) {
+    const h = A.history, months = Array.from(new Set(hist.map(x => Fmt.monthYear(x.fromYm))));
+    const list = typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale(), { type: 'conjunction' }).format(months) : months.join(', ');
+    let text = t('history.note.text', { n: hist.length, source: t('history.note.src', { n: months.length, months: list }) });
+    h.conflicts.forEach(c => { text += ' ' + t('history.note.conflict', { month: Fmt.monthYear(c.ym), billed: Fmt.num(c.billed), printed: Fmt.num(c.printed), from: Fmt.monthYear(c.fromYm) }); });
+    h.differs.forEach(d => { text += ' ' + t('history.note.differs', { month: Fmt.monthYear(d.ym), used: Fmt.num(d.used), from: Fmt.monthYear(d.fromYm), other: Fmt.num(d.other), otherFrom: Fmt.monthYear(d.otherYm) }); });
+    if (extra) text += ' ' + extra;
+    return `<div class="note"><h3>${escapeHtml(t('history.note.title'))}</h3><p>${escapeHtml(text)}</p></div>`;
   },
 
   /** legend: [{ label, kind: 'bar'|'est'|'corr'|'line'|'band'|'dash'|'light'|'peak' }] */
