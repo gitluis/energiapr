@@ -148,5 +148,12 @@ git(r4, "remote", "add", "origin", origin)
 out = run(r4, "--push")
 check(out.returncode == 0 and git(origin, "tag", "-l").split() == ["v0.1.0", "v0.1.1"], f"push: {out.stdout}{out.stderr}")
 
+# 11. -h and --help print the usage and stop: no tags, even with untagged versions.
+for flag in ("-h", "--help"):
+    r7 = repo_with([("0.1.0", None, "a"), ("0.1.1", None, "b")])
+    out = run(r7, flag)
+    check(out.returncode == 0 and "Usage:" in out.stdout and "--help" in out.stdout and tags(r7) == [],
+          f"{flag}: {out.returncode} {out.stdout[-200:]} {tags(r7)}")
+
 print(f"{total - bad}/{total} checks passed")
 sys.exit(1 if bad else 0)
