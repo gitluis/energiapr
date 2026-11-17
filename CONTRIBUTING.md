@@ -68,17 +68,25 @@ Priority and milestone go on the issue only, never on its pull request.
 - **One pull request per goal.** It may close several issues when they are related, such as follow-ups to the same code. Don't bundle unrelated changes, and never a bug fix into a feature.
 - **Revisions asked for in review go on the pull request's own branch,** not into a new pull request.
 - **Description:** follow `.github/pull_request_template.md`, which GitHub fills in when a pull request is opened in the browser. It applies to drafts too. Sections are `##` headings with `###` subsections, with no `---` separators and no collapsed `<details>` blocks. Leave out any part that doesn't apply.
-- **Title:** the change, in plain words: `vX.Y.Z: Short title` once ready for review (e.g. `v0.4.0: Home page`), the short title alone while a draft. No issue number in the title: the merge commit adds the pull request's own number.
+- **Title:** the change, in plain words: `vX.Y.Z: Short title` once its version is set before merging (e.g. `v0.4.0: Home page`), the short title alone until then. No issue number in the title: the merge commit adds the pull request's own number.
 - **Labels:** the type label and page label of the issues it closes, added when it's opened.
 - **Tests:** run the checks in `CLAUDE.md` §8 before opening and after every new commit, and report the results honestly in the description, including what wasn't verified.
-- **A version and a `CHANGELOG.md` entry** (§7), once ready for review.
+- **A `CHANGELOG.md` entry** from the start, finished just before merging with a version, or with the date for a change that needs no version (§7).
 
 ### Drafts
 
-- **Every new pull request is opened as a draft** unless @gitluis says to open it ready for review. A request to "create a PR" means a draft.
-- **A draft has no version.** Its title is the short title alone. Its **Suggested version** is `vX.Y.Z`, written literally. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`; the version in `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s.
-- **When @gitluis says it's ready for review,** it gets its version (§7) in a new commit: replace every `X.Y.Z`, set the `CHANGELOG.md` date to that day, update every spot listed in §7, put the version at the start of the title and update the **Suggested version**.
-- A draft's automated checks mark the version check ⏭️ Skipped, with "Draft: no version yet".
+- **Every new pull request is opened as a draft** unless @gitluis or a collaborator (someone with write access to the repository) says to open it ready for review. A request to "create a PR" means a draft.
+- **A draft has no version.** Its title is the short title alone. Its **Suggested version** is `vX.Y.Z`, written literally, followed by the bump it expects (§7): `vX.Y.Z (patch, Z)`, `vX.Y.Z (minor, Y)` or `vX.Y.Z (major, X)`. Change the bump if the work grows. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`; the version in `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s.
+- **A pull request that changes no app files** (§7, No version) has no version at all. Its **Suggested version** is `None (no app change)`, its `CHANGELOG.md` heading is `## YYYY-MM-DD · #N`, and every version spot stays at `master`'s.
+- **When @gitluis or a collaborator marks it ready for review,** it keeps its `X.Y.Z` placeholders and its short title. It gets its number just before merging (below).
+- Until its version is set, a pull request's automated checks mark the version check ⏭️ Skipped, with "No version yet" ("No app change" when it needs none).
+
+### Before merging: the version or the date
+
+- **One commit sets the version:** the next version after `master`'s for the pull request's bump (§7). Replace every `X.Y.Z`, set the `CHANGELOG.md` date to that day, update every spot listed in §7, put the version at the start of the title and replace the **Suggested version** with it.
+- **A pull request with no version gets its date instead:** the same commit replaces `YYYY-MM-DD` with that day and `#N` with the pull request's number. Its title keeps no version. First check it still changes no app files (§7); if it does, it needs a bump.
+- **`/review-qa` adds this commit,** `--no-merge` runs included, so the pull request can then be merged with GitHub's button. Whoever merges without `/review-qa` adds it first.
+- **If `master` takes that number before the merge,** set it again the same way.
 
 ### Independent pull requests and stacks
 
@@ -92,11 +100,11 @@ Priority and milestone go on the issue only, never on its pull request.
 
 ## 5. Syncing with `master` and version numbers
 
-Independent pull requests merge in any order, so two may pick the same version. When GitHub won't merge one because it's out of date or conflicts with `master`:
+Independent pull requests merge in any order. When GitHub won't merge one because it's out of date or conflicts with `master`:
 
 1. **Merge the latest `master` into the pull request's branch** and resolve the conflicts. Never rebase or force-push a branch that has a pull request. In `CHANGELOG.md`, keep `master`'s entries and put this pull request's entry above them.
-2. **Check its version.** If `master` already has that number or a higher one, renumber to the next version after `master`'s that no other open, ready pull request uses: update the `CHANGELOG.md` heading and date and every spot in §7 in a new commit, and change the title to match. A draft has no version to check: keep its `X.Y.Z` placeholders and take `master`'s version in `README.md` and `CLAUDE.md`.
-3. **Comment on the pull request** with the conflicts resolved and any renumbering (old → new).
+2. **Keep its version placeholders.** Until its version is set before merging (§4), a pull request keeps its `X.Y.Z` placeholders and takes `master`'s version in `README.md` and `CLAUDE.md`. If its version was already set and `master` now has that number or a higher one, set it again (§4, Before merging).
+3. **Comment on the pull request** with the conflicts resolved and any version set again (old → new).
 
 ## 6. Approval and merging
 
@@ -120,7 +128,7 @@ Only @gitluis changes repository settings; any change to a ruleset is recorded h
 
 ## 7. Versioning and the changelog
 
-**Every change gets a new version and its own `CHANGELOG.md` entry:** documentation, minor changes, bug fixes, major changes and new features alike. Entries follow Keep a Changelog:
+**Every change gets its own `CHANGELOG.md` entry. Only a change to the app gets a new version.** Entries follow Keep a Changelog:
 
 ```markdown
 ## [X.Y.Z] — YYYY-MM-DD
@@ -129,16 +137,29 @@ Only @gitluis changes repository settings; any change to a ruleset is recorded h
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-Versions are `vX.Y.Z`. Pick the bump from the biggest change in the pull request:
+**App files:** what the app loads: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too.
 
-- **Patch (Z):** bug fixes, documentation and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
+**No version:** a pull request that changes no app files, such as docs, `CONTRIBUTING.md`, `CLAUDE.md`, `README.md`, skills, `.github/` (templates and workflows), `tools/` or samples the app doesn't load, gets no version and no tag. Its entry is headed with the merge date and its number instead, with no square brackets, so it's never read as a version:
+
+```markdown
+## YYYY-MM-DD · #N
+
+### Docs (or "Technical")
+- **What changed** — and why, referencing affected files.
+```
+
+Dated entries sit above the versions in the order they merged, like any entry.
+
+Versions are `vX.Y.Z`. Pick the bump from the biggest app change in the pull request:
+
+- **Patch (Z):** bug fixes and other minor changes, including refactors that touch less than 70% of the code. Example: v0.4.0 → v0.4.1.
 - **Minor (Y):** new features, or a change to how the app stores data in the browser that migrates or clears data already saved. Resets Z. Example: v0.4.2 → v0.5.0.
 - **Major (X):** a refactor of at least 70% of the code, a redesign, or a shift in the app's idea. Resets Y and Z. Example: v1.4.2 → v2.0.0.
 
 The 70% counts only the app's own code, `index.html` and `js/`: the lines the pull request changes or deletes there, divided by the lines those files have on `master`. The first number is the sum of the second column of `git diff --numstat origin/master...HEAD -- index.html js/`, run right after `git fetch origin master`. Git counts an edited line as one deletion plus one addition, so this never goes over 100%, and new lines alone don't count. Docs, samples, `reference/`, `fuel-prices/` and `tools/` don't count.
 
-**Before 1.0.0:** 1.0.0 is reserved for the first usable release (Q11). Until then, a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
+**1.0.0 — first usable release** (Q11). 1.0.0 ships when all of these are on `master`: the app is hosted at its own domain; PDF import works for the supported utility; every built page is complete in English and Spanish; the privacy pages are live. The pull request that completes the last item takes 1.0.0, whatever its own change would bump. Until then, versions stay 0.x, and a major change bumps the minor version instead. Example: v0.6.3 → v0.7.0.
 
-A pull request takes its version when it's marked ready for review: the next version after `master`'s that no other open, ready pull request uses. If `master` takes that number first, it's renumbered when synced (§5). On every bump, update `CHANGELOG.md`, the version in `index.html`, `README.md`, and **Current version** at the top of `CLAUDE.md`.
+A pull request gets its version just before merging (§4, Before merging): the next version after `master`'s for its bump. A number a pull request had before this rule is replaced the same way when it merges. On every bump, update `CHANGELOG.md`, the version in `index.html`, `README.md`, and **Current version** at the top of `CLAUDE.md`.
 
-**Tags.** Every version merged to `master` gets an annotated git tag `vX.Y.Z` on the merge commit that shipped it, so a GitHub Release can be made from any of them. The workflow `.github/workflows/tag-versions.yml` runs `tools/tag_versions.py` on every push to `master` (and on demand from the Actions tab). It reads the version from the top `CHANGELOG.md` heading, checks it against `index.html`, and tags every first-parent commit on `master` that isn't tagged yet, dated to its merge, with the pull request title as the message. It tags nothing and fails the run when the latest merge's version is still the `X.Y.Z` placeholder, differs from `index.html`, wasn't bumped, or already belongs to another commit; fix it in a new pull request, whose merge is then tagged. The bad merge itself stays untagged, and later runs list it as skipped. Tags are never made by hand, never moved and never deleted (the `Version tags` ruleset, §6). Actions the workflow uses are pinned to a full commit SHA, with the version in a comment beside it (`actions/checkout@<sha> # v7.0.1`); updating one is its own pull request. Creating GitHub Releases is up to @gitluis.
+**Tags.** Every version merged to `master` gets an annotated git tag `vX.Y.Z` on the merge commit that shipped it, so a GitHub Release can be made from any of them. The workflow `.github/workflows/tag-versions.yml` runs `tools/tag_versions.py` on every push to `master` (and on demand from the Actions tab). It reads the version from the top `CHANGELOG.md` heading, checks it against `index.html`, and tags every first-parent commit on `master` that isn't tagged yet, dated to its merge, with the pull request title as the message. A merge whose top entry is dated is skipped, not tagged. It tags nothing and fails the run when the latest merge's version is still the `X.Y.Z` placeholder, differs from `index.html`, wasn't bumped, or already belongs to another commit, or when its dated entry still has a placeholder or it changes app files; fix it in a new pull request, whose merge is then tagged. The bad merge itself stays untagged, and later runs list it as skipped. Tags are never made by hand, never moved and never deleted (the `Version tags` ruleset, §6). Actions the workflow uses are pinned to a full commit SHA, with the version in a comment beside it (`actions/checkout@<sha> # v7.0.1`); updating one is its own pull request. Creating GitHub Releases is up to @gitluis.

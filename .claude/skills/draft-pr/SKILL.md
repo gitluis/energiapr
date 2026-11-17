@@ -32,11 +32,16 @@ Fetch `master`. If the branch is behind it, rebase onto `master` when the branch
 
 ## 2. Version placeholders
 
-A draft has no version yet (`CONTRIBUTING.md` §4, Drafts): add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date, in the §7 format, and set `data-version="X.Y.Z"` in `index.html`. `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s. Commit these if they're missing.
+First check whether the branch changes any app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
+
+- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date, in the §7 format, and set `data-version="X.Y.Z"` in `index.html`.
+- **It doesn't:** it gets no version (§7, No version). Add the entry headed `## YYYY-MM-DD · #N`, written literally, and leave `index.html` alone.
+
+Either way, `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s. Commit these if they're missing.
 
 ## 3. Run the automated checks
 
-Run `CLAUDE.md` §8 on the branch's latest commit. If the sandbox blocks the CDN, serve Chart.js and pdf.js locally (`tools/check_app.py --chartjs`, `--pdfjs`) and say so under Environment. The version check is ⏭️ Skipped, with "Draft: no version yet".
+Run `CLAUDE.md` §8 on the branch's latest commit. If the sandbox blocks the CDN, serve Chart.js and pdf.js locally (`tools/check_app.py --chartjs`, `--pdfjs`) and say so under Environment. The version check is ⏭️ Skipped, with "No version yet" ("No app change" for a pull request that gets no version).
 
 If a check fails because of this branch, fix it before opening. If it fails for another reason, open anyway and spell it out in the table and the report.
 
@@ -44,7 +49,7 @@ If a check fails because of this branch, fix it before opening. If it fails for 
 
 Fill `.github/pull_request_template.md`, following its comments. Remove every part that doesn't apply and every comment.
 
-- **Summary:** the change, not the problem (that's in the issue), ending `**Suggested version:** vX.Y.Z`, written literally.
+- **Summary:** the change, not the problem (that's in the issue), ending `**Suggested version:** vX.Y.Z (<bump>, <letter>)`, with `X.Y.Z` written literally and the bump it expects: `(patch, Z)`, `(minor, Y)` or `(major, X)` (`CONTRIBUTING.md` §4, §7), or `**Suggested version:** None (no app change)` when it changes no app files.
 - **Issues:** one `Closes #N` line per issue it closes; `Blocked by #N` (open or closed) and `Related to #N` with why it's left, from each issue's **Related issues**. Add the **Merge order** line while a `Blocked by` issue's pull request is still open.
 - **Effect on other open pull requests** goes in this description only (Summary, merge order); never edit theirs. When this one must merge before an existing pull request, set `Blocked by` on that pull request's issue, pointing to this one's issue, as a GitHub issue dependency, and say so in the report (`CONTRIBUTING.md` §4).
 - **Root cause:** bugs only, one line per issue.
@@ -70,4 +75,4 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 5. The checklist questions for @gitluis.
 6. Issues worth filing that came up, as proposals.
 
-It gets its version only when @gitluis says it's ready for review (`CONTRIBUTING.md` §4, Drafts). Don't mark it ready, or start other work, without his go.
+It keeps `X.Y.Z` until its version is set just before merging (`CONTRIBUTING.md` §4, Before merging). Don't mark it ready, or start other work, without the go of @gitluis or a collaborator.

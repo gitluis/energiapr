@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.7.14 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import**, **Consumption** and **Readings**, with the compact header and wider page.
+**Current version:** v0.7.13 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import**, **Consumption** and **Readings**, with the compact header and wider page.
 
 ---
 
@@ -216,4 +216,4 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 
 ## 9. Changelog discipline
 
-Moved to `CONTRIBUTING.md` §7 (Versioning and the changelog): every change gets a version and a `CHANGELOG.md` entry, and every version merged to `master` gets a tag (§7, Tags).
+Moved to `CONTRIBUTING.md` §7 (Versioning and the changelog): every change gets a `CHANGELOG.md` entry, a change to the app files also gets a version, and every version merged to `master` gets a tag (§7, Tags). A change with no app files gets a dated entry and no version.

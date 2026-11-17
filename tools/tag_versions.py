@@ -5,10 +5,16 @@ Walks the first-parent history of HEAD (each commit there is one merge to master
 from the top `## [X.Y.Z]` heading of CHANGELOG.md at that commit, and creates an annotated tag for each
 version not tagged yet. Commits without a CHANGELOG version (the initial commit) are skipped.
 
+A merge that changes no app files carries no version (CONTRIBUTING.md §7): its CHANGELOG.md entry is
+headed with the merge date and the PR number, `## YYYY-MM-DD · #N`, above the latest version. Such a
+merge is not tagged and is skipped quietly, unless it changes app files or still has the placeholder date.
+
 It never guesses. Nothing is tagged, and the run fails, when the latest merge (HEAD) has:
   - a version that isn't X.Y.Z digits (e.g. a draft's literal X.Y.Z placeholder);
   - a version in index.html (data-version) that differs from CHANGELOG.md;
-  - the same version as the commit before it (no bump);
+  - the same version as the commit before it (no bump), with no dated entry on top;
+  - a dated entry on top that still has the YYYY-MM-DD or #N placeholder;
+  - a dated entry on top while it changes app files (they need a version);
   - a version whose tag already points at a different commit, or that another commit in this run uses.
 An older commit with one of these problems is listed and skipped, not tagged, since history can't be
 fixed; the run carries on. Re-running is safe: a tag that already points at its own commit is left alone.
@@ -32,6 +38,11 @@ HEADING = re.compile(r"^## \[([^\]]+)\]", re.M)
 HTML_VERSION = re.compile(r'data-version="([^"]*)"')
 MERGE_PR = re.compile(r"^Merge pull request #(\d+)\b")
 TRAILING_PR = re.compile(r"\(#(\d+)\)\s*$")
+TOP = re.compile(r"^## (.+?)\s*$", re.M)
+DATED = re.compile(r"^(\d{4}-\d{2}-\d{2}|YYYY-MM-DD) · #(\d+|N)$")
+# What the app loads; a change here needs a version (CONTRIBUTING.md §7).
+APP_FILES = ("index.html", "samples/bills.json")
+APP_FOLDERS = ("js/", "fonts/", "reference/", "fuel-prices/")
 
 
 def git(repo, *args, check=True, env=None):
@@ -70,14 +81,37 @@ def tag_message(subject, version):
     return subject, link
 
 
+def app_files(repo, before, commit):
+    """App files the commit changes compared with the merge before it (everything, for the first one)."""
+    args = ["diff", "--name-only", before, commit] if before else ["ls-tree", "-r", "--name-only", commit]
+    names = git(repo, *args).stdout.split()
+    return [n for n in names if n in APP_FILES or n.startswith(APP_FOLDERS)]
+
+
 def plan(repo):
     """Returns (head_errors, warnings, todo). Only the newest merge (HEAD) can fail the run: an older
     commit with a problem is already in history for good, so it is reported and skipped, never tagged."""
     commits = git(repo, "rev-list", "--first-parent", "--reverse", "HEAD").stdout.split()
     head = commits[-1] if commits else None
-    head_errors, warnings, todo, seen, prev = [], [], [], {}, None
+    head_errors, warnings, todo, seen, prev, before = [], [], [], {}, None, None
     for c in commits:
+        parent, before = before, c
         changelog = show(repo, c, "CHANGELOG.md")
+        top = TOP.search(changelog or "")
+        dated = DATED.match(top.group(1)) if top else None
+        if dated:
+            problems = []
+            if dated.group(1) == "YYYY-MM-DD":
+                problems.append("CHANGELOG.md's dated entry still has the YYYY-MM-DD placeholder")
+            if dated.group(2) == "N":
+                problems.append("CHANGELOG.md's dated entry still has the #N placeholder")
+            changed = app_files(repo, parent, c)
+            if changed:
+                problems.append("changes app files without a version bump (" + ", ".join(changed[:5])
+                                + (", …" if len(changed) > 5 else "") + "): they need a version, not a dated entry")
+            if problems:
+                (head_errors if c == head else warnings).extend(f"{c[:7]}: {p}" for p in problems)
+            continue
         m = HEADING.search(changelog or "")
         if not m:
             prev = None
