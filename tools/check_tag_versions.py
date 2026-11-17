@@ -107,7 +107,40 @@ for case, extra in (("dry run", ["--dry-run"]), ("failure", [])):
                          env=dict(ENV, PYTHONIOENCODING="cp1252"))
     check(b"Traceback" not in out.stderr, f"cp1252 {case}: {out.stderr.decode(errors='replace')[-200:]}")
 
-# 9. --push sends the new tags to origin.
+# 9. Merges with no app change carry a dated entry, not a version: skipped quietly, never tagged.
+def dated(repo, date, number, app=False):
+    """A merge whose CHANGELOG starts with a dated entry above the latest version; app=True also edits js/."""
+    text = Path(repo, "CHANGELOG.md").read_text()
+    Path(repo, "CHANGELOG.md").write_text(text.replace("# Changelog\n\n", f"# Changelog\n\n## {date} · #{number}\n\n", 1)
+                                          if text.startswith("# Changelog") else f"## {date} · #{number}\n\n" + text)
+    Path(repo, "docs.md").write_text(f"{date} {number}\n")
+    if app:
+        Path(repo, "js").mkdir(exist_ok=True)
+        Path(repo, "js", "a.js").write_text(f"// {number}\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", f"Docs (#{number})")
+
+r7 = repo_with([("0.1.0", "0.1.0", "a")])
+dated(r7, "2026-11-17", 7)
+dated(r7, "2026-11-17", 8)
+out = run(r7)
+check(out.returncode == 0 and tags(r7) == ["v0.1.0"] and "skipped" not in out.stdout, f"dated: {out.returncode} {out.stdout} {tags(r7)}")
+Path(r7, "CHANGELOG.md").write_text("## [0.1.1] — 2026-11-18\n\n## 2026-11-17 · #8\n\n## [0.1.0] — 2026-11-01\n")
+Path(r7, "index.html").write_text('<html data-version="0.1.1">\n')
+git(r7, "commit", "-qam", "v0.1.1: Fix (#9)")
+out = run(r7)
+check(out.returncode == 0 and tags(r7) == ["v0.1.0", "v0.1.1"], f"version after dated: {out.returncode} {out.stdout} {tags(r7)}")
+
+for name, (date, number, app, reason) in {
+        "dated date placeholder": ("YYYY-MM-DD", 7, False, "YYYY-MM-DD placeholder"),
+        "dated #N placeholder": ("2026-11-17", "N", False, "#N placeholder"),
+        "dated app change": ("2026-11-17", 7, True, "changes app files without a version bump")}.items():
+    rr = repo_with([("0.1.0", "0.1.0", "a")])
+    dated(rr, date, number, app)
+    out = run(rr)
+    check(out.returncode == 1 and tags(rr) == [] and reason in out.stdout, f"{name}: {out.returncode} {out.stdout} {tags(rr)}")
+
+# 10. --push sends the new tags to origin.
 origin = tempfile.mkdtemp()
 git(origin, "init", "-q", "--bare")
 r4 = repo_with([("0.1.0", None, "a"), ("0.1.1", None, "b")])
