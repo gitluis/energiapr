@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.7.17] — 2026-11-16
+## [X.Y.Z] — YYYY-MM-DD
 
 ### Consumption
 - **Bar values no longer run together on phones** (#102, `js/views-consumption.js`, `UI.chartBox` and `ChartKit.barValues` in `js/ui.js`): on **kWh a day, by month**, the values of two neighbouring tall bars could touch on a phone and read as one number ("47.347.3"): the chart was squeezed into 760 px, so each bar (21 px) was narrower than its value ("47.3" is 28 px at 11 px). Each month now gets at least 42 px, so with many months the chart scrolls further sideways instead: bars are 30 px on phones, every value fits inside its bar at the usual size, with its decimal, and about 7 months are in view instead of 10. `UI.chartBox` takes an optional minimum width for this. As a backstop for values too long to fit even so, one that would come within 4 px of a value already drawn is left out (the tooltip still shows it), placing the Highest month first, then newest to oldest. Desktop is unchanged. A side effect: in Spanish, the AC-season band's label ("Temporada de aire acondicionado") is no longer cut off on phones.
@@ -15,6 +15,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_app.py`): on phones, every value is labelled, fits inside its bar and touches none; with values too long to fit, some are left out while the amber and newest bars keep theirs; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
+
+## 2026-11-17 · #124
+
+### Docs
+- **When a pull request gets its version** (`CHANGELOG.md`): #120's entry said a pull request marked ready "gets its version then". It now says the pull request keeps its `X.Y.Z` placeholders when marked ready and gets its version just before merging, as `CONTRIBUTING.md` §4 says (#123).
+
+## 2026-11-17 · #120
+
+### Docs
+- **When 1.0.0 ships** (`CONTRIBUTING.md` §7, Q11 in `docs/OPEN-QUESTIONS.md`): 1.0.0 is the first usable release, and it now has a list. It ships when the app is hosted at its own domain, PDF import works for the supported utility, every built page is complete in English and Spanish, and the privacy pages are live. The pull request that completes the last item takes 1.0.0 (#117).
+- **Collaborators can mark a pull request ready** (`CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): @gitluis or a collaborator (someone with write access to the repository) can open a pull request ready for review or mark a draft ready. Before, only @gitluis could. A pull request marked ready keeps its `X.Y.Z` placeholders; it gets its version just before merging (#117).
+- **Versions are set just before merging** (`CONTRIBUTING.md` §4, §5, §7, `.github/pull_request_template.md`, both skills): a pull request keeps `X.Y.Z` until one commit sets the next version after `master`'s, right before it merges, so numbers are no longer renumbered when another pull request merges first. Its **Suggested version** names the bump from the start, e.g. `vX.Y.Z (minor, Y)`. `/review-qa` adds the version commit, `--no-merge` runs included, so a pull request can then be merged with GitHub's button. Pull requests numbered before this rule get the next version the same way, replacing their old number (#117).
+- **Changes with no app change get no version** (`CONTRIBUTING.md` §4, §7, `CLAUDE.md` §9, both skills, `.github/pull_request_template.md`, `tools/tag_versions.py`, `tools/check_tag_versions.py`): only a change to what the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) gets a version. Anything else, such as docs, skills, workflows or `tools/`, keeps its entry here headed with the merge date and its number (`## YYYY-MM-DD · #N`) and gets no tag. The tagging script skips those merges, and fails one whose dated entry still has a placeholder or that changes app files (#117).
 
 ## [0.7.13] — 2026-11-13
 
