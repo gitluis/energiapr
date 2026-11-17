@@ -216,4 +216,4 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 
 ## 9. Changelog discipline
 
-Moved to `CONTRIBUTING.md` §7 (Versioning and the changelog): every change gets a version and a `CHANGELOG.md` entry, and every version merged to `master` gets a tag (§7, Tags).
+Moved to `CONTRIBUTING.md` §7 (Versioning and the changelog): every change gets a `CHANGELOG.md` entry, a change to the app files also gets a version, and every version merged to `master` gets a tag (§7, Tags). A change with no app files gets a dated entry and no version.
