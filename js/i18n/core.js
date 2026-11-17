@@ -107,7 +107,11 @@ I18N.add({
     'def.regulator.term': '{regulator}',
     'def.regulator.text': 'The regulator. It approves every rate and rider on your bill.',
     'def.advocate.term': '{advocate}',
-    'def.advocate.text': 'The consumer advocate. It represents customers before the regulator.'
+    'def.advocate.text': 'The consumer advocate. It represents customers before the regulator.',
+    'def.index.term': 'Index',
+    'def.index.text': 'A way to compare things measured in different units. Every line starts at 100 on your first bill, so 150 means 50% higher than at the start.',
+    'def.correlation.term': 'Correlation',
+    'def.correlation.text': 'How closely two things go up and down together. Here: whether your fuel charge follows oil prices closely, loosely, or not at all.'
   },
 
   es: {
@@ -217,6 +221,10 @@ I18N.add({
     'def.regulator.term': '{regulator}',
     'def.regulator.text': 'El regulador. Aprueba cada tarifa y cláusula de tu factura.',
     'def.advocate.term': '{advocate}',
-    'def.advocate.text': 'El defensor del consumidor. Representa a los clientes ante el regulador.'
+    'def.advocate.text': 'El defensor del consumidor. Representa a los clientes ante el regulador.',
+    'def.index.term': 'Índice',
+    'def.index.text': 'Una forma de comparar cosas que se miden en unidades distintas. Cada línea empieza en 100 en tu primera factura, así que 150 quiere decir un 50% más que al principio.',
+    'def.correlation.term': 'Correlación',
+    'def.correlation.text': 'Qué tan parecido suben y bajan dos cosas. Aquí: si tu cargo de combustible sigue los precios del petróleo de cerca, a medias o nada.'
   }
 });

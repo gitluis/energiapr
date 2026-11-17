@@ -1202,6 +1202,20 @@ def main():
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] definitions panel did not open")
+                    else:
+                        # Index and Correlation (#103): defined in the panel, in the words Fuel Check uses
+                        terms = page.evaluate("[...document.querySelectorAll('#defs-panel dt')].map(e => e.textContent.trim())")
+                        for term in {"en": ["Index", "Correlation"], "es": ["Índice", "Correlación"]}[lang]:
+                            if term not in terms:
+                                fails.append(f"[{size} {lang} {level}] definitions panel has no entry for {term!r}: {terms}")
+                        # the same words as Fuel Check (its axis title is drawn on the canvas, so read the strings)
+                        panel = page.inner_text("#defs-panel")
+                        if "fuel" in registered:
+                            axis, close, loose = page.evaluate("[t('fuel.axis.index'), t('fuel.tile.close'), t('fuel.tile.loose')]")
+                            lead = "Follows " if lang == "en" else "Lo sigue "        # "Follows closely" / "Lo sigue de cerca"
+                            for word in ["100", close.replace(lead, ""), loose.replace(lead, "")]:
+                                if word not in panel or (word == "100" and "100" not in axis):
+                                    fails.append(f"[{size} {lang} {level}] the Index/Correlation definitions don't use Fuel Check's word {word!r}")
                     page.keyboard.press("Escape")
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")

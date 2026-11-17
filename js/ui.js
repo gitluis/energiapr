@@ -380,7 +380,7 @@ const UI = {
 
   /* ---------- Definitions panel ("?") ---------- */
   DEF_IDS: ['kwh', 'kwhDay', 'allIn', 'periodCharges', 'totalDue', 'actual', 'estimated', 'catchUp', 'corrected',
-    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate'],
+    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'index', 'correlation', 'regulator', 'advocate'],
 
   togglePanel(force) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;

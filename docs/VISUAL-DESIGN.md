@@ -65,6 +65,8 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 | `fuel` | Fuel rider | The rider for fuel burned to make the electricity; usually reset quarterly |
 | `purchased` | Purchased-power rider | The rider for energy bought from private plants; usually reset quarterly |
 | `ratePeriod` | Rate period | Bills priced with the same fixed charge and base rates |
+| `index` | Index | Compares things in different units: every line starts at 100 on the first bill (Fuel Check) |
+| `correlation` | Correlation | How closely two things move together: the fuel charge follows oil prices closely, loosely or not at all (Fuel Check) |
 | `regulator` | (regulator from the profile) | Who approves every rate |
 | `advocate` | (consumer advocate from the profile) | Who represents customers |
 

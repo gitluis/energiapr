@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-17
+
+### Definitions panel
+- **Index and Correlation** (#103, `def.index.*` and `def.correlation.*` in `js/i18n/core.js`, `UI.DEF_IDS` in `js/ui.js`): two terms Fuel Check uses, defined in one or two plain sentences in English and Spanish, listed after Rate period. The wording matches Fuel Check's: "start = 100", "closely" / "loosely" ("de cerca" / "a medias").
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §3: the two rows.
+
+### Technical
+- **Checks** (`tools/check_app.py`): the panel lists both terms in each language, and Fuel Check's page uses the same words.
+
 ## [0.14.0] — 2026-11-12
 
 ### Fuel Check
