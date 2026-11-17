@@ -1291,6 +1291,107 @@ def check_bill_preview(page, base, fails, tag, size):
     page.evaluate("setLang('en')")
 
 
+SEASON_JS = """() => {
+  const c = Chart.getChart('cons-season');
+  if (!c) return null;
+  const ds = c.data.datasets[0];
+  const peak = ChartKit.css('--peak');
+  return {
+    n: c.data.labels.length,
+    ticks: c.scales.x.ticks.map(k => [].concat(k.label).join(' ')),
+    values: ds.data,
+    peakAt: ds.backgroundColor.map((col, i) => (col === peak ? i : -1)).filter(i => i >= 0),
+    highestAt: (() => { const A = UI.analysis(), h = Calc.kpis(A.rows, A.pairs).highest;
+      return h ? Calc.timeline(A.rows, A.pairs, 24).findIndex(s => s.row === h) : -1; })(),
+    bands: ((c.options.plugins.epBands || {}).bands || []).map(b => [b.from, b.to, !!b.label]),
+    legend: [...document.querySelector('#cons-season').closest('.card').querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
+    foot: (document.querySelector('#cons-season').closest('.card').innerText || '')
+  };
+}"""
+
+
+def check_consumption_timeline(page, base, fails):
+    """kWh a day, by month (#59): one bar per bill, oldest to newest, with years, one AC band per summer."""
+    tag = "[desktop consumption timeline]"
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    def read():
+        page.goto(f"{base}#/consumption")
+        page.wait_for_timeout(450)
+        return page.evaluate(SEASON_JS)
+
+    # The 24 example bills: Nov 2024 → Oct 2026, two AC seasons, amber on the Highest bill.
+    got = read()
+    if not got:
+        fails.append(f"{tag} no chart on the example bills")
+        return
+    if got["n"] != 24 or not got["ticks"][0].startswith("Nov 2024") or not got["ticks"][-1].startswith("Oct") \
+            or "Jan 2025" not in got["ticks"] or "Jan 2026" not in got["ticks"]:
+        fails.append(f"{tag} example bills: {got['n']} bars, ticks {got['ticks']}")
+    if [b[:2] for b in got["bands"]] != [[7, 11], [19, 23]] or not all(b[2] for b in got["bands"]):
+        fails.append(f"{tag} example bills: AC bands {got['bands']}, expected Jun–Oct 2025 and Jun–Oct 2026, both labelled")
+    if got["peakAt"] != [got["highestAt"]] or got["highestAt"] < 0:
+        fails.append(f"{tag} amber bar at {got['peakAt']}, the Highest tile's bill is at {got['highestAt']}")
+    if "One bar per bill" not in got["foot"] or "Average of" in got["foot"]:
+        fails.append(f"{tag} example bills footnote: {got['foot'][-200:]!r}")
+    if "Highest month" not in got["legend"] or "your latest" in got["foot"]:
+        fails.append(f"{tag} example bills: legend {got['legend']}, footnote {got['foot'][-200:]!r}")
+
+    # Older bills left out (a 12-month chart over the 24 bills): the footnote says so, and so does a
+    # Detailed note, since Detailed has no footnote.
+    # Re-rendered in place (no navigation), so the override isn't lost to a reload.
+    def read_capped(level):
+        page.evaluate(f"ConsumptionView.MAX_MONTHS = 12; ConsumptionView._dataOf = null; setDetailLevel('{level}'); UI.render()")
+        page.wait_for_timeout(450)
+        return page.evaluate(SEASON_JS)
+
+    got = read_capped("simple")
+    if not got or got["n"] != 12 or "your latest 12 months" not in got["foot"]:
+        fails.append(f"{tag} 12-month cap, Simple: {got and got['n']} bars, footnote {got and got['foot'][-200:]!r}")
+    got = read_capped("detailed")
+    if not got or "Only your latest 12 months" not in got["foot"]:
+        fails.append(f"{tag} 12-month cap, Detailed: no note saying older bills are left out")
+    page.evaluate("ConsumptionView.MAX_MONTHS = 24; ConsumptionView._dataOf = null; setDetailLevel('simple'); UI.render()")
+
+    # Only an estimate and its catch-up: no Highest tile, so no amber bar and no "Highest month" in the legend.
+    page.evaluate("""() => { const p = UI.analysis().pairs[0];
+      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id), 'user'); }""")
+    got = read()
+    if not got or got["n"] != 2 or got["peakAt"] or "Highest month" in got["legend"]:
+        fails.append(f"{tag} estimate + catch-up only: amber at {got and got['peakAt']}, legend {got and got['legend']}")
+    load_samples(page, base)
+
+    # Six bills crossing New Year (the bug): Sep 2025 → Feb 2026, in order, with both years.
+    page.evaluate("""() => UI.setBills(State.bills.filter(b => b.period.end.slice(0, 7) >= '2025-09'
+      && b.period.end.slice(0, 7) <= '2026-02'), 'user')""")
+    got = read()
+    want = ["Sep 2025", "Oct", "Nov", "Dec", "Jan 2026", "Feb"]
+    if not got or got["ticks"] != want or None in got["values"]:
+        fails.append(f"{tag} six bills: ticks {got and got['ticks']}, expected {want}")
+    elif [b[:2] for b in got["bands"]] != [[0, 1]] or not got["bands"][0][2]:
+        fails.append(f"{tag} six bills: AC bands {got['bands']}, expected Sep–Oct only, labelled")
+    if got and ("One bar per bill" not in got["foot"] or "Average of" in got["foot"]):
+        fails.append(f"{tag} six bills footnote: {got['foot'][-200:]!r}")
+    page.evaluate("setLang('es')")
+    got = read()
+    if not got or not got["ticks"][0].endswith("2025") or not got["ticks"][4].endswith("2026"):
+        fails.append(f"{tag} six bills in Spanish: ticks {got and got['ticks']}")
+    if got and "Una barra por factura" not in got["foot"]:
+        fails.append(f"{tag} six bills Spanish footnote: {got['foot'][-200:]!r}")
+    page.evaluate("setLang('en')")
+    load_samples(page, base)
+
+    # Phone width: the chart scrolls sideways and opens at the newest bill.
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{base}#/consumption")
+    page.wait_for_timeout(450)
+    pos = page.evaluate("""() => { const s = document.querySelector('#cons-season').closest('.chart-scroll');
+      return [s.scrollLeft, s.scrollWidth - s.clientWidth]; }""")
+    if pos[1] <= 0 or abs(pos[0] - pos[1]) > 1:
+        fails.append(f"{tag} phone: chart opens at scroll {pos[0]} of {pos[1]}, not at the newest bill")
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -1418,6 +1519,8 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
+            if size == "desktop" and charts:
+                check_consumption_timeline(page, base, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")

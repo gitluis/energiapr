@@ -1,29 +1,30 @@
 ---
 name: draft-pr
-description: Open a branch's work as a draft pull request in gitluis/energiapr, laid out with .github/pull_request_template.md. Only @gitluis starts it; typing it is his go to open that one draft.
+description: Open a branch's work as a draft pull request in gitluis/energiapr that closes its issue(s), laid out with .github/pull_request_template.md. Typing it, or a contributor asking for it, is the go to open that one draft. Stops when the work has no issue.
 argument-hint: "[branch] [short title]"
-disable-model-invocation: true
 ---
 
 # Open a draft PR
 
-@gitluis typed `/draft-pr $ARGUMENTS`. That is his go to open one draft PR (`CLAUDE.md` §0, Opening a PR). It doesn't approve marking it ready for review, assigning a milestone, stacking it on another PR, or merging.
+A contributor asked for `/draft-pr $ARGUMENTS`. That is the go to open **one** draft pull request (`CLAUDE.md` §0). It doesn't approve filing an issue, marking the draft ready for review, a milestone, a stack, or a merge. If no contributor asked for a draft, don't run this (`CLAUDE.md` §0, Go and approval).
 
-- Follow `CLAUDE.md` throughout. If this skill and `CLAUDE.md` disagree, stop and ask @gitluis.
-- Keep `CLAUDE.md` §7 in every commit and in the description: no figures from a real bill, anywhere.
+- Follow `CONTRIBUTING.md` §3–§5 and §7, and `CLAUDE.md`. If this skill and either file disagree, stop and ask @gitluis.
+- Keep `CLAUDE.md` §7 in every commit and in the description: nothing from a real bill, anywhere.
 
 ## Read the arguments
 
 - **Branch:** the first word, if it names a local or remote branch. Otherwise the current branch.
-- **Title:** the rest, as a short plain-language title. If there's none, write one from the change.
+- **Title:** the rest, as a short plain-language title naming the change. If there's none, write one from the change.
 
 ## 0. Preflight: stop and ask if any of these hold
 
+- **The work has no issue.** Every pull request closes at least one (`CONTRIBUTING.md` §4). Say which issue(s) it would need and ask for `/new-issue` first. Never file an issue from this skill.
+- **It doesn't fully close its issue(s).** Propose splitting the issue instead.
+- **Its issues aren't related,** or it bundles a bug fix into a feature. Propose how to split it.
 - The branch is `master`, or has no commits ahead of `master`.
-- The branch already has an open PR. Offer to update that PR's description instead.
-- The branch is based on another open PR's branch. Stacking needs @gitluis's OK first (`CLAUDE.md` §0, Independent PRs).
-- The change bundles a bug fix into a feature, or mixes unrelated changes (`CLAUDE.md` §0, One branch and one PR per change). Propose how to split it.
-- The branch is randomly named (`CLAUDE.md` §0, Branch names) and already pushed. If it isn't pushed yet, rename it to the convention (`feat-…`, `fix-…`, `docs-…`, `chore-…`) instead, and say so in the report.
+- The branch already has an open pull request. Offer to update that one's description instead.
+- The branch is based on another open pull request's branch, and @gitluis hasn't approved the stack (`CONTRIBUTING.md` §4).
+- The branch name is random or auto-generated (`CLAUDE.md` §0). If it isn't pushed yet, create a branch named as `CONTRIBUTING.md` §3 says (the issue number first when it closes one issue) and move the work there, and say so in the report. If it's already pushed, stop.
 
 ## 1. Bring the branch up to date
 
@@ -31,50 +32,47 @@ Fetch `master`. If the branch is behind it, rebase onto `master` when the branch
 
 ## 2. Version placeholders
 
-A draft has no version yet (`CLAUDE.md` §0, Draft PRs):
+First check whether the branch changes any app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
 
-- `CHANGELOG.md`: this change's entry, above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with `X.Y.Z` written literally and today's date, in the §9 format.
-- `index.html`: `data-version="X.Y.Z"`.
-- `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s version.
+- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date, in the §7 format, and set `data-version="X.Y.Z"` in `index.html`.
+- **It doesn't:** it gets no version (§7, No version). Add the entry headed `## YYYY-MM-DD · #N`, written literally, and leave `index.html` alone.
 
-Commit these on the branch if they're missing.
+Either way, `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s. Commit these if they're missing.
 
 ## 3. Run the automated checks
 
-Run `CLAUDE.md` §8 on the branch's latest commit. If the sandbox blocks the CDN, serve Chart.js locally (`tools/check_app.py --chartjs`) and say so under Environment. Note the environment, the short SHA and passed/total. The version check is ⏭️ Skipped, with "Draft: no version yet" in its Notes.
+Run `CLAUDE.md` §8 on the branch's latest commit. If the sandbox blocks the CDN, serve Chart.js and pdf.js locally (`tools/check_app.py --chartjs`, `--pdfjs`) and say so under Environment. The version check is ⏭️ Skipped, with "No version yet" ("No app change" for a pull request that gets no version).
 
 If a check fails because of this branch, fix it before opening. If it fails for another reason, open anyway and spell it out in the table and the report.
 
 ## 4. Write the description
 
-Fill `.github/pull_request_template.md` as `CLAUDE.md` §0 (PR layout) says:
+Fill `.github/pull_request_template.md`, following its comments. Remove every part that doesn't apply and every comment.
 
-- **Merge order** and **Stacked** lines: only when they apply.
-- **Summary:** what the PR does, in a few lines, with `Closes #N` when it resolves an issue, ending `**Suggested version:** vX.Y.Z`, written literally.
-- **Root cause** and **How to reproduce the bug:** bug fixes only. The reproduction steps come before Manual QA steps.
-- **Files, Behavior, Trade-offs, Found issues, not fixed yet** (or "None").
-  - UI changes need before/after screenshots in Simple and Detailed, English and Spanish. Images can't be attached from here, so describe the change in text and add: `Screenshots are in the Claude Code session, not attached here: <session link>`.
-  - Storage changes say what happens to data already saved: kept, migrated or cleared.
-- **Automated checks:** the line and table from step 3.
-- **Not verified:** what the checks couldn't cover.
-- **Manual QA steps:** the **Setup** line, then numbered steps, each one action and what you should see. Main change first, then persistence (reload, Clear everything), then regressions, covering Simple and Detailed, both languages and phone width where the change touches them. Bug fixes repeat the reproduction steps and show the result is now correct. Docs-only PRs list what to read and what to check.
-- **Checklist** (always last): decisions for @gitluis, each phrased as something he can answer or check. `/review-qa` later ticks the ones it can test and that pass.
-
-Remove every part that doesn't apply and every template comment. No `---` separators and no `<details>` blocks.
+- **Summary:** the change, not the problem (that's in the issue), ending `**Suggested version:** vX.Y.Z (<bump>, <letter>)`, with `X.Y.Z` written literally and the bump it expects: `(patch, Z)`, `(minor, Y)` or `(major, X)` (`CONTRIBUTING.md` §4, §7), or `**Suggested version:** None (no app change)` when it changes no app files.
+- **Issues:** one `Closes #N` line per issue it closes; `Blocked by #N` (open or closed) and `Related to #N` with why it's left, from each issue's **Related issues**. Add the **Merge order** line while a `Blocked by` issue's pull request is still open.
+- **Effect on other open pull requests** goes in this description only (Summary, merge order); never edit theirs. When this one must merge before an existing pull request, set `Blocked by` on that pull request's issue, pointing to this one's issue, as a GitHub issue dependency, and say so in the report (`CONTRIBUTING.md` §4).
+- **Root cause:** bugs only, one line per issue.
+- **Behavior:** UI changes are described for Simple and More detail, English and Spanish; screenshots stay in the session (`CLAUDE.md` §0). Storage changes say what happens to data already saved.
+- **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.
+- **Manual QA steps:** for each closed bug, a step that follows its issue's **Steps to reproduce** on this branch and expects its **What should happen**; then the main change, persistence and regressions.
+- **Checklist before merge:** one `#N: *Done when* is met` item per closed issue, then decisions for @gitluis.
+- End with `Session: <link>` (`CLAUDE.md` §0).
 
 ## 5. Open the draft
 
 1. Push the branch.
-2. Open the PR as a **draft** against `master`, titled `<short title>` alone, with no version or placeholder.
-3. Add labels from the repo's existing set (`CLAUDE.md` §0: no need to ask). A bug PR gets exactly one `priority:` label (`CLAUDE.md` §0, Priority); if the level isn't clear, ask @gitluis first.
-4. Don't assign a milestone. If one fits, name it in the report and ask.
+2. Open the pull request as a **draft** against `master`, titled with the short title alone: no version, no issue number.
+3. Add the type and page labels of the issues it closes. Priority and milestone stay on the issues.
+4. Assign each issue it closes to the session's person (`CLAUDE.md` §0, Skills), if it isn't assigned yet: opening the draft is when the issue is picked up (`CONTRIBUTING.md` §2).
 
-## 6. Report back in chat
+## 6. Report back
 
-1. The PR's link and title.
-2. Labels added, and the milestone that fits, if any.
+1. The pull request's link and title, and the issues it closes.
+2. Labels added.
 3. Automated checks: passed/total, and anything failed or skipped.
 4. Not verified.
 5. The checklist questions for @gitluis.
+6. Issues worth filing that came up, as proposals.
 
-When @gitluis says it's ready for review, it gets its version then (`CLAUDE.md` §0, Draft PRs). Don't mark it ready, or start other work, without his go.
+It keeps `X.Y.Z` until its version is set just before merging (`CONTRIBUTING.md` §4, Before merging). Don't mark it ready, or start other work, without the go of @gitluis or a collaborator.

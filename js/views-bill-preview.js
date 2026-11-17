@@ -1,4 +1,4 @@
-/* EnergíaPR — views-bill-preview.js: Bill Preview (DESIGN.md §5.8, VISUAL-DESIGN.md §8.4).
+/* EnergíaPR — views-bill-preview.js: Bill Preview (DESIGN.md §5.5, VISUAL-DESIGN.md §8.4).
  * Reached from Settings → Privacy (#/bill-preview), not a tab. Shows a redrawn example bill (synthetic figures from
  * js/billmap-luma.js) with every field marked by what the app does with it, a panel that follows the mark being
  * pointed at, a table of every field, and how the account number becomes a code. "More detail" is always on here
