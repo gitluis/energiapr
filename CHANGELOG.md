@@ -16,6 +16,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks** (`tools/check_app.py`): on phones, every value is labelled, fits inside its bar and touches none; with values too long to fit, some are left out while the amber and newest bars keep theirs; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
 
+## 2026-11-17 · #113
+
+### Docs
+- **Claude branch ruleset** (`CONTRIBUTING.md` §6): records the target of `Block Claude from pushing random branches`, `claude/**/*`, set by @gitluis on 2026-11-15, instead of saying it blocks nothing yet; GitHub shows 0 branches whenever none of them exist. Closes #112.
+
 ## 2026-11-17 · #124
 
 ### Docs
