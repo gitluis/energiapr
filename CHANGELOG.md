@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.7.14] — 2026-11-17
 
 ### Consumption
 - **Bar values no longer run together on phones** (#102, `js/views-consumption.js`, `UI.chartBox` and `ChartKit.barValues` in `js/ui.js`): on **kWh a day, by month**, the values of two neighbouring tall bars could touch on a phone and read as one number ("47.347.3"): the chart was squeezed into 760 px, so each bar (21 px) was narrower than its value ("47.3" is 28 px at 11 px). Each month now gets at least 42 px, so with many months the chart scrolls further sideways instead: bars are 30 px on phones, every value fits inside its bar at the usual size, with its decimal, and about 7 months are in view instead of 10. `UI.chartBox` takes an optional minimum width for this. As a backstop for values too long to fit even so, one that would come within 4 px of a value already drawn is left out (the tooltip still shows it), placing the Highest month first, then newest to oldest. Desktop is unchanged. A side effect: in Spanish, the AC-season band's label ("Temporada de aire acondicionado") is no longer cut off on phones.
