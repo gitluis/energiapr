@@ -8,13 +8,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.7.17] — 2026-11-16
 
 ### Consumption
-- **Bar values no longer run together on phones** (#102, `ChartKit.barValues` in `js/ui.js`, `js/views-consumption.js`): on **kWh a day, by month**, two neighbouring tall bars of similar height could print their values touching ("47.347.3"). Each value is now measured, and one that would come within 4 px of a value already drawn is left out; the tooltip still shows it. The Highest month's bar is labelled first, then bars from newest to oldest, so the amber bar and the newest bill always keep theirs. Desktop is unchanged (every bar has room for its value).
+- **Bar values no longer run together on phones** (#102, `js/views-consumption.js`, `UI.chartBox` and `ChartKit.barValues` in `js/ui.js`): on **kWh a day, by month**, the values of two neighbouring tall bars could touch on a phone and read as one number ("47.347.3"): the chart was squeezed into 760 px, so each bar (21 px) was narrower than its value ("47.3" is 28 px at 11 px). Each month now gets at least 42 px, so with many months the chart scrolls further sideways instead: bars are 30 px on phones, every value fits inside its bar at the usual size, with its decimal, and about 7 months are in view instead of 10. `UI.chartBox` takes an optional minimum width for this. As a backstop for values too long to fit even so, one that would come within 4 px of a value already drawn is left out (the tooltip still shows it), placing the Highest month first, then newest to oldest. Desktop is unchanged. A side effect: in Spanish, the AC-season band's label ("Temporada de aire acondicionado") is no longer cut off on phones.
 
 ### Docs
-- `docs/VISUAL-DESIGN.md` §7: values left out when they would touch.
+- `docs/VISUAL-DESIGN.md` §7: the chart's minimum width per month and the backstop.
 
 ### Technical
-- **Checks** (`tools/check_app.py`): at phone width no two value labels touch, the amber and newest bars are labelled and some labels are left out on the example bills; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
+- **Checks** (`tools/check_app.py`): on phones, every value is labelled, fits inside its bar and touches none; with values too long to fit, some are left out while the amber and newest bars keep theirs; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
 
 ## [0.7.13] — 2026-11-13
 

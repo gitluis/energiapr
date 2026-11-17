@@ -489,9 +489,11 @@ const UI = {
     </section>`;
   },
 
-  /** A chart canvas inside a sideways-scrolling box; ariaLabel summarises the chart. */
-  chartBox(id, ariaLabel, height) {
-    return `<div class="chart-scroll"><div class="chart-box" style="height:${height || 300}px" role="img" aria-label="${escapeAttr(ariaLabel)}">
+  /** A chart canvas inside a sideways-scrolling box; ariaLabel summarises the chart.
+   *  minWidth (px) widens the box beyond the usual 760 px, so a crowded chart scrolls further instead of squeezing its bars. */
+  chartBox(id, ariaLabel, height, minWidth) {
+    const wide = minWidth > 760 ? `;min-width:${Math.ceil(minWidth)}px` : '';
+    return `<div class="chart-scroll"><div class="chart-box" style="height:${height || 300}px${wide}" role="img" aria-label="${escapeAttr(ariaLabel)}">
       <canvas id="${escapeAttr(id)}"></canvas></div></div>`;
   },
 

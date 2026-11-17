@@ -1066,6 +1066,7 @@ SEASON_JS = """() => {
     bands: ((c.options.plugins.epBands || {}).bands || []).map(b => [b.from, b.to, !!b.label]),
     legend: [...document.querySelector('#cons-season').closest('.card').querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
     labels: c.$epBarValues || [],
+    barW: (c.getDatasetMeta(0).data[0] || {}).width,
     foot: (document.querySelector('#cons-season').closest('.card').innerText || '')
   };
 }"""
@@ -1150,17 +1151,22 @@ def check_consumption_timeline(page, base, fails):
       return [s.scrollLeft, s.scrollWidth - s.clientWidth]; }""")
     if pos[1] <= 0 or abs(pos[0] - pos[1]) > 1:
         fails.append(f"{tag} phone: chart opens at scroll {pos[0]} of {pos[1]}, not at the newest bill")
-    # Value labels (#102): no two drawn labels touch; the amber bar and the newest bar keep theirs.
+    # Value labels (#102): the chart scrolls further so each value fits inside its bar; none touch, none left out.
     got = page.evaluate(SEASON_JS)
-    check_bar_labels(got, f"{tag} phone", fails, must_skip=True)
+    check_bar_labels(got, f"{tag} phone", fails)
+    # Values too wide even so (5 digits): some are left out, the amber and newest bars keep theirs.
+    page.evaluate("""() => { const c = Chart.getChart('cons-season');
+      c.options.plugins.epBarValues.format = v => Fmt.num(v * 100, 1); c.update('none'); }""")
+    check_bar_labels(page.evaluate(SEASON_JS), f"{tag} phone, 6-character values", fails, all_shown=False)
     page.set_viewport_size({"width": 1280, "height": 900})
-    page.goto(f"{base}#/consumption")
+    page.evaluate("UI.render()")  # same route, so goto wouldn't redraw: drops the 6-character format
     page.wait_for_timeout(450)
-    check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails, must_skip=False)
+    check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
 
 
-def check_bar_labels(got, tag, fails, must_skip):
-    """Bar value labels: at least ChartKit's 4 px apart, amber and newest bars labelled; on desktop every bar is."""
+def check_bar_labels(got, tag, fails, all_shown=True):
+    """Bar value labels: at least ChartKit's 4 px apart, amber and newest bars labelled. With all_shown, every bar is
+    labelled and each value fits inside its bar; without, some must be left out."""
     boxes, gap = got["labels"], 4
     touching = [(a["i"], b["i"]) for k, a in enumerate(boxes) for b in boxes[k + 1:]
                 if a["x0"] < b["x1"] + gap and b["x0"] < a["x1"] + gap and a["y0"] < b["y1"] + gap and b["y0"] < a["y1"] + gap]
@@ -1170,10 +1176,14 @@ def check_bar_labels(got, tag, fails, must_skip):
     bars = [i for i, v in enumerate(got["values"]) if v is not None]
     if got["highestAt"] not in shown or bars[-1] not in shown:
         fails.append(f"{tag} value labels: amber bar {got['highestAt']} or newest bar {bars[-1]} unlabelled ({sorted(shown)})")
-    if must_skip and len(shown) == len(bars):
-        fails.append(f"{tag} every bar labelled at phone width: expected some left out on the example bills")
-    if not must_skip and len(shown) != len(bars):
-        fails.append(f"{tag} only {len(shown)} of {len(bars)} bars labelled on desktop")
+    if all_shown:
+        if len(shown) != len(bars):
+            fails.append(f"{tag} only {len(shown)} of {len(bars)} bars labelled")
+        wider = [b["i"] for b in boxes if b["x1"] - b["x0"] > got["barW"] + 0.01]
+        if wider:
+            fails.append(f"{tag} values wider than their {got['barW']:.1f} px bar on bars {wider}")
+    elif len(shown) == len(bars):
+        fails.append(f"{tag} every bar labelled: expected some left out")
 
 
 def main():
