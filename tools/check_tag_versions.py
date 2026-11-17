@@ -148,7 +148,7 @@ git(r4, "remote", "add", "origin", origin)
 out = run(r4, "--push")
 check(out.returncode == 0 and git(origin, "tag", "-l").split() == ["v0.1.0", "v0.1.1"], f"push: {out.stdout}{out.stderr}")
 
-# 10. -h and --help print the usage and stop: no tags, even with untagged versions.
+# 11. -h and --help print the usage and stop: no tags, even with untagged versions.
 for flag in ("-h", "--help"):
     r7 = repo_with([("0.1.0", None, "a"), ("0.1.1", None, "b")])
     out = run(r7, flag)
