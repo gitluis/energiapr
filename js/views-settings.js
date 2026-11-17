@@ -6,6 +6,7 @@
 registerView('settings', {
   tab: false,
   needsData: false,
+  oneLevel: true,      // nothing here changes with More detail, so the page keeps the Simple spacing (#128)
   render(A) {
     const S = SettingsView;
     return `<h2 class="settings-title">${escapeHtml(t('set.title'))}</h2>

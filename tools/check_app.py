@@ -1301,7 +1301,10 @@ def main():
                 page.goto(f"{base}#/settings")
                 page.wait_for_selector("#set-level-btn")
                 before = page.evaluate("State.detailLevel")
+                top = page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top")
                 page.click("#set-level-btn")
+                if abs(page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top") - top) > 0.5:
+                    fails.append(f"[{size}] Settings moves when More detail changes (#128)")
                 if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
                     fails.append(f"[{size}] the Settings More detail switch does not match the header's")
                 page.click("#set-level-btn")

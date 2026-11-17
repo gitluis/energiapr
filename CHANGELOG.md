@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Settings
+- **Settings no longer moves when More detail changes** (#128, `js/ui.js`, `js/views-settings.js`): turning More detail on raised the space between page sections from 24 to 28 px on every page, so the Settings cards dropped 4 px with nothing new to show. A page can now say it reads the same at both levels (`oneLevel` in `registerView`); Settings does, so it keeps the Simple spacing. Pages with Detailed content are unchanged.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: a page with no Detailed content keeps the 24 px gap.
+
+### Technical
+- **Checks** (`tools/check_app.py`): at desktop and phone width, the first Settings card stays put when More detail is switched.
+
 ## 2026-11-17 · #111
 
 ### Technical

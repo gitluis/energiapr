@@ -89,7 +89,7 @@ There is no language control in the header: the language is set in Settings, and
 
 **Phones** (760 px and narrower): the header shows the logo and a menu button (three lines, × when open). The menu opens the tabs as a list, then the controls in a row.
 
-**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed. Cards have 22 × 26 px padding.
+**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings) keeps the 24 px gap, so it doesn't move when More detail changes. Cards have 22 × 26 px padding.
 
 ---
 
