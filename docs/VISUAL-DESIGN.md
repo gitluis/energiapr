@@ -79,15 +79,16 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 3. **Controls**, right-aligned:
    - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
    - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
-   - a thin divider, the **More detail** switch (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
+   - a thin divider, the **More detail** switch (§2), the **definitions** button (book icon, §3), the **language pill** and **Settings** (gear icon). The icon buttons have no border.
+   - The **language pill** is a two-part pill, **EN | ES**, the Settings → Language control at header size: as tall as the other controls, with the current language in an ink fill. Tapping the other one switches the whole app at once. Its tooltip and screen-reader label name the current language ("Language: English" / "Idioma: español"); each half is read as "English" / "Español". It is the same setting as Settings → Language.
 
 **Wording**: the synthetic samples are called **example bills** everywhere the user reads ("Try with example bills", "Load example bills"). "Upload" is avoided: nothing leaves the browser.
 
-There is no language control in the header: the language is set in Settings, and a first visit follows the browser (Spanish when its first language is Spanish, English otherwise).
+The language can be changed from the header pill or from Settings; a first visit follows the browser (Spanish when its first language is Spanish, English otherwise). Q23, revised 2026-11-17.
 
 **Sizes**: the header is about 52 px tall. The logo mark is 30 px and the active tab's pill is the same height; each tab link still has a 44 px hit area. Controls are 36 px tall with a mouse and 44 px on touch screens (`pointer: coarse`).
 
-**Phones** (760 px and narrower): the header shows the logo and a menu button (three lines, × when open). The menu opens the tabs as a list, then the controls in a row.
+**Phones** (760 px and narrower): the header shows the logo and a menu button (three lines, × when open). The menu opens the tabs as a list, then the controls in a row, in the same order (More detail, book, EN | ES, gear).
 
 **Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed. Cards have 22 × 26 px padding.
 

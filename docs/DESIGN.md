@@ -30,7 +30,7 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; reference numbers are committed, cited data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual** | Every visible string goes through `t(key)`. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise; the language is then changed in Settings and persisted. |
 | **Hosting** | GitHub Pages from `master` once the owner switches it on (not yet; that site will be public even though the repository is private, and will serve every file on `master`, docs included; bills still never leave the browser), plus opening `index.html` locally, which is how the app runs until then and stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
-| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
+| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, an **EN | ES** pill beside Settings switches the language from any page, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `reference/` holds public, cited data only. |
 
 ---
@@ -173,7 +173,7 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 
 Opened from the gear icon, not a tab. Sections, in order:
 
-- **Language**: English or Español, the only place to change it (a first visit follows the browser).
+- **Language**: English or Español, the same setting as the **EN | ES** pill in the header (a first visit follows the browser).
 - **More detail**: on = Detailed, the same setting as the header switch.
 - **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills (PDF or .json)** (a PDF is reviewed before saving; a .json is an EnergíaPR export); **Export** a JSON file (without the account key, salt or fingerprints, §3.3); **Clear everything**, after a confirmation.
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.

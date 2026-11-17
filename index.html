@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.7.15">
+<html lang="en" data-version="X.Y.Z">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -135,6 +135,10 @@ button { font: inherit; color: inherit; }
   font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s;
 }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-dark); }
+/* Header size (EN | ES beside Settings, #122): as tall as the other header controls, 36 px with a mouse, 44 px on touch */
+.seg.compact { min-height: var(--ctl); padding: 2px; }
+.seg.compact button { min-height: calc(var(--ctl) - 6px); padding: 0 10px; font-size: 13px; font-weight: 700; }
+.seg.compact button:not([aria-pressed="true"]):hover { background: var(--surface-2); color: var(--ink); }
 /* "More detail" switch (header and Settings) */
 .switch-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: var(--ctl); padding: 0 6px 0 12px;

@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-17
+
+### Header
+- **Language switch beside Settings** (#122, `UI.langSwitch` / `UI.wireLangSwitch` in `js/ui.js`, `.seg.compact` in `index.html`, `shell.langTip` in `js/i18n/core.js`): a two-part **EN | ES** pill between the definitions (book) button and the Settings gear switches the whole app with one tap from any page. The current language is in an ink fill; tooltip and screen-reader label "Language: English" / "Idioma: español", each half read as "English" / "Español". It is Settings → Language's control at header size (36 px with a mouse, 44 px on touch screens) and the same setting: saved, wins over the browser's language afterwards, reset by Clear everything. On phones it sits in the menu's controls row, in the same order. Nothing changes with More detail on.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4, `docs/DESIGN.md` (principles and Settings) and `docs/OPEN-QUESTIONS.md` (Q23 revised: the language is set in the header or Settings).
+
+### Technical
+- **Checks** (`tools/check_app.py`): on every page's header, desktop and phone menu, both languages and levels: the pill sits between the book and the gear, is as tall as the other controls, shows the current language pressed with the right tooltip, switches and saves the other language and back. Settings → Language and the pill follow each other. The Settings style check now looks only inside the page.
+
 ## 2026-11-17 · #111
 
 ### Technical

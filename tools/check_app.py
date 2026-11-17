@@ -1293,6 +1293,43 @@ def main():
                     page.keyboard.press("Escape")
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
+                    # EN | ES pill (#122): between the book and the gear, current language pressed, the other one switches
+                    t3 = f"[{size} {lang} {level}] language pill"
+                    order = page.evaluate("""() => [...document.querySelectorAll('#controls > *')].map(e => e.id || e.getAttribute('href') || e.className)""")
+                    try:
+                        i_def, i_lang, i_gear = order.index("defs-btn"), order.index("hdr-lang"), order.index("#/settings")
+                        if not (i_def < i_lang < i_gear and i_gear == i_lang + 1):
+                            fails.append(f"{t3} is not between the book and the gear: {order}")
+                    except ValueError:
+                        fails.append(f"{t3} or its neighbours are missing: {order}")
+                    if not page.is_visible("#hdr-lang"):
+                        fails.append(f"{t3} is not visible")
+                    else:
+                        boxes = page.evaluate("""() => ['#defs-btn', '#hdr-lang', '#controls a[href="#/settings"]'].map(s => document.querySelector(s).getBoundingClientRect()).map(r => [r.left, r.right, r.top, r.height])""")
+                        (dl, dr, dt, dh), (ll, lr, lt, lh), (gl, gr, gt, gh) = boxes
+                        if not (dr <= ll + 0.5 and lr <= gl + 0.5 and abs(dt - lt) < dh and abs(gt - lt) < gh):
+                            fails.append(f"{t3} is not on screen between the book and the gear: {boxes}")
+                        want_h = page.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl'))")
+                        if abs(lh - want_h) > 1:
+                            fails.append(f"{t3} is {lh:.0f} px tall, not {want_h:.0f}")
+                    pressed = page.evaluate("[...document.querySelectorAll('#hdr-lang [aria-pressed=true]')].map(b => b.dataset.hdrLang)")
+                    if pressed != [lang]:
+                        fails.append(f"{t3} shows {pressed} pressed")
+                    want_tip = {"en": "Language: English", "es": "Idioma: español"}[lang]
+                    if page.get_attribute("#hdr-lang", "title") != want_tip or page.get_attribute("#hdr-lang", "aria-label") != want_tip:
+                        fails.append(f"{t3} tooltip/label is {page.get_attribute('#hdr-lang', 'title')!r}")
+                    other_lang = "es" if lang == "en" else "en"
+                    page.click(f"#hdr-lang [data-hdr-lang={other_lang}]")
+                    if page.evaluate("State.lang") != other_lang or page.evaluate("document.documentElement.lang") != other_lang \
+                            or page.get_attribute(f"#hdr-lang [data-hdr-lang={other_lang}]", "aria-pressed") != "true":
+                        fails.append(f"{t3} did not switch to {other_lang}")
+                    if page.evaluate("JSON.parse(localStorage.getItem('utility-bills.lang'))") != other_lang:
+                        fails.append(f"{t3} did not save {other_lang}")
+                    page.click(f"#hdr-lang [data-hdr-lang={lang}]")
+                    if page.evaluate("State.lang") != lang:
+                        fails.append(f"{t3} did not switch back to {lang}")
+                    if size == "phone" and not page.evaluate("document.querySelector('.header').classList.contains('is-open')"):
+                        page.click("#nav-toggle")               # leave the menu open, as the loop found it
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"[{size}] page scrolls sideways with the header menu open")
@@ -1306,8 +1343,16 @@ def main():
                     fails.append(f"[{size}] the Settings More detail switch does not match the header's")
                 page.click("#set-level-btn")
                 # the language control is styled (a pill, not bare browser buttons)
-                if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
+                if page.evaluate("getComputedStyle(document.querySelector('main .seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
+                # the header pill and Settings → Language are one setting (#122)
+                if size == "phone" and not page.is_visible("#hdr-lang"):
+                    page.click("#nav-toggle")
+                page.click("#hdr-lang [data-hdr-lang=es]")
+                page.wait_for_selector("main [data-set-lang=es][aria-pressed=true]")
+                page.click("main [data-set-lang=en]")
+                if page.get_attribute("#hdr-lang [data-hdr-lang=en]", "aria-pressed") != "true":
+                    fails.append(f"[{size}] the header language pill does not follow Settings → Language")
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag

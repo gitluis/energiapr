@@ -100,10 +100,12 @@ const UI = {
       ${UI.levelSwitch('level-btn')}
       <button type="button" class="icon-btn" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
         aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
+      ${UI.langSwitch()}
       ${settings}`;
     const imp = $('[data-action="import"]', $('#controls'));
     if (imp) imp.addEventListener('click', () => UI.openImport());
     UI.wireLevelSwitch($('#level-btn'));
+    UI.wireLangSwitch($('#hdr-lang'));
     $('#defs-btn').addEventListener('click', () => UI.togglePanel());
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
@@ -119,6 +121,22 @@ const UI = {
     const on = isDetailed();
     return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}" title="${escapeAttr(t('shell.moreDetailTip'))}">
       <span${hideLabel ? ' class="sr-only"' : ''}>${escapeHtml(t('shell.moreDetail'))}</span><span class="switch" aria-hidden="true"></span></button>`;
+  },
+  /** EN | ES pill in the header (#122): the same setting as Settings → Language, one tap from any page. */
+  langSwitch() {
+    const tip = t('shell.langTip');
+    return `<div class="seg compact" id="hdr-lang" role="group" aria-label="${escapeAttr(tip)}" title="${escapeAttr(tip)}">
+      ${[['en', 'English'], ['es', 'Español']].map(([v, name]) => `<button type="button" data-hdr-lang="${v}" lang="${v}" aria-pressed="${State.lang === v}" aria-label="${escapeAttr(name)}">${v.toUpperCase()}</button>`).join('')}
+    </div>`;
+  },
+  wireLangSwitch(group) {
+    $$('[data-hdr-lang]', group).forEach(b => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-hdr-lang');
+      if (v === State.lang) return;
+      setLang(v);
+      const again = $(`#hdr-lang [data-hdr-lang="${v}"]`);   // the header re-renders; keep keyboard focus on the pill
+      if (again) again.focus();
+    }));
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
