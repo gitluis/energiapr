@@ -18,7 +18,18 @@ Your bills never leave your browser. There's no server, no account and nothing i
 
 In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings** and **Settings**, plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **More detail** switch and the definitions panel. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
 
-The app isn't hosted yet. Open `index.html` in a browser, then choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
+The app will be published on GitHub Pages at its own domain (below). Until then, open `index.html` in a browser, then choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
+
+## Hosting
+
+Every merge to `master` publishes the app to GitHub Pages through `.github/workflows/deploy-pages.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
+
+The workflow does nothing until the owner switches it on, once:
+
+1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*).
+2. **Settings → Pages:** set **Source** to **GitHub Actions**, enter the custom domain, and tick **Enforce HTTPS** once GitHub has issued the certificate.
+3. **Settings → Secrets and variables → Actions → Variables:** add `DEPLOY_PAGES` with the value `true`.
+4. Run **Deploy to GitHub Pages** from the Actions tab (or merge a pull request) and open the domain.
 
 ## Docs
 
