@@ -17,6 +17,59 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.7.13] — 2026-11-13
+
+### Consumption
+- **"kWh a day, by month" runs oldest to newest** (`js/views-consumption.js`, `Calc.timeline` in `js/calc.js`): one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most, with a year label under the first bar and each January as on Home. Before, the chart had 12 fixed bars, January to December, each averaging that month across years: with bills that crossed New Year but covered less than a year, newer bills showed up before older ones with no year, so it read as if all were from one year (#59). A missing bill keeps an empty slot for each month it leaves out, and two bills that end in the same month (reading dates drift) both keep their bar. The AC-season band shades each June–October stretch shown, and its legend entry only appears when one is shown. The amber bar is now the Highest tile's bill, so tile and chart always agree; its **Highest month** legend entry shows only when that bill is on the chart.
+- **Copy** (`js/i18n/consumption.js`, English and Spanish): the footnote says "One bar per bill, oldest to newest" (plus "your latest 24 months" when older bills are left out, which Detailed says in a note of its own) instead of "Average of your bills for each month"; the Detailed subtitle and the chart's screen-reader label name the highest and lowest bills with their year.
+
+### Docs
+- `docs/DESIGN.md` §5.2 and §6, `docs/VISUAL-DESIGN.md` §7 and §8.2: the chart described as a timeline of bills.
+
+### Technical
+- **Checks** (`tools/check_calc.js`, `tools/check_app.py`): `Calc.timeline` order, gaps, two bills ending in the same month and the 24-month cap; on the page, six bills crossing New Year in order with their years, the AC bands for two years of example bills, the amber bar on the Highest bill, the left-out-bills footnote and Detailed note, and no **Highest month** legend entry when no bar is amber.
+
+## [0.7.12] — 2026-11-13
+
+### Docs
+- **Docs describe what is built** (#57): the docs now say what the app does today, not what it will do.
+  - `README.md` opens with the title and its purpose right after it. "What it will do" becomes **What it does**, covering only Home, Consumption and Readings. Status and the button names ("Try with example bills", "Add your bills") match the app.
+  - `docs/DESIGN.md`: a new **§12 Not built yet** holds the Costs, Fuel Check and Big Consumers specs (were §5.4–5.6), fuel and appliance data, the fuel lag, the printed 13-month history, the overlap check and the unbuilt Settings items. Settings becomes §5.4 and describes what it has. The status line no longer says "nothing implemented". §9 describes the real i18n files (`js/i18n/<area>.js`, `.one` / `.other` plurals), and §8 the one reference file, `reference/household-kwh.js`.
+  - `CLAUDE.md`: §1 and §3 list only real pages and files (no `views-costs/fuel/consumers.js`, fuel-price or appliance files), and §3 now lists every file in `tools/`, including `tag_versions.py` and `check_tag_versions.py`; §4 and §6 drop rules and view ids for pages that don't exist.
+  - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings; the Home flags row lists the missing-months flag. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
+  - `js/views-settings.js`, `js/i18n/settings.js`: comments point to DESIGN.md §5.4 (comments only, no behaviour change).
+
+## [0.7.11] — 2026-11-13
+
+### Docs
+- **Issues are the backlog** (#71, #72): bugs, features and tasks are filed through issue forms (`.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `task.yml`), and `config.yml` turns blank issues off. Every form asks for related issues and has a required privacy checkbox, and the Feature form requires *What the user would see* ("nothing visible" is an answer); page and priority stay labels. The PR template (`.github/pull_request_template.md`) now has an **Issues** section, right after the Summary, listing what the PR does about each related issue, leaves the problem and its reproduction steps to the issue, renames **Found issues, not fixed yet** to **New issues found**, adds a *Done when* checklist item per closed issue, and ends with the session link only.
+- **Workflow rules in `CONTRIBUTING.md`** (#73): issues, labels, assignee, branches, pull requests, drafts, stacks, syncing, approval, the ruleset and versioning (from `CLAUDE.md` §9) now live in one file for every contributor, each rule written once. New rules: every pull request closes at least one issue; one goal per issue; branch names start with the issue number when the work closes one; priority is required on bugs and allowed on any issue; won't-fix issues are closed as not planned; an issue stays unassigned until someone picks it up, and a decision for @gitluis is asked for with a mention; a pull request explains its effect on other pull requests in its own description, never in theirs, and when it must merge before an existing one it sets `Blocked by` on that one's issue, and `/review-qa` holds a merge while any issue the PR closes is blocked by an open issue, reading each closed issue's GitHub dependencies (one request per issue, never the other descriptions). Dropped: the exceptions for #30's branch name and for stacks open on 2026-11-03. `README.md` and `docs/OPEN-QUESTIONS.md` point to it, with the decision recorded (2026-11-10). The rules v0.7.9 and v0.7.10 added to `CLAUDE.md` moved there too: the `Version tags` ruleset (§6), and **Tags** with the pinned-actions rule (§7); the tagging workflow's header comment (`.github/workflows/tag-versions.yml`) points to §7. §6 records the three rulesets by their names on GitHub: `Block force-push to master` (called `master` before, also in Q10 of `docs/OPEN-QUESTIONS.md`), `Version tags`, and `Block Claude from pushing random branches`, which doesn't target any branch yet.
+- **`CLAUDE.md` §0 is Claude-only rules** (#73, #76): read `CONTRIBUTING.md` first; issues and pull requests only on a contributor's go; check out a pull request's branch and never use a random branch name; commits keep Claude as author with the `Claude-Session` trailer; descriptions, issue bodies and comments end with `Session: <link>` only; the three skills. §3 lists the new files; §9 points to `CONTRIBUTING.md` §7.
+- **Skills work from issues** (#74, #75): new `/new-issue` (`.claude/skills/new-issue/SKILL.md`) files one issue from a conversation with its form's headings, labels, and related issues (and GitHub dependencies), left unassigned unless the session's person is taking it now. `/draft-pr` stops when the work has no issue (it never files one), fills the **Issues** section and the *Done when* checklist, names a new branch from the issue, and assigns the issues it closes to the session's person, the GitHub account the session acts as (`CLAUDE.md` §0). `/review-qa` stops on a PR that closes no issue, holds the merge while a `Blocked by` issue is open, checks each closed issue's *Done when*, posts proposed new issues as one PR comment to file on a contributor's go, and merges only when @gitluis typed it. Claude can now run all three when a contributor asks (`disable-model-invocation` removed).
+- **`/review-qa` desk-checks the QA steps it may not carry out** (from #47, closed into this PR): a step that starts a skill, or needs @gitluis's own bills, a real device or his judgement, is checked against the files and facts it depends on and marked Skipped with the reason, or Fail when the check shows the step can't work, instead of being skipped silently.
+
+---
+
+## [0.7.10] — 2026-11-13
+
+### Technical
+- **Pinned checkout action** (`.github/workflows/tag-versions.yml`): `actions/checkout` is pinned to the commit of v7.0.1 (`3d3c42e`) instead of the moving `@v4` tag, so a new release can't change what the tagging workflow runs without a PR here. v7 runs on Node 24, which also clears the warning GitHub showed on every run because v4 targets Node 20, which GitHub is retiring. The version is kept in a comment next to the hash.
+
+### Docs
+- **Pinned actions rule** (`CLAUDE.md` §9, Tags): actions in workflows are pinned to a full commit SHA, with the version in a comment beside it.
+
+## [0.7.9] — 2026-11-10
+
+### Technical
+- **Version tags** (`.github/workflows/tag-versions.yml`, `tools/tag_versions.py`): every version merged to `master` now gets an annotated `vX.Y.Z` tag on the merge commit that shipped it, so GitHub Releases can be made from them later. The workflow runs on every push to `master` and from the Actions tab (a run started on any other branch does nothing), and tags every merge not tagged yet, dated to its merge with the PR title as its message. The 35 versions already merged (v0.1.0 → v0.7.8) were tagged on 2026-11-09 by running the same script by hand, so the workflow's first run only tags this version. The version comes from the top `CHANGELOG.md` heading and must match `index.html`; on the latest merge, a placeholder, a mismatch, a missing bump or a version already used by another commit fails the run and tags nothing; an older merge with one of these is listed and skipped, so one bad merge can't block every later run. Re-running is safe. Its output prints on any console, including Windows (an arrow in it crashed the first local run). Closes #61.
+- **Checks** (`tools/check_tag_versions.py`): the tagging script on throwaway repositories: normal history, re-runs, a later merge, dry run, the four failures, an older bad merge skipped, output on a Windows console, a tag already on another commit, and the push.
+
+### Docs
+- **Tags** (`CLAUDE.md` §9): how versions are tagged and what to do when the workflow fails; §3 and §8 list the new files and check.
+- **Version tags ruleset** (`CLAUDE.md` §0, GitHub enforcement): records the owner's `Version tags` ruleset, which stops `v*` tags from being deleted or moved.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills
