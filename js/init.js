@@ -16,7 +16,11 @@
     else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });
   $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
-  $('.brand').addEventListener('click', () => { if (UI._navOpen) UI.toggleNav(false); });   // on Home there's no hashchange to close it
+  // Phone menu: a link in the header (even to the page already open, which fires no hashchange) or Add bills closes it.
+  // Focus goes to the menu button, since the tapped control is re-rendered away.
+  $('.header').addEventListener('click', e => {
+    if (UI._navOpen && e.target.closest('a, [data-action="import"]')) { UI.toggleNav(false); $('#nav-toggle').focus(); }
+  });
   // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', e => {

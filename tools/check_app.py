@@ -1268,6 +1268,9 @@ def main():
                         if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
                             fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
                         page.click("#nav-toggle")
+                        shown_open = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
+                        if shown_open != 1:
+                            fails.append(f"[{size} {lang} {level}] {shown_open} data tags visible with the phone menu open, expected 1")
                     elif size == "phone":
                         fails.append(f"[{size} {lang} {level}] no menu button")
                     # data tag: "Example bills" with an amber dot, the count on hover
@@ -1319,6 +1322,8 @@ def main():
                     page.wait_for_timeout(100)
                     if page.get_attribute("#nav-toggle", "aria-expanded") != "false" or page.is_visible("#tabs"):
                         fails.append(f"[{size}] the phone menu stays open after tapping {what}")
+                    elif not page.evaluate("document.activeElement && document.activeElement.id === 'nav-toggle'"):
+                        fails.append(f"[{size}] focus is not on the menu button after tapping {what}")
             # Settings has the same switch
             if "settings" in registered:
                 page.goto(f"{base}#/settings")
