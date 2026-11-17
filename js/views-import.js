@@ -1,8 +1,8 @@
 /* EnergíaPR — views-import.js: the review page for bills read from PDFs (DESIGN.md §3.2, Q1).
- * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Save".
+ * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Add N bills".
  * Drafts live only in memory here (ImportView.drafts); "Clear everything" empties them (js/views-settings.js).
  * Opened by the flow (#/import), not a tab. Reuses the visual system (cards, chips, flags, table).
- * Save / Cancel sit in a bar pinned to the bottom with one note on what Save keeps, the same at both levels (#78).
+ * Add / Cancel sit in a bar pinned to the bottom with one note on what Add keeps, the same at both levels (#78).
  */
 'use strict';
 

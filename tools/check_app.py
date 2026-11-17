@@ -381,8 +381,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.dblclick("[data-action=save]")   # a double click saves once (ImportView._saving) and says so
     page.wait_for_function("State.source === 'user' && State.bills.length === 1", timeout=5000)
     page.wait_for_timeout(300)
-    if "Loaded 1 bill" not in page.inner_text("#toast"):
-        fails.append(f"{tag} a double click on Save ends on {page.inner_text('#toast')!r}, not \"Loaded 1 bill\"")
+    if "Added 1 bill" not in page.inner_text("#toast"):
+        fails.append(f"{tag} a double click on Add ends on {page.inner_text('#toast')!r}, not \"Added 1 bill\"")
     saved = page.evaluate("State.bills[0]")
     if saved["id"] != PDF_BILL["id"] or saved["charges"]["current"] != PDF_BILL["charges"]["current"] or saved.get("warnings"):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
@@ -844,13 +844,13 @@ def check_import(page, base, fails):
     # Own bills replace the samples; the same file again adds nothing.
     mine = [own(b) for b in BILLS[:6]]
     toast = imp(mine)
-    if count() != 6 or page.evaluate("State.source") != "user" or "Loaded 6 bills" not in toast:
+    if count() != 6 or page.evaluate("State.source") != "user" or "Added 6 bills" not in toast:
         bad(f"own bills: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
     toast = imp(mine)
     if count() != 6 or "already added these 6 bills" not in toast:
         bad(f"same file twice: {count()} bills, toast {toast!r}")
     toast = imp([own(b) for b in BILLS[4:9]])
-    if count() != 9 or "Loaded 3 bills" not in toast or "2 were already here" not in toast:
+    if count() != 9 or "Added 3 bills" not in toast or "2 were already here" not in toast:
         bad(f"overlapping file: {count()} bills, toast {toast!r}")
 
     # Nothing identifying is stored, in either store, and nothing identifying is exported.
@@ -908,7 +908,7 @@ def check_import(page, base, fails):
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
     # A bill with no account number (an export) belongs to the account already here.
     toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
-    if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
+    if count() != 10 or "Added 1 bill" not in toast or "2 were already here" not in toast:
         bad(f"re-importing an export: {count()} bills, toast {toast!r}")
 
     # Reload: bills, account key and salt survive, and the same file is still recognised.

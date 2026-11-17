@@ -5,15 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.12.1] — 2026-11-11
+## [0.12.1] — 2026-11-17
 
 ### Importing bills
-- **The review page says what Save keeps** (`js/views-import.js`, `js/i18n/import.js`, `index.html` import styles): a note with a lock icon directly above **Save N bills** / **Cancel**: "Only the numbers shown on this page are saved in this browser. PDFs are not kept or uploaded." (ES: "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF no se almacenan ni se suben."). The note and the buttons form one bar pinned to the bottom, so the note stays next to Save while scrolling. It reads the same with More detail on or off. Before, "Save" could read as storing the PDFs somewhere, and only Detailed said nothing was uploaded. On phones the bar steps aside while a field is being typed in. Closes #78.
+- **"Add N bills" instead of "Save N bills"** (`js/i18n/import.js`, `js/i18n/core.js`): the review page's button, title ("Check these N bills before adding them"), empty page, validation toasts and Cancel toast ("Nothing was added.") now say add, matching "Add your bills" where the flow starts, and the toast afterwards says "Added N bills." instead of "Loaded N bills." (ES: Añadir N facturas, "antes de añadirlas", "No se añadió nada.", "Se añadieron N facturas."). "Save" could read as storing the PDF; "Load" sounds technical, and "cargar" also means to upload.
+- **The review page says what Add keeps** (`js/views-import.js`, `js/i18n/import.js`, `index.html` import styles): a note with a lock icon directly above **Add N bills** / **Cancel**: "Only the numbers shown on this page are saved in this browser. PDFs are not kept or uploaded." (ES: "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF no se almacenan ni se suben."). The note and the buttons form one bar pinned to the bottom, so the note stays next to Add while scrolling. It reads the same with More detail on or off. Before, "Save" could read as storing the PDFs somewhere, and only Detailed said nothing was uploaded. On phones the bar steps aside while a field is being typed in. Closes #78.
 
 ### Technical
 - **Lock icon** (`UI.icon('lock')` in `js/ui.js`).
-- **Docs** (`docs/DESIGN.md` §3.2): what Save keeps and where the note sits.
-- **Checks** (`tools/check_app.py`): the note shows the same text with More detail on and off in both languages, stays in view at the bottom after scrolling to the top of the page, and the "Nothing to check" page has none.
+- **Docs** (`docs/DESIGN.md` §3.2): what Add keeps, the wording, and where the note sits.
+- **Checks** (`tools/check_app.py`): the import toasts read "Added N bills"; the note shows the same text with More detail on and off in both languages, stays in view at the bottom after scrolling to the top of the page, and the "Nothing to check" page has none.
 
 ---
 

@@ -62,7 +62,7 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
 
-**What Save keeps.** Save / Cancel sit in a bar pinned to the bottom of the review page, with one note directly above the buttons: only the numbers shown on the page are saved, in this browser; the PDFs are not kept or uploaded. The note is the same with More detail on or off, because it answers a doubt everyone has at the moment of saving. On phones the bar steps aside while a field is being typed in, so the keyboard doesn't hide the field.
+**What Add keeps.** The button that stores the checked bills says **Add N bills**, not "Save", so it matches the way the flow starts ("Add your bills") and doesn't suggest the PDF itself is stored; the page title, the validation toasts, the Cancel toast ("Nothing was added.") and the toast afterwards ("Added N bills.") use the same verb. Add / Cancel sit in a bar pinned to the bottom of the review page, with one note directly above the buttons: only the numbers shown on the page are saved, in this browser; the PDFs are not kept or uploaded. The note is the same with More detail on or off, because it answers a doubt everyone has at the moment of adding. On phones the bar steps aside while a field is being typed in, so the keyboard doesn't hide the field.
 
 ### 3.3 Data hygiene the importer must do
 
@@ -177,7 +177,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the only place to change it (a first visit follows the browser).
 - **More detail**: on = Detailed, the same setting as the header switch.
-- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills (PDF or .json)** (a PDF is reviewed before saving; a .json is an EnergíaPR export); **Export** a JSON file (without the account key, salt or fingerprints, §3.3); **Clear everything**, after a confirmation.
+- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills (PDF or .json)** (a PDF is reviewed before it is added; a .json is an EnergíaPR export); **Export** a JSON file (without the account key, salt or fingerprints, §3.3); **Clear everything**, after a confirmation.
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
 
