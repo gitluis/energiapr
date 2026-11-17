@@ -75,11 +75,9 @@ const carried = A.rows.map(r => Calc.owed(r)).filter(o => o && o.carried > 0.005
 check('two bills carry an unpaid balance', carried.length === 2, carried.map(o => o.carried).join(', '));
 check('latest bill: nothing carried over', Calc.owed(A.latest).carried === 0);
 
-// Consumption KPIs and seasonality.
+// Consumption KPIs.
 const k = Calc.kpis(A.rows, A.pairs);
 check('highest/lowest leave out the 4 pair bills', k.excluded === 4 && k.highest.readingType === 'actual' && !k.highest.isCatchUp);
-const season = Calc.seasonality(A.rows, A.pairs);
-check('seasonality has a value for all 12 months', season.every(s => s.value != null));
 // Consumption chart (#59): one slot per month, oldest to newest, latest 24 months at most.
 const tl = Calc.timeline(A.rows, A.pairs, 24);
 check('timeline: 24 slots Nov 2024 → Oct 2026, in order', tl.length === 24 && tl[0].ym === '2024-11' && tl[23].ym === '2026-10' &&
