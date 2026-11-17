@@ -157,6 +157,6 @@ Otherwise don't merge. Leave the branch as it is and say what's blocking.
 3. **Proposed new issues:** a table, Finding | Type | Priority | Recommendation, matching the PR comment. A recommendation is one of: its own PR, grouped with another finding, folded into an open PR (name it), won't fix (why), or needs @gitluis's call. Then suggest how to group them into PRs.
 4. **QA:** passed/total, and each failure with its screenshot.
 5. **Checklist:** what you ticked, and what's left for @gitluis and why.
-6. **Knock-on:** open PRs this merge puts out of date with `master`, or whose version it takes (a number set before this rule).
+6. **Knock-on:** open PRs this merge puts out of date with `master`.
 
 Don't file issues, open PRs or start follow-up work without a contributor's go.
