@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-17
+
+### Settings
+- **The pull request's number while on its branch** (#121, `appPr()` and `appLabel()` in `js/core.js`, `data-pr` on `index.html`'s `<html>` tag, `shell.pr` in `js/i18n/core.js`): the footer and Settings → About read "EnergíaPR vX.Y.Z · PR #N" while a pull request's branch is being tested, in both languages and levels, so it's clear which one is on screen. On `master`, `data-pr` is empty and only the version shows. `/draft-pr` sets the number in a commit right after opening a draft that changes app files, and the version commit before merging clears it. `set.about.version` is replaced by `appLabel()`. Exports keep the version only.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts, Before merging), §5 and §7 (Tags), `.claude/skills/draft-pr/SKILL.md` (step 5.4) and `.claude/skills/review-qa/SKILL.md` (step 5.2): the new step and the clearing.
+
+### Technical
+- **Tagging** (`tools/tag_versions.py`): a merge to `master` whose `index.html` still has a pull request number tags nothing and fails the run, like a leftover `X.Y.Z`. Checks in `tools/check_tag_versions.py` (28/28).
+- **Checks** (`tools/check_app.py`): footer and Settings → About show the version alone without `data-pr` and "· PR #N" with it, in both languages and both levels, desktop and phone.
+
 ## 2026-11-17 · #111
 
 ### Technical

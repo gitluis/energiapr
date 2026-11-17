@@ -64,7 +64,8 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 1. Push the branch.
 2. Open the pull request as a **draft** against `master`, titled with the short title alone: no version, no issue number.
 3. Add the type and page labels of the issues it closes. Priority and milestone stay on the issues.
-4. Assign each issue it closes to the session's person (`CLAUDE.md` §0, Skills), if it isn't assigned yet: opening the draft is when the issue is picked up (`CONTRIBUTING.md` §2).
+4. **Its number in the app** (`CONTRIBUTING.md` §4, Drafts): if the branch changes app files (step 2), set `data-pr="<this pull request's number>"` on the `<html>` tag in `index.html` in one commit titled `Set PR number #N`, and push. Skip it for a pull request with no app change.
+5. Assign each issue it closes to the session's person (`CLAUDE.md` §0, Skills), if it isn't assigned yet: opening the draft is when the issue is picked up (`CONTRIBUTING.md` §2).
 
 ## 6. Report back
 
