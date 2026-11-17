@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.7.16] — 2026-11-17
 
 ### Shell
 - **Data tag beside the phone menu button** (`index.html`, `js/ui.js`, `js/i18n/core.js`) — at 760 px and narrower the tag that says whose data is on screen sat inside the closed menu, so with the banner gone nothing on screen said the figures were invented. It now stays beside the menu button with a short label (**Examples** / **Yours**, *Ejemplos* / *Tuyas*), the same dot, and the full count in its tooltip and screen-reader text; the menu no longer repeats it. The phone header keeps to one line down to 320 px (8 px between items). `docs/VISUAL-DESIGN.md` §4 updated.
