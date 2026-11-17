@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-11-17 · #124
 
 ### Docs
 - **When a pull request gets its version** (`CHANGELOG.md`): #120's entry said a pull request marked ready "gets its version then". It now says the pull request keeps its `X.Y.Z` placeholders when marked ready and gets its version just before merging, as `CONTRIBUTING.md` §4 says (#123).
