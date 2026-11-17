@@ -10,6 +10,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **`Calc.seasonality` removed** (#114): since v0.7.13 the Consumption chart draws `Calc.timeline`, and no page called `Calc.seasonality` (the mean kWh a day per calendar month) any more. Removed from `js/calc.js` with its check in `tools/check_calc.js`; `CLAUDE.md` §3 describes `calc.js` without it. No change in the app.
 
+## 2026-11-17 · #113
+
+### Docs
+- **Claude branch ruleset** (`CONTRIBUTING.md` §6): records the target of `Block Claude from pushing random branches`, `claude/**/*`, set by @gitluis on 2026-11-15, instead of saying it blocks nothing yet; GitHub shows 0 branches whenever none of them exist. Closes #112.
+
 ## 2026-11-17 · #124
 
 ### Docs
