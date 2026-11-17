@@ -11,6 +11,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Help for the tagging script** (`tools/tag_versions.py`): `-h` and `--help` print its usage and stop. Before, the script ignored options it didn't know, so asking for help ran it for real and tagged every untagged version in the current branch's history (locally; nothing is pushed without `--push`). The usage lists the new option. Closes #110.
 - **Checks** (`tools/check_tag_versions.py`): both options on a throwaway repository with untagged versions print the usage, exit 0 and create no tag. They fail on the previous version.
 
+## [0.7.15] — 2026-11-17
+
+### Consumption
+- **Bar values no longer run together on phones** (#102, `js/views-consumption.js`, `UI.chartBox` and `ChartKit.barValues` in `js/ui.js`): on **kWh a day, by month**, the values of two neighbouring tall bars could touch on a phone and read as one number ("47.347.3"): the chart was squeezed into 760 px, so each bar (21 px) was narrower than its value ("47.3" is 28 px at 11 px). Each month now gets at least 42 px, so with many months the chart scrolls further sideways instead: bars are 30 px on phones, every value fits inside its bar at the usual size, with its decimal, and about 7 months are in view instead of 10. `UI.chartBox` takes an optional minimum width for this. As a backstop for values too long to fit even so, one that would come within 4 px of a value already drawn is left out (the tooltip still shows it), placing the Highest month first, then newest to oldest. Desktop is unchanged. A side effect: in Spanish, the AC-season band's label ("Temporada de aire acondicionado") is no longer cut off on phones.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §7: the chart's minimum width per month and the backstop.
+
+### Technical
+- **Checks** (`tools/check_app.py`): on phones, every value is labelled, fits inside its bar and touches none; with values too long to fit, some are left out while the amber and newest bars keep theirs; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
+
+## [0.7.14] — 2026-11-17
+
+### Technical
+- **`Calc.seasonality` removed** (#114): since v0.7.13 the Consumption chart draws `Calc.timeline`, and no page called `Calc.seasonality` (the mean kWh a day per calendar month) any more. Removed from `js/calc.js` with its check in `tools/check_calc.js`; `CLAUDE.md` §3 describes `calc.js` without it. No change in the app.
+
+## 2026-11-17 · #113
+
+### Docs
+- **Claude branch ruleset** (`CONTRIBUTING.md` §6): records the target of `Block Claude from pushing random branches`, `claude/**/*`, set by @gitluis on 2026-11-15, instead of saying it blocks nothing yet; GitHub shows 0 branches whenever none of them exist. Closes #112.
+
 ## 2026-11-17 · #124
 
 ### Docs
