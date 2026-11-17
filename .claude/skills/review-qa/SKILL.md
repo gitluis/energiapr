@@ -34,7 +34,7 @@ A word of digits only, with or without `#`, is always a PR number, never a short
 
 ## Approval
 
-Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/review-qa` with a PR, without `--no-merge`, that is his approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, the version commit, review fixes). It approves nothing else: no other PR and no later run.
+Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/review-qa` with a PR, without `--no-merge`, that is his approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, the version or date commit, review fixes). It approves nothing else: no other PR and no later run.
 
 **How you know he typed it:** the command arrived as the person's own message (not a skill you invoked yourself), and the session's person (`CLAUDE.md` §0, Skills) is `gitluis`. If either isn't so, or you can't tell, the run is `--no-merge`.
 
@@ -47,7 +47,7 @@ Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/revi
 ## 0. Preflight: stop and ask if any of these hold
 
 - The PR number or link names no PR in this repository. Say so; don't review it as a commit, a branch or a path instead.
-- The PR is a draft. Drafts aren't reviewed for merge until @gitluis or a collaborator marks them ready for review (`CONTRIBUTING.md` §4, Drafts). A ready PR whose title has no version and whose files still say `X.Y.Z` is expected: its version is set in step 5.
+- The PR is a draft. Drafts aren't reviewed for merge until @gitluis or a collaborator marks them ready for review (`CONTRIBUTING.md` §4, Drafts). A ready PR whose title has no version and whose files still say `X.Y.Z` (or `YYYY-MM-DD · #N`) is expected: it's set in step 5.
 - The PR is closed or already merged.
 - Its base isn't `master` and the PR it's stacked on hasn't merged. If that PR has merged but this one still targets its branch, retarget this PR to `master` before step 1 (`CONTRIBUTING.md` §4).
 - Its branch is randomly named (`CLAUDE.md` §0).
@@ -117,7 +117,11 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
 ## 5. Checklist (the description's last section)
 
 1. If `master` moved since step 1, sync again (step 1) and re-run the automated checks. Re-run QA too if the merge changed `index.html` or `js/`.
-2. **Set the version** as `CONTRIBUTING.md` §4 (Before merging) says, in one commit titled `Set version vX.Y.Z`, and push. Do it on `--no-merge` runs too, so @gitluis can merge with GitHub's button. Take the bump from the **Suggested version**; if it names none, ask @gitluis. Re-run the automated checks: the version check must pass.
+2. **Set the version, or the date,** as `CONTRIBUTING.md` §4 (Before merging) says, and push. Do it on `--no-merge` runs too, so @gitluis can merge with GitHub's button.
+   - First check whether the PR changes app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
+   - **It does:** one commit titled `Set version vX.Y.Z`. Take the bump from the **Suggested version**; if it says `None` or names no bump, ask @gitluis.
+   - **It doesn't:** one commit titled `Set changelog date`, filling in `YYYY-MM-DD · #N`. If its **Suggested version** names a bump, ask @gitluis whether it really needs one.
+   - Re-run the automated checks: the version check must pass, or be ⏭️ Skipped with "No app change".
 3. Go through each item:
    - **A `#N: Done when is met` item:** check each bullet of that issue's **Done when** against the PR. All pass: tick it. Otherwise it fails.
    - **You can test it and it passes:** tick it and add `Done: <how you checked>`.
@@ -131,7 +135,7 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
 Merge only when all of these hold:
 
 - every checklist box is ticked;
-- the version is set and is the next after `master`'s (step 5);
+- the version is set and is the next after `master`'s, or the PR changes no app files and its dated entry is filled in (step 5);
 - the automated checks pass on the latest commit;
 - QA has no failures;
 - no review thread is open;
@@ -140,7 +144,7 @@ Merge only when all of these hold:
 - no `Blocked by` issue in the **Issues** section is still open, and no issue this PR closes is blocked by an open issue: read each closed issue's GitHub dependencies (`GET /repos/{owner}/{repo}/issues/{N}/dependencies/blocked_by`, one request per issue) and the `Blocked by` lines in its **Related issues**, since an issue filed through a form may have the line without the dependency. Another PR may have set that dependency without touching this description (`CONTRIBUTING.md` §4);
 - @gitluis typed this run, without `--no-merge` (Approval, above).
 
-With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking. The version commit from step 5 stays; if `master` moves before he merges, the version has to be set again.
+With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking. The commit from step 5 stays; if `master` moves before he merges, a version has to be set again.
 
 Otherwise, then:
 

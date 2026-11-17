@@ -11,7 +11,7 @@
 What the change is, in a few lines. The problem is described in the issue.
 
 **Suggested version:** vX.Y.Z (patch, Z)
-<!-- Keep X.Y.Z until the version is set before merging; name the bump: (patch, Z), (minor, Y) or (major, X) -->
+<!-- Keep X.Y.Z until the version is set before merging; name the bump: (patch, Z), (minor, Y) or (major, X). No app files changed: None (no app change) -->
 
 ## Issues
 - Closes #N
@@ -48,7 +48,7 @@ Links to issues filed with a contributor's go, or "None".
 |---|---|---|
 | Version matches CHANGELOG, index.html, README and CLAUDE.md, and is next after master | ✅ Pass | |
 | ... | | |
-<!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Until the version is set before merging, mark the version check ⏭️ Skipped: "No version yet". -->
+<!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Until the version is set before merging, mark the version check ⏭️ Skipped: "No version yet" ("No app change" when it needs none). -->
 
 ### Not verified
 What the tests couldn't cover (real devices or browsers, real data, external services).
