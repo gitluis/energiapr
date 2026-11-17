@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #120
+## 2026-11-17 · #120
 
 ### Docs
 - **When 1.0.0 ships** (`CONTRIBUTING.md` §7, Q11 in `docs/OPEN-QUESTIONS.md`): 1.0.0 is the first usable release, and it now has a list. It ships when the app is hosted at its own domain, PDF import works for the supported utility, every built page is complete in English and Spanish, and the privacy pages are live. The pull request that completes the last item takes 1.0.0 (#117).
