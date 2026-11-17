@@ -86,7 +86,7 @@ from playwright.sync_api import Error as PlaywrightError, TimeoutError as Playwr
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
 CDN_PDF = re.compile(r"https://cdn\.jsdelivr\.net/npm/pdfjs-dist@[^/]+/build/(pdf(?:\.worker)?\.min\.js)")
-VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings", "import", "bill-preview"]
+VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings", "import", "bill-preview", "privacy-use", "privacy-stored"]
 
 BILLS = json.loads((ROOT / "samples" / "bills.json").read_text(encoding="utf-8"))
 LATEST = sorted(BILLS, key=lambda b: b["period"]["start"])[-1]
@@ -1126,11 +1126,18 @@ def check_bill_preview(page, base, fails, tag, size):
     page.reload()
     page.wait_for_function("State.loaded")
     page.wait_for_timeout(150)
-    link = page.query_selector("a[href='#/bill-preview']")
+    pv = page.evaluate("Array.from(document.querySelectorAll('.set-pv a')).map(a => [a.getAttribute('href'), a.querySelector('.set-pv-n').textContent.trim()])")
+    if pv != [["#/bill-preview", "1"], ["#/privacy-use", "2"], ["#/privacy-stored", "3"]]:
+        bad(f"Settings → Privacy does not list the three pages, numbered: {pv}")
+    if not page.query_selector(".set-card a[href='#/privacy-stored']") or "never leaves your browser" not in page.inner_text("main"):
+        bad("Settings lacks the Privacy lead or 'See where they're kept'")
+    link = page.query_selector(".set-pv a[href='#/bill-preview']")
     if not link:
         bad("Settings has no link to the page")
     else:
-        link.click()
+        page.mouse.move(0, 0)                           # follow it with the keyboard: a pointer resting where a mark appears would select that mark
+        link.focus()
+        page.keyboard.press("Enter")
         page.wait_for_timeout(300)
         if page.evaluate("State.view") != "bill-preview":
             bad("the Settings link did not open the page")
@@ -1199,27 +1206,16 @@ def check_bill_preview(page, base, fails, tag, size):
     if page.evaluate("State.detailLevel") != "simple" or page.evaluate("lsGet('detailLevel', 'simple')") != "simple":
         bad("the locked switch changed the saved level")
     fields = page.evaluate("BillMap.fields.map(f => ({ id: f.id, status: f.status, pages: f.pages }))")
-    # table: one row per field, numbered 1..n, with the status pill
-    rows = page.query_selector_all("#bp-table tbody tr")
-    if len(rows) != len(fields):
-        bad(f"table has {len(rows)} rows for {len(fields)} fields")
-    for i, f in enumerate(fields):
-        row = page.query_selector(f"#bp-row-{f['id']}")
-        if not row:
-            bad(f"no table row for {f['id']}")
-            continue
-        n = row.query_selector(".bp-num").inner_text().strip()
-        if n != str(i + 1):
-            bad(f"row {f['id']} is numbered {n!r}, expected {i + 1}")
-        if not row.query_selector(f".bp-status.is-{f['status']}"):
-            bad(f"row {f['id']} lacks its status pill")
+    # fields not printed on the bill are listed under the panel, numbered like the marks
+    off = page.evaluate("Array.from(document.querySelectorAll('#bp-offbill .bp-offrow')).map(r => [r.getAttribute('data-field'), r.querySelector('.bp-num').textContent.trim()])")
+    want_off = [[f["id"], str(i + 1)] for i, f in enumerate(fields) if not f["pages"]]
+    if off != want_off:
+        bad(f"'Not printed on the bill' lists {off}, expected {want_off}")
+    if page.query_selector("#bp-table, #bp-fold-table, #bp-fold-codes"):
+        bad("the old table or codes section is still on the page")
     # pages: every field with pages has a mark on each of them; legend counts match; no page lacks marks
     seen = {}
     thumb = lambda n: page.locator(f".bp-thumb[data-page='{n}']:visible").first   # side column on desktop, above the bill on phones
-    # the two sections under the bill start closed
-    for name in ["table", "codes"]:
-        if page.get_attribute(f"#bp-fold-{name} .bp-fold-btn", "aria-expanded") != "false" or page.is_visible(f"#bp-fold-{name}-body"):
-            bad(f"the {name} section is not closed when the page opens")
     for n in range(1, page.evaluate("BillMap.pages") + 1):
         thumb(n).click()
         page.wait_for_timeout(150)
@@ -1272,42 +1268,27 @@ def check_bill_preview(page, base, fails, tag, size):
     thumb(3).click()
     page.wait_for_timeout(150)
     if size == "desktop":
-        # side by side, the bill card is as tall as the side column, keeps that height for every field, and the bill scrolls inside
-        heights = page.evaluate("""BillMap.fields.filter(f => f.pages.length).map(f => {
-            const n = f.pages[0]; if (BillPreview.page !== n) BillPreview.showPage(n, document); BillPreview.select(f.id, document);
-            const v = $('#bp-viewer').getBoundingClientRect().height, s = $('.bp-side').getBoundingClientRect().height, st = $('#bp-stage');
-            return [Math.round(v), Math.round(s), st.scrollHeight > st.clientHeight + 1];
-        })""")
-        if any(abs(v - s) > 1 for v, s, _ in heights):
-            bad(f"the bill card is not as tall as the side column: {sorted(set((v, s) for v, s, _ in heights))}")
-        if len(set(v for v, _, _ in heights)) > 1:
-            bad(f"the bill card changes height with the panel: {sorted(set(v for v, _, _ in heights))}")
-        if not all(sc for _, _, sc in heights):
-            bad("the bill does not scroll inside its card")
+        # the whole bill page shows: no scroll bar inside the card at Fit
+        page.click("[data-zoom='fit']")
+        page.wait_for_timeout(150)
+        if page.evaluate("(st => st.scrollHeight > st.clientHeight + 1)(document.querySelector('#bp-stage'))"):
+            bad("the bill page scrolls inside its card at Fit")
         thumb(3).click()
         page.wait_for_timeout(150)
         page.hover("#bp-paper .bp-mark[data-field='charges']")
         page.wait_for_timeout(100)
-        if "13" not in page.inner_text("#bp-panel .bp-num") or "is-current" not in (page.get_attribute("#bp-row-charges", "class") or ""):
-            bad("hovering the charges mark did not select field 13 in the panel and table")
-        page.click("#bp-panel [data-scroll^='bp-row-']")        # "Row 13 in the table" opens the closed table
-        page.wait_for_timeout(300)
-        if not page.is_visible("#bp-fold-table-body") or page.get_attribute("#bp-fold-table .bp-fold-btn", "aria-expanded") != "true":
-            bad("'Row n in the table' did not open the table")
-        page.hover("#bp-row-account")
+        if page.inner_text("#bp-panel .bp-num").strip() != "13":
+            bad("hovering the charges mark did not select field 13 in the panel")
+        if page.inner_text("#bp-panel .bp-where").strip() != "Page 3":
+            bad(f"the panel's pages line reads {page.inner_text('#bp-panel .bp-where')!r}, not 'Page 3'")
+        page.click("#bp-panel [data-step='1']")
+        page.wait_for_timeout(150)
+        if page.inner_text("#bp-panel .bp-num").strip() != "14":
+            bad("the panel's › did not step to field 14")
+        page.evaluate("BillPreview.showPage(1, document); BillPreview.select('account', document)")
         page.wait_for_timeout(100)
-        if page.inner_text("#bp-panel .bp-num").strip() != "3":
-            bad("hovering the account row did not select field 3")
-        if not page.query_selector("#bp-panel [data-scroll='bp-fold-codes']"):
-            bad("the panel for the account number has no 'How it works' link")
-        else:
-            page.click("#bp-panel [data-scroll='bp-fold-codes']")
-            page.wait_for_timeout(300)
-            if not page.is_visible("#bp-fold-codes-body"):
-                bad("'How it works' did not open the codes section")
-        page.click("#bp-fold-codes .bp-fold-btn")                 # its own button closes it again
-        if page.is_visible("#bp-fold-codes-body"):
-            bad("the codes section's button did not close it")
+        if not page.query_selector("#bp-panel a.bp-link[href='#/privacy-use']"):
+            bad("the panel for the account number has no link to page 2")
         page.focus("#bp-paper .bp-badge[data-field='reading']")
         page.wait_for_timeout(100)
         if page.inner_text("#bp-panel .bp-num").strip() != "12":
@@ -1330,24 +1311,217 @@ def check_bill_preview(page, base, fails, tag, size):
         page.wait_for_timeout(250)
         if "is-open" in (page.get_attribute("#bp-panel", "class") or ""):
             bad("the sheet did not close")
-    # codes: the three shown are the ones fingerprint.js gives
-    codes = page.evaluate("""() => {
-      const ex = BillMap.example, st = Fingerprint.stamp(ex.bill, BillMap.profile, ex.codes.account);
-      const shown = Array.from(document.querySelectorAll('#bp-codes .bp-code-out code')).map(c => c.textContent.trim());
-      return { shown, want: [ex.codes.account, st.fingerprint.id, st.fingerprint.content], mapWant: [ex.codes.account, ex.codes.bill, ex.codes.content] };
-    }""")
-    if codes["shown"] != codes["want"] or codes["shown"] != codes["mapWant"]:
-        bad(f"the codes shown are not the ones fingerprint.js gives: {codes}")
     # both languages render without missing keys (the main loop covers the full text checks)
     for lang in ["en", "es"]:
         page.evaluate(f"setLang('{lang}')")
         page.wait_for_timeout(200)
+        text = page.text_content("main")             # text, not inner_text: the eyebrow is upper-cased by CSS
+        for want in ({"en": ["What do we read from a bill?", "Privacy · 1 of 3", "Next: How and where do we use the data from a bill?"],
+                      "es": ["¿Qué leemos de una factura?", "Privacidad · 1 de 3", "Siguiente: ¿Cómo y dónde usamos la data de una factura?"]}[lang]):
+            if want not in text:
+                bad(f"[{lang}] missing {want!r}")
+        if "no server" in text or "no tiene servidor" in text:
+            bad(f"[{lang}] the removed 'no server' line is back")
+    page.evaluate("setLang('en')")
+
+
+def check_privacy_use(page, base, fails, tag, size):
+    """Privacy page 2: the map (desktop) or grid (phone), the note, the three codes, the locked switch and the page links."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/privacy-use")
+    page.wait_for_timeout(400)
+    if page.evaluate("document.querySelector('#main').className") != "main level-detailed" or page.evaluate("lsGet('detailLevel', 'simple')") != "simple":
+        bad("the page is not Detailed, or the saved level changed")
+    uses = page.evaluate("PrivacyUse.USES.map(u => u.id)")
+    if size == "desktop":
+        if len(page.query_selector_all("#pu-map .pu-field")) != len(uses):
+            bad("the map does not list every number")
+        page.hover(".pu-field[data-use='balance']")
+        page.wait_for_timeout(150)
+        on = page.evaluate("document.querySelectorAll('#pu-lines .pu-line.is-on').length")
+        want = page.evaluate("PrivacyUse.use('balance').pages.length")
+        if on != want or on == 0:
+            bad(f"pointing at a number lights {on} lines, expected {want}")
+        last = page.evaluate("Array.from(document.querySelectorAll('#pu-lines .pu-line')).slice(-%d).every(l => l.classList.contains('is-on'))" % max(want, 1))
+        if not last:
+            bad("the lit lines are not drawn on top of the grey ones")
+    else:
+        if not page.is_visible("#pu-grid") or page.is_visible("#pu-map"):
+            bad("phones do not show the grid instead of the map")
+        page.click(".pu-grow[data-use='account']")
+        page.wait_for_timeout(150)
+        if page.get_attribute(".pu-grow[data-use='account']", "aria-pressed") != "true":
+            bad("tapping a row did not select it")
+    codes = page.evaluate("""() => {
+      const ex = BillMap.example, st = Fingerprint.stamp(ex.bill, BillMap.profile, ex.codes.account), s = c => c.slice(0, 8) + '…' + c.slice(-7);
+      return { shown: Array.from(document.querySelectorAll('.pu-out')).map(c => c.textContent.trim()),
+               want: [ex.codes.account, st.fingerprint.id, st.fingerprint.content].map(s), map: [ex.codes.account, ex.codes.bill, ex.codes.content].map(s) };
+    }""")
+    if codes["shown"] != codes["want"] or codes["shown"] != codes["map"]:
+        bad(f"the codes shown are not the ones fingerprint.js gives: {codes}")
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
         text = page.inner_text("main")
-        for want in ({"en": ["What we use from a bill", "has no server", "Every field on the bill", "How we hide your account number"],
-                      "es": ["Qué usamos de una factura", "no tiene servidor", "Cada campo de la factura", "Cómo ocultamos tu número de cuenta"]}[lang]):
+        for want in ({"en": ["How and where do we use the data from a bill?", "From your bill to the pages", "The three codes", "Account code", "Your data is…", "Next: Where is the data stored?"],
+                      "es": ["¿Cómo y dónde usamos la data de una factura?", "De tu factura a las páginas", "Los tres códigos", "Siguiente: ¿Dónde se almacena la data?"]}[lang]):
             if want not in text:
                 bad(f"[{lang}] missing {want!r}")
     page.evaluate("setLang('en')")
+
+
+def check_privacy_stored(page, base, fails, tag, size):
+    """Privacy page 3: the picture's eight pieces, the panel (desktop) or bottom sheet (phone), the table, the checks and erase."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/privacy-stored")
+    page.wait_for_timeout(400)
+    kind = "desk" if size == "desktop" else "phone"
+    if not page.is_visible(f"#ps-draw-{kind}"):
+        bad(f"the {kind} picture is not shown")
+    if len(page.query_selector_all(f"#ps-draw-{kind} .ps-hit")) != 8:
+        bad("the picture does not have eight pieces to point at")
+    if size == "desktop":
+        page.hover("#ps-draw-desk .ps-hit[data-piece='7']")
+        page.wait_for_timeout(100)
+        if page.inner_text("#ps-panel .bp-num").strip() != "7" or "is-hot" not in page.get_attribute("#ps-draw-desk .ps-hit[data-piece='7']", "class"):
+            bad("pointing at piece 7 did not fill the panel and light it")
+        page.mouse.move(5, 5)
+        page.wait_for_timeout(100)
+        if page.query_selector("#ps-draw-desk .ps-hit.is-hot") or page.inner_text("#ps-panel .bp-num").strip() != "7":
+            bad("moving off the picture did not clear the highlight and keep the panel")
+        page.click("#ps-panel [data-step='1']")
+        if page.inner_text("#ps-panel .bp-num").strip() != "8":
+            bad("› did not step to piece 8")
+    else:
+        if "is-open" in (page.get_attribute("#ps-panel", "class") or ""):
+            bad("the bottom sheet is open before a tap")
+        page.click("#ps-draw-phone .ps-hit[data-piece='3']")
+        page.wait_for_timeout(300)
+        if "is-open" not in (page.get_attribute("#ps-panel", "class") or "") or page.inner_text("#ps-panel .bp-num").strip() != "3":
+            bad("tapping piece 3 did not open the sheet on it")
+        page.click("#ps-panel .ps-close")
+        page.wait_for_timeout(250)
+        if "is-open" in (page.get_attribute("#ps-panel", "class") or ""):
+            bad("Close did not close the sheet")
+    acct = page.evaluate("BillMap.example.account")
+    if acct in page.inner_text("main"):
+        bad("the example account number is shown on the page")
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        for want in ({"en": ["Where is the data stored?", "Where your data goes when you…", "Nothing reaches the internet", "Check it yourself", "How to erase your data", "How and where do we use the data from a bill?"],
+                      "es": ["¿Dónde se almacena la data?", "A dónde va tu data cuando…", "Nada llega al internet", "Compruébalo tú mismo", "Cómo borrar tu data"]}[lang]):
+            if want not in text:
+                bad(f"[{lang}] missing {want!r}")
+        if (size != "desktop") != page.is_visible(".ps-computer"):
+            bad(f"[{lang}] the 'do it on a computer' line shows on the wrong size")
+    page.evaluate("setLang('en')")
+
+
+SEASON_JS = """() => {
+  const c = Chart.getChart('cons-season');
+  if (!c) return null;
+  const ds = c.data.datasets[0];
+  const peak = ChartKit.css('--peak');
+  return {
+    n: c.data.labels.length,
+    ticks: c.scales.x.ticks.map(k => [].concat(k.label).join(' ')),
+    values: ds.data,
+    peakAt: ds.backgroundColor.map((col, i) => (col === peak ? i : -1)).filter(i => i >= 0),
+    highestAt: (() => { const A = UI.analysis(), h = Calc.kpis(A.rows, A.pairs).highest;
+      return h ? Calc.timeline(A.rows, A.pairs, 24).findIndex(s => s.row === h) : -1; })(),
+    bands: ((c.options.plugins.epBands || {}).bands || []).map(b => [b.from, b.to, !!b.label]),
+    legend: [...document.querySelector('#cons-season').closest('.card').querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
+    foot: (document.querySelector('#cons-season').closest('.card').innerText || '')
+  };
+}"""
+
+
+def check_consumption_timeline(page, base, fails):
+    """kWh a day, by month (#59): one bar per bill, oldest to newest, with years, one AC band per summer."""
+    tag = "[desktop consumption timeline]"
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    def read():
+        page.goto(f"{base}#/consumption")
+        page.wait_for_timeout(450)
+        return page.evaluate(SEASON_JS)
+
+    # The 24 example bills: Nov 2024 → Oct 2026, two AC seasons, amber on the Highest bill.
+    got = read()
+    if not got:
+        fails.append(f"{tag} no chart on the example bills")
+        return
+    if got["n"] != 24 or not got["ticks"][0].startswith("Nov 2024") or not got["ticks"][-1].startswith("Oct") \
+            or "Jan 2025" not in got["ticks"] or "Jan 2026" not in got["ticks"]:
+        fails.append(f"{tag} example bills: {got['n']} bars, ticks {got['ticks']}")
+    if [b[:2] for b in got["bands"]] != [[7, 11], [19, 23]] or not all(b[2] for b in got["bands"]):
+        fails.append(f"{tag} example bills: AC bands {got['bands']}, expected Jun–Oct 2025 and Jun–Oct 2026, both labelled")
+    if got["peakAt"] != [got["highestAt"]] or got["highestAt"] < 0:
+        fails.append(f"{tag} amber bar at {got['peakAt']}, the Highest tile's bill is at {got['highestAt']}")
+    if "One bar per bill" not in got["foot"] or "Average of" in got["foot"]:
+        fails.append(f"{tag} example bills footnote: {got['foot'][-200:]!r}")
+    if "Highest month" not in got["legend"] or "your latest" in got["foot"]:
+        fails.append(f"{tag} example bills: legend {got['legend']}, footnote {got['foot'][-200:]!r}")
+
+    # Older bills left out (a 12-month chart over the 24 bills): the footnote says so, and so does a
+    # Detailed note, since Detailed has no footnote.
+    # Re-rendered in place (no navigation), so the override isn't lost to a reload.
+    def read_capped(level):
+        page.evaluate(f"ConsumptionView.MAX_MONTHS = 12; ConsumptionView._dataOf = null; setDetailLevel('{level}'); UI.render()")
+        page.wait_for_timeout(450)
+        return page.evaluate(SEASON_JS)
+
+    got = read_capped("simple")
+    if not got or got["n"] != 12 or "your latest 12 months" not in got["foot"]:
+        fails.append(f"{tag} 12-month cap, Simple: {got and got['n']} bars, footnote {got and got['foot'][-200:]!r}")
+    got = read_capped("detailed")
+    if not got or "Only your latest 12 months" not in got["foot"]:
+        fails.append(f"{tag} 12-month cap, Detailed: no note saying older bills are left out")
+    page.evaluate("ConsumptionView.MAX_MONTHS = 24; ConsumptionView._dataOf = null; setDetailLevel('simple'); UI.render()")
+
+    # Only an estimate and its catch-up: no Highest tile, so no amber bar and no "Highest month" in the legend.
+    page.evaluate("""() => { const p = UI.analysis().pairs[0];
+      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id), 'user'); }""")
+    got = read()
+    if not got or got["n"] != 2 or got["peakAt"] or "Highest month" in got["legend"]:
+        fails.append(f"{tag} estimate + catch-up only: amber at {got and got['peakAt']}, legend {got and got['legend']}")
+    load_samples(page, base)
+
+    # Six bills crossing New Year (the bug): Sep 2025 → Feb 2026, in order, with both years.
+    page.evaluate("""() => UI.setBills(State.bills.filter(b => b.period.end.slice(0, 7) >= '2025-09'
+      && b.period.end.slice(0, 7) <= '2026-02'), 'user')""")
+    got = read()
+    want = ["Sep 2025", "Oct", "Nov", "Dec", "Jan 2026", "Feb"]
+    if not got or got["ticks"] != want or None in got["values"]:
+        fails.append(f"{tag} six bills: ticks {got and got['ticks']}, expected {want}")
+    elif [b[:2] for b in got["bands"]] != [[0, 1]] or not got["bands"][0][2]:
+        fails.append(f"{tag} six bills: AC bands {got['bands']}, expected Sep–Oct only, labelled")
+    if got and ("One bar per bill" not in got["foot"] or "Average of" in got["foot"]):
+        fails.append(f"{tag} six bills footnote: {got['foot'][-200:]!r}")
+    page.evaluate("setLang('es')")
+    got = read()
+    if not got or not got["ticks"][0].endswith("2025") or not got["ticks"][4].endswith("2026"):
+        fails.append(f"{tag} six bills in Spanish: ticks {got and got['ticks']}")
+    if got and "Una barra por factura" not in got["foot"]:
+        fails.append(f"{tag} six bills Spanish footnote: {got['foot'][-200:]!r}")
+    page.evaluate("setLang('en')")
+    load_samples(page, base)
+
+    # Phone width: the chart scrolls sideways and opens at the newest bill.
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{base}#/consumption")
+    page.wait_for_timeout(450)
+    pos = page.evaluate("""() => { const s = document.querySelector('#cons-season').closest('.chart-scroll');
+      return [s.scrollLeft, s.scrollWidth - s.clientWidth]; }""")
+    if pos[1] <= 0 or abs(pos[0] - pos[1]) > 1:
+        fails.append(f"{tag} phone: chart opens at scroll {pos[0]} of {pos[1]}, not at the newest bill")
+    page.set_viewport_size({"width": 1280, "height": 900})
 
 
 def main():
@@ -1477,6 +1651,8 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
+            if size == "desktop" and charts:
+                check_consumption_timeline(page, base, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
@@ -1498,6 +1674,10 @@ def main():
 
             if "bill-preview" in registered:
                 check_bill_preview(page, base, fails, f"[{size} bill-preview]", size)
+            if "privacy-use" in registered:
+                check_privacy_use(page, base, fails, f"[{size} privacy-use]", size)
+            if "privacy-stored" in registered:
+                check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
             if size == "desktop":
                 check_import(page, base, fails)
 

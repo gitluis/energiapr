@@ -1,6 +1,6 @@
 # EnergíaPR — Visual Design
 
-> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Costs, Fuel Check, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
+> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Settings was built from this system without a mockup (Q20). Pages not built yet are listed in `docs/DESIGN.md` §12; this document covers only what is built.
 >
 > This document says how the app *looks and reads*. What each tab computes and why is in `docs/DESIGN.md`; utility wording (labels, reading markers, rider names, contacts) comes from the utility's profile in `docs/BILL-FORMATS.md`. Every figure quoted here comes from the synthetic samples in `samples/`.
 >
@@ -37,7 +37,7 @@ The user never sees the words "Simple" or "Detailed": the default view has no na
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.7).
+- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.4).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
@@ -75,7 +75,7 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 **Header** (white, 1 px bottom border), wrapping on narrow screens, left to right:
 
 1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
-2. **Tabs**: Home · Consumption · Readings · Costs · Fuel Check · Big Consumers. Every tab is an icon and its name (house, light bulb, dial; the other three get icons when built). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
+2. **Tabs**: Home · Consumption · Readings. Every tab is an icon and its name (house, light bulb, dial). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
 3. **Controls**, right-aligned:
    - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
    - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
@@ -124,6 +124,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
+| `--bad-ink` | `#B3261E` | "then discarded" on the storage picture (privacy page 3) |
 | `--ok-bg` / `--ok-ink` | `#E5F4EA` / `#1D5E33` | Good-news chips ("Nothing carried over", "Actual", credits) |
 | `--corr` / `--corr-ink` / `--corr-card` | `#6B4FA0` / `#553C85` / `#A08BC6` | Corrected: chart outline / text / card dashed border |
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
@@ -131,7 +132,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 
 Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
-**Dark theme**: Settings offers a theme option, but the dark palette is **not designed yet** (`docs/OPEN-QUESTIONS.md` Q19). Until it is, the app ships light only.
+**Light only.** There is no dark palette and no theme control (`docs/OPEN-QUESTIONS.md` Q19).
 
 ### 5.2 Type
 
@@ -192,12 +193,12 @@ Shared rules:
 | Chart | Tab | Spec |
 |---|---|---|
 | **Last 24 bills** | Home | Bars of kWh per bill on the left axis. A line of the all-in ¢/kWh on the right axis, drawn in `--ink` with a white halo, with its endpoint dotted and labelled. Bars up to 40 px wide. Hatched estimated bars, a corrected outline, the rate-period boundary, month labels and a year label at each January. |
-| **kWh a day, by month** | Consumption | 12 bars (Jan–Dec), each averaging that calendar month across years, with its value on top. Bars up to 64 px wide. The peak bar is `--peak` (amber); the Highest tile's figure stays ink. An AC-season band (`--season`) runs Jun–Oct. An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
+| **kWh a day, by month** | Consumption | One bar per bill, oldest on the left and newest on the right, for the latest 24 months at most; a missing bill keeps an empty slot for each month it leaves out. Each bar has its value on top. Bars up to 64 px wide. Month labels and a year label under the first bar and each January, as on Home. The Highest tile's bill is `--peak` (amber), and the legend shows **Highest month** only when that bill is on the chart; the tile's figure stays ink. An AC-season band (`--season`) shades each Jun–Oct stretch shown, labelled when at least three months wide (or the widest one). An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar (44 px tall) per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell (64 px tall) per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two horizontal bars, 20 px tall (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
 
-Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
+Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and Consumption charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
 
 ---
 
@@ -210,7 +211,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | # | Simple | Detailed |
 |---|---|---|
 | 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh a day" and "¢ per kWh, all-in" beside it; chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
-| 2 | **Flags** row: estimated count · fuel share · rate change (§5.1 rule). | The same flags as full sentences. |
+| 2 | **Flags** row: estimated count · missing months · fuel share (only when it is the biggest piece) · rate change (§5.1 rule). | The same flags as full sentences. |
 | 3 | **Chart card** "Last 24 bills", footnote "1 kWh = a 1,000-watt hair dryer running for 1 hour". | Subtitle, plus two notes: "What is a kWh?" and "Why the shaded area?". |
 | 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. | Same, plus a note that corrected bills show the rebilled amount once. |
 
@@ -220,7 +221,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 |---|---|---|
 | 1 | Eyebrow with the date range and a trend chip ("Rising · last 12 months"). | The average and trend sentences, and the kWh-a-day note. |
 | 2 | **4 stat tiles**: average a month, average a day, highest, lowest (kWh a day, leaving out estimate/catch-up pairs). | 5 tiles (adds the trend), plus a note on the exclusion. |
-| 3 | **Chart card** "kWh a day, by month", footnote "Average of both years · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, and the smoothing note. |
+| 3 | **Chart card** "kWh a day, by month", footnote "One bar per bill, oldest to newest · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, the smoothing note, and a note when older bills are left out. |
 | 4 | **Tier card**: one stacked bar per rate period, each with its chip. | Two comparison cards, one per rate period: stacked bar, a table (kWh, cost, price each) and the premium sentence, then a note that base energy is only part of the price. |
 | 5 | Expander **"Show year over year"**: month, this year, year before, change, note chip. | Adds kWh a day for both years and longer notes. |
 
@@ -236,23 +237,27 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
 
-### 8.4 Bill Preview (Settings → Privacy)
+### 8.4 Privacy pages (Settings → Privacy)
 
-Agreed by the owner on 2026-11-09 from a sketch (the "Bill Preview sketch" canvas, page *v2*), revised 2026-11-11 ("Bill Preview side column ideas", idea 2.1, and "Bill Preview layout options", option 3.1). One version only: the page is always Detailed (the header switch shows on and locked, "Always on for this page"). Text runs the full page width, like the tables; no narrower text column.
+Agreed by the owner on 2026-11-17 in the "Privacy pages final" canvas (pages *in*, *p1*, *p2*, *p3*; each with English, Spanish, phone English and phone Spanish boards), which replaces the Bill Preview sketches of 2026-11-09 and 2026-11-11. One version only: the pages are always Detailed (the header switch shows on and locked, "Always on for this page"). Text runs the full page width.
 
 | # | What |
 |---|---|
-| 1 | "← Back" link (to the page it came from, else Settings), eyebrow **Privacy**, title **What we use from a bill**, an intro whose bold "EnergíaPR has no server:" says what it saves stays in this browser. |
-| 2 | **Viewer card** (left, grows) and **side column** (right, ≈340 px; below the viewer on narrow screens). Side by side (≥ 1080 px) the viewer card stretches to the side column's height and the stage scrolls inside it (option 3.1); the panel has a 300 px minimum there so the card keeps one height while pointing at marks. Narrower, the stage is at most 78 vh (70 vh on phones). Viewer: no toolbar, just a grey stage holding the drawn page (620 px wide at 100 %, Arial, as on paper, with a faint rotated "EXAMPLE · EJEMPLO" in the accent colour at 8 %). |
-| 2a | **Pages card**, top of the side column: eyebrow **Pages**, four thumbnails (US Letter shape, 2 px `--control` border, `--ink` for the current page, its number under it in bold) each drawn from the field map as a stack of bars in the status colours; then a divided row **Zoom** · − · % · + · **Fit**. On phones (≤ 760 px) this card is hidden and a row of smaller thumbnails sits at the top of the viewer card instead. |
-| 3 | **Marks** on the drawing: saved = 2 px `--ok-dot` outline on an `--ok-bg` fill; code = `--muted` box with a white lock; never = `--ink` box; skip = content at 45 % opacity. Each mark has a round numbered badge (22 px, `--accent`, mono) at its top-right, a real button; the selected field's badge and marks turn `--ink` and thicker. |
-| 4 | **Panel** (2 px `--ink` border): eyebrow "You're pointing at · Page n", 26 px ink badge + field name, status pill (saved `--ok-bg`/`--ok-ink`, code `--muted`/white, never `--ink`/white, skip `--band`/`--muted`), one or two sentences, links "How it works ↓" (code fields) and "Row n in the table ↓" (buttons, not hash links). On phones (≤ 760 px) the panel is a fixed bottom sheet with a close button, opened by a tap on a mark. |
-| 5 | **Legend card** "On this page": swatch, status label, count, every label on the same 24 px line. "Turned into a code ↓" is an underlined accent link (to the codes section) only when the page's count is 1 or more, plain text otherwise. Then the info flag "Nothing is sent to us or anyone else. Everything saved is kept only in this browser, on this device, and **Clear everything** in Settings deletes all of it." |
-| 5a | **Sections**, below the bill and side column, each starting 48 px below the block above with a 1 px `--line` divider: a full-width button (36 px round `--surface-2` chevron that turns 90° when open, title 20 px / 800, summary 14 px `--muted`), closed by default. |
-| 6 | **Every field on the bill** (inside its section): table card with columns #, On the bill (name + where), What happens to it (pill), How. The current row has a `--surface-2` background and an ink badge. |
-| 7 | **How we hide your account number** (inside its section): intro, then a table card with one row per code (what · made from · → method · result in a 2 px `--muted` box), and three cards: what the codes can do, what they can't, where they live. |
+| in | **Settings → Privacy**: the lead sentence, then an `<ol>` of the three page titles as bold accent links, each after a 28 px `--accent` circle with its number (mono), the circles joined by a 2 px `--line` vertical line; 44 px rows. **Your data** ends its summary line with " · See where they're kept →". |
+| top | On each page: "← Back", eyebrow "Privacy · n of 3", the title as an h2, one intro line (pointer and touch wording where they differ). Bottom: a 1 px `--line` divider, "← previous title" left and "Next: title →" right, bold accent, 44 px tall. |
+| 1a | **Page 1, viewer card** (left, grows) and **side column** (right, ≈340 px; below on narrow screens). The stage shows the whole drawn page with no vertical scroll; Fit fills the width; it scrolls sideways only when zoomed past the width. Phones (≤ 760 px): the viewer card runs edge to edge (no side borders or radius) with 8 px stage padding. |
+| 1b | **Pages card** (side column top): four thumbnails drawn from the field map, then − · % · + · **Fit**. Phones: a row of smaller thumbnails above the drawing instead. |
+| 1c | **Marks**: saved = 2 px `--ok-dot` outline on `--ok-bg`; code = `--muted` box with a white lock; never = `--ink` box; skip = 45 % opacity. Each has a 22 px `--accent` numbered badge (a real button); the selected field's turn `--ink`. |
+| 1d | **Panel** (2 px `--ink` border, as tall as its content): a grey 14 px line with the pages only, 26 px ink badge + name, status pill, one or two sentences, "How it works, on page 2 →" for code fields, then ‹ n of 16 › right-aligned. Phones: a fixed bottom sheet with a close button, opened by a tap. Then the legend card ("On this page", counts) and **Not printed on the bill** (numbered rows with their swatch, underlined names). |
+| 2a | **Page 2, From your bill to the pages** (desktop): a card with three columns — numbers (48 px bordered buttons, 26 px grey badges), a gap for the lines, pages (opaque plates with a 32 px round icon, the name, and a mono "Not released yet" pill for pages not built, whose content is at 30 %). Lines are SVG cubic curves from the number's right edge to the page's left: 1.5 px `--line`, dashed to unreleased pages; the selected number's are 4 px `--accent`, drawn last so they sit on top. Below, the blue note with the number's badge. |
+| 2b | **Phones**: the map gives way to a grid — 30 px number column, then one column per page icon (a `--surface-2` head row), a dot where the page uses the number (faded for unreleased pages), 44 px rows; the icon key under the note. |
+| 2c | **The three codes**: per code a heading (grey badge, name, why) and a row of three boxes joined by arrows: made from (label + mono value), scrambled (`--surface-2`, lock, method), saved (2 px `--muted` border, the code shortened `xxxxxxxx…xxxxxxx`). Then **Your data is…**: four tiles (two columns under 1100 px). |
+| 3a | **Page 3, The whole picture**: a card holding the SVG (960 × 760 viewBox on desktop, 358 wide top to bottom on phones; fonts from the tokens), numbered 24 px `--accent` circles, the device box `--ink`, the browser box `--accent`, the storage box `--ok-bg` / `--ok-dot` with a lock, GitHub Pages dashed, "then discarded" in `--bad-ink`. Each piece has a transparent button over it; the lit one gets a 4 px `--accent` outline. Beside it, a 320 px sticky panel like page 1's (badge, name, one line, eyebrow "What that means for you", ‹ n of 8 ›). Phones: a bottom sheet with ‹ › and a text "Close". |
+| 3b | **Where your data goes when you…**: a table card, first column bold; numbers in the text are 18 px `--accent` circles. Phones: each row stacks (action above, answer below), no header. Then a `tone-ok` flag "Nothing reaches the internet ①." |
+| 3c | **Check it yourself**: numbered steps (keys as `code.key`: `--surface-2`, 1 px `--control` border, 2 px bottom) beside a drawing of the developer tools (tab row with Application underlined in `--accent`, a tree, the first record of the example bill, and an `--ok-bg` note). One column under 1100 px; on phones the line "do it on a computer" shows under the intro. |
+| 3d | **How to erase your data**: two tiles (one column on phones). |
 
-**Links to the page** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we use from a bill", alone on the right of the footer (every page, the review page included). **Welcome close-up** (#106, sketch *Welcome B · a peek at the bill*): when nothing is loaded, the welcome card (left, ≈ 1.05 fr) and a card on its right (≈ 1 fr, same height; stacked below 900 px): eyebrow **What we use from a bill**, one sentence, then a `--surface-2` panel holding the top of page 1 drawn at 13 px (12 px on phones) with its marks and badges, fading out over its last 96 px into a blue pill **See the whole example bill →**; the whole panel is one link to the page on page 1. Under it, a key of the three marks it shows (hidden on phones). Settings → Privacy keeps its outlined button "See what we use from a bill →".
+**Links to page 1** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we use from a bill", alone on the right of the footer (every page, the review page included). **Welcome close-up** (#106, sketch *Welcome B · a peek at the bill*): when nothing is loaded, the welcome card (left, ≈ 1.05 fr) and a card on its right (≈ 1 fr, same height; stacked below 900 px): eyebrow **What we use from a bill**, one sentence, then a `--surface-2` panel holding the top of page 1 drawn at 13 px (12 px on phones) with its marks and badges, fading out over its last 96 px into a blue pill **See the whole example bill →**; the whole panel is one link to page 1. Under it, a key of the three marks it shows (hidden on phones).
 
 ---
 

@@ -1,4 +1,4 @@
-/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.7). Opened from the gear, not a tab.
+/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.4). Opened from the gear, not a tab.
  * Visual design not mocked up yet (Q20): reuses the system in VISUAL-DESIGN.md.
  */
 'use strict';
@@ -55,7 +55,7 @@ const SettingsView = {
       ? `<div class="confirm" role="status" data-clear-waiting><p>${UI.icon('warn')}<span>${escapeHtml(t('set.data.waiting'))}</span></p></div>` : '';
     const busy = SettingsView._waiting ? ' disabled' : '';   // nothing may save or clear again until the delete is done
     return `<section class="card set-card stack">
-      <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
+      <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}${Views['privacy-stored'] ? ` · <a href="#/privacy-stored">${escapeHtml(t('set.data.where'))}</a>` : ''}</p></div>
       <div class="btn-row">
         <button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>
         <button type="button" class="btn" data-action="import"${busy}>${escapeHtml(t('set.data.import'))}</button>
@@ -68,10 +68,12 @@ const SettingsView = {
   },
 
   privacy() {
+    const pages = Views['bill-preview'] ? PrivacyNav.pages.filter(pg => Views[pg.route]) : [];
+    const list = pages.length ? `<ol class="set-pv">${pages.map((pg, i) => `<li><a href="#/${pg.route}"><span class="set-pv-n">${i + 1}</span><span>${escapeHtml(t(pg.key))}</span></a></li>`).join('')}</ol>` : '';
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.privacy.title'))}</h3>
-      <p>${escapeHtml(t('set.privacy.text'))}</p></div>
-      ${Views['bill-preview'] ? `<a class="btn" href="#/bill-preview">${escapeHtml(t('set.privacy.preview'))}${UI.icon('arrow')}</a>` : ''}
+      <p>${escapeHtml(t(pages.length ? 'set.privacy.lead' : 'set.privacy.text'))}</p></div>
+      ${list}
     </section>`;
   },
 
