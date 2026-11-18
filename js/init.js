@@ -16,7 +16,7 @@
     const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
       && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement));
     if (UI._panelOpen) UI.togglePanel(false);
-    else if (UI._menuOpen) UI.toggleMenu(false);
+    else if (UI._menuOpen) { UI.toggleMenu(false); $('#gear-btn').focus(); }   // the focused row is now hidden
     else if (tag) { tag.classList.remove('is-open'); tag.classList.add('is-shut'); }
     else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });

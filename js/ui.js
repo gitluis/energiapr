@@ -1,6 +1,6 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, data tag, Add bills, More detail switch,
- * definitions, settings, phone menu), definitions panel, shared components and chart helpers
+ * View registry and router, header (tabs, data tag, Add bills, Explain button,
+ * gear menu, phone menu), Word guide (the definitions panel), shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
 'use strict';
@@ -148,17 +148,17 @@ const UI = {
   gearRows() {
     const lang = v => `<button type="button" data-lang="${v}" lang="${v}" aria-pressed="${State.lang === v}" aria-label="${v === 'en' ? 'English' : 'Español'}">${v.toUpperCase()}</button>`;
     return `
-      <div class="menu-row" role="none">${UI.icon('globe')}<span class="menu-label" id="menu-lang-label">${escapeHtml(t('shell.language'))}</span>
+      <div class="menu-row">${UI.icon('globe')}<span class="menu-label" id="menu-lang-label">${escapeHtml(t('shell.language'))}</span>
         <span class="seg compact" role="group" aria-labelledby="menu-lang-label">${lang('en')}${lang('es')}</span></div>
-      <button type="button" class="menu-row" role="menuitem" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel">${UI.icon('words')}<span class="menu-label">${escapeHtml(t('defs.title'))}</span>${UI.icon('arrow')}</button>
-      <a class="menu-row" role="menuitem" href="#/settings"${State.view === 'settings' ? ' aria-current="page"' : ''}>${UI.icon('gear')}<span class="menu-label">${escapeHtml(t('tab.settings'))}</span>${UI.icon('arrow')}</a>`;
+      <button type="button" class="menu-row" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel">${UI.icon('words')}<span class="menu-label">${escapeHtml(t('defs.title'))}</span>${UI.icon('arrow')}</button>
+      <a class="menu-row" href="#/settings"${State.view === 'settings' ? ' aria-current="page"' : ''}>${UI.icon('gear')}<span class="menu-label">${escapeHtml(t('tab.settings'))}</span>${UI.icon('arrow')}</a>`;
   },
   gearMenu() {
     const open = UI._menuOpen && !UI._navOpen;
     return `<span class="gear-wrap">
-      <button type="button" class="icon-btn gear-btn${State.view === 'settings' ? ' is-pressed' : ''}" id="gear-btn" aria-haspopup="menu" aria-expanded="${open}" aria-controls="gear-menu"
+      <button type="button" class="icon-btn gear-btn${State.view === 'settings' ? ' is-pressed' : ''}" id="gear-btn" aria-expanded="${open}" aria-controls="gear-menu"
         aria-label="${escapeAttr(t('shell.gearMenu'))}" title="${escapeAttr(t('shell.gearMenu'))}">${UI.icon('gear')}${UI.icon('chevron')}</button>
-      <div class="gear-menu" id="gear-menu" role="menu" aria-label="${escapeAttr(t('shell.gearMenu'))}"${open ? '' : ' hidden'}>${UI.gearRows()}</div></span>`;
+      <div class="gear-menu" id="gear-menu" role="group" aria-label="${escapeAttr(t('shell.gearMenu'))}"${open ? '' : ' hidden'}>${UI.gearRows()}</div></span>`;
   },
   wireGearMenu() {
     $('#gear-btn').addEventListener('click', () => UI.toggleMenu());
@@ -170,7 +170,8 @@ const UI = {
       if (again) again.focus();
     }));
     $('#defs-btn').addEventListener('click', () => { UI.toggleMenu(false); UI.togglePanel(); });
-    // Settings is a link: hashchange re-renders the header with the menu closed (js/init.js).
+    // Settings is a link: hashchange re-renders the header with the menu closed (js/init.js); on Settings already there is no hashchange, so close it here.
+    $('#gear-menu a.menu-row').addEventListener('click', () => UI.toggleMenu(false));
   },
   toggleMenu(force) {
     const open = force == null ? !UI._menuOpen : force;
@@ -441,8 +442,9 @@ const UI = {
     else {
       // Fade out (about 150 ms; none with reduced motion), then hide. Focus returns to the gear, which the Word guide row lives under.
       p.classList.add('is-closing');
-      const done = () => { p.hidden = true; p.classList.remove('is-closing'); };
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else setTimeout(done, 150);
+      const done = () => { UI._panelFade = null; p.hidden = true; p.classList.remove('is-closing'); };
+      clearTimeout(UI._panelFade);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else UI._panelFade = setTimeout(done, 150);
       if (focusBack !== false) { const g = $('#gear-btn'); if (g) g.focus(); }
     }
   },
@@ -460,6 +462,8 @@ const UI = {
       return `<div class="def"><dt>${escapeHtml(t('def.' + id + '.term', v))}</dt><dd>${escapeHtml(t('def.' + id + '.text', v))}</dd></div>`;
     }).join('');
     const p = $('#defs-panel');
+    clearTimeout(UI._panelFade);   // reopened while fading out: don't let the fade hide it
+    UI._panelFade = null;
     p.classList.remove('is-closing');
     p.hidden = false;
     UI.placePanel();
