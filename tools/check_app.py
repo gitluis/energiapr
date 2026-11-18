@@ -1302,6 +1302,9 @@ def main():
                         text = page.inner_text("main")
                         if not text.strip():
                             fails.append(f"{tag} empty page")
+                        # every page with Detailed content follows the level; only Settings (oneLevel) keeps Simple (#128)
+                        if view != "settings" and f"level-{level}" not in (page.get_attribute("#main", "class") or "").split():
+                            fails.append(f"{tag} the page does not use the {level} layout")
                         for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b|Infinity", text):
                             fails.append(f"{tag} shows {bad!r}")
                         for want in EXPECT.get(view, {}).get(lang, []):
@@ -1490,7 +1493,10 @@ def main():
                 # its bulb shows what the click gives: lit for Turn on, dark for Turn off
                 if page.get_attribute("#set-level-btn", "data-lit") != ("true" if before == "simple" else "false"):
                     fails.append(f"[{size}] the Settings Explain button's bulb does not match its label")
+                top = page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top + scrollY")   # page position: refocusing the switch may scroll
                 page.click("#set-level-btn")
+                if abs(page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top + scrollY") - top) > 0.5:
+                    fails.append(f"[{size}] Settings moves when Explain is switched (#128)")
                 if page.evaluate("State.detailLevel") == before or page.get_attribute("#level-btn", "aria-pressed") != ("true" if before == "simple" else "false"):
                     fails.append(f"[{size}] the Settings Explain button does not change the header's")
                 if page.text_content("#set-level-btn").strip() in on_off:

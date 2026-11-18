@@ -90,7 +90,7 @@ The language is set in the gear menu or in Settings, which are one setting; a fi
 
 **Phones** (760 px and narrower): the header shows the logo, the data tag and a menu button (three lines, × when open), on one line down to 320 px wide. The tag stays beside the menu button so the screen always says whose data it is, with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*), dot, tooltip and screen-reader text; its tooltip lines up with the header's right edge so it never runs off the screen. The menu doesn't repeat the tag. At 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits; with no bills loaded there is no tag, and the wordmark stays. The menu opens the tabs as a list, then **Add bills** and **Explain** on one row (Add bills takes the room it needs, so no label wraps in either language), then the gear menu's rows (Language, Word guide, Settings) as plain rows; the gear itself is not shown. It closes on anything that leaves it: another page, the tab already open, the logo, **Add bills**, **Word guide** or Esc, and keyboard focus goes to the menu button (to the Word guide when that opened).
 
-**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed. Cards have 22 × 26 px padding.
+**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
 ---
 
