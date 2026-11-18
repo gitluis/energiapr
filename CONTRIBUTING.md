@@ -62,17 +62,27 @@ Priority and milestone go on the issue only, never on its pull request.
 - **Prefix,** after the number when there is one: `fix-`, `feat-`, `enhance-`, `task-`, `test-`, `docs-`, `workflow-` or `data-`, usually matching the type label.
 - **Never a random or auto-generated name.** If one slips through, stop and tell @gitluis before doing anything else on it.
 - **Don't rename a branch that has a pull request:** GitHub closes the pull request. Existing branches keep their names.
+- **`design-images` is the one exception:** it holds the images that pull requests show (§4, Images), has no history in common with `master` and never merges. A ruleset blocks deleting it and force-pushing to it. Never base another branch on it.
 
 ## 4. Pull requests
 
 - **Every pull request closes at least one issue, and closes it fully.** Work that can't finish an issue means the issue is split first.
 - **One pull request per goal.** It may close several issues when they are related, such as follow-ups to the same code. Don't bundle unrelated changes, and never a bug fix into a feature.
 - **Revisions asked for in review go on the pull request's own branch,** not into a new pull request.
-- **Description:** follow `.github/pull_request_template.md`, which GitHub fills in when a pull request is opened in the browser. It applies to drafts too. Sections are `##` headings with `###` subsections, with no `---` separators and no collapsed `<details>` blocks. Leave out any part that doesn't apply.
+- **Description:** follow `.github/pull_request_template.md`, which GitHub fills in when a pull request is opened in the browser. It applies to drafts too. Sections are `##` headings with `###` subsections, with no `---` separators. Collapsed `<details>` blocks are fine for long content, such as tall images or many screenshots. Leave out any part that doesn't apply.
 - **Title:** the change, in plain words: `vX.Y.Z: Short title` once its version is set before merging (e.g. `v0.4.0: Home page`), the short title alone until then. No issue number in the title: the merge commit adds the pull request's own number.
 - **Labels:** the type label and page label of the issues it closes, added when it's opened.
 - **Tests:** run the checks in `CLAUDE.md` §8 before opening and after every new commit, and report the results honestly in the description, including what wasn't verified.
 - **A `CHANGELOG.md` entry** from the start, finished just before merging with a version, or with the date for a change that needs no version (§7).
+
+### Images: designs and screenshots
+
+- **Designs come first.** A screen is sketched on a design canvas, and the issue and pull request follow once a design is agreed. The agreed boards go in the pull request's **Design** heading, under **What changed**, never in the issue.
+- **Screenshots of the build** go under **Behavior**: before and after, Simple and More detail, English and Spanish, desktop and phone where the change shows.
+- **Where the images live:** on the `design-images` branch (§3), one folder per issue: `<issue number>/<board>.png` for the design, `<issue number>/screens/<name>.png` for screenshots. Nothing goes on `master`, so the repository and the Pages site don't grow.
+- **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). Only people who can see the repository can see them.
+- **Only the boards that were agreed,** compressed before they're committed. Synthetic data only (`CLAUDE.md` §7): git keeps every image for good, so check each one before committing it.
+- **Without a way to export the images,** describe them in text instead and say why.
 
 ### Drafts
 
