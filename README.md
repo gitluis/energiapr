@@ -26,7 +26,7 @@ Every merge to `master` publishes the app to GitHub Pages through `.github/workf
 
 The workflow does nothing until the owner switches it on, once:
 
-1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*).
+1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*). A Pages site takes one custom domain, so any other domain for the app is a redirect at the DNS provider, not a second site.
 2. **Settings → Pages:** set **Source** to **GitHub Actions**, enter the custom domain, and tick **Enforce HTTPS** once GitHub has issued the certificate.
 3. **Settings → Secrets and variables → Actions → Variables:** add `DEPLOY_PAGES` with the value `true`.
 4. Run **Deploy to GitHub Pages** from the Actions tab (or merge a pull request) and open the domain.

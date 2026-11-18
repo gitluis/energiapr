@@ -8,10 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## YYYY-MM-DD · #N
 
 ### Technical
-- **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder. The custom domain is set in Settings → Pages, so it isn't written in the repository. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
+- **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder. The custom domain is set in Settings → Pages, so the workflow doesn't name it. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
 
 ### Docs
-- `README.md` (new **Hosting** section with the owner's one-time steps), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published.
+- `README.md` (new **Hosting** section with the owner's one-time steps), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published. Q9 records the owner's choice: mienergiapr.com, with mienergiapr.app redirecting to it.
 
 ## [0.8.1] — 2026-11-18
 
