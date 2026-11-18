@@ -1258,6 +1258,7 @@ def check_phone_scroll(browser, args, base, fails):
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             page.wait_for_timeout(250)
             page.goto(f"{base}#/settings")
+            page.wait_for_selector("#set-level-btn")   # Settings drawn, so the next page counts as opened afresh
             page.goto(f"{base}#/{view}")
             page.wait_for_timeout(250)
             if not at_end(pos(view)):
