@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.14.0">
+<html lang="en" data-version="X.Y.Z" data-pr="33">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,6 +54,7 @@
   --season: #FCF1D6;
   --season-ink: #6B4A00;
   --sun: #F2B53A;
+  --bulb-lit: #FFD43B;    /* the Explain bulb when on */
   --on-dark: #FFFFFF;
   /* Charge groups: one colour per piece of the bill, in the validated order base, fuel, purchased, other, fixed (VISUAL-DESIGN.md §5.1) */
   --c-base: #2F6DB0;
@@ -117,14 +118,38 @@ button { font: inherit; color: inherit; }
 .tab:hover > span { background: var(--surface-2); color: var(--ink); }
 .tab.is-active > span { width: 36px; padding: 0; justify-content: center; background: var(--ink); color: var(--on-dark); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; position: relative; }
-.data-tag { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: default; }
-.data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-.data-tag.is-example .dot { background: var(--est-line); }
+.data-tag { display: inline-flex; align-items: center; gap: 7px; height: var(--ctl); padding: 0 12px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: default; }
+/* Example bills: an orange ring; the user's own: a green dot */
+.data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-sizing: border-box; }
+.data-tag.is-example .dot { border: 2px solid var(--est-line); }
 .data-tag.is-yours .dot { background: var(--ok-dot); }
+/* The count: on hover (mouse), on keyboard focus, or after a tap (.is-open, js/init.js) */
+.data-tag { position: relative; }
+.tag-tip {
+  display: none; position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(280px, calc(100vw - 2 * var(--gutter)));
+  padding: 6px 10px; border-radius: var(--r-tile); background: var(--ink); color: var(--on-dark); font-size: 13px; font-weight: 600; white-space: normal;
+}
+@media (hover: hover) { .data-tag:hover .tag-tip { display: block; } }
+.data-tag:focus-visible .tag-tip, .data-tag.is-open .tag-tip { display: block; }
+.data-tag.is-shut .tag-tip { display: none; }   /* hidden with Esc until the tag is left (js/init.js) */
 .btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 5px; }
 /* The plus fills its box, is as heavy as the bold label, and sits 1 px low to line up with the lowercase letters. */
 .btn.compact .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.actions { display: inline-flex; align-items: center; gap: 6px; }
+/* Explain: same size and font as Add bills; white with a grey outline when off, the data tag's grey when on. The bulb is an outline when off and lit when on. */
+.btn.explain { background: var(--bg); color: var(--ink-2); border-color: var(--axis); gap: 5px; padding: 0 14px 0 10px; }
+.btn.explain:hover { background: var(--surface-2); color: var(--ink); }
+.btn.explain .ico { width: 17px; height: 17px; stroke-width: 1.8; top: 0; stroke: var(--muted); }
+.btn.explain .ico .glass { fill: var(--bg); }
+.btn.explain .ico .fil { stroke: var(--axis); stroke-width: 1.3; }
+.btn.explain .ico .ray { stroke: transparent; }
+.btn.explain[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.btn.explain[aria-pressed="true"]:hover { background: var(--line-soft); }
+/* data-lit: the header lights it while on; Settings' Turn on / Turn off lights it to show what the click gives */
+.btn.explain[data-lit="true"] .ico .glass { fill: var(--bulb-lit); stroke: var(--est-line); }
+.btn.explain[data-lit="true"] .ico .fil { stroke: var(--est-line); }
+.btn.explain[data-lit="true"] .ico .ray { stroke: var(--sun); }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);
   border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
@@ -141,30 +166,60 @@ button { font: inherit; color: inherit; }
   font-weight: 600; font-size: 14px; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s;
 }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-dark); }
-/* "More detail" switch (header and Settings) */
-.switch-btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: var(--ctl); padding: 0 6px 0 12px;
-  border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; cursor: pointer;
-  font-weight: 600; font-size: 14px; color: var(--ink-2); white-space: nowrap;
+/* The same control at menu size */
+.seg.compact { min-height: 36px; padding: 2px; }
+.seg.compact button { min-height: 30px; padding: 0 11px; font-size: 13px; }
+/* Gear menu: Language, Word guide, Settings (VISUAL-DESIGN.md §4) */
+.gear-wrap { position: relative; display: inline-flex; }
+.gear-btn { gap: 1px; padding: 0 6px 0 8px; }
+.gear-btn .ico + .ico { width: 14px; height: 14px; stroke-width: 2.4; }
+.gear-btn[aria-expanded="true"] .ico + .ico { transform: rotate(180deg); }
+.gear-menu {
+  position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 300px; padding: 6px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 8px 24px rgba(19, 32, 45, .12);
 }
-.switch-btn:hover { background: var(--surface-2); color: var(--ink); }
-.switch-btn.bare { padding: 0 6px; min-height: 44px; }
-.switch { position: relative; flex: none; width: 34px; height: 20px; border-radius: var(--r-pill); background: var(--axis); transition: background .15s; }
-.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); transition: transform .15s; }
-.switch-btn[aria-checked="true"] { color: var(--ink); }
-.switch-btn[aria-checked="true"] .switch { background: var(--accent); }
-.switch-btn[aria-checked="true"] .switch::after { transform: translateX(14px); }
+.menu-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-tile);
+  background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; text-decoration: none; cursor: default;
+}
+.menu-row .ico { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.menu-row .ico:last-child { width: 16px; height: 16px; margin-left: auto; }
+.menu-label { flex: 1; }
+button.menu-row, a.menu-row { cursor: pointer; }
+button.menu-row:hover, a.menu-row:hover { background: var(--surface-2); }
+a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .nav-toggle { display: none; margin-left: auto; }
+.tag-phone { display: none; }
 /* Phones: tabs and controls fold under the menu button */
 @media (max-width: 760px) {
-  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; }
+  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; margin-left: 0; }
+  /* Whose data is on screen stays visible next to the menu button; the menu doesn't repeat it */
+  .header-in { column-gap: 8px; }
+  .tag-phone { display: inline-flex; margin-left: auto; min-width: 0; }
+  .tag-phone .data-tag { height: 28px; padding: 0 8px; gap: 6px; font-size: 13px; position: static; }
+  /* The tooltip hangs from the header's right edge, so a long count never runs off a narrow screen */
+  .header-in { position: relative; }
+  .tag-phone .tag-tip { left: auto; right: var(--gutter); top: 50px;   /* under the first row, also with the menu open */ }
+  .controls .data-tag { display: none; }
   .tabs, .controls { display: none; width: 100%; margin-left: 0; }
   .header.is-open .tabs { display: flex; flex-direction: column; align-items: stretch; border-top: 1px solid var(--line-soft); padding-top: 4px; }
   .header.is-open .tab > span { height: 36px; flex: 1; }
   .header.is-open .tab.is-active > span { width: auto; padding: 0 12px 0 9px; justify-content: flex-start; }
   .header.is-open .tab.is-active .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
-  .header.is-open .controls { display: flex; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
+  .header.is-open .controls { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
   .nav-sep { display: none; }
+  /* Add bills and Explain share one row (Add bills takes the room it needs); the gear's rows follow as plain rows */
+  .header.is-open .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px 0 10px; }
+  .header.is-open .actions .btn { justify-content: center; }
+  .header.is-open .gear-btn { display: none; }
+  .header.is-open .gear-wrap { display: block; border-top: 1px solid var(--line-soft); padding-top: 6px; }
+  .header.is-open .gear-menu { display: block !important; position: static; width: auto; padding: 0; border: 0; box-shadow: none; }
+  .header.is-open .gear-menu[hidden] { display: block !important; }
+  .header.is-open .menu-row { min-height: 48px; padding: 0 6px; }
+}
+/* Small phones: the logo mark without the wordmark while a tag needs the room beside the menu button; with no bills loaded the name stays */
+@media (max-width: 400px) {
+  .header.has-tag .wordmark { display: none; }
 }
 
 /* ===== Layout ===== */
@@ -289,13 +344,15 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .empty { max-width: 640px; display: flex; flex-direction: column; gap: 14px; padding: 28px; }
 .empty-title { font-size: 30px; font-weight: 800; }
 
-/* Definitions panel ("?"), the only shadow in the app */
+/* Word guide (the definitions panel) */
 .defs-panel {
   position: absolute; z-index: 20; top: 58px; right: max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter)));
   width: min(400px, calc(100vw - 2 * var(--gutter))); max-height: min(70vh, 640px); overflow-y: auto;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card);
   box-shadow: 0 12px 32px rgba(19, 32, 45, .16); padding: 18px 20px;
+  transition: opacity .15s;
 }
+.defs-panel.is-closing { opacity: 0; pointer-events: none; }   /* a click outside fades it out (js/ui.js) */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; position: sticky; top: -18px; background: var(--bg); padding-top: 4px; }
 .panel-head h2 { font-size: 18px; font-weight: 800; }
 .defs { margin: 0; }
@@ -534,6 +591,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
       </svg>
       <span class="wordmark">Energía<b>PR</b></span>
     </a>
+    <span class="tag-phone" id="tag-phone"></span>
     <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-controls="tabs controls"></button>
     <nav class="tabs" id="tabs"></nav>
     <div class="controls" id="controls"></div>
