@@ -66,7 +66,7 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 - **Effect on other open pull requests** goes in this description only (Summary, merge order); never edit theirs. When this one must merge before an existing pull request, set `Blocked by` on that pull request's issue, pointing to this one's issue, as a GitHub issue dependency, and say so in the report (`CONTRIBUTING.md` §4).
 - **Root cause:** bugs only, one line per issue.
 - **Design:** only when a design was agreed: the canvas link, one line on what was chosen, and the agreed boards from step 4, linked by commit. Otherwise delete the heading.
-- **Behavior:** UI changes are described for Simple and More detail, English and Spanish, with the screenshots from step 4 and where the build differs from the Design. Storage changes say what happens to data already saved.
+- **Behavior:** UI changes are described with Explain off and on, English and Spanish, with the screenshots from step 4 and where the build differs from the Design. Storage changes say what happens to data already saved.
 - **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.
 - **Manual QA steps:** for each closed bug, a step that follows its issue's **Steps to reproduce** on this branch and expects its **What should happen**; then the main change, persistence and regressions.
 - **Checklist before merge:** one `#N: *Done when* is met` item per closed issue, then decisions for @gitluis.

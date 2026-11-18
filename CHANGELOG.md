@@ -13,6 +13,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - `README.md` (new **Hosting** section with the owner's one-time steps), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published. Q9 records the owner's choice: mienergiapr.com, with mienergiapr.app redirecting to it.
 
+## [0.8.2] — 2026-11-18
+
+### Settings
+- **Settings no longer moves when Explain is switched** (#128, `js/ui.js`, `js/views-settings.js`): turning Explain on raised the space between page sections from 24 to 28 px on every page, so the Settings cards dropped 4 px with nothing new to show. A page can now say it reads the same at both levels (`oneLevel` in `registerView`); Settings does, so it keeps the Simple spacing. Pages with Detailed content are unchanged.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: a page with no Detailed content keeps the 24 px gap.
+
+### Technical
+- **Checks** (`tools/check_app.py`): at desktop and phone width, the first Settings card stays put on the page when Explain is switched, and every other page still follows the level (`level-simple` or `level-detailed` on `#main`). The comment on `registerView` says `oneLevel` sets the layout only, so a `oneLevel` page must not use `isDetailed()` or `tl()`.
+
+## 2026-11-18 · #143
+
+### Workflow
+- **Explain, not More detail, in the workflow docs** (`.github/pull_request_template.md`, `CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`): screenshots, issue forms and QA now ask for Explain off and on, the button that replaced the More detail switch in #140 (#142). The QA hints note that the button shows only once bills are loaded, and the bug form also names its Spanish label, *Explicar*.
+
 ## [0.8.1] — 2026-11-18
 
 ### Settings

@@ -78,7 +78,7 @@ Priority and milestone go on the issue only, never on its pull request.
 ### Images: designs and screenshots
 
 - **Designs come first.** A screen is sketched on a design canvas, and the issue and pull request follow once a design is agreed. The agreed boards go in the pull request's **Design** heading, under **What changed**, never in the issue.
-- **Screenshots of the build** go under **Behavior**: before and after, Simple and More detail, English and Spanish, desktop and phone where the change shows.
+- **Screenshots of the build** go under **Behavior**: before and after, Explain off and on, English and Spanish, desktop and phone where the change shows.
 - **Where the images live:** on the `design-images` branch (§3), one folder per issue: `<issue number>/<board>.png` for the design, `<issue number>/screens/<name>.png` for screenshots. Nothing goes on `master`, so the repository and the Pages site don't grow.
 - **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). Only people who can see the repository can see them.
 - **Only the boards that were agreed,** compressed before they're committed. Synthetic data only (`CLAUDE.md` §7): git keeps every image for good, so check each one before committing it.

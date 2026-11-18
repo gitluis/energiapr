@@ -13,7 +13,9 @@ const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumer
  * render must be synchronous (no async/await inside registerView callbacks, CLAUDE.md §5).
  */
 function registerView(id, def) {
-  Views[id] = Object.assign({ tab: true, needsData: true }, def);
+  // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
+  // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
+  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false }, def);
 }
 
 const UI = {
@@ -53,7 +55,7 @@ const UI = {
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
-    main.className = 'main level-' + State.detailLevel;
+    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : State.detailLevel);
     if (!State.loaded) { main.innerHTML = ''; return; }
     const A = UI.analysis();
     if (!view) {   // no page registered yet: the shell still loads data and shows what it holds
