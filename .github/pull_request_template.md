@@ -64,7 +64,7 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
 2. Click **<label>** → you should see ...
 <!-- Bugs first: one step per closed bug, repeating its issue's steps.
      Then the main change, persistence (reload, Clear everything), and regressions.
-     Cover Explain on/off, EN/ES and phone width where touched.
+     Cover Explain off/on (shown only with bills loaded), EN/ES and phone width where touched.
      Docs-only: list what to read and what to check. -->
 
 ## Checklist before merge
