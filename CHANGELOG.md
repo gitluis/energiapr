@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-17
+## [0.7.17] — 2026-11-18
 
 ### Settings
 - **The pull request's number while on its branch** (#121, `appPr()` and `appLabel()` in `js/core.js`, `data-pr` on `index.html`'s `<html>` tag, `shell.pr` in `js/i18n/core.js`): the footer and Settings → About read "EnergíaPR vX.Y.Z · PR #N" while a pull request's branch is being tested, in both languages and levels, so it's clear which one is on screen. On `master`, `data-pr` is empty and only the version shows. `/draft-pr` sets the number in a commit right after opening a draft that changes app files, and the version commit before merging clears it. `set.about.version` is replaced by `appLabel()`. Exports keep the version only.
