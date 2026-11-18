@@ -12,10 +12,32 @@
   window.addEventListener('hashchange', () => { UI._navOpen = false; UI.render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    // A data tag showing its count (tapped, pointed at or focused): Esc hides the count until the tag is left.
+    const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
+      && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement));
     if (UI._panelOpen) UI.togglePanel(false);
+    else if (tag) { tag.classList.remove('is-open'); tag.classList.add('is-shut'); }
     else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });
   $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
+  // Phone menu: a link in the header (even to the page already open, which fires no hashchange) or Add bills closes it.
+  // Focus goes to the menu button, since the tapped control is re-rendered away.
+  $('.header').addEventListener('click', e => {
+    if (UI._navOpen && e.target.closest('a, [data-action="import"]')) { UI.toggleNav(false); $('#nav-toggle').focus(); }
+  });
+  // The data tag's count: a tap (or click) on the tag shows or hides it; a tap anywhere else hides it. Hover and keyboard focus show it by CSS.
+  document.addEventListener('click', e => {
+    const tag = e.target.closest('.data-tag');
+    $$('.data-tag.is-open').forEach(x => { if (x !== tag) x.classList.remove('is-open'); });
+    if (tag) { tag.classList.remove('is-shut'); tag.classList.toggle('is-open'); }
+  });
+  // After Esc, the count stays hidden until focus leaves the tag (or, when it isn't focused, the pointer does).
+  const unshut = e => {
+    const tag = e.target.closest && e.target.closest('.data-tag.is-shut');
+    if (tag && !tag.contains(e.relatedTarget) && (e.type === 'focusout' || tag !== document.activeElement)) tag.classList.remove('is-shut');
+  };
+  document.addEventListener('focusout', unshut);
+  document.addEventListener('mouseout', unshut);
   // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', e => {

@@ -88,10 +88,12 @@ const UI = {
     const n = State.bills.length;
     const example = State.source === 'sample';
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
-    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" title="${escapeAttr(tagTip)}"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span></span>` : '';
+    // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
     // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
     const own = n && !example;
     const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : '';
+    $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
     $('#controls').innerHTML = `
@@ -102,7 +104,7 @@ const UI = {
         aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
       ${settings}`;
     const imp = $('[data-action="import"]', $('#controls'));
-    if (imp) imp.addEventListener('click', () => UI.openImport());
+    if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
     UI.wireLevelSwitch($('#level-btn'));
     $('#defs-btn').addEventListener('click', () => UI.togglePanel());
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));

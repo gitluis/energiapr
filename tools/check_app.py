@@ -4,7 +4,7 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, the tag beside the phone menu button, More detail switch,
 definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
@@ -1164,6 +1164,46 @@ def check_consumption_timeline(page, base, fails):
     check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
 
 
+VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
+VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
+TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
+  if (!t || !t.getClientRects().length) return null; const b = t.getBoundingClientRect();
+  return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
+
+
+def check_tag_tip(page, tag, fails, touch=False):
+    """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
+    and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
+    sel = "#tag-phone .data-tag" if page.is_visible("#tag-phone .data-tag") else "#controls .data-tag"
+    away = (5, page.viewport_size["height"] - 5)       # the page's side gutter, nothing to click there
+    if not touch:
+        page.hover(sel)
+        box = page.evaluate(TAG_TIP_BOX)
+        if not box or str(len(BILLS)) not in box["text"]:
+            fails.append(f"{tag} hovering the data tag shows {box and box['text']!r}, not the count")
+        elif box["left"] < 0 or box["right"] > box["vw"]:
+            fails.append(f"{tag} the data tag's tooltip runs off the screen ({box['left']:.0f}–{box['right']:.0f} of {box['vw']} px)")
+        page.mouse.move(*away)
+        if page.evaluate(TAG_TIP_BOX):
+            fails.append(f"{tag} the data tag's tooltip stays after the pointer leaves")
+    (page.tap if touch else page.click)(sel)
+    box = page.evaluate(TAG_TIP_BOX)
+    if not box or (touch and (box["left"] < 0 or box["right"] > box["vw"])):
+        fails.append(f"{tag} tapping the data tag shows {box!r}")
+    if touch:
+        page.touchscreen.tap(*away)
+    else:
+        page.mouse.click(*away)
+    if page.evaluate(TAG_TIP_BOX):
+        fails.append(f"{tag} the data tag's tooltip stays after a tap elsewhere")
+    (page.tap if touch else page.click)(sel)
+    page.keyboard.press("Escape")
+    if not touch:
+        page.mouse.move(*away)
+    if page.evaluate(TAG_TIP_BOX):
+        fails.append(f"{tag} Esc doesn't hide the data tag's tooltip")
+
+
 def check_bar_labels(got, tag, fails, all_shown=True):
     """Bar value labels: at least ChartKit's 4 px apart, amber and newest bars labelled. With all_shown, every bar is
     labelled and each value fits inside its bar; without, some must be left out."""
@@ -1256,14 +1296,31 @@ def main():
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
                     # header: on phones the controls sit under the menu button
+                    # whose data is on screen: exactly one tag visible, on phones beside the menu button with the menu closed
+                    shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
+                    if shown_tags != 1:
+                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected 1")
+                    # the full label at every width, the count in a tooltip that shows on hover and tap
+                    label = page.evaluate(VISIBLE_TAG_LABEL)
+                    if label != {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]:
+                        fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
+                    if level == "simple":
+                        check_tag_tip(page, f"[{size} {lang}]", fails)
                     if page.is_visible("#nav-toggle"):
                         if page.is_visible("#defs-btn"):
                             fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        if not page.is_visible("#tag-phone .data-tag.is-example"):
+                            fails.append(f"[{size} {lang} {level}] the example-bills tag is hidden with the phone menu closed")
+                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
+                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
                         page.click("#nav-toggle")
+                        shown_open = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
+                        if shown_open != 1:
+                            fails.append(f"[{size} {lang} {level}] {shown_open} data tags visible with the phone menu open, expected 1")
                     elif size == "phone":
                         fails.append(f"[{size} {lang} {level}] no menu button")
                     # data tag: "Example bills" with an amber dot, the count on hover
-                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
+                    tip = page.text_content(".data-tag.is-example .tag-tip") or ""
                     if str(len(BILLS)) not in tip:
                         fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
                     if page.locator("#lang-btn, #banner").count():
@@ -1296,6 +1353,39 @@ def main():
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"[{size}] page scrolls sideways with the header menu open")
+            # Phones: the menu closes on the tab already open, the logo on Home, and Add bills (none of them changes page)
+            if page.is_visible("#nav-toggle"):
+                page.goto(f"{base}#/home")
+                page.wait_for_timeout(200)
+                for what, sel in (("the current tab", "#tabs a.is-active"), ("the logo", ".brand"), ("Add bills", "#controls [data-action=import]")):
+                    if page.get_attribute("#nav-toggle", "aria-expanded") != "true":
+                        page.click("#nav-toggle")
+                    if what == "Add bills":
+                        with page.expect_file_chooser():
+                            page.click(sel)
+                    else:
+                        page.click(sel)
+                    page.wait_for_timeout(100)
+                    if page.get_attribute("#nav-toggle", "aria-expanded") != "false" or page.is_visible("#tabs"):
+                        fails.append(f"[{size}] the phone menu stays open after tapping {what}")
+                    elif not page.evaluate("document.activeElement && document.activeElement.id === 'nav-toggle'"):
+                        fails.append(f"[{size}] focus is not on the menu button after tapping {what}")
+                # Small phones: the full label still fits beside the menu button, with the logo mark alone (no wordmark)
+                page.set_viewport_size({"width": 320, "height": height})
+                for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_timeout(100)
+                    tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
+                    label = page.evaluate(VISIBLE_TAG_LABEL)
+                    if tall > 60 or label != want or page.is_visible(".wordmark"):
+                        fails.append(f"[320 px {lang}] header {tall:.0f} px tall, tag {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
+                    check_tag_tip(page, f"[320 px {lang}]", fails)
+                page.evaluate("setLang('en')")
+                page.set_viewport_size({"width": width, "height": height})
+                page.set_viewport_size({"width": 420, "height": height})
+                if not page.is_visible(".wordmark"):
+                    fails.append(f"[{size}] the wordmark is hidden at 420 px (only 400 px and narrower drop it)")
+                page.set_viewport_size({"width": width, "height": height})
             # Settings has the same switch
             if "settings" in registered:
                 page.goto(f"{base}#/settings")
@@ -1313,7 +1403,7 @@ def main():
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
-            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
             label = page.text_content("#controls [data-action=import]").strip()
             cls = page.get_attribute("#controls [data-action=import]", "class")
             if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
@@ -1337,6 +1427,15 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
+        # A touch screen (no hover): tapping the data tag shows the count; a tap elsewhere or Esc hides it.
+        errors = []
+        ctx, page = open_page(browser, args, errors, viewport={"width": 360, "height": 740}, has_touch=True, is_mobile=True)
+        load_samples(page, base)
+        page.goto(f"{base}#/home")
+        page.wait_for_timeout(300)
+        check_tag_tip(page, "[touch 360 px]", fails, touch=True)
+        fails += [f"[touch] {e}" for e in errors]
+        ctx.close()
         # First visit: the language follows the browser; a saved choice wins on later visits.
         for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
             ctx = browser.new_context(locale=locale)
