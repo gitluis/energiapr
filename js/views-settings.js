@@ -35,7 +35,7 @@ const SettingsView = {
     return `<section class="card set-card">
       <div><h3>${escapeHtml(t('set.level.title'))}</h3>
         <p class="muted">${escapeHtml(t('set.level.text'))}</p></div>
-      ${UI.levelSwitch('set-level-btn', true)}
+      ${UI.explainButton('set-level-btn', true)}
     </section>`;
   },
 
