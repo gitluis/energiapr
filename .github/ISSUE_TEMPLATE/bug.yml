@@ -50,7 +50,7 @@ body:
     id: conditions
     attributes:
       label: Conditions (who's affected)
-      description: When it happens and who sees it. Language, More detail on or off, phone or desktop, browser, and whether it happens every time.
+      description: When it happens and who sees it. Language, Explain ("Explicar") on or off, phone or desktop, browser, and whether it happens every time.
       placeholder: Phones only, both languages, every time.
   - type: textarea
     id: screenshots
