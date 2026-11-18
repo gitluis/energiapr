@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Docs
+- **Design images and screenshots in pull requests** (#138) — the pull request template gets an optional **Design** heading under **What changed**, before **Behavior**, for the boards agreed on a design canvas; **Behavior** now shows screenshots of the build and where it differs from the design. The images live on the new `design-images` branch, one folder per issue, which never merges, so `master` and the Pages site don't grow; links point at a commit so they keep working after a branch is deleted. `CONTRIBUTING.md` §3 (the branch) and §4 (Images), and `CLAUDE.md` §0, which replaces "screenshots can't be attached from a session" with how Claude adds them (after reminding the contributor to add the Downloads folder). Designs go in pull requests only, never in issues.
+
+### Technical
+- `/draft-pr` gets a step that exports the agreed boards, takes the screenshots, commits them to `design-images` and links them in the description.
+
 ## [0.7.16] — 2026-11-18
 
 ### Shell
