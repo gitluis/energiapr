@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.8.0] — 2026-11-18
 
 ### Header
 - **Explain button** (#125, `js/ui.js`, `js/views-settings.js`, `index.html`): replaces the More detail switch in the header, the phone menu and Settings. Same size, shape and type as Add bills, white with a grey outline, placed right after it; a light bulb before the label is an outline when off and lit yellow (fill, orange outline, rays) when on; the button turns the data tag's grey when on. The label stays "Explain" / "Explicar" in both states; the tooltip is unchanged. With no bills loaded the button isn't shown (nothing to explain), and small phones then keep the wordmark, since no tag needs the room. The setting behind it (`detailLevel`) is unchanged, so nothing saved is affected. The Settings card is now titled **Explain** / **Explicar**, its button reads **Turn on** / **Turn off** (**Activar** / **Desactivar**) with the bulb lit for Turn on, and its text says what each state shows and points to "the Explain button at the top".
