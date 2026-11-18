@@ -115,6 +115,15 @@ button { font: inherit; color: inherit; }
 .data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .data-tag.is-example .dot { background: var(--est-line); }
 .data-tag.is-yours .dot { background: var(--ok-dot); }
+/* The count: on hover (mouse), on keyboard focus, or after a tap (.is-open, js/init.js) */
+.data-tag { position: relative; }
+.tag-tip {
+  display: none; position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(280px, calc(100vw - 2 * var(--gutter)));
+  padding: 6px 10px; border-radius: var(--r-tile); background: var(--ink); color: var(--on-dark); font-size: 13px; font-weight: 600; white-space: normal;
+}
+@media (hover: hover) { .data-tag:hover .tag-tip { display: block; } }
+.data-tag:focus-visible .tag-tip, .data-tag.is-open .tag-tip { display: block; }
+.data-tag.is-shut .tag-tip { display: none; }   /* hidden with Esc until the tag is left (js/init.js) */
 .btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 5px; }
 /* The plus fills its box, is as heavy as the bold label, and sits 1 px low to line up with the lowercase letters. */
 .btn.compact .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
@@ -149,9 +158,18 @@ button { font: inherit; color: inherit; }
 .switch-btn[aria-checked="true"] .switch { background: var(--accent); }
 .switch-btn[aria-checked="true"] .switch::after { transform: translateX(14px); }
 .nav-toggle { display: none; margin-left: auto; }
+.tag-phone { display: none; }
 /* Phones: tabs and controls fold under the menu button */
 @media (max-width: 760px) {
-  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; }
+  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; margin-left: 0; }
+  /* Whose data is on screen stays visible next to the menu button; the menu doesn't repeat it */
+  .header-in { column-gap: 8px; }
+  .tag-phone { display: inline-flex; margin-left: auto; min-width: 0; }
+  .tag-phone .data-tag { height: 28px; padding: 0 8px; gap: 6px; font-size: 13px; position: static; }
+  /* The tooltip hangs from the header's right edge, so a long count never runs off a narrow screen */
+  .header-in { position: relative; }
+  .tag-phone .tag-tip { left: auto; right: var(--gutter); top: 50px;   /* under the first row, also with the menu open */ }
+  .controls .data-tag { display: none; }
   .tabs, .controls { display: none; width: 100%; margin-left: 0; }
   .header.is-open .tabs { display: flex; flex-direction: column; align-items: stretch; border-top: 1px solid var(--line-soft); padding-top: 4px; }
   .header.is-open .tab > span { height: 36px; flex: 1; }
@@ -159,6 +177,10 @@ button { font: inherit; color: inherit; }
   .header.is-open .tab.is-active .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
   .header.is-open .controls { display: flex; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
   .nav-sep { display: none; }
+}
+/* Small phones: the logo mark without the wordmark, so the full tag label fits beside the menu button */
+@media (max-width: 400px) {
+  .wordmark { display: none; }
 }
 
 /* ===== Layout ===== */
@@ -484,6 +506,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
       </svg>
       <span class="wordmark">Energía<b>PR</b></span>
     </a>
+    <span class="tag-phone" id="tag-phone"></span>
     <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-controls="tabs controls"></button>
     <nav class="tabs" id="tabs"></nav>
     <div class="controls" id="controls"></div>
