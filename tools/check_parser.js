@@ -104,32 +104,41 @@ function textOf(b, o) {
   return pages;
 }
 /**
- * Page 4 as positioned text items (what PdfText.extract's `items` gives the parser), per docs/BILL-FORMATS.md:
- * the month labels on a row of their own, the year only on the first and last ("oct-25 nov … oct-26"),
- * the bar values listed by bar height (not month order) and the cost line's values above them. The y
- * axis ticks sit left of the chart and the legend below the labels, so neither may be read as a value.
- * Options: o.costStyle 'dollars' (default "$0.2691") | 'cents' ("26.91¢"); o.yearOnEvery labels every month "mmm-yy".
+ * Page 4 as positioned text items (what PdfText.extract's `items` gives the parser), shaped like the real page
+ * (docs/BILL-FORMATS.md, page 4; verified on real bills of both formats, 2026-11-18): two charts, each with its own
+ * heading and its own row of 13 month labels, the year only on the first and last ("oct-25 nov … oct-26"). The kWh
+ * chart's bar values come out grouped by bar height (not month order); its y-axis ticks ("#,###", "###", "#") sit
+ * left of the first label and the reading-type legend sits under its labels. The cost chart below has "$#.##"
+ * values near one height, "#.##" ticks on its own y axis and its own label row.
+ * Options: o.costStyle 'dollars' (default "$0.27") | 'cents' ("26.91¢"); o.yearOnEvery labels every month "mmm-yy".
  */
 function itemsOf(b, o) {
   o = o || {};
   const h = b.history13 || [];
   if (h.length !== 13 || o.noHistory) return null;
   const items = [];
-  const it = (s, x, y, w) => items.push({ s, x, y, w: w || s.length * 5, h: 8 });
-  const x0 = 80, step = 40;
-  it('Historial de consumo (kWh)', 60, 700, 120);
-  it('999', 300, 720);                                // a figure above the heading: not part of the chart
-  [0, 500, 1000, 1500].forEach((v, i) => it(String(v), 20, 120 + i * 120, 20));   // y-axis ticks, left of the bars
-  h.forEach((m, i) => {
+  const it = (s, x, y, w) => items.push({ s, x, y, w: w || s.length * 5, h: 7 });
+  const x0 = 110, step = 35;
+  const labels = y => h.forEach((m, i) => {
     const mo = MES[+m.ym.slice(5, 7) - 1];
     const label = (i === 0 || i === 12 || o.yearOnEvery) ? `${mo}-${m.ym.slice(2, 4)}` : mo;
-    it(label, x0 + i * step, 100, 22);
+    it(label, x0 + i * step, y, label.length > 3 ? 18 : 10);
   });
-  // bar values, tallest first, each 2 px right of its bar's centre
-  h.map((m, i) => ({ m, i })).sort((a, b) => b.m.kwh - a.m.kwh).forEach(({ m, i }) => it(int(m.kwh), x0 + i * step + 2, 120 + m.kwh / 10, 18));
-  it('Costo por kWh', 60, 600, 70);
-  h.forEach((m, i) => it(o.costStyle === 'cents' ? (m.costPerKwh * 100).toFixed(2) + '¢' : '$' + m.costPerKwh.toFixed(4), x0 + i * step - 3, 560, 26));
-  it('Lectura Estimado Ajustado', 60, 60, 120);
+  it('Resumen de consumo', 404, 759, 36);
+  it('$999.99', 404, 759, 36);                       // figures above the heading: not part of either chart
+  it('Historial de consumo (kWh)', 235, 719, 163);
+  [2000, 1500, 1000, 500].forEach((v, i) => it(int(v), 82, 693 - i * 16, 14));   // kWh y-axis ticks, left of the first label
+  [300, 200, 100].forEach((v, i) => it(String(v), 86, 631 - i * 16, 10));
+  it('0', 93, 584, 4);
+  // bar values, tallest first, each a little right of its bar's centre
+  h.map((m, i) => ({ m, i })).sort((a, b) => b.m.kwh - a.m.kwh).forEach(({ m, i }) => it(int(m.kwh), x0 + i * step + 2, 640 + m.kwh / 50, 14));
+  labels(578);
+  it('Lectura', 266, 555, 19); it('Estimado', 319, 555, 24); it('Ajustado', 373, 555, 23);   // legend, under the kWh labels
+  it('Costo por kWh', 310, 531, 49);
+  it('Costo', 79, 520, 16);
+  [0.3, 0.25, 0.2, 0.15, 0.1, 0.05, 0].forEach((v, i) => it(v.toFixed(2), 81, 500 - i * 14, 12));   // cost y-axis ticks
+  h.forEach((m, i) => it(o.costStyle === 'cents' ? (m.costPerKwh * 100).toFixed(2) + '¢' : '$' + m.costPerKwh.toFixed(2), x0 + i * step, 500 + (i % 3) * 3, 14));
+  labels(411);
   it('ID localidad 12345', 60, 20, 80);
   const pages = textOf(b, o);
   const out = pages.map(() => []);
@@ -187,7 +196,7 @@ function compare(b, r, tag) {
   });
   if (Calc.reconcile(p).length) probs.push('does not reconcile: ' + Calc.reconcile(p).join(','));
   if (r.warnings.length) probs.push('warnings: ' + r.warnings.join(','));
-  const hist = (b.history13 || []).length === 13 ? b.history13.map(m => ({ ym: m.ym, kwh: m.kwh, type: 'unknown', costPerKwh: m.costPerKwh })) : [];
+  const hist = (b.history13 || []).length === 13 ? b.history13.map(m => ({ ym: m.ym, kwh: m.kwh, type: 'unknown', costPerKwh: +m.costPerKwh.toFixed(2) })) : [];
   if (!eq(p.history13, hist)) probs.push('history13 differs: ' + JSON.stringify(p.history13).slice(0, 120));
   return probs;
 }
@@ -211,7 +220,7 @@ function compare(b, r, tag) {
   const r = Parser.parse(textOf(last), { items: itemsOf(last) });
   check('page 4: 13 months, oldest first, kWh and cost per kWh from the right bar, type unknown',
     r.bill.history13.length === 13 && r.bill.history13[0].ym === last.history13[0].ym && r.bill.history13[12].ym === last.period.end.slice(0, 7)
-      && r.bill.history13.every((m, i) => m.kwh === last.history13[i].kwh && m.costPerKwh === last.history13[i].costPerKwh && m.type === 'unknown'),
+      && r.bill.history13.every((m, i) => m.kwh === last.history13[i].kwh && m.costPerKwh === +last.history13[i].costPerKwh.toFixed(2) && m.type === 'unknown'),
     JSON.stringify(r.bill.history13.slice(0, 2)));
   const r2 = Parser.parse(textOf(last), { items: itemsOf(last, { costStyle: 'cents' }) });
   check('page 4: cost per kWh printed in cents is read as dollars', r2.bill.history13.every((m, i) => Math.abs(m.costPerKwh - last.history13[i].costPerKwh) < 1e-9));
@@ -219,9 +228,12 @@ function compare(b, r, tag) {
   check('page 4: a year on every label reads the same', eq(r3.bill.history13, r.bill.history13));
   const r4 = Parser.parse(textOf(last), {});
   check('no positioned items (older callers) → empty history, no warning', r4.bill.history13.length === 0 && r4.warnings.indexOf('parse:history') < 0);
-  const broken = itemsOf(last); broken[3] = broken[3].filter(x => x.s !== int(last.history13[4].kwh) || x.y < 110);
+  const broken = itemsOf(last); broken[3] = broken[3].filter(x => x.s !== int(last.history13[4].kwh) || x.y < 600);
   const r5 = Parser.parse(textOf(last), { items: broken });
   check('a bar value missing → that month left out + parse:history warning', r5.bill.history13.length === 12 && r5.warnings.indexOf('parse:history') >= 0, r5.warnings.join(','));
+  const noCost = itemsOf(last); noCost[3] = noCost[3].filter(x => !/^Costo por kWh$/.test(x.s));
+  const r7 = Parser.parse(textOf(last), { items: noCost });
+  check('cost chart missing → 13 months with kWh, no cost, parse:history warning', r7.bill.history13.length === 13 && r7.bill.history13.every(m => m.costPerKwh === null) && r7.warnings.indexOf('parse:history') >= 0);
   const early = bills.find(b => (b.history13 || []).length < 13);
   const r6 = Parser.parse(textOf(early), { items: itemsOf(early) });
   check('a sample with fewer printed months renders no chart and parses no history', r6.bill.history13.length === 0 && r6.warnings.indexOf('parse:history') < 0);

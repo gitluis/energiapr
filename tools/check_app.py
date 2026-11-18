@@ -385,7 +385,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if not saved["adjustments"] or saved["adjustments"][0]["replacesBillId"] != PDF_BILL["adjustments"][0]["replacesBillId"]:
         fails.append(f"{tag} saved bill lost its corrected-period section")
     # The printed 13-month history (#104), read from page 4 through pdf.js and paired with its months by position.
-    want = [{"ym": h["ym"], "kwh": h["kwh"], "type": "unknown", "costPerKwh": h["costPerKwh"]} for h in PDF_BILL["history13"]]
+    want = [{"ym": h["ym"], "kwh": h["kwh"], "type": "unknown", "costPerKwh": round(h["costPerKwh"], 2)} for h in PDF_BILL["history13"]]   # the page prints 2 decimals
     if saved.get("history13") != want:
         fails.append(f"{tag} saved bill's printed history: {str(saved.get('history13'))[:160]}")
     if f"{PDF_BILL['history13'][0]['kwh']:,}" not in page.inner_text("main") or "From your bill's history" not in page.inner_text("main"):

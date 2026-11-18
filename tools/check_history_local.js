@@ -8,7 +8,8 @@
  * unpacked somewhere outside the repository; its legacy/build/pdf.js runs in Node. Nothing is installed in the repo.
  * Per file it reports the bill format and whether: the 13 months were read, they run month by month and end on the
  * bill's own month, every month has a kWh value and a cost per kWh, and the last month's kWh equals the bill's own.
- * Exit code 1 when any file fails. pdf.js warns that it can't polyfill DOMMatrix / Path2D without the optional
+ * Across files, every month that two bills' histories both cover must carry the same kWh (a printed history is the
+ * same figure on every bill that shows it, unless a month was rebilled). Exit code 1 when anything fails. pdf.js warns that it can't polyfill DOMMatrix / Path2D without the optional
  * `canvas` module; that only concerns rendering, not the text layer, so those warnings are muted below.
  */
 'use strict';
@@ -56,6 +57,8 @@ function nextYm(ym) {
 
 (async () => {
   let fails = 0;
+  const seen = new Map();   // ym → { kwh, from } for the cross-file check (kept in memory only, never printed)
+  const overlaps = { same: 0, differ: 0 };
   for (const file of files) {
     const name = path.basename(file).replace(/[0-9]/g, '#');   // never echo a file name that may carry a number
     try {
@@ -79,6 +82,11 @@ function nextYm(ym) {
       if (h.some(m => m.kwh == null)) probs.push('a month has no kWh');
       if (h.some(m => m.costPerKwh == null)) probs.push('a month has no cost per kWh');
       if (h.length && b.kwh != null && h[h.length - 1].kwh !== b.kwh) probs.push("last month's kWh differs from the bill's kWh");
+      h.forEach(m => {
+        const prev = seen.get(m.ym);
+        if (prev) { if (prev.kwh === m.kwh) overlaps.same++; else { overlaps.differ++; probs.push(`a month's kWh differs from another bill's history (${prev.from})`); } }
+        else seen.set(m.ym, { kwh: m.kwh, from: name });
+      });
       const fmt = (b.source && b.source.billFormat) || '?';
       if (probs.length) { fails++; console.log(`FAIL ${name} (${fmt}): ${probs.join('; ')}`); }
       else console.log(`PASS ${name} (${fmt}): 13 months, month by month, ending on the bill's month, kWh and cost on each, last month = the bill's kWh`);
@@ -87,6 +95,7 @@ function nextYm(ym) {
       console.log(`FAIL ${name}: ${String(e && e.message || e).replace(/[0-9]/g, '#')}`);
     }
   }
+  if (files.length > 1) console.log(`\nMonths covered by two bills' histories: ${overlaps.same} agree, ${overlaps.differ} differ`);
   console.log(fails ? `\n${fails} file(s) failed` : '\nAll files passed');
   process.exit(fails ? 1 : 0);
 })();
