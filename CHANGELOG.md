@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.8.2] — 2026-11-18
 
 ### Settings
 - **Settings no longer moves when Explain is switched** (#128, `js/ui.js`, `js/views-settings.js`): turning Explain on raised the space between page sections from 24 to 28 px on every page, so the Settings cards dropped 4 px with nothing new to show. A page can now say it reads the same at both levels (`oneLevel` in `registerView`); Settings does, so it keeps the Simple spacing. Pages with Detailed content are unchanged.
