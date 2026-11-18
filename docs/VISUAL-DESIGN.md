@@ -13,18 +13,18 @@
 1. **Charts speak first.** Each tab is built around one chart. Text is kept to labels, short notes and the comparisons that matter.
 2. **Numbers before sentences.** Key figures are set large; comparisons are chips ("↑ 26% vs Oct 2025"), not paragraphs.
 3. **Simple by default, detail on demand.** Three layers, each opt-in:
-   - the **More detail** switch (§2) swaps the whole tab to a descriptive version;
-   - the book-icon button opens the definitions panel (§3);
+   - the **Explain** button (§2) swaps the whole tab to a descriptive version;
+   - the **Word guide** (§3), a row in the gear menu, opens the definitions panel;
    - **"Show …" expanders** hold the full tables.
 4. **State is encoded in form, not only in colour.** Estimated = hatched; corrected = dashed violet outline; a new rate period = dashed vertical line plus a shaded band; good / warning / info = chip colour plus an icon.
-5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadow in the app is on the floating definitions panel.
+5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadows in the app are on the floating Word guide and the gear menu.
 6. **The header always says whose data is on screen**: an "Example bills" tag while the synthetic samples are loaded, a "Your bills" tag once the user's own are.
 
 ---
 
 ## 2. Detail level: Simple | Detailed
 
-The user never sees the words "Simple" or "Detailed": the default view has no name, and the descriptive view is an extra turned on with a switch labelled **More detail** ("Más detalle"). The two names stay in the docs and the code (`detailLevel`).
+The user never sees the words "Simple" or "Detailed": the default view has no name, and the descriptive view is an extra turned on with a button labelled **Explain** ("Explicar"). The two names stay in the docs and the code (`detailLevel`).
 
 | | Simple (default) | Detailed |
 |---|---|---|
@@ -37,14 +37,14 @@ The user never sees the words "Simple" or "Detailed": the default view has no na
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.4).
+- The control is the **Explain** button in the header (§4), a toggle with `aria-pressed`: off is Simple, on is Detailed. It has the size, shape and bold type of **Add bills**, white with a grey outline (`--axis`) when off and the data tag's grey (`--surface-2`) when on, and a light bulb before the label (a flat-shoulder bulb with a filament, 17 px): a grey outline when off; when on, filled bright yellow (`--bulb-lit`) with an orange outline and filament (`--est-line`) and yellow rays (`--sun`). The label stays "Explain" in both states; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same button as a plain action, labelled **Turn on** / **Turn off** (the card is already titled Explain), its bulb lit for Turn on and dark for Turn off (what the click gives, not the current state), with a two-line description of each state (`docs/DESIGN.md` §5.4).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
 
-## 3. Definitions panel ("?")
+## 3. Word guide (the definitions panel)
 
-A book-icon button in the header, next to Settings, opens a floating panel titled **"What the words mean"**. It sits under the header, right-aligned, is at most 400 px wide (full width minus the gutter on phones), and scrolls inside itself. The × button and Esc close it. The button shows its pressed state while the panel is open.
+The **Word guide** row of the gear menu (§4) opens a floating panel titled **"Word guide"** ("Guía de palabras"). It sits under the header, right-aligned, is at most 400 px wide (full width minus the gutter on phones), and scrolls inside itself. The × button, Esc and a click or tap anywhere outside it close it; a click inside (scrolling the terms) keeps it open. It fades out over about 150 ms, with no fade under `prefers-reduced-motion`. The row shows `aria-expanded` while the panel is open.
 
 The panel shows the same list on every tab. Each entry is a term plus one or two plain sentences. The wording comes from i18n (`def.<id>.term`, `def.<id>.text`); profile-specific words (marker letters, rider codes, the regulator's name) are filled in from the active profile.
 
@@ -77,19 +77,20 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
 2. **Tabs**: Home · Consumption · Readings. Every tab is an icon and its name (house, light bulb, dial). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
 3. **Controls**, right-aligned:
-   - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
-   - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
-   - a thin divider, the **More detail** switch (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
+   - the **data tag**: a quiet grey pill (`--surface-2`), as tall as the buttons, with a status marker and a label. **Example bills** with an orange ring (a 2 px `--est-line` border, no fill) while the samples are loaded; **Your bills** with a filled green dot (`--ok-dot`) once the user's own bills are. The tag is information, not a control: it has no outline, so it reads apart from the buttons beside it. The count ("24 example bills", "12 bills, saved only in this browser") shows in a small ink tooltip (`--ink` on `--on-dark` text) under the tag: right away on hover, on a tap (touch screens have no hover) and on keyboard focus. A tap elsewhere hides it, and Esc hides it until the tag is left. Screen readers read the count with the label. With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
+   - a thin divider, then the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
+   - the **Explain** button (§2), right after Add bills, so the two read as a pair. With no bills loaded there is nothing to explain, so the button isn't shown (Add bills and the gear menu are);
+   - the **gear menu**: a gear icon with a small down arrow (up while open). It opens a 300 px menu under it with three rows, each with an icon: **Language** (an EN | ES pill, the current language pressed, the same setting as Settings → Language), **Word guide** (§3) and **Settings** (opens the page; the row is tinted while Settings is open, as is the gear). The menu closes on a choice, Esc or a click outside; switching the language keeps it open. The gear has no border.
 
 **Wording**: the synthetic samples are called **example bills** everywhere the user reads ("Try with example bills", "Load example bills"). "Upload" is avoided: nothing leaves the browser.
 
-There is no language control in the header: the language is set in Settings, and a first visit follows the browser (Spanish when its first language is Spanish, English otherwise).
+The language is set in the gear menu or in Settings, which are one setting; a first visit follows the browser (Spanish when its first language is Spanish, English otherwise). Settings is **Configuración** in Spanish.
 
 **Sizes**: the header is about 52 px tall. The logo mark is 30 px and the active tab's pill is the same height; each tab link still has a 44 px hit area. Controls are 36 px tall with a mouse and 44 px on touch screens (`pointer: coarse`).
 
-**Phones** (760 px and narrower): the header shows the logo and a menu button (three lines, × when open). The menu opens the tabs as a list, then the controls in a row.
+**Phones** (760 px and narrower): the header shows the logo, the data tag and a menu button (three lines, × when open), on one line down to 320 px wide. The tag stays beside the menu button so the screen always says whose data it is, with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*), dot, tooltip and screen-reader text; its tooltip lines up with the header's right edge so it never runs off the screen. The menu doesn't repeat the tag. At 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits; with no bills loaded there is no tag, and the wordmark stays. The menu opens the tabs as a list, then **Add bills** and **Explain** on one row (Add bills takes the room it needs, so no label wraps in either language), then the gear menu's rows (Language, Word guide, Settings) as plain rows; the gear itself is not shown. It closes on anything that leaves it: another page, the tab already open, the logo, **Add bills**, **Word guide** or Esc, and keyboard focus goes to the menu button (to the Word guide when that opened).
 
-**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings) keeps the 24 px gap, so it doesn't move when More detail changes. Cards have 22 × 26 px padding.
+**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
 ---
 
@@ -102,12 +103,12 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | Token | Hex | Use |
 |---|---|---|
 | `--bg` | `#FFFFFF` | Page and cards |
-| `--ink` | `#13202D` | Primary text, active tab, selected switch option, price line |
+| `--ink` | `#13202D` | Primary text, active tab, selected language option, price line |
 | `--ink-2` | `#2C3B49` | Secondary text |
 | `--muted` | `#4A5866` | Labels, axis text, footnotes |
 | `--line` | `#D6DEE5` | Card and header borders |
 | `--line-soft` | `#E3E9EE` | Grid lines, dividers, table rows |
-| `--control` | `#C9D3DC` | Button and switch borders |
+| `--control` | `#C9D3DC` | Button and language-pill borders |
 | `--axis` | `#9AA9B6` | Chart baseline |
 | `--surface-2` | `#F2F5F7` | Subtle fills: bar tracks, callouts, the panel's close button |
 | `--band` | `#EEF2F6` | New-rate-period band, neutral chip |
@@ -173,7 +174,7 @@ Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estim
 | **Case card** | One per event (an estimate → catch-up pair, or a corrected bill): a title, a mini chart, a "×N usual" chip and a cost chip. |
 | **Expander** | Pill button "Show …" / "Hide …" with a chevron and `aria-expanded`. Opens a bordered table card. |
 | **Table** | Mono uppercase headers; numbers right-aligned in tabular figures; text columns left-aligned; status cells use chips. The table scrolls sideways inside its own card. |
-| **Definitions panel** | §3. |
+| **Word guide** | §3. |
 
 ---
 
@@ -242,5 +243,5 @@ When the **latest bill is estimated**, the "Latest reading" tile turns warn, and
 
 - Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
 - Charts and tables scroll sideways inside their own container; the page never scrolls sideways.
-- Use real `<button>` and `<a>` elements. The More detail control is a `role="switch"` button with `aria-checked`; expanders, the definitions button and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
-- Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the switch's slide.
+- Use real `<button>` and `<a>` elements. The Explain control is a button with `aria-pressed`; expanders, the Word guide row, the gear (a disclosure: its rows are ordinary buttons and links, not an ARIA menu) and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
+- Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the Word guide's fade.

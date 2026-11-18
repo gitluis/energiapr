@@ -4,7 +4,7 @@
 For every registered page, in English and Spanish, Simple and Detailed, at desktop and phone
 width: loads the sample bills, opens the page and fails on any console error, page error,
 missing translation key, unreplaced {placeholder}, "NaN"/"undefined" text, or a page that
-scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, More detail switch,
+scrolls sideways. Also checks the header (phone menu, data tag and Add bills in each data state, the tag beside the phone menu button, Explain button, gear menu, Word guide,
 definitions panel) and that a first visit opens in the browser's language. Page-specific expectations below run only when that page exists.
 
 PDF import: a throwaway text PDF is written from one sample (its text comes from
@@ -1164,6 +1164,70 @@ def check_consumption_timeline(page, base, fails):
     check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
 
 
+def check_pr_label(page, base, size, fails):
+    """Footer and Settings → About: version only without data-pr; "· PR #N" with it, in both languages and levels."""
+    real = page.evaluate("document.documentElement.getAttribute('data-pr')")
+    version = page.evaluate("appVersion()")
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("#set-level-btn")
+    for pr in ["", "77"]:
+        page.evaluate("n => document.documentElement.setAttribute('data-pr', n)", pr)
+        for lang in ["en", "es"]:
+            for level in ["simple", "detailed"]:
+                page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+                page.wait_for_timeout(50)
+                want = f"EnergíaPR v{version}" + (f" · PR #{pr}" if pr else "")
+                foot = page.inner_text("#footer")
+                about = page.inner_text("main")
+                tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
+                if want not in foot or (not pr and "PR #" in foot):
+                    fails.append(f"{tag} footer reads {foot!r}, not {want!r}")
+                if want not in about or (not pr and "PR #" in about):
+                    fails.append(f"{tag} Settings → About does not read {want!r}")
+    page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+
+VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
+VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
+TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
+  if (!t || !t.getClientRects().length) return null; const b = t.getBoundingClientRect();
+  return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
+
+
+def check_tag_tip(page, tag, fails, touch=False):
+    """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
+    and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
+    sel = "#tag-phone .data-tag" if page.is_visible("#tag-phone .data-tag") else "#controls .data-tag"
+    away = (5, page.viewport_size["height"] - 5)       # the page's side gutter, nothing to click there
+    if not touch:
+        page.hover(sel)
+        box = page.evaluate(TAG_TIP_BOX)
+        if not box or str(len(BILLS)) not in box["text"]:
+            fails.append(f"{tag} hovering the data tag shows {box and box['text']!r}, not the count")
+        elif box["left"] < 0 or box["right"] > box["vw"]:
+            fails.append(f"{tag} the data tag's tooltip runs off the screen ({box['left']:.0f}–{box['right']:.0f} of {box['vw']} px)")
+        page.mouse.move(*away)
+        if page.evaluate(TAG_TIP_BOX):
+            fails.append(f"{tag} the data tag's tooltip stays after the pointer leaves")
+    (page.tap if touch else page.click)(sel)
+    box = page.evaluate(TAG_TIP_BOX)
+    if not box or (touch and (box["left"] < 0 or box["right"] > box["vw"])):
+        fails.append(f"{tag} tapping the data tag shows {box!r}")
+    if touch:
+        page.touchscreen.tap(*away)
+    else:
+        page.mouse.click(*away)
+    if page.evaluate(TAG_TIP_BOX):
+        fails.append(f"{tag} the data tag's tooltip stays after a tap elsewhere")
+    (page.tap if touch else page.click)(sel)
+    page.keyboard.press("Escape")
+    if not touch:
+        page.mouse.move(*away)
+    if page.evaluate(TAG_TIP_BOX):
+        fails.append(f"{tag} Esc doesn't hide the data tag's tooltip")
+
+
 def check_bar_labels(got, tag, fails, all_shown=True):
     """Bar value labels: at least ChartKit's 4 px apart, amber and newest bars labelled. With all_shown, every bar is
     labelled and each value fits inside its bar; without, some must be left out."""
@@ -1256,16 +1320,37 @@ def main():
                                 if drawn[i]:                # hidden, or already reported by the draw check
                                     hover(page, canvas, f"{tag} chart {i + 1}", fails)
                     # header: on phones the controls sit under the menu button
+                    # whose data is on screen: exactly one tag visible, on phones beside the menu button with the menu closed
+                    shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
+                    if shown_tags != 1:
+                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected 1")
+                    # the full label at every width, the count in a tooltip that shows on hover and tap
+                    label = page.evaluate(VISIBLE_TAG_LABEL)
+                    if label != {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]:
+                        fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
+                    if level == "simple":
+                        check_tag_tip(page, f"[{size} {lang}]", fails)
                     if page.is_visible("#nav-toggle"):
-                        if page.is_visible("#defs-btn"):
+                        if page.is_visible("#level-btn") or page.is_visible("#defs-btn"):
                             fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
+                        if not page.is_visible("#tag-phone .data-tag.is-example"):
+                            fails.append(f"[{size} {lang} {level}] the example-bills tag is hidden with the phone menu closed")
+                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
+                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
                         page.click("#nav-toggle")
+                        shown_open = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
+                        if shown_open != 1:
+                            fails.append(f"[{size} {lang} {level}] {shown_open} data tags visible with the phone menu open, expected 1")
                     elif size == "phone":
                         fails.append(f"[{size} {lang} {level}] no menu button")
-                    # data tag: "Example bills" with an amber dot, the count on hover
-                    tip = page.get_attribute(".data-tag.is-example", "title") or ""
+                    # data tag: "Example bills" with an orange ring (a border, no fill), the count on hover
+                    tip = page.text_content(".data-tag.is-example .tag-tip") or ""
                     if str(len(BILLS)) not in tip:
                         fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    ring = page.evaluate("""() => { const d = %s.querySelector('.dot'), c = getComputedStyle(d);
+                        return { border: c.borderTopWidth, fill: c.backgroundColor }; }""" % VISIBLE_TAG)
+                    if ring["border"] == "0px" or ring["fill"] not in ("rgba(0, 0, 0, 0)", "transparent"):
+                        fails.append(f"[{size} {lang} {level}] the example-bills marker is not a hollow ring ({ring})")
                     if page.locator("#lang-btn, #banner").count():
                         fails.append(f"[{size} {lang} {level}] language button or sample banner still in the shell")
                     # tabs: every tab has an icon; inactive tabs show their name, the active one only its icon (name for assistive tech)
@@ -1275,48 +1360,163 @@ def main():
                         vis = a.query_selector(".tab-label")
                         if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
                             fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
-                    # "More detail" switch: reflects the level and toggles it
+                    # Explain button: same height as Add bills, reflects the level (pressed, lit bulb) and toggles it
                     want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
-                    if page.get_attribute("#level-btn", "aria-checked") != want:
-                        fails.append(f"[{size} {lang} {level}] More detail switch does not show {level}")
+                    if page.text_content("#level-btn").strip() != {"en": "Explain", "es": "Explicar"}[lang]:
+                        fails.append(f"[{size} {lang} {level}] the Explain button reads {page.text_content('#level-btn').strip()!r}")
+                    if page.get_attribute("#level-btn", "aria-pressed") != want:
+                        fails.append(f"[{size} {lang} {level}] Explain does not show {level}")
+                    heights = page.evaluate("['#controls [data-action=import]', '#level-btn'].map(s => document.querySelector(s).getBoundingClientRect().height)")
+                    if abs(heights[0] - heights[1]) > 0.5:
+                        fails.append(f"[{size} {lang} {level}] Explain ({heights[1]} px) is not as tall as Add bills ({heights[0]} px)")
+                    glass = page.evaluate("getComputedStyle(document.querySelector('#level-btn .glass')).fill")
+                    if (glass == "rgb(255, 255, 255)") != (level == "simple"):
+                        fails.append(f"[{size} {lang} {level}] the Explain bulb is {'lit' if level == 'simple' else 'off'} (fill {glass})")
                     page.click("#level-btn")
-                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-checked") == want:
-                        fails.append(f"[{size} {lang} {level}] More detail switch did not change the level to {other}")
+                    if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-pressed") == want:
+                        fails.append(f"[{size} {lang} {level}] Explain did not change the level to {other}")
                     page.click("#level-btn")
                     if page.evaluate("State.detailLevel") != level:
-                        fails.append(f"[{size} {lang} {level}] More detail switch did not change back")
-                    # definitions panel opens and closes
+                        fails.append(f"[{size} {lang} {level}] Explain did not change back")
+                    if size == "phone":
+                        wrapped = page.evaluate("[...document.querySelectorAll('.header.is-open .actions .btn')].some(b => b.getBoundingClientRect().height > 48)")
+                        if wrapped:
+                            fails.append(f"[{size} {lang} {level}] a button label wraps in the phone menu")
+                    # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; on phones the rows sit in the open menu
+                    if size == "desktop":
+                        if not page.is_hidden("#gear-menu"):
+                            fails.append(f"[{size} {lang} {level}] the gear menu is open before the gear is clicked")
+                        page.click("#gear-btn")
+                        if page.is_hidden("#gear-menu") or page.get_attribute("#gear-btn", "aria-expanded") != "true":
+                            fails.append(f"[{size} {lang} {level}] the gear menu did not open")
+                    rows = page.evaluate("[...document.querySelectorAll('#gear-menu .menu-label')].map(e => e.textContent.trim())")
+                    if rows != {"en": ["Language", "Word guide", "Settings"], "es": ["Idioma", "Guía de palabras", "Configuración"]}[lang]:
+                        fails.append(f"[{size} {lang} {level}] gear menu rows are {rows}")
+                    if page.get_attribute(f'#gear-menu [data-lang="{lang}"]', "aria-pressed") != "true":
+                        fails.append(f"[{size} {lang} {level}] the gear menu does not show {lang} as the language")
+                    flip = "es" if lang == "en" else "en"
+                    page.click(f'#gear-menu [data-lang="{flip}"]')
+                    if page.evaluate("State.lang") != flip or page.get_attribute("html", "lang") != flip:
+                        fails.append(f"[{size} {lang} {level}] the gear menu did not switch to {flip}")
+                    if size == "desktop" and page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] the gear menu closed on a language switch")
+                    page.click(f'#gear-menu [data-lang="{lang}"]')
+                    if page.evaluate("State.lang") != lang:
+                        fails.append(f"[{size} {lang} {level}] the gear menu did not switch back to {lang}")
+                    if size == "desktop":
+                        page.keyboard.press("Escape")
+                        if not page.is_hidden("#gear-menu"):
+                            fails.append(f"[{size} {lang} {level}] Esc did not close the gear menu")
+                        page.click("#gear-btn")
+                        page.mouse.click(20, 400)
+                        if not page.is_hidden("#gear-menu"):
+                            fails.append(f"[{size} {lang} {level}] a click outside did not close the gear menu")
+                        page.click("#gear-btn")
+                    # Word guide: opens from the menu (which closes), titled "Word guide"; a click inside keeps it, a click outside fades it out, Esc closes it
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
-                        fails.append(f"[{size} {lang} {level}] definitions panel did not open")
-                    page.keyboard.press("Escape")
+                        fails.append(f"[{size} {lang} {level}] the Word guide did not open")
+                    if size == "desktop" and not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] the gear menu stayed open behind the Word guide")
+                    if page.text_content("#defs-title").strip() != {"en": "Word guide", "es": "Guía de palabras"}[lang]:
+                        fails.append(f"[{size} {lang} {level}] the Word guide is titled {page.text_content('#defs-title').strip()!r}")
+                    page.click("#defs-panel .def dt >> nth=1")
+                    if page.is_hidden("#defs-panel"):
+                        fails.append(f"[{size} {lang} {level}] a click inside closed the Word guide")
+                    page.mouse.click(20, page.viewport_size["height"] - 20)
+                    if page.evaluate("UI._panelOpen"):
+                        fails.append(f"[{size} {lang} {level}] a click outside did not close the Word guide")
+                    if page.evaluate("!document.querySelector('#defs-panel').classList.contains('is-closing')"):
+                        fails.append(f"[{size} {lang} {level}] the Word guide did not fade out on a click outside")
+                    page.wait_for_timeout(250)
                     if not page.is_hidden("#defs-panel"):
-                        fails.append(f"[{size} {lang} {level}] Esc did not close the definitions panel")
+                        fails.append(f"[{size} {lang} {level}] the Word guide is still shown after the fade")
+                    # the Word guide closed the phone menu (and the gear menu sits closed on desktop); reopen to reach the row again
+                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#defs-btn")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)   # it fades out
+                    if not page.is_hidden("#defs-panel"):
+                        fails.append(f"[{size} {lang} {level}] Esc did not close the Word guide")
+                    if size == "phone":
+                        page.click("#nav-toggle")
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"[{size}] page scrolls sideways with the header menu open")
-            # Settings has the same switch
+            # Phones: the menu closes on the tab already open, the logo on Home, and Add bills (none of them changes page)
+            if page.is_visible("#nav-toggle"):
+                page.goto(f"{base}#/home")
+                page.wait_for_timeout(200)
+                for what, sel in (("the current tab", "#tabs a.is-active"), ("the logo", ".brand"), ("Add bills", "#controls [data-action=import]")):
+                    if page.get_attribute("#nav-toggle", "aria-expanded") != "true":
+                        page.click("#nav-toggle")
+                    if what == "Add bills":
+                        with page.expect_file_chooser():
+                            page.click(sel)
+                    else:
+                        page.click(sel)
+                    page.wait_for_timeout(100)
+                    if page.get_attribute("#nav-toggle", "aria-expanded") != "false" or page.is_visible("#tabs"):
+                        fails.append(f"[{size}] the phone menu stays open after tapping {what}")
+                    elif not page.evaluate("document.activeElement && document.activeElement.id === 'nav-toggle'"):
+                        fails.append(f"[{size}] focus is not on the menu button after tapping {what}")
+                # Small phones: the full label still fits beside the menu button, with the logo mark alone (no wordmark)
+                page.set_viewport_size({"width": 320, "height": height})
+                for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_timeout(100)
+                    tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
+                    label = page.evaluate(VISIBLE_TAG_LABEL)
+                    if tall > 60 or label != want or page.is_visible(".wordmark"):
+                        fails.append(f"[320 px {lang}] header {tall:.0f} px tall, tag {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
+                    check_tag_tip(page, f"[320 px {lang}]", fails)
+                page.evaluate("setLang('en')")
+                page.set_viewport_size({"width": width, "height": height})
+                page.set_viewport_size({"width": 420, "height": height})
+                if not page.is_visible(".wordmark"):
+                    fails.append(f"[{size}] the wordmark is hidden at 420 px (only 400 px and narrower drop it)")
+                page.set_viewport_size({"width": width, "height": height})
+            # Settings has the same Explain button, and its Language control follows the gear menu
             if "settings" in registered:
                 page.goto(f"{base}#/settings")
                 page.wait_for_selector("#set-level-btn")
+                if page.text_content(".set-card h3 >> nth=1").strip() not in ("Explain", "Explicar"):
+                    fails.append(f"[{size}] the Settings card is titled {page.text_content('.set-card h3 >> nth=1').strip()!r}, not Explain")
                 before = page.evaluate("State.detailLevel")
+                on_off = {"simple": ("Turn on", "Activar"), "detailed": ("Turn off", "Desactivar")}[before]
+                if page.text_content("#set-level-btn").strip() not in on_off:
+                    fails.append(f"[{size}] the Settings Explain button reads {page.text_content('#set-level-btn').strip()!r}, not {on_off}")
+                # its bulb shows what the click gives: lit for Turn on, dark for Turn off
+                if page.get_attribute("#set-level-btn", "data-lit") != ("true" if before == "simple" else "false"):
+                    fails.append(f"[{size}] the Settings Explain button's bulb does not match its label")
                 top = page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top")
                 page.click("#set-level-btn")
                 if abs(page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top") - top) > 0.5:
-                    fails.append(f"[{size}] Settings moves when More detail changes (#128)")
-                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-checked") != page.get_attribute("#level-btn", "aria-checked"):
-                    fails.append(f"[{size}] the Settings More detail switch does not match the header's")
+                    fails.append(f"[{size}] Settings moves when Explain is switched (#128)")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#level-btn", "aria-pressed") != ("true" if before == "simple" else "false"):
+                    fails.append(f"[{size}] the Settings Explain button does not change the header's")
+                if page.text_content("#set-level-btn").strip() in on_off:
+                    fails.append(f"[{size}] the Settings Explain button still reads {page.text_content('#set-level-btn').strip()!r} after the switch")
                 page.click("#set-level-btn")
+                page.evaluate("document.querySelector('#gear-menu [data-lang=\"es\"]').click()")
+                if page.get_attribute('[data-set-lang="es"]', "aria-pressed") != "true":
+                    fails.append(f"[{size}] Settings → Language does not follow the gear menu")
+                page.click('[data-set-lang="en"]')
+                if page.get_attribute('#gear-menu [data-lang="en"]', "aria-pressed") != "true":
+                    fails.append(f"[{size}] the gear menu does not follow Settings → Language")
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
+            # pull request number (#121): footer and Settings → About show "· PR #N" only while data-pr holds a number
+            if "settings" in registered:
+                check_pr_label(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
-            tip = page.get_attribute(".data-tag.is-yours", "title") or ""
+            tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
             label = page.text_content("#controls [data-action=import]").strip()
             cls = page.get_attribute("#controls [data-action=import]", "class")
             if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
@@ -1326,6 +1526,13 @@ def main():
             label = page.text_content("#controls [data-action=import]").strip()
             if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
                 fails.append(f"[{size}] empty header: button {label!r}")
+            if page.locator("#level-btn").count():
+                fails.append(f"[{size}] empty header shows Explain with nothing to explain")
+            if size == "phone":   # no tag, so the wordmark stays even on a small phone
+                page.set_viewport_size({"width": 320, "height": height})
+                if not page.is_visible(".wordmark"):
+                    fails.append("[320 px] the wordmark is hidden with no bills loaded")
+                page.set_viewport_size({"width": width, "height": height})
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             if "import" in registered:
                 check_pdf_import(page, base, fails, f"[{size} pdf]", pdf_path, shots)
@@ -1340,6 +1547,15 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
+        # A touch screen (no hover): tapping the data tag shows the count; a tap elsewhere or Esc hides it.
+        errors = []
+        ctx, page = open_page(browser, args, errors, viewport={"width": 360, "height": 740}, has_touch=True, is_mobile=True)
+        load_samples(page, base)
+        page.goto(f"{base}#/home")
+        page.wait_for_timeout(300)
+        check_tag_tip(page, "[touch 360 px]", fails, touch=True)
+        fails += [f"[touch] {e}" for e in errors]
+        ctx.close()
         # First visit: the language follows the browser; a saved choice wins on later visits.
         for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
             ctx = browser.new_context(locale=locale)
