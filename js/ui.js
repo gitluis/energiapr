@@ -14,6 +14,7 @@ const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumer
  */
 function registerView(id, def) {
   // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
+  // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
   Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false }, def);
 }
 
