@@ -49,7 +49,7 @@ If a check fails because of this branch, fix it before opening. If it fails for 
 
 When the work came from a design canvas, or changes what the user sees, follow `CLAUDE.md` §0 (Design images and screenshots) and `CONTRIBUTING.md` §4 (Images):
 
-1. Remind the contributor to add their Downloads folder to the session, if it isn't connected yet.
+1. If the contributor's Downloads folder isn't connected to the session, ask for access to it yourself (a folder-access request they approve); don't wait for them to add it.
 2. **Design:** export only the boards agreed in chat from the canvas with Claude in Chrome; desktop and phone, English and Spanish where the canvas has them.
 3. **Screenshots:** take them of this branch with `tools/check_app.py --shots DIR` or a headless browser, at the states listed under **Behavior**.
 4. Compress them, look at each one for anything from a real bill (`CLAUDE.md` §7), and commit them to `design-images` under `<issue number>/` (screenshots under `<issue number>/screens/`). Push; never force-push.
