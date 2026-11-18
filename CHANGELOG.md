@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Header
+- **Explain button** (#125, `js/ui.js`, `js/views-settings.js`, `index.html`): replaces the More detail switch in the header, the phone menu and Settings. Same size, shape and type as Add bills, white with a grey outline, placed right after it; a light bulb before the label is an outline when off and lit yellow (fill, orange outline, rays) when on. The label stays "Explain" / "Explicar" in both states; the tooltip is unchanged. The setting behind it (`detailLevel`) is unchanged, so nothing saved is affected. The Settings card is now titled **Explain** / **Explicar** and points to "the Explain button at the top".
+- **Gear menu** (#122): the gear opens a menu with **Language** (an EN | ES pill, the same setting as Settings → Language), **Word guide** and **Settings**; the book button leaves the header. It closes on a choice, Esc or a click outside; switching the language keeps it open. On phones the three rows sit at the end of the open menu, after **Add bills** and **Explain**, which share one row. Settings is **Configuración** in Spanish (was "Ajustes").
+- **Word guide** (#127): the definitions panel is titled **Word guide** / **Guía de palabras** (was "What the words mean"), matching its menu row; a click or tap outside closes it with a short fade (none under reduced motion); a click inside keeps it open.
+- **Data tag** (#126): **Example bills** gets an orange ring instead of the filled amber dot; **Your bills** keeps the green dot. The tag is as tall as the buttons (36 px, 44 px on touch screens).
+- **Copy** (`js/i18n/core.js`, `js/i18n/settings.js`): `shell.explain`, `shell.explainTip`, `shell.gearMenu`, `shell.language` added; `shell.moreDetail` and `shell.moreDetailTip` removed; `defs.title`, `tab.settings` (es), `set.title` (es), `set.level.title` and `set.level.text` changed.
+
+### Docs
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-17 decisions (Explain button, gear menu, Word guide, data tag), revising Q22 and Q23. `docs/VISUAL-DESIGN.md` §1–§4, §5, §6 and §9, `docs/DESIGN.md` §1, §5 and §5.4, `README.md` and `CLAUDE.md` §2–§4 describe the new header.
+
+### Technical
+- **Checks** (`tools/check_app.py`): on every page, both languages and levels, desktop and phone: Explain's label, pressed state, bulb and height against Add bills, and toggling; the gear menu's rows, language switching both ways, Esc and click outside; the Word guide's title, click inside, click outside with the fade, and Esc; the example tag's hollow ring; no button label wraps in the phone menu; Settings' Explain card and Language follow the header.
+
 ## [0.7.16] — 2026-11-18
 
 ### Shell
