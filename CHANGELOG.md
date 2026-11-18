@@ -19,6 +19,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_app.py`): on every page, both languages and levels, desktop and phone: Explain's label, pressed state, bulb and height against Add bills, and toggling; the gear menu's rows, language switching both ways, Esc and click outside; the Word guide's title, click inside, click outside with the fade, and Esc; the example tag's hollow ring; no button label wraps in the phone menu; Settings' Explain card and Language follow the header.
+## 2026-11-18 · #139
+
+### Docs
+- **Design images and screenshots in pull requests** (#138) — the pull request template gets an optional **Design** heading under **What changed**, before **Behavior**, for the boards agreed on a design canvas; **Behavior** now shows screenshots of the build and where it differs from the design. The images live on the new `design-images` branch, one folder per issue, which never merges, so `master` and the Pages site don't grow; links point at a commit so they keep working after a branch is deleted. `CONTRIBUTING.md` §3 (the branch) and §4 (Images), and `CLAUDE.md` §0, which replaces "screenshots can't be attached from a session" with how Claude adds them (after asking for access to the contributor's Downloads folder). Designs go in pull requests only, never in issues. Pull request descriptions may now fold long content, such as tall images, into collapsed `<details>` blocks (`CONTRIBUTING.md` §4).
+
+### Technical
+- `/draft-pr` gets a step that exports the agreed boards, takes the screenshots, commits them to `design-images` and links them in the description.
+
+## 2026-11-18 · #137
+
+### Docs
+- **`screen: phone` label** (`CONTRIBUTING.md` §2, Labels): lists the new label and when to add it: the work changes how the app looks or works on a phone (the phone menu, narrow-screen layouts, touch sizes, the on-screen keyboard), not just tested at phone width. Like a page label, it doesn't mean phones only. Closes #136.
 
 ## [0.7.16] — 2026-11-18
 

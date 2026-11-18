@@ -45,7 +45,19 @@ Run `CLAUDE.md` §8 on the branch's latest commit. If the sandbox blocks the CDN
 
 If a check fails because of this branch, fix it before opening. If it fails for another reason, open anyway and spell it out in the table and the report.
 
-## 4. Write the description
+## 4. Add the images
+
+When the work came from a design canvas, or changes what the user sees, follow `CLAUDE.md` §0 (Design images and screenshots) and `CONTRIBUTING.md` §4 (Images):
+
+1. If the contributor's Downloads folder isn't connected to the session, ask for access to it yourself (a folder-access request they approve); don't wait for them to add it.
+2. **Design:** export only the boards agreed in chat from the canvas with Claude in Chrome; desktop and phone, English and Spanish where the canvas has them.
+3. **Screenshots:** take them of this branch with `tools/check_app.py --shots DIR` or a headless browser, at the states listed under **Behavior**.
+4. Compress them, look at each one for anything from a real bill (`CLAUDE.md` §7), and commit them to `design-images` under `<issue number>/` (screenshots under `<issue number>/screens/`). Push; never force-push.
+5. Keep that commit's SHA for the links in the description.
+
+If the images can't be made, say why in the report and describe them in text in the description.
+
+## 5. Write the description
 
 Fill `.github/pull_request_template.md`, following its comments. Remove every part that doesn't apply and every comment.
 
@@ -53,26 +65,28 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 - **Issues:** one `Closes #N` line per issue it closes; `Blocked by #N` (open or closed) and `Related to #N` with why it's left, from each issue's **Related issues**. Add the **Merge order** line while a `Blocked by` issue's pull request is still open.
 - **Effect on other open pull requests** goes in this description only (Summary, merge order); never edit theirs. When this one must merge before an existing pull request, set `Blocked by` on that pull request's issue, pointing to this one's issue, as a GitHub issue dependency, and say so in the report (`CONTRIBUTING.md` §4).
 - **Root cause:** bugs only, one line per issue.
-- **Behavior:** UI changes are described for Simple and More detail, English and Spanish; screenshots stay in the session (`CLAUDE.md` §0). Storage changes say what happens to data already saved.
+- **Design:** only when a design was agreed: the canvas link, one line on what was chosen, and the agreed boards from step 4, linked by commit. Otherwise delete the heading.
+- **Behavior:** UI changes are described for Simple and More detail, English and Spanish, with the screenshots from step 4 and where the build differs from the Design. Storage changes say what happens to data already saved.
 - **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.
 - **Manual QA steps:** for each closed bug, a step that follows its issue's **Steps to reproduce** on this branch and expects its **What should happen**; then the main change, persistence and regressions.
 - **Checklist before merge:** one `#N: *Done when* is met` item per closed issue, then decisions for @gitluis.
 - End with `Session: <link>` (`CLAUDE.md` §0).
 
-## 5. Open the draft
+## 6. Open the draft
 
 1. Push the branch.
 2. Open the pull request as a **draft** against `master`, titled with the short title alone: no version, no issue number.
 3. Add the type and page labels of the issues it closes. Priority and milestone stay on the issues.
 4. Assign each issue it closes to the session's person (`CLAUDE.md` §0, Skills), if it isn't assigned yet: opening the draft is when the issue is picked up (`CONTRIBUTING.md` §2).
 
-## 6. Report back
+## 7. Report back
 
 1. The pull request's link and title, and the issues it closes.
 2. Labels added.
 3. Automated checks: passed/total, and anything failed or skipped.
-4. Not verified.
-5. The checklist questions for @gitluis.
-6. Issues worth filing that came up, as proposals.
+4. Images added to `design-images` (the commit), or why there are none.
+5. Not verified.
+6. The checklist questions for @gitluis.
+7. Issues worth filing that came up, as proposals.
 
 It keeps `X.Y.Z` until its version is set just before merging (`CONTRIBUTING.md` §4, Before merging). Don't mark it ready, or start other work, without the go of @gitluis or a collaborator.
