@@ -319,15 +319,6 @@ const Calc = {
     return out.filter(x => x.ym >= floor);
   },
 
-  /** Mean kWh/day per calendar month of the bill (named by its period-end month, as the utility labels it). */
-  seasonality(rows, pairs) {
-    const s = Calc.smoothedKwhDay(rows, pairs);
-    const months = [];
-    for (let m = 1; m <= 12; m++) months.push({ m, values: [] });
-    rows.forEach((r, i) => { months[+r.ym.slice(5, 7) - 1].values.push(s[i]); });
-    return months.map(x => ({ m: x.m, value: Calc.mean(x.values), n: x.values.length }));
-  },
-
   /** Each bill vs the bill for the same month a year earlier. Newest first. */
   yoy(rows, pairs) {
     const pairOf = {};

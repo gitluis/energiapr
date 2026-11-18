@@ -14,6 +14,10 @@ const ConsumptionView = {
   _data: null,
   /** The chart shows at most this many months, the latest ones (as Home's chart). */
   MAX_MONTHS: 24,
+  // Each month on "kWh a day, by month" gets at least this many px, so its bar is wider than its value
+  // ("47.3" at 11 px) and neighbouring values never run together (#102). More months than fit scroll sideways.
+  SLOT_PX: 42,
+  AXIS_PX: 60,
   _dataOf: null,
   /** Everything the page draws from one analysis; computed once and reused by render and after (and level / language changes). */
   data(A) {
@@ -136,7 +140,8 @@ const ConsumptionView = {
       title: t('cons.season.title'),
       subtitle: isDetailed() && pl ? escapeHtml(t('cons.season.sub', pl)) : '',
       legend,
-      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 380),
+      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 380,
+        d.line.length * ConsumptionView.SLOT_PX + ConsumptionView.AXIS_PX),
       footnote: isDetailed() ? '' : escapeHtml(foot),
       notesHtml: notes
     });
@@ -174,7 +179,7 @@ const ConsumptionView = {
             title: items => Fmt.monthYear(yms[items[0].dataIndex]),
             label: item => ' ' + Fmt.num(item.raw, 1) + ' ' + t('unit.kwhDay') } },
           epBands: { bands },
-          epBarValues: { datasetIndex: 0, format: v => Fmt.num(v, 1) },
+          epBarValues: { datasetIndex: 0, format: v => Fmt.num(v, 1), first: peakIdx },
           epHLine: d.bench ? { value: d.bench.perDay, label: t('cons.benchLabel', { v: Fmt.num(d.bench.perDay, 1) }) } : {}
         }
       },
