@@ -9,21 +9,30 @@
   Bus.on('settings', () => UI.render());
   // Clear everything in another tab: show the cleared state here, so this tab can't save the old bills back.
   Bus.on('db-deleted', () => SettingsView.showCleared('set.data.clearedElsewhere', 'info'));
-  window.addEventListener('hashchange', () => { UI._navOpen = false; UI.render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     // A data tag showing its count (tapped, pointed at or focused): Esc hides the count until the tag is left.
     const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
       && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement));
     if (UI._panelOpen) UI.togglePanel(false);
+    else if (UI._menuOpen) { UI.toggleMenu(false); $('#gear-btn').focus(); }   // the focused row is now hidden
     else if (tag) { tag.classList.remove('is-open'); tag.classList.add('is-shut'); }
     else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
   });
   $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
   // Phone menu: a link in the header (even to the page already open, which fires no hashchange) or Add bills closes it.
   // Focus goes to the menu button, since the tapped control is re-rendered away.
+  // Word guide also closes it, but keeps the focus the panel just took.
   $('.header').addEventListener('click', e => {
-    if (UI._navOpen && e.target.closest('a, [data-action="import"]')) { UI.toggleNav(false); $('#nav-toggle').focus(); }
+    if (!UI._navOpen) return;
+    if (e.target.closest('#defs-btn')) UI.toggleNav(false);
+    else if (e.target.closest('a, [data-action="import"]')) { UI.toggleNav(false); $('#nav-toggle').focus(); }
+  });
+  // A click outside the gear menu closes it; outside the Word guide (and not on the gear menu, which opened it) closes that, without moving focus.
+  document.addEventListener('click', e => {
+    if (UI._menuOpen && !e.target.closest('.gear-wrap')) UI.toggleMenu(false);
+    if (UI._panelOpen && !e.target.closest('#defs-panel, .gear-wrap')) UI.togglePanel(false, false);
   });
   // The data tag's count: a tap (or click) on the tag shows or hides it; a tap anywhere else hides it. Hover and keyboard focus show it by CSS.
   document.addEventListener('click', e => {
