@@ -24,12 +24,15 @@ The app will be published on GitHub Pages at its own domain (below). Until then,
 
 Every merge to `master` publishes the app to GitHub Pages through `.github/workflows/deploy-pages.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
 
-The workflow does nothing until the owner switches it on, once:
+For now the site sits behind **Cloudflare Access**: visitors sign in with an email on the owner's list and a one-time code. It is a gate, not secrecy: GitHub's servers can still be reached directly, which is fine because the site holds only the app and the example bills, never anyone's bills. Deleting the Access application opens the site to everyone.
 
-1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*). A Pages site takes one custom domain, so any other domain for the app is a redirect at the DNS provider, not a second site.
+The workflow does nothing until the owner switches it on, once, in this order:
+
+1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*), with Cloudflare's proxy **off** (grey cloud) so GitHub can issue the certificate. A Pages site takes one custom domain, so any other domain for the app is a redirect at the DNS provider, not a second site.
 2. **Settings → Pages:** set **Source** to **GitHub Actions**, enter the custom domain, and tick **Enforce HTTPS** once GitHub has issued the certificate.
-3. **Settings → Secrets and variables → Actions → Variables:** add `DEPLOY_PAGES` with the value `true`.
-4. Run **Deploy to GitHub Pages** from the Actions tab (or merge a pull request) and open the domain.
+3. **Cloudflare:** in Zero Trust, add a self-hosted Access application for the domain and `www` with an Allow policy listing the permitted emails (one-time PIN login). Set **SSL/TLS** to **Full (strict)**, then switch the domain's DNS records to **Proxied** (orange cloud). GitHub's DNS check may then report a failure; that is expected.
+4. **Settings → Secrets and variables → Actions → Variables:** add `DEPLOY_PAGES` with the value `true`.
+5. Run **Deploy to GitHub Pages** from the Actions tab (or merge a pull request) and open the domain: it asks you to sign in first.
 
 ## Docs
 
