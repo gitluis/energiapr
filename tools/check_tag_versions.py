@@ -88,6 +88,18 @@ for name, (hist, reason) in cases.items():
     out = run(rr)
     check(out.returncode == 1 and tags(rr) == [] and reason in out.stdout, f"{name}: {out.returncode} {out.stdout} {tags(rr)}")
 
+# 5b. A pull request number left in index.html (#121) fails the run; an empty data-pr is fine.
+r_pr = repo_with([("0.1.0", "0.1.0", "a"), ("0.1.1", "0.1.1", "b")])
+Path(r_pr, "index.html").write_text('<html data-version="0.1.1" data-pr="12">\n')
+git(r_pr, "commit", "-q", "--amend", "-am", "b")
+out = run(r_pr)
+check(out.returncode == 1 and tags(r_pr) == [] and "pull request number" in out.stdout, f"data-pr left: {out.returncode} {out.stdout} {tags(r_pr)}")
+r_pr2 = repo_with([("0.1.0", "0.1.0", "a"), ("0.1.1", "0.1.1", "b")])
+Path(r_pr2, "index.html").write_text('<html data-version="0.1.1" data-pr="">\n')
+git(r_pr2, "commit", "-q", "--amend", "-am", "b")
+out = run(r_pr2)
+check(out.returncode == 0 and tags(r_pr2) == ["v0.1.0", "v0.1.1"], f"empty data-pr: {out.returncode} {out.stdout} {tags(r_pr2)}")
+
 # 6. An older bad commit is skipped with a warning; the rest is still tagged.
 r5 = repo_with([("0.1.0", None, "a"), ("X.Y.Z", None, "draft merged"), ("0.1.1", None, "fix")])
 out = run(r5)

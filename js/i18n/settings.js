@@ -31,7 +31,6 @@ I18N.add({
     'set.privacy.title': 'Privacy',
     'set.privacy.text': 'Your bills never leave this browser. There is no account and no upload: EnergíaPR keeps them only on this device, and "Clear everything" removes them. It never keeps your name, address, account number or meter number. To recognise a bill you already added, it keeps a one-way code made from the account number, not the number itself.',
     'set.about.title': 'About',
-    'set.about.version': 'EnergíaPR v{v}',
     'set.about.notAffiliated': 'A personal project. Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.'
   },
 
@@ -66,7 +65,6 @@ I18N.add({
     'set.privacy.title': 'Privacidad',
     'set.privacy.text': 'Tus facturas nunca salen de este navegador. No hay cuenta ni se sube nada: EnergíaPR las guarda solo en este dispositivo, y «Borrar todo» las elimina. Nunca guarda tu nombre, tu dirección, el número de cuenta ni el número de contador. Para reconocer una factura que ya añadiste, guarda un código de una sola vía hecho a partir del número de cuenta, no el número.',
     'set.about.title': 'Acerca de',
-    'set.about.version': 'EnergíaPR v{v}',
     'set.about.notAffiliated': 'Un proyecto personal. No está afiliado con ninguna compañía de luz, generadora ni regulador, incluidos LUMA Energy, la AEE, Genera PR y el Negociado de Energía de Puerto Rico.'
   }
 });

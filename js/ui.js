@@ -187,7 +187,7 @@ const UI = {
   },
 
   renderFooter() {
-    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
   },
 
   /* ---------- Empty state ---------- */

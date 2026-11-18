@@ -1164,6 +1164,30 @@ def check_consumption_timeline(page, base, fails):
     check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
 
 
+def check_pr_label(page, base, size, fails):
+    """Footer and Settings → About: version only without data-pr; "· PR #N" with it, in both languages and levels."""
+    real = page.evaluate("document.documentElement.getAttribute('data-pr')")
+    version = page.evaluate("appVersion()")
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("#set-level-btn")
+    for pr in ["", "77"]:
+        page.evaluate("n => document.documentElement.setAttribute('data-pr', n)", pr)
+        for lang in ["en", "es"]:
+            for level in ["simple", "detailed"]:
+                page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+                page.wait_for_timeout(50)
+                want = f"EnergíaPR v{version}" + (f" · PR #{pr}" if pr else "")
+                foot = page.inner_text("#footer")
+                about = page.inner_text("main")
+                tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
+                if want not in foot or (not pr and "PR #" in foot):
+                    fails.append(f"{tag} footer reads {foot!r}, not {want!r}")
+                if want not in about or (not pr and "PR #" in about):
+                    fails.append(f"{tag} Settings → About does not read {want!r}")
+    page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
 VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
@@ -1481,6 +1505,9 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
+            # pull request number (#121): footer and Settings → About show "· PR #N" only while data-pr holds a number
+            if "settings" in registered:
+                check_pr_label(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
