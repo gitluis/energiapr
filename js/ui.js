@@ -93,14 +93,15 @@ const UI = {
     $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
-    // Order: tag · divider · Add bills · Explain · gear menu (VISUAL-DESIGN.md §4). The gear opens a menu: Language, Word guide, Settings.
+    // Order: tag · divider · Add bills · Explain · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain.
+    // The gear opens a menu: Language, Word guide, Settings.
     $('#controls').innerHTML = `
       ${tag}${tag ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}
-      <span class="actions">${add}${State.loaded ? UI.explainButton('level-btn') : ''}</span>
+      <span class="actions">${add}${n ? UI.explainButton('level-btn') : ''}</span>
       ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
     if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
-    if (State.loaded) UI.wireLevelSwitch($('#level-btn'));
+    if (n) UI.wireLevelSwitch($('#level-btn'));
     UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
@@ -109,13 +110,20 @@ const UI = {
     nav.setAttribute('aria-label', t('shell.menu'));
     nav.setAttribute('aria-expanded', String(UI._navOpen));
     $('.header').classList.toggle('is-open', UI._navOpen);
+    $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
   },
 
   /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb before the label: an outline when off, lit when on.
    *  Same size and font as Add bills. Used in the header and in Settings. */
-  explainButton(id) {
+  explainButton(id, action) {
     const on = isDetailed();
-    return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" aria-pressed="${on}" title="${escapeAttr(t('shell.explainTip'))}">
+    // Header: a toggle that shows the state (pressed and lit while on).
+    // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
+    if (action) {
+      return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
+        ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
+    }
+    return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" title="${escapeAttr(t('shell.explainTip'))}">
       ${UI.icon('bulb')}${escapeHtml(t('shell.explain'))}</button>`;
   },
   wireLevelSwitch(btn) {

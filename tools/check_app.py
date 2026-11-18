@@ -1460,9 +1460,17 @@ def main():
                 if page.text_content(".set-card h3 >> nth=1").strip() not in ("Explain", "Explicar"):
                     fails.append(f"[{size}] the Settings card is titled {page.text_content('.set-card h3 >> nth=1').strip()!r}, not Explain")
                 before = page.evaluate("State.detailLevel")
+                on_off = {"simple": ("Turn on", "Activar"), "detailed": ("Turn off", "Desactivar")}[before]
+                if page.text_content("#set-level-btn").strip() not in on_off:
+                    fails.append(f"[{size}] the Settings Explain button reads {page.text_content('#set-level-btn').strip()!r}, not {on_off}")
+                # its bulb shows what the click gives: lit for Turn on, dark for Turn off
+                if page.get_attribute("#set-level-btn", "data-lit") != ("true" if before == "simple" else "false"):
+                    fails.append(f"[{size}] the Settings Explain button's bulb does not match its label")
                 page.click("#set-level-btn")
-                if page.evaluate("State.detailLevel") == before or page.get_attribute("#set-level-btn", "aria-pressed") != page.get_attribute("#level-btn", "aria-pressed"):
-                    fails.append(f"[{size}] the Settings Explain button does not match the header's")
+                if page.evaluate("State.detailLevel") == before or page.get_attribute("#level-btn", "aria-pressed") != ("true" if before == "simple" else "false"):
+                    fails.append(f"[{size}] the Settings Explain button does not change the header's")
+                if page.text_content("#set-level-btn").strip() in on_off:
+                    fails.append(f"[{size}] the Settings Explain button still reads {page.text_content('#set-level-btn').strip()!r} after the switch")
                 page.click("#set-level-btn")
                 page.evaluate("document.querySelector('#gear-menu [data-lang=\"es\"]').click()")
                 if page.get_attribute('[data-set-lang="es"]', "aria-pressed") != "true":
@@ -1488,6 +1496,13 @@ def main():
             label = page.text_content("#controls [data-action=import]").strip()
             if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
                 fails.append(f"[{size}] empty header: button {label!r}")
+            if page.locator("#level-btn").count():
+                fails.append(f"[{size}] empty header shows Explain with nothing to explain")
+            if size == "phone":   # no tag, so the wordmark stays even on a small phone
+                page.set_viewport_size({"width": 320, "height": height})
+                if not page.is_visible(".wordmark"):
+                    fails.append("[320 px] the wordmark is hidden with no bills loaded")
+                page.set_viewport_size({"width": width, "height": height})
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             if "import" in registered:
                 check_pdf_import(page, base, fails, f"[{size} pdf]", pdf_path, shots)

@@ -131,17 +131,19 @@ button { font: inherit; color: inherit; }
 .btn.compact .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .actions { display: inline-flex; align-items: center; gap: 6px; }
-/* Explain: same size and font as Add bills; white with a grey outline. The bulb is an outline when off and lit when on. */
+/* Explain: same size and font as Add bills; white with a grey outline when off, the data tag's grey when on. The bulb is an outline when off and lit when on. */
 .btn.explain { background: var(--bg); color: var(--ink-2); border-color: var(--axis); gap: 5px; padding: 0 14px 0 10px; }
 .btn.explain:hover { background: var(--surface-2); color: var(--ink); }
 .btn.explain .ico { width: 17px; height: 17px; stroke-width: 1.8; top: 0; stroke: var(--muted); }
 .btn.explain .ico .glass { fill: var(--bg); }
 .btn.explain .ico .fil { stroke: var(--axis); stroke-width: 1.3; }
 .btn.explain .ico .ray { stroke: transparent; }
-.btn.explain[aria-pressed="true"] { color: var(--ink); }
-.btn.explain[aria-pressed="true"] .ico .glass { fill: var(--bulb-lit); stroke: var(--est-line); }
-.btn.explain[aria-pressed="true"] .ico .fil { stroke: var(--est-line); }
-.btn.explain[aria-pressed="true"] .ico .ray { stroke: var(--sun); }
+.btn.explain[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.btn.explain[aria-pressed="true"]:hover { background: var(--line-soft); }
+/* data-lit: the header lights it while on; Settings' Turn on / Turn off lights it to show what the click gives */
+.btn.explain[data-lit="true"] .ico .glass { fill: var(--bulb-lit); stroke: var(--est-line); }
+.btn.explain[data-lit="true"] .ico .fil { stroke: var(--est-line); }
+.btn.explain[data-lit="true"] .ico .ray { stroke: var(--sun); }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);
   border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
@@ -209,9 +211,9 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   .header.is-open .gear-menu[hidden] { display: block !important; }
   .header.is-open .menu-row { min-height: 48px; padding: 0 6px; }
 }
-/* Small phones: the logo mark without the wordmark, so the full tag label fits beside the menu button */
+/* Small phones: the logo mark without the wordmark while a tag needs the room beside the menu button; with no bills loaded the name stays */
 @media (max-width: 400px) {
-  .wordmark { display: none; }
+  .header.has-tag .wordmark { display: none; }
 }
 
 /* ===== Layout ===== */

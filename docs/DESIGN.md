@@ -174,7 +174,7 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
-- **Explain**: on = Detailed, the same setting as the header's Explain button.
+- **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
 - **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills (PDF or .json)** (a PDF is reviewed before saving; a .json is an EnergíaPR export); **Export** a JSON file (without the account key, salt or fingerprints, §3.3); **Clear everything**, after a confirmation.
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
