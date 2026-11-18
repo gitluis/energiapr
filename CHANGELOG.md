@@ -5,14 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.7.16] — 2026-11-17
+## [0.7.16] — 2026-11-18
 
 ### Shell
-- **Data tag beside the phone menu button** (`index.html`, `js/ui.js`, `js/i18n/core.js`) — at 760 px and narrower the tag that says whose data is on screen sat inside the closed menu, so with the banner gone nothing on screen said the figures were invented. It now stays beside the menu button with a short label (**Examples** / **Yours**, *Ejemplos* / *Tuyas*), the same dot, and the full count in its tooltip and screen-reader text; the menu no longer repeats it. The phone header keeps to one line down to 320 px (8 px between items). `docs/VISUAL-DESIGN.md` §4 updated.
+- **Data tag beside the phone menu button** (`index.html`, `js/ui.js`) — at 760 px and narrower the tag that says whose data is on screen sat inside the closed menu, so with the banner gone nothing on screen said the figures were invented. It now stays beside the menu button with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*) and dot; the menu no longer repeats it. The phone header keeps to one line down to 320 px (8 px between items); at 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits. `docs/VISUAL-DESIGN.md` §4 updated.
+- **The tag's count shows on hover, tap and keyboard focus** (`index.html`, `js/ui.js`, `js/init.js`) — the count ("24 example bills") was a native `title` tooltip, which never shows on touch screens and only after a pause with a mouse. It is now a small ink tooltip under the tag, shown right away on hover, on a tap and on keyboard focus; a tap elsewhere hides it, and Esc hides it until the tag is left. On phones it lines up with the header's right edge so it never runs off the screen. `docs/VISUAL-DESIGN.md` §4 updated.
 - **Phone menu closes when you tap the tab you're on, the logo or Add bills** (`js/init.js`, `js/ui.js`) — the menu only closed when the page changed, so tapping the tab already open, the logo on Home, or **Add bills** (which opens the file picker) left it open over the page. One click listener on the header now closes it for any link there (tabs, the logo, Settings) and **Add bills**, and moves keyboard focus to the menu button, since the tapped control is re-rendered away (as Esc already did). `docs/VISUAL-DESIGN.md` §4 updated.
 
 ### Technical
-- `tools/check_app.py` — exactly one data tag is visible at each width, on phones beside the menu button with the menu closed, and the phone header stays on one line.
+- `tools/check_app.py` — exactly one data tag is visible at each width, with its full label, on phones beside the menu button with the menu closed, and the phone header stays on one line at 390 and 320 px (wordmark hidden at 320, shown at 420).
+- `tools/check_app.py` — the tag's tooltip shows the count on hover and on a tap (also on a touch screen with no hover), stays inside the screen, and hides on a tap elsewhere and on Esc.
 - `tools/check_app.py` — on phones, the menu must close after tapping the current tab, the logo on Home and **Add bills**, with focus on the menu button; with the menu open, still exactly one data tag is visible.
 
 ## 2026-11-17 · #111

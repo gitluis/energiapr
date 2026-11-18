@@ -88,13 +88,12 @@ const UI = {
     const n = State.bills.length;
     const example = State.source === 'sample';
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
-    // short: the phone copy beside the menu button, where the full label doesn't fit next to the logo
-    const tagHtml = short => (n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" title="${escapeAttr(tagTip)}"><span class="dot" aria-hidden="true"></span>${escapeHtml(t((example ? 'shell.example' : 'shell.yours') + (short ? 'Short' : '')))}<span class="sr-only">: ${escapeHtml(tagTip)}</span></span>` : '');
-    const tag = tagHtml(false);
+    // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
     // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
     const own = n && !example;
     const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : '';
-    $('#tag-phone').innerHTML = tagHtml(true);   // phones: shown beside the menu button (index.html, max-width 760 px)
+    $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
     $('#controls').innerHTML = `
