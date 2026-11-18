@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-11-18 · #137
 
 ### Docs
 - **`screen: phone` label** (`CONTRIBUTING.md` §2, Labels): lists the new label and when to add it: the work changes how the app looks or works on a phone (the phone menu, narrow-screen layouts, touch sizes, the on-screen keyboard), not just tested at phone width. Like a page label, it doesn't mean phones only. Closes #136.
