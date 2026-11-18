@@ -1,11 +1,13 @@
-/* EnergíaPR — i18n/settings.js: Settings (DESIGN.md §5.7). */
+/* EnergíaPR — i18n/settings.js: Settings (DESIGN.md §5.6). */
 I18N.add({
   en: {
     'set.title': 'Settings',
     'set.lang.title': 'Language',
     'set.lang.text': 'Everything in the app, including the explanations.',
-    'set.level.title': 'More detail',
-    'set.level.text': 'Adds plain sentences, comparisons and how each number is worked out to every page. Off: key numbers, one chart and short notes. Same as the switch at the top.',
+    'set.level.title': 'Explain',
+    'set.level.text': 'When on: plain sentences, comparisons and how each number is worked out, on every page. When off: key numbers, one chart and short notes. Same as the Explain button at the top.',
+    'set.level.on': 'Turn on',
+    'set.level.off': 'Turn off',
     'set.data.title': 'Your data',
     'set.data.none': 'No bills loaded yet.',
     'set.data.sample.one': '1 example bill loaded. It is invented.',
@@ -29,16 +31,17 @@ I18N.add({
     'set.privacy.title': 'Privacy',
     'set.privacy.text': 'Your bills never leave this browser. There is no account and no upload: EnergíaPR keeps them only on this device, and "Clear everything" removes them. It never keeps your name, address, account number or meter number. To recognise a bill you already added, it keeps a one-way code made from the account number, not the number itself.',
     'set.about.title': 'About',
-    'set.about.version': 'EnergíaPR v{v}',
     'set.about.notAffiliated': 'A personal project. Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.'
   },
 
   es: {
-    'set.title': 'Ajustes',
+    'set.title': 'Configuración',
     'set.lang.title': 'Idioma',
     'set.lang.text': 'Todo en la aplicación, incluidas las explicaciones.',
-    'set.level.title': 'Más detalle',
-    'set.level.text': 'Añade a cada página oraciones sencillas, comparaciones y cómo se calcula cada número. Apagado: los números clave, una gráfica y notas cortas. Igual que el interruptor de arriba.',
+    'set.level.title': 'Explicar',
+    'set.level.text': 'Encendido: oraciones sencillas, comparaciones y cómo se calcula cada número, en cada página. Apagado: los números clave, una gráfica y notas cortas. Igual que el botón Explicar de arriba.',
+    'set.level.on': 'Activar',
+    'set.level.off': 'Desactivar',
     'set.data.title': 'Tus datos',
     'set.data.none': 'Todavía no hay facturas cargadas.',
     'set.data.sample.one': '1 factura de ejemplo cargada. Es inventada.',
@@ -62,7 +65,6 @@ I18N.add({
     'set.privacy.title': 'Privacidad',
     'set.privacy.text': 'Tus facturas nunca salen de este navegador. No hay cuenta ni se sube nada: EnergíaPR las guarda solo en este dispositivo, y «Borrar todo» las elimina. Nunca guarda tu nombre, tu dirección, el número de cuenta ni el número de contador. Para reconocer una factura que ya añadiste, guarda un código de una sola vía hecho a partir del número de cuenta, no el número.',
     'set.about.title': 'Acerca de',
-    'set.about.version': 'EnergíaPR v{v}',
     'set.about.notAffiliated': 'Un proyecto personal. No está afiliado con ninguna compañía de luz, generadora ni regulador, incluidos LUMA Energy, la AEE, Genera PR y el Negociado de Energía de Puerto Rico.'
   }
 });

@@ -298,13 +298,25 @@ const Calc = {
     };
   },
 
-  /** Mean kWh/day per calendar month of the bill (named by its period-end month, as the utility labels it). */
-  seasonality(rows, pairs) {
+  /**
+   * One slot per bill, oldest to newest, for the latest `max` months (by period-end month).
+   * Each slot holds its bill's kWh a day, with an estimate and its catch-up spread evenly
+   * (smoothedKwhDay). A missing bill (a gap, as Calc.gaps finds them) keeps an empty slot
+   * (value null) for each month it leaves out. Two bills that end in the same month both get
+   * a slot, so no bill is dropped and no month looks missing when the reading dates drift.
+   */
+  timeline(rows, pairs, max) {
+    if (!rows.length) return [];
     const s = Calc.smoothedKwhDay(rows, pairs);
-    const months = [];
-    for (let m = 1; m <= 12; m++) months.push({ m, values: [] });
-    rows.forEach((r, i) => { months[+r.ym.slice(5, 7) - 1].values.push(s[i]); });
-    return months.map(x => ({ m: x.m, value: Calc.mean(x.values), n: x.values.length }));
+    const gapBefore = new Map();
+    Calc.gaps(rows).forEach(g => gapBefore.set(g.before, g.missing));
+    const out = [];
+    rows.forEach((r, i) => {
+      (gapBefore.get(r) || []).forEach(ym => { if (ym < r.ym) out.push({ ym, row: null, value: null }); });
+      out.push({ ym: r.ym, row: r, value: s[i] });
+    });
+    const floor = Calc.addMonths(rows[rows.length - 1].ym, -((max || 24) - 1));
+    return out.filter(x => x.ym >= floor);
   },
 
   /** Each bill vs the bill for the same month a year earlier. Newest first. */
