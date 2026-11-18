@@ -38,6 +38,7 @@ Plus, when they fit:
 
 - **A page label:** `page: home`, `page: consumption`, `page: readings`, `page: costs`, `page: fuel`, `page: consumers`, `page: settings`. No page label means shared or core code.
 - **Extras:** `design`, `accessibility`, `stacked`.
+- **`screen: phone`:** when the work changes how the app looks or works on a phone, such as the phone menu, a layout that stacks or scrolls on narrow screens, touch sizes or the on-screen keyboard. Like a page label, it says what the work touches, not that it touches only phones. Testing at phone width alone doesn't call for it.
 - **Priority:** `high`, `medium` or `low`. **Required on every bug**, and allowed on any other issue when it matters. For a bug it reflects the effect on the user, not on the code:
   - `high`: wrong figures shown, a bill lost or not saved, or the app unusable.
   - `medium`: something is broken but there is a workaround.
