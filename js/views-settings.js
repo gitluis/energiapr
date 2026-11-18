@@ -35,7 +35,7 @@ const SettingsView = {
     return `<section class="card set-card">
       <div><h3>${escapeHtml(t('set.level.title'))}</h3>
         <p class="muted">${escapeHtml(t('set.level.text'))}</p></div>
-      ${UI.levelSwitch('set-level-btn', true)}
+      ${UI.explainButton('set-level-btn', true)}
     </section>`;
   },
 
@@ -77,7 +77,7 @@ const SettingsView = {
   about() {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.about.title'))}</h3>
-      <p>${escapeHtml(t('set.about.version', { v: appVersion() }))}</p>
+      <p>${escapeHtml(appLabel())}</p>
       <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
     </section>`;
   },
