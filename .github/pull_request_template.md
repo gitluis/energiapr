@@ -29,7 +29,7 @@ Files touched and what changed in each.
 
 ### Design
 The design agreed on a canvas: its link, one line on what was chosen, and the chosen boards.
-<!-- Only when a design was made or agreed for this work; otherwise delete. Desktop and phone, EN and ES where the canvas has them. Images live on the design-images branch, linked to their commit (CONTRIBUTING.md §4, Images) -->
+<!-- Only when a design was made or agreed for this work; otherwise delete. Desktop and phone, EN and ES where the canvas has them. Fold tall or many images into <details> blocks. Images live on the design-images branch, linked to their commit (CONTRIBUTING.md §4, Images) -->
 
 ### Behavior
 What the user sees or what the app does differently, and where the build differs from the Design above.
