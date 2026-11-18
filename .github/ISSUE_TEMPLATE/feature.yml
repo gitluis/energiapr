@@ -15,7 +15,7 @@ body:
     id: user-sees
     attributes:
       label: What the user would see
-      description: What changes on screen, including with More detail on. If nothing visible changes, say so and what changes instead (for example, how bills are stored).
+      description: What changes on screen, including with Explain on. If nothing visible changes, say so and what changes instead (for example, how bills are stored).
     validations:
       required: true
   - type: textarea

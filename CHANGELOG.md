@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-11-18 · #143
+
+### Workflow
+- **Explain, not More detail, in the workflow docs** (`.github/pull_request_template.md`, `CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`): screenshots, issue forms and QA now ask for Explain off and on, the button that replaced the More detail switch in #140 (#142). The QA hints note that the button shows only once bills are loaded, and the bug form also names its Spanish label, *Explicar*.
+
 ## [0.8.1] — 2026-11-18
 
 ### Settings
