@@ -2,11 +2,15 @@
 (function boot() {
   'use strict';
   // A file of the app that didn't load (an ad blocker, a dropped connection) would leave a blank page: say so instead (#146).
-  // typeof rather than window[name]: the app's globals are const, which aren't properties of window.
-  const parts = [typeof State, typeof I18N, typeof Profile, typeof Calc, typeof Fingerprint, typeof PdfText,
-    typeof ParserLuma, typeof DB, typeof UI, typeof ChartKit, typeof Chart];
+  // Read each name inside try, not with window[name]: the app's globals are const, which aren't properties of
+  // window, and a file that threw before its const ran (views-settings.js without ui.js) leaves the name unreadable.
+  // Not Chart: without Chart.js the app still opens, with the charts left out (ChartKit.make). Not the page views
+  // either: a page that didn't register is left out of the tabs. ImportView and SettingsView are called directly.
+  const parts = [() => State, () => I18N, () => Profile, () => Calc, () => Fingerprint, () => PdfText,
+    () => ParserLuma, () => DB, () => UI, () => ChartKit, () => ImportView, () => SettingsView];
+  const loaded = get => { try { return get() !== undefined; } catch (e) { return false; } };
   const shellText = () => typeof I18N !== 'undefined' && !!(I18N.dict.en || {})['shell.blocked'];   // js/i18n/core.js
-  if (parts.indexOf('undefined') >= 0 || !shellText()) { showBlocked(); return; }
+  if (!parts.every(loaded) || !shellText()) { showBlocked(); return; }
 
   State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
   State.detailLevel = lsGet('detailLevel', 'simple') === 'detailed' ? 'detailed' : 'simple';

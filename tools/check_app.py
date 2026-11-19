@@ -57,9 +57,10 @@ behind an open question), and Clear everything.
 Every account number, name and address used is invented.
 
 Blocked files (#146): with an app file blocked the way an ad blocker does it (bill-hash.js, ui.js,
-Chart.js, the shell's translations, core.js), the page shows the "didn't load" notice instead of
-staying blank, in the visitor's language, or in both when the translations are what's missing. And
-no file the site serves has a name ad-block lists match (fingerprint, analytics, track, beacon, ads…).
+views-import.js, the shell's translations, core.js), the page shows the "didn't load" notice instead of
+staying blank, in the visitor's language, or in both when the translations are what's missing. With
+only Chart.js blocked, the app still opens, without the charts. And no file the site serves has a
+name ad-block lists match (fingerprint, analytics, track, beacon, ads…).
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -1393,7 +1394,7 @@ def check_blocked_boot(browser, args, base, fails):
     """A blocked file (an ad blocker) shows the "didn't load" notice instead of a blank page (#146):
     in the visitor's language while the translations load, in both languages when they don't."""
     cases = [("**/js/bill-hash.js", "en-US", ["en"]), ("**/js/bill-hash.js", "es-PR", ["es"]),
-             ("**/js/ui.js", "en-US", ["en"]), (CDN_CHART, "es-PR", ["es"]),
+             ("**/js/ui.js", "en-US", ["en"]), ("**/js/views-import.js", "es-PR", ["es"]),
              ("**/js/i18n/core.js", "es-PR", ["en", "es"]), ("**/js/core.js", "en-US", ["en", "es"])]
     for pattern, locale, langs in cases:
         name = pattern if isinstance(pattern, str) else "Chart.js"
@@ -1415,6 +1416,26 @@ def check_blocked_boot(browser, args, base, fails):
         if page.get_attribute(".boot-blocked", "role") != "alert":
             fails.append(f"{tag} the notice is not announced (role=alert)")
         ctx.close()
+
+    # Chart.js alone missing: the app opens as usual, with the charts left out (ChartKit.make).
+    tag = "[blocked Chart.js es-PR]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, locale="es-PR")
+    ctx.route(CDN_CHART, lambda route: route.abort("blockedbyclient"))    # the latest route wins over --chartjs
+    try:
+        load_samples(page, base)
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#main .card", timeout=10000)
+        if page.query_selector(".boot-blocked"):
+            fails.append(f"{tag} the notice shows; without Chart.js the app should open, without the charts")
+        if not page.query_selector("#tabs a"):
+            fails.append(f"{tag} no tabs")
+        page_errors = [e for e in errors if e.startswith("pageerror")]
+        if page_errors:
+            fails.append(f"{tag} {page_errors[0]}")
+    except PlaywrightError as e:
+        fails.append(f"{tag} the app didn't open ({first_line(e)})")
+    ctx.close()
 
 
 def check_pr_label(page, base, size, fails):
