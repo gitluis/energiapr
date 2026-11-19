@@ -19,7 +19,7 @@ const root = path.join(__dirname, '..');
 global.Profile = require(path.join(root, 'js', 'profile-luma.js'));
 const Calc = require(path.join(root, 'js', 'calc.js'));
 const Parser = require(path.join(root, 'js', 'parser-luma.js'));
-const Fingerprint = require(path.join(root, 'js', 'fingerprint.js'));
+const Fingerprint = require(path.join(root, 'js', 'bill-hash.js'));
 const ACCOUNT = '1234567890';   // invented
 const bills = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
 

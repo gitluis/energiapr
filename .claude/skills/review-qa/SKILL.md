@@ -83,7 +83,7 @@ Reply on every thread this review posted, then resolve it, because the ruleset b
 
 Don't resolve threads someone else started, or an earlier review's. If any is still open, it blocks the merge: list it in the report.
 
-One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/fingerprint.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
+One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/bill-hash.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
 
 ## 3. Update the PR description in place
 

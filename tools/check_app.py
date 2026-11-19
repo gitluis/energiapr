@@ -56,6 +56,12 @@ once (one after the other, both kept; also bills saved from the PDF review page,
 behind an open question), and Clear everything.
 Every account number, name and address used is invented.
 
+Blocked files (#146): with an app file blocked the way an ad blocker does it (bill-hash.js, ui.js,
+views-import.js, the shell's translations, core.js), the page shows the "didn't load" notice instead of
+staying blank, in the visitor's language, or in both when the translations are what's missing. With
+only Chart.js blocked, the app still opens, without the charts. And no file the site serves has a
+name ad-block lists match (fingerprint, analytics, track, beacon, ads…).
+
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
     python3 tools/check_app.py [--chrome /usr/bin/google-chrome] [--chartjs PATH] [--pdfjs DIR] [--shots DIR]
@@ -873,7 +879,7 @@ STORAGE_JS = """async () => {
 
 
 def check_import(page, base, fails):
-    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.addBills)."""
+    """Duplicates, changed bills, accounts and what gets stored (js/bill-hash.js, UI.addBills)."""
     def bad(msg):
         fails.append(f"[import] {msg}")
 
@@ -1085,9 +1091,9 @@ def check_import(page, base, fails):
     # A migration that fails still shows the bills, leaves storage as it was, and runs again next visit.
     page.evaluate("DB.clearAll()")
     page.evaluate("b => DB.save(b, 'user', null)", old)
-    broken = (ROOT / "js" / "fingerprint.js").read_text(encoding="utf-8") + \
+    broken = (ROOT / "js" / "bill-hash.js").read_text(encoding="utf-8") + \
         "\nFingerprint.stamp = function () { throw new Error('stamp failed (check_app stub)'); };\n"
-    page.context.route("**/js/fingerprint.js", lambda route: route.fulfill(
+    page.context.route("**/js/bill-hash.js", lambda route: route.fulfill(
         status=200, body=broken, headers={"content-type": "application/javascript"}))
     page.reload()
     try:
@@ -1098,7 +1104,7 @@ def check_import(page, base, fails):
             bad("failed migration changed what was stored")
     except PlaywrightTimeout:
         bad("failed migration: the app never finished loading")
-    page.context.unroute("**/js/fingerprint.js")
+    page.context.unroute("**/js/bill-hash.js")
     page.reload()
     page.wait_for_function("State.loaded")
     try:
@@ -1363,6 +1369,73 @@ def check_consumption_timeline(page, base, fails):
     page.evaluate("UI.render()")  # same route, so goto wouldn't redraw: drops the 6-character format
     page.wait_for_timeout(450)
     check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
+
+
+# Words ad-block lists match in a file's URL (#146): an app file named like this is blocked, and the app can't open.
+BLOCKED_NAME = re.compile(r"fingerprint|analytic|track|beacon|telemetry|advert|(?:^|[-_./])ads?(?:[-_./]|$)", re.I)
+BLOCKED_TEXT = {
+    "en": "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
+    "es": "Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.",
+}
+
+
+def check_blocked_names(fails):
+    """No file the site serves (CONTRIBUTING.md §7) has a name ad-block lists match (#146)."""
+    served = [ROOT / "index.html", ROOT / "samples" / "bills.json"]
+    for d in ["js", "fonts", "reference", "fuel-prices"]:
+        served += [f for f in (ROOT / d).rglob("*") if f.is_file()]
+    for f in served:
+        rel = f.relative_to(ROOT).as_posix()
+        if BLOCKED_NAME.search(rel):
+            fails.append(f"[blocked names] {rel}: ad blockers block files named like this (#146)")
+
+
+def check_blocked_boot(browser, args, base, fails):
+    """A blocked file (an ad blocker) shows the "didn't load" notice instead of a blank page (#146):
+    in the visitor's language while the translations load, in both languages when they don't."""
+    cases = [("**/js/bill-hash.js", "en-US", ["en"]), ("**/js/bill-hash.js", "es-PR", ["es"]),
+             ("**/js/ui.js", "en-US", ["en"]), ("**/js/views-import.js", "es-PR", ["es"]),
+             ("**/js/i18n/core.js", "es-PR", ["en", "es"]), ("**/js/core.js", "en-US", ["en", "es"])]
+    for pattern, locale, langs in cases:
+        name = pattern if isinstance(pattern, str) else "Chart.js"
+        tag = f"[blocked {name} {locale}]"
+        ctx, page = open_page(browser, args, [], locale=locale)     # the blocked file's console errors are expected
+        ctx.route(pattern, lambda route: route.abort("blockedbyclient"))
+        try:
+            page.goto(base)
+            page.wait_for_selector(".boot-blocked", timeout=10000)
+        except PlaywrightError as e:
+            fails.append(f"{tag} no notice ({first_line(e)}); main reads {page.inner_text('main')!r}")
+            ctx.close()
+            continue
+        text = page.inner_text(".boot-blocked")
+        for lang in ["en", "es"]:
+            if (BLOCKED_TEXT[lang] in text) != (lang in langs):
+                fails.append(f"{tag} the notice reads {text!r}")
+                break
+        if page.get_attribute(".boot-blocked", "role") != "alert":
+            fails.append(f"{tag} the notice is not announced (role=alert)")
+        ctx.close()
+
+    # Chart.js alone missing: the app opens as usual, with the charts left out (ChartKit.make).
+    tag = "[blocked Chart.js es-PR]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, locale="es-PR")
+    ctx.route(CDN_CHART, lambda route: route.abort("blockedbyclient"))    # the latest route wins over --chartjs
+    try:
+        load_samples(page, base)
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#main .card", timeout=10000)
+        if page.query_selector(".boot-blocked"):
+            fails.append(f"{tag} the notice shows; without Chart.js the app should open, without the charts")
+        if not page.query_selector("#tabs a"):
+            fails.append(f"{tag} no tabs")
+        page_errors = [e for e in errors if e.startswith("pageerror")]
+        if page_errors:
+            fails.append(f"{tag} {page_errors[0]}")
+    except PlaywrightError as e:
+        fails.append(f"{tag} the app didn't open ({first_line(e)})")
+    ctx.close()
 
 
 def check_pr_label(page, base, size, fails):
@@ -1820,9 +1893,11 @@ def main():
         ctx.close()
 
         check_clear_everything(browser, args, base, fails)
+        check_blocked_boot(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
+    check_blocked_names(fails)
     for f in fails:
         print("FAIL", f)
     print(f"\n{len(fails)} problem(s)" if fails else "All app checks passed")

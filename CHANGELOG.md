@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.10.1] — 2026-11-19
+
+### Fixed
+- **The app opens with an ad blocker on** (#146): ad-block lists block any file named `fingerprint.js`, because the name usually means a browser-fingerprinting tracker. Ours only hashes each bill to catch duplicates, but without it the boot stopped and the page stayed blank: no Home, no Add bills, no Explain. The file is now `js/bill-hash.js`. Its object keeps the name `Fingerprint`, since blockers match file names, not code, and saved bills keep their `fingerprint` field, so nothing stored changes.
+- **A file that doesn't load says so** (`js/init.js`, `shell.blocked` in `js/i18n/core.js`): when one of the app's files is missing at start (an ad blocker, a dropped connection), the page shows "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page." instead of staying blank. In Spanish when the visitor's language is Spanish; in both languages when the translations are what's missing. Chart.js alone missing doesn't stop the app: it opens as before, without the charts.
+
+### Docs
+- `CLAUDE.md` §3, §7 and §8, `docs/DESIGN.md` §3.3 and `.claude/skills/review-qa/SKILL.md`: the new file names, and the rule that no file the site serves may be named like a tracker.
+
+### Technical
+- **Checks**: `tools/check_fingerprint.js` is now `tools/check_bill_hash.js`. `tools/check_app.py` blocks a file the way an ad blocker does (`bill-hash.js`, `ui.js`, `views-import.js`, the shell's translations, `core.js`) and expects the notice, in the right language, instead of a blank page, and with only Chart.js blocked expects the app to open; and it fails when a file the site serves has a name ad-block lists match (fingerprint, analytics, track, beacon, telemetry, advert, ad or ads).
+
 ## [0.10.0] — 2026-11-19
 
 ### Import
