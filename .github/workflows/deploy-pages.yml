@@ -25,12 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Refuse a draft version
+      - name: Refuse a draft version or a leftover PR number
         run: |
           version=$(sed -n 's/.*<html[^>]*data-version="\([^"]*\)".*/\1/p' index.html)
           echo "index.html version: $version"
           if [ -z "$version" ] || [ "$version" = "X.Y.Z" ]; then
             echo "::error::index.html has no version or still has the X.Y.Z placeholder; nothing is published."
+            exit 1
+          fi
+          if grep -q '<html[^>]*data-pr="[^"]' index.html; then
+            echo "::error::index.html still has a pull request number (data-pr); nothing is published."
             exit 1
           fi
       - name: Collect the app files
