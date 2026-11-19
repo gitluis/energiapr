@@ -12,6 +12,7 @@ merge is not tagged and is skipped quietly, unless it changes app files or still
 It never guesses. Nothing is tagged, and the run fails, when the latest merge (HEAD) has:
   - a version that isn't X.Y.Z digits (e.g. a draft's literal X.Y.Z placeholder);
   - a version in index.html (data-version) that differs from CHANGELOG.md;
+  - a pull request number left in index.html (data-pr="N", #121): the version commit clears it;
   - the same version as the commit before it (no bump), with no dated entry on top;
   - a dated entry on top that still has the YYYY-MM-DD or #N placeholder;
   - a dated entry on top while it changes app files (they need a version);
@@ -23,9 +24,10 @@ Each tag carries the PR title, e.g. "v0.7.8: Imports run one at a time (#42)", a
 and is dated to the merge, so tags list in the order versions shipped.
 
 Usage:
-  python3 tools/tag_versions.py [--dry-run] [--push] [--repo PATH]
+  python3 tools/tag_versions.py [--dry-run] [--push] [--repo PATH] [-h | --help]
   --dry-run  print what would be tagged; create nothing
   --push     push the new tags to origin in one atomic push
+  -h, --help print this help and stop; run nothing
 GITHUB_REPOSITORY / GITHUB_SERVER_URL (set in GitHub Actions) add the PR link, and, with `gh` and
 GH_TOKEN, the PR title for old "Merge pull request #N from …" merges. Without them the merge
 commit's own subject is used.
@@ -35,6 +37,7 @@ import os, re, subprocess, sys
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 HEADING = re.compile(r"^## \[([^\]]+)\]", re.M)
 HTML_VERSION = re.compile(r'data-version="([^"]*)"')
+HTML_PR = re.compile(r'data-pr="([^"]*)"')
 MERGE_PR = re.compile(r"^Merge pull request #(\d+)\b")
 TRAILING_PR = re.compile(r"\(#(\d+)\)\s*$")
 TOP = re.compile(r"^## (.+?)\s*$", re.M)
@@ -98,8 +101,12 @@ def plan(repo):
         changelog = show(repo, c, "CHANGELOG.md")
         top = TOP.search(changelog or "")
         dated = DATED.match(top.group(1)) if top else None
+        html_text = show(repo, c, "index.html") or ""
+        pr = HTML_PR.search(html_text)
+        pr_left = f"index.html still has a pull request number (data-pr=\"{pr.group(1)}\"); the version commit clears it" \
+            if pr and pr.group(1).strip() else None
         if dated:
-            problems = []
+            problems = [pr_left] if pr_left else []
             if dated.group(1) == "YYYY-MM-DD":
                 problems.append("CHANGELOG.md's dated entry still has the YYYY-MM-DD placeholder")
             if dated.group(2) == "N":
@@ -118,9 +125,11 @@ def plan(repo):
         v, problems = m.group(1).strip(), []
         if not SEMVER.match(v):
             problems.append(f"CHANGELOG.md version '{v}' is not X.Y.Z digits (a draft placeholder left in?)")
-        html = HTML_VERSION.search(show(repo, c, "index.html") or "")
+        html = HTML_VERSION.search(html_text)
         if html and html.group(1) != v:
             problems.append(f"index.html says {html.group(1)}, CHANGELOG.md says {v}")
+        if pr_left:
+            problems.append(pr_left)
         if prev == v:
             problems.append(f"version {v} is the same as the commit before it (no version bump)")
         prev = v
@@ -146,6 +155,9 @@ def main(argv):
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
+    if "-h" in argv or "--help" in argv:
+        print(__doc__.strip())
+        return 0
     dry, push = "--dry-run" in argv, "--push" in argv
     repo = argv[argv.index("--repo") + 1] if "--repo" in argv else "."
     errors, warnings, todo = plan(repo)

@@ -35,7 +35,7 @@ const BillMap = {
     { id: 'meterNumber', status: 'never', pages: [3], drops: ['meter.number'] },
     { id: 'reading', status: 'saved', pages: [1, 3], keeps: ['meter.prev', 'meter.curr', 'meter.constant', 'meter.readingType', 'meter.marker', 'kwh', 'period.days'] },
     { id: 'charges', status: 'saved', pages: [3], keeps: ['charges'] },
-    { id: 'history', status: 'skip', pages: [4] },
+    { id: 'history', status: 'saved', pages: [4], keeps: ['history13'] },
     { id: 'fileName', status: 'never', pages: [], drops: ['source.file'] },
     { id: 'codes', status: 'code', pages: [] }
   ],

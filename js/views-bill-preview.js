@@ -2,7 +2,7 @@
  * Reached from Settings → Privacy (#/bill-preview), not a tab. Shows a redrawn example bill (synthetic figures from
  * js/billmap-luma.js) with every field marked by what the app does with it, and a panel that follows the mark being
  * pointed at. Pages 2 and 3 (views-privacy-use.js, views-privacy-stored.js) explain the codes and where things are
- * kept; PrivacyNav below links the three. "More detail" is always on here (detailLocked): the page is the
+ * kept; PrivacyNav below links the three. Explain is always on here (detailLocked): the page is the
  * explanation, so there is no shorter version of it.
  *
  * The drawing is HTML, not an image: it zooms with CSS, its text stays selectable and readable by assistive tech,
@@ -276,10 +276,10 @@ const BillPreview = {
     const bars = h.map(x => `<div class="bp-hbar"><span class="bp-tiny">${P.kwh(x.kwh)}</span><span class="bp-hb is-${x.type}" style="height:${Math.round(x.kwh / maxK * 150)}px"></span></div>`).join('');
     const labels = h.map(x => `<span class="bp-tiny">${escapeHtml(P.esShort(x.ym + '-15', 'my'))}</span>`).join('');
     const minR = Math.min(...h.map(x => x.costPerKwh)), maxR = Math.max(...h.map(x => x.costPerKwh));
-    const dots = h.map(x => `<div class="bp-hbar"><span class="bp-tiny">${x.costPerKwh.toFixed(4)}</span><span class="bp-dot" style="margin-bottom:${Math.round((x.costPerKwh - minR) / ((maxR - minR) || 1) * 70)}px"></span></div>`).join('');
+    const dots = h.map(x => `<div class="bp-hbar"><span class="bp-tiny">$${x.costPerKwh.toFixed(2)}</span><span class="bp-dot" style="margin-bottom:${Math.round((x.costPerKwh - minR) / ((maxR - minR) || 1) * 70)}px"></span></div>`).join('');
     return `${P.watermark()}${P.pageHead(b, 4)}
-      ${P.mark('history', `<div class="bp-stack bp-dim"><b class="bp-h2">Historial de consumo (kWh)</b><div class="bp-hist">${bars}</div><div class="bp-hlabels">${labels}</div><span class="bp-small">■ Lectura &nbsp; ■ Estimado &nbsp; □ Ajustado</span></div>
-        <div class="bp-stack bp-dim"><b class="bp-h2">Costo por kWh</b><div class="bp-hist is-short">${dots}</div></div>`, { block: true, cls: 'bp-stack bp-gap' })}
+      ${P.mark('history', `<div class="bp-stack"><b class="bp-h2">Historial de consumo (kWh)</b><div class="bp-hist">${bars}</div><div class="bp-hlabels">${labels}</div><span class="bp-small">■ Lectura &nbsp; ■ Estimado &nbsp; □ Ajustado</span></div>
+        <div class="bp-stack"><b class="bp-h2">Costo por kWh</b><div class="bp-hist is-short">${dots}</div><div class="bp-hlabels">${labels}</div></div>`, { block: true, cls: 'bp-stack bp-gap' })}
       <span class="bp-line">ID localidad: ${P.box('address', 110)}</span>`;
   },
 

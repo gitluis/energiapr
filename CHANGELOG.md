@@ -24,6 +24,149 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - `docs/DESIGN.md` §5.4–5.5, `docs/VISUAL-DESIGN.md` §5.1 and §8.4, `docs/BILL-FORMATS.md` (the LUMA field map), `docs/OPEN-QUESTIONS.md` Q25, `CLAUDE.md` §3, §4 (map kept in step with intake; a locked view; never "encrypted") and §6.
 
+## [0.10.0] — 2026-11-19
+
+### Import
+- **The 13-month history printed on each bill is read** (#104, `ParserLuma.history` in `js/parser-luma.js`, `PdfText.itemsOf` in `js/pdf-text.js`, `UI.openImport` in `js/ui.js`): page 4's two charts (kWh bars, and cost per kWh under them) are read from the text layer by position, each value paired with the nearest month label of its own chart, for both bill formats (layout verified on real bills of both formats, without committing or quoting them). `history13` now holds 13 months (`ym`, `kwh`, `costPerKwh`, type `unknown`: the colour that marks the reading type doesn't reach the text). When the page can't be read in full, the months read are kept and the review page says so (`import.warn.parse:history`); a PDF without page 4 gets the same warning and saves without a history. Bills saved before this change carry no history; re-adding the PDF adds it to the bill already saved (`UI._addNow`: the content fingerprint doesn't cover the history, so the bill counts as already here and only its history is filled in, with a toast saying so, `toast.historyAdded`).
+
+### Home, Consumption
+- **Months from a printed history** (`Calc.history`, `Calc.historyRow`, `Calc.timeline` in `js/calc.js`; `UI.historyNote` in `js/ui.js`; `js/views-home.js`, `js/views-consumption.js`; `status.history`, `history.*` in `js/i18n/core.js`, `cons.note.history.days` in `js/i18n/consumption.js`): with one bill added, the 12 months before it appear on Home's chart and Consumption's **kWh a day, by month** as lighter bars (`--bar-light`), **From your bill's history** / **Del historial de tu factura** in the legend and tooltip. Home's title and the price line count only bills; Consumption draws a printed month at its kWh ÷ the calendar month's days and keeps it out of the KPIs, trend and year-over-year table. With printed months among its bars, Consumption's footnote says "One bar per month" and its chart label "for each month" (`cons.foot.perMonth`, `cons.season.ariaMonths`). Simple says so in the footnote; with Explain on, a note names the bill the months come from. A month with its own bill always uses the bill; among printed histories, the newest bill's wins, month by month; a disagreement either way is listed in that note. Readings and Costs leave history months out. The history goes with its bill: deleting it, or Clear everything, removes the months.
+
+### Docs
+- `docs/DESIGN.md` §3.2, §3.3, §4, §5.1, §5.2 and §12.4; `docs/BILL-FORMATS.md` (page 4: how the values are paired, and what's assumed rather than verified); `CLAUDE.md` §3, §4 and §8.
+
+### Technical
+- **Checks**: `tools/check_parser.js` renders page 4 as positioned items (labels on one row, the year on the first and last, values listed by bar height, cents or dollars, a decoy figure above the heading and y-axis ticks left of the bars) and round-trips every sample with a 13-month history; `tools/check_calc.js` covers the newest-wins and bill-wins rules, the timeline fill and the month lengths; `tools/check_app.py` pushes a test PDF with that page through pdf.js and the review page (and one without page 4, which warns and still saves), then checks Home and Consumption with one bill, two bills a year apart, a disagreeing history, deletion and Clear everything, in both languages and levels, desktop and phone. New `tools/check_history_local.js` for the owner's real bills: pass/fail per file and whether overlapping months agree across bills, never a figure.
+
+## [0.9.0] — 2026-11-19
+
+### Adding bills
+- **PDFs only** (`UI.openImport`, `UI.importFiles` in `js/ui.js`; #63): bills come in only as the PDF the utility sends. The file picker offers PDFs only, and the `.json` way in (`UI.importText`, a bill list or an app export) is removed. "Add your bills (PDF or .json)" is now "Add your bills" on the first screen and in Settings.
+- **A file that isn't a PDF is named and turned away** (`js/i18n/import.js`, `js/views-import.js`): chosen or dropped on its own, a message says "“notes.json” isn't a PDF. Only bills in PDF format can be added." (or "None of these 2 files is a PDF…"). Chosen together with PDFs, the PDFs are read as usual and the other file gets its own card on the review page saying it was skipped, with a **Remove** button (`import.removeFile`; ES **Eliminar**). Before, a `.json` file was imported and any other file was ignored with "No PDF or .json file was chosen."
+
+### Settings
+- **Export (.json) removed** (`js/views-settings.js`, `Fingerprint.forExport` in `js/fingerprint.js`; #63): export existed only to be re-imported, and the bill PDFs already do that job, through the review page. The Data note and the Clear everything warning drop their export wording; the warning ends at "It cannot be undone.", since the app never keeps the PDFs. Bills already saved in a browser are kept as they are.
+- **Opened from a file** (`toast.samplesFile`): the message no longer suggests adding `samples/bills.json`; it says to open EnergíaPR from its web address.
+
+### Docs
+- `docs/DESIGN.md` §3.2 (option C removed), §3.3 and Settings; `docs/OPEN-QUESTIONS.md` Q1; `CLAUDE.md` §4, §6 (no export file names) and §8.
+
+### Technical
+- **Checks**: `tools/check_app.py` adds bills through `UI.addBills` instead of `UI.importText`; new checks that the picker accepts PDFs only, that a `.json` file alone (English) and two non-PDF files (Spanish) are named and turned away without opening the review page, and that a `.json` chosen with a PDF gets a skipped card. The export checks there and in `tools/check_fingerprint.js` are retired; the bills-with-no-account-number check now builds them directly.
+
+---
+
+## [0.8.3] — 2026-11-19
+
+### Settings
+- **"Preview · PR #N" on a pull request's branch** (#144, `appLabel()` in `js/core.js`, `shell.preview` in `js/i18n/core.js`, replacing `shell.pr`): while `data-pr` holds a number, the footer and Settings → About read only `Preview · PR #N`, with no app name and no version, the same in English and Spanish. A branch's version is set only just before merging, so the version it showed was `master`'s and could mislead testers. On `master` both still read "EnergíaPR vX.Y.Z". How `data-pr` is set and cleared is unchanged.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts): a branch's footer and Settings → About read "Preview · PR #N" (the same in English and Spanish), with no version.
+- **The app is live** (#129 follow-up): `README.md` (Status links mienergiapr.com; Hosting says the steps were done on 2026-11-19 and how to let someone in), `CLAUDE.md` §2, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9, repository-visibility row) and the comment at the top of `.github/workflows/deploy-pages.yml` no longer say hosting is off.
+- `README.md`: the version line drops "(in development)"; 0.x versions are official releases too (`CONTRIBUTING.md` §7).
+
+### Technical
+- **Checks** (`tools/check_app.py`): with `data-pr` set, the footer label and a line of Settings → About read exactly `Preview · PR #N`, with no version, in both languages and levels, at desktop and phone width; without it they read "EnergíaPR vX.Y.Z" and contain no "PR #".
+
+## 2026-11-19 · #129
+
+### Technical
+- **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder or a pull request number (`data-pr`). The custom domain is set in Settings → Pages, so the workflow doesn't name it. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
+
+### Docs
+- `README.md` (new **Hosting** section with the owner's one-time steps, the Access bypass that lets certificate renewals through, and what to do if GitHub still can't renew behind the proxy), `CONTRIBUTING.md` §7 (the app files are also the deploy list), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published. Q9 records the owner's choices: mienergiapr.com, with mienergiapr.app redirecting to it, and a Cloudflare Access sign-in in front of the site for now (README's Hosting steps say how and in what order).
+
+## [0.8.2] — 2026-11-18
+
+### Settings
+- **Settings no longer moves when Explain is switched** (#128, `js/ui.js`, `js/views-settings.js`): turning Explain on raised the space between page sections from 24 to 28 px on every page, so the Settings cards dropped 4 px with nothing new to show. A page can now say it reads the same at both levels (`oneLevel` in `registerView`); Settings does, so it keeps the Simple spacing. Pages with Detailed content are unchanged.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: a page with no Detailed content keeps the 24 px gap.
+
+### Technical
+- **Checks** (`tools/check_app.py`): at desktop and phone width, the first Settings card stays put on the page when Explain is switched, and every other page still follows the level (`level-simple` or `level-detailed` on `#main`). The comment on `registerView` says `oneLevel` sets the layout only, so a `oneLevel` page must not use `isDetailed()` or `tl()`.
+
+## 2026-11-18 · #143
+
+### Workflow
+- **Explain, not More detail, in the workflow docs** (`.github/pull_request_template.md`, `CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`): screenshots, issue forms and QA now ask for Explain off and on, the button that replaced the More detail switch in #140 (#142). The QA hints note that the button shows only once bills are loaded, and the bug form also names its Spanish label, *Explicar*.
+
+## [0.8.1] — 2026-11-18
+
+### Settings
+- **The pull request's number while on its branch** (#121, `appPr()` and `appLabel()` in `js/core.js`, `data-pr` on `index.html`'s `<html>` tag, `shell.pr` in `js/i18n/core.js`): the footer and Settings → About read "EnergíaPR vX.Y.Z · PR #N" while a pull request's branch is being tested, in both languages and levels, so it's clear which one is on screen. On `master`, `data-pr` is empty and only the version shows. `/draft-pr` sets the number in a commit right after opening a draft that changes app files, and the version commit before merging clears it. `set.about.version` is replaced by `appLabel()`. Exports keep the version only.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts, Before merging), §5 and §7 (Tags), `.claude/skills/draft-pr/SKILL.md` (step 5.4) and `.claude/skills/review-qa/SKILL.md` (step 5.2): the new step and the clearing.
+
+### Technical
+- **Tagging** (`tools/tag_versions.py`): a merge to `master` whose `index.html` still has a pull request number tags nothing and fails the run, like a leftover `X.Y.Z`. Checks in `tools/check_tag_versions.py` (28/28).
+- **Checks** (`tools/check_app.py`): footer and Settings → About show the version alone without `data-pr` and "· PR #N" with it, in both languages and both levels, desktop and phone.
+
+## [0.8.0] — 2026-11-18
+
+### Header
+- **Explain button** (#125, `js/ui.js`, `js/views-settings.js`, `index.html`): replaces the More detail switch in the header, the phone menu and Settings. Same size, shape and type as Add bills, white with a grey outline, placed right after it; a light bulb before the label is an outline when off and lit yellow (fill, orange outline, rays) when on; the button turns the data tag's grey when on. The label stays "Explain" / "Explicar" in both states; the tooltip is unchanged. With no bills loaded the button isn't shown (nothing to explain), and small phones then keep the wordmark, since no tag needs the room. The setting behind it (`detailLevel`) is unchanged, so nothing saved is affected. The Settings card is now titled **Explain** / **Explicar**, its button reads **Turn on** / **Turn off** (**Activar** / **Desactivar**) with the bulb lit for Turn on, and its text says what each state shows and points to "the Explain button at the top".
+- **Gear menu** (#122): the gear opens a menu with **Language** (an EN | ES pill, the same setting as Settings → Language), **Word guide** and **Settings**; the book button leaves the header. It closes on a choice (Settings too, when it is already open), Esc (focus goes back to the gear) or a click outside; switching the language keeps it open. It is a disclosure (a button with `aria-expanded` over ordinary buttons and links), not an ARIA menu. On phones the three rows sit at the end of the open menu, after **Add bills** and **Explain**, which share one row. Settings is **Configuración** in Spanish (was "Ajustes").
+- **Word guide** (#127): the definitions panel is titled **Word guide** / **Guía de palabras** (was "What the words mean"), matching its menu row; a click or tap outside closes it with a short fade (none under reduced motion), and reopening it during the fade keeps it open; a click inside keeps it open.
+- **Data tag** (#126): **Example bills** gets an orange ring instead of the filled amber dot; **Your bills** keeps the green dot. The tag is as tall as the buttons (36 px, 44 px on touch screens).
+- **Copy** (`js/i18n/core.js`, `js/i18n/settings.js`): `shell.explain`, `shell.explainTip`, `shell.gearMenu`, `shell.language`, `set.level.on`, `set.level.off` added; `shell.moreDetail` and `shell.moreDetailTip` removed; `defs.title`, `tab.settings` (es), `set.title` (es), `set.level.title` and `set.level.text` changed.
+
+### Docs
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-17 decisions (Explain button, gear menu, Word guide, data tag), revising Q22 and Q23. `docs/VISUAL-DESIGN.md` §1–§4, §5, §6 and §9, `docs/DESIGN.md` §1, §5 and §5.4, `README.md` and `CLAUDE.md` §2–§4 describe the new header.
+
+### Technical
+- **Checks** (`tools/check_app.py`): on every page, both languages and levels, desktop and phone: Explain's label, pressed state, bulb and height against Add bills, and toggling; the gear menu's rows, language switching both ways, Esc and click outside; the Word guide's title, click inside, click outside with the fade, and Esc; the example tag's hollow ring; no button label wraps in the phone menu; Settings' Explain card and Language follow the header.
+
+## 2026-11-18 · #139
+
+### Docs
+- **Design images and screenshots in pull requests** (#138) — the pull request template gets an optional **Design** heading under **What changed**, before **Behavior**, for the boards agreed on a design canvas; **Behavior** now shows screenshots of the build and where it differs from the design. The images live on the new `design-images` branch, one folder per issue, which never merges, so `master` and the Pages site don't grow; links point at a commit so they keep working after a branch is deleted. `CONTRIBUTING.md` §3 (the branch) and §4 (Images), and `CLAUDE.md` §0, which replaces "screenshots can't be attached from a session" with how Claude adds them (after asking for access to the contributor's Downloads folder). Designs go in pull requests only, never in issues. Pull request descriptions may now fold long content, such as tall images, into collapsed `<details>` blocks (`CONTRIBUTING.md` §4).
+
+### Technical
+- `/draft-pr` gets a step that exports the agreed boards, takes the screenshots, commits them to `design-images` and links them in the description.
+
+## 2026-11-18 · #137
+
+### Docs
+- **`screen: phone` label** (`CONTRIBUTING.md` §2, Labels): lists the new label and when to add it: the work changes how the app looks or works on a phone (the phone menu, narrow-screen layouts, touch sizes, the on-screen keyboard), not just tested at phone width. Like a page label, it doesn't mean phones only. Closes #136.
+
+## [0.7.16] — 2026-11-18
+
+### Shell
+- **Data tag beside the phone menu button** (`index.html`, `js/ui.js`) — at 760 px and narrower the tag that says whose data is on screen sat inside the closed menu, so with the banner gone nothing on screen said the figures were invented. It now stays beside the menu button with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*) and dot; the menu no longer repeats it. The phone header keeps to one line down to 320 px (8 px between items); at 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits. `docs/VISUAL-DESIGN.md` §4 updated.
+- **The tag's count shows on hover, tap and keyboard focus** (`index.html`, `js/ui.js`, `js/init.js`) — the count ("24 example bills") was a native `title` tooltip, which never shows on touch screens and only after a pause with a mouse. It is now a small ink tooltip under the tag, shown right away on hover, on a tap and on keyboard focus; a tap elsewhere hides it, and Esc hides it until the tag is left. On phones it lines up with the header's right edge so it never runs off the screen. `docs/VISUAL-DESIGN.md` §4 updated.
+- **Phone menu closes when you tap the tab you're on, the logo or Add bills** (`js/init.js`, `js/ui.js`) — the menu only closed when the page changed, so tapping the tab already open, the logo on Home, or **Add bills** (which opens the file picker) left it open over the page. One click listener on the header now closes it for any link there (tabs, the logo, Settings) and **Add bills**, and moves keyboard focus to the menu button, since the tapped control is re-rendered away (as Esc already did). `docs/VISUAL-DESIGN.md` §4 updated.
+
+### Technical
+- `tools/check_app.py` — exactly one data tag is visible at each width, with its full label, on phones beside the menu button with the menu closed, and the phone header stays on one line at 390 and 320 px (wordmark hidden at 320, shown at 420).
+- `tools/check_app.py` — the tag's tooltip shows the count on hover and on a tap (also on a touch screen with no hover), stays inside the screen, and hides on a tap elsewhere and on Esc.
+- `tools/check_app.py` — on phones, the menu must close after tapping the current tab, the logo on Home and **Add bills**, with focus on the menu button; with the menu open, still exactly one data tag is visible.
+
+## 2026-11-17 · #111
+
+### Technical
+- **Help for the tagging script** (`tools/tag_versions.py`): `-h` and `--help` print its usage and stop. Before, the script ignored options it didn't know, so asking for help ran it for real and tagged every untagged version in the current branch's history (locally; nothing is pushed without `--push`). The usage lists the new option. Closes #110.
+- **Checks** (`tools/check_tag_versions.py`): both options on a throwaway repository with untagged versions print the usage, exit 0 and create no tag. They fail on the previous version.
+
+## [0.7.15] — 2026-11-17
+
+### Consumption
+- **Bar values no longer run together on phones** (#102, `js/views-consumption.js`, `UI.chartBox` and `ChartKit.barValues` in `js/ui.js`): on **kWh a day, by month**, the values of two neighbouring tall bars could touch on a phone and read as one number ("47.347.3"): the chart was squeezed into 760 px, so each bar (21 px) was narrower than its value ("47.3" is 28 px at 11 px). Each month now gets at least 42 px, so with many months the chart scrolls further sideways instead: bars are 30 px on phones, every value fits inside its bar at the usual size, with its decimal, and about 7 months are in view instead of 10. `UI.chartBox` takes an optional minimum width for this. As a backstop for values too long to fit even so, one that would come within 4 px of a value already drawn is left out (the tooltip still shows it), placing the Highest month first, then newest to oldest. Desktop is unchanged. A side effect: in Spanish, the AC-season band's label ("Temporada de aire acondicionado") is no longer cut off on phones.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §7: the chart's minimum width per month and the backstop.
+
+### Technical
+- **Checks** (`tools/check_app.py`): on phones, every value is labelled, fits inside its bar and touches none; with values too long to fit, some are left out while the amber and newest bars keep theirs; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
+
+## [0.7.14] — 2026-11-17
+
+### Technical
+- **`Calc.seasonality` removed** (#114): since v0.7.13 the Consumption chart draws `Calc.timeline`, and no page called `Calc.seasonality` (the mean kWh a day per calendar month) any more. Removed from `js/calc.js` with its check in `tools/check_calc.js`; `CLAUDE.md` §3 describes `calc.js` without it. No change in the app.
+
 ## 2026-11-17 · #113
 
 ### Docs

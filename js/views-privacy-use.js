@@ -5,7 +5,7 @@
  *  - The three codes: what each is made from, how it's scrambled and what is saved (real output for an invented
  *    account number, the same example as page 1).
  *  - Your data is…: four plain promises.
- * Like page 1, "More detail" is always on here (detailLocked).
+ * Like page 1, Explain is always on here (detailLocked).
  */
 'use strict';
 
@@ -35,6 +35,7 @@ const PrivacyUse = {
     { id: 'tariff', pages: ['costs'] },
     { id: 'balance', pages: ['costs'] },
     { id: 'comparison', pages: ['consumption'] },
+    { id: 'history', pages: ['home', 'consumption'] },
     { id: 'account', pages: ['settings'] },
     { id: 'codes', pages: ['settings'] }
   ],

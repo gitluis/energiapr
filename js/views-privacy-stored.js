@@ -3,7 +3,7 @@
  * here as SVG, so its labels go through t()), redrawn top to bottom on phones. Pointing at a piece fills the panel
  * beside it; moving off the picture clears the highlight and keeps the panel. On phones the panel is a bottom sheet
  * opened by a tap. Then a table of where data goes, where to check it in the browser, and how to erase it.
- * "More detail" is always on here (detailLocked).
+ * Explain is always on here (detailLocked).
  */
 'use strict';
 

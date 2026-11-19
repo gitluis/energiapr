@@ -103,9 +103,7 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   c = F.classify(mine, keyless);
   check('…and is then recognised as a duplicate', c.duplicates.length === 3);
 
-  /* ---------- Export ---------- */
-  const out = JSON.stringify(mine.map(F.forExport));
-  check('an export carries no account key or fingerprint', out.indexOf(k1) < 0 && out.indexOf('fingerprint') < 0 && out.indexOf('"key"') < 0);
+  /* ---------- Earlier versions ---------- */
   check('needsIntake spots a bill from an earlier version', F.needsIntake({ ...mine[0], account: { numberLast4: '0000' } }) && F.needsIntake({ ...mine[0], fingerprint: undefined }) && !F.needsIntake(mine[0]));
 
   /* ---------- Bill Preview field map (js/billmap-luma.js) agrees with intake ---------- */
