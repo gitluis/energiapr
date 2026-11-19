@@ -112,7 +112,7 @@ energiapr/
 │   ├── check_samples.py  ← Verifies every sample's arithmetic
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
 │   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text)
-│   ├── check_fingerprint.js ← Node: js/fingerprint.js (hashing, account keys, intake, duplicates)
+│   ├── check_bill_hash.js ← Node: js/bill-hash.js (hashing, account keys, intake, duplicates)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (JSON and PDF)
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
@@ -123,7 +123,7 @@ energiapr/
     ├── pdf-text.js       ← Loads pdf.js on demand (pinned + SRI) and turns a PDF into lines of text per page
     ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
     ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost
-    ├── fingerprint.js    ← Account key, bill and content fingerprints, intake (drops identifying fields)
+    ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers
     ├── views-home.js     ← Home
@@ -134,7 +134,7 @@ energiapr/
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → fingerprint → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings in the gear menu. A new page adds its own files, slots and row in this tree.
 
@@ -187,6 +187,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
 - **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on the app files on `master` are published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
+- **No file the site serves named like a tracker** (fingerprint, analytics, track, beacon, telemetry, advert, ad or ads): ad-block lists block it by name and the app can't open (#146). `tools/check_app.py` checks every served file.
 - No hard-coded rates, tiers or clause lists in code.
 - No numbers in `reference/*` or in explainer copy without a cited source and date.
 - No new place that stores data without updating the "Clear everything" path in Settings.
@@ -201,7 +202,7 @@ Run before every PR:
 python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
 node tools/check_parser.js       # parser vs the samples rendered as text (layout per docs/BILL-FORMATS.md)
-node tools/check_fingerprint.js  # hashing, account keys, what intake drops, duplicates
+node tools/check_bill_hash.js  # hashing, account keys, what intake drops, duplicates
 python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
 ```
@@ -210,6 +211,7 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - load all 24 samples → every view renders without console errors;
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
+- a file blocked the way an ad blocker does it shows the "didn't load" notice, not a blank page, and no served file has a name ad-block lists match (#146);
 - the import flow: a bill added twice, a changed bill (keep and replace), a second account, nothing identifying in storage or exports, bills saved by an earlier version;
 - parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, and `check_app.py` pushes a throwaway text PDF through the whole flow; neither proves the layout. That is done by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 

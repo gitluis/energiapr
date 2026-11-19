@@ -1,6 +1,13 @@
 /* EnergíaPR — init.js: boot. Loaded last. */
 (function boot() {
   'use strict';
+  // A file of the app that didn't load (an ad blocker, a dropped connection) would leave a blank page: say so instead (#146).
+  // typeof rather than window[name]: the app's globals are const, which aren't properties of window.
+  const parts = [typeof State, typeof I18N, typeof Profile, typeof Calc, typeof Fingerprint, typeof PdfText,
+    typeof ParserLuma, typeof DB, typeof UI, typeof ChartKit, typeof Chart];
+  const shellText = () => typeof I18N !== 'undefined' && !!(I18N.dict.en || {})['shell.blocked'];   // js/i18n/core.js
+  if (parts.indexOf('undefined') >= 0 || !shellText()) { showBlocked(); return; }
+
   State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
   State.detailLevel = lsGet('detailLevel', 'simple') === 'detailed' ? 'detailed' : 'simple';
   document.documentElement.lang = State.lang;
@@ -72,4 +79,24 @@
       if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt);
     });
   });
+
+  /** The "part of the app didn't load" notice, in the visitor's language. Without core.js or the shell's
+   *  translations (the files that may be missing), both languages. */
+  function showBlocked() {
+    // Copy of 'shell.blocked' in js/i18n/core.js, for when the translations didn't load. Keep the two the same.
+    const BLOCKED = {
+      en: "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
+      es: 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.'
+    };
+    const main = document.querySelector('#main');   // core.js's $() may be what's missing
+    let html;
+    if (typeof t === 'function' && typeof lsGet === 'function' && shellText()) {
+      State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
+      document.documentElement.lang = State.lang;
+      html = `<p>${escapeHtml(t('shell.blocked'))}</p>`;
+    } else {
+      html = ['en', 'es'].map(l => `<p lang="${l}">${BLOCKED[l]}</p>`).join('');
+    }
+    main.innerHTML = `<div class="flag tone-warn boot-blocked" role="alert"><span>${html}</span></div>`;
+  }
 })();
