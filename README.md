@@ -18,15 +18,15 @@ Your bills never leave your browser. There's no server, no account and nothing i
 
 In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings** and **Settings**, plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
 
-The app will be published on GitHub Pages at its own domain (below). Until then, open `index.html` in a browser, then choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
+The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign-in for now (below). It also runs by opening `index.html` in a browser; either way, choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
 
 ## Hosting
 
 Every merge to `master` publishes the app to GitHub Pages through `.github/workflows/deploy-pages.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
 
-For now the site sits behind **Cloudflare Access**: visitors sign in with an email on the owner's list and a one-time code. It is a gate, not secrecy: GitHub's servers can still be reached directly, which is fine because the site holds only the app and the example bills, never anyone's bills. Deleting the Access application opens the site to everyone.
+For now the site sits behind **Cloudflare Access**: visitors sign in with an email on the owner's list and a one-time code. It is a gate, not secrecy: GitHub's servers can still be reached directly, which is fine because the site holds only the app and the example bills, never anyone's bills. Deleting the Access application opens the site to everyone. To let someone in, add their email to the Access application's Allow policy; the Free plan counts up to 50 people who sign in.
 
-The workflow does nothing until the owner switches it on, once, in this order:
+The owner switched it on (2026-11-19) with these one-time steps, in this order; they stay here for setting it up again:
 
 1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*), with Cloudflare's proxy **off** (grey cloud) so GitHub can issue the certificate. A Pages site takes one custom domain, so any other domain for the app is a redirect at the DNS provider, not a second site.
 2. **Settings → Pages:** set **Source** to **GitHub Actions**, enter the custom domain, and tick **Enforce HTTPS** once GitHub has issued the certificate.
