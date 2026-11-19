@@ -9,7 +9,7 @@ const State = {
   bills: [],          // raw bill records as imported (immutable, DESIGN.md §4)
   billOverrides: {},  // user corrections by bill id (review card, later)
   source: null,       // 'sample' | 'user' | null
-  salt: null,         // account-key salt (js/fingerprint.js); null until an account number is seen
+  salt: null,         // account-key salt (js/bill-hash.js); null until an account number is seen
   loaded: false,      // true once stored bills have been read
   lang: 'en',
   detailLevel: 'simple',

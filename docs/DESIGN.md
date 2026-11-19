@@ -64,7 +64,7 @@ _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position
 
 ### 3.3 Data hygiene the importer must do
 
-- **Duplicate detection**: every bill gets two fingerprints (`js/fingerprint.js`), both SHA-256:
+- **Duplicate detection**: every bill gets two fingerprints (`js/bill-hash.js`), both SHA-256:
   - **Bill fingerprint** = utility profile + account key + period start + period end. It answers "is this the same bill?".
   - **Content fingerprint** = kWh + this period's charges + reading type. It answers "is it the same version of that bill?".
   - Same bill, same content → **skipped** ("You already added this bill"). Same bill, different content → the utility corrected or reissued it, so the user is **asked once per import** whether to replace it; "no" (or Esc) keeps what is stored. A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, never as a second bill for the month. Nothing is ever double counted.

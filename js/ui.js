@@ -286,7 +286,7 @@ const UI = {
   },
 
   /**
-   * Strips identifying fields and works out account keys (js/fingerprint.js). Every bill passes
+   * Strips identifying fields and works out account keys (js/bill-hash.js). Every bill passes
    * through here before it is stored. opts.keepKey: these bills were already stored in this browser.
    */
   intake(raws, opts) {

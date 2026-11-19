@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* Checks js/fingerprint.js: the SHA-256 against Node's crypto, account keys, what intake drops,
+/* Checks js/bill-hash.js: the SHA-256 against Node's crypto, account keys, what intake drops,
  * and how duplicates, changed bills and second accounts are told apart.
- * Every account number, name and address here is invented. Run: node tools/check_fingerprint.js
+ * Every account number, name and address here is invented. Run: node tools/check_bill_hash.js
  * Node only (no npm packages). Exit code 1 on any failure.
  */
 'use strict';
@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const nodeCrypto = require('crypto');
 const root = path.join(__dirname, '..');
-const F = require(path.join(root, 'js', 'fingerprint.js'));
+const F = require(path.join(root, 'js', 'bill-hash.js'));
 const samples = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
 
 let fails = 0;

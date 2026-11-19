@@ -65,7 +65,7 @@ const DB = {
   },
 
   /**
-   * Replaces the stored bills. salt is the account-key salt (js/fingerprint.js), null until an
+   * Replaces the stored bills. salt is the account-key salt (js/bill-hash.js), null until an
    * account number has been seen. Resolves { ok, persisted } — persisted is false if neither store worked.
    */
   save(bills, source, salt) {
