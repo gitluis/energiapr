@@ -17,7 +17,7 @@ registerView('settings', {
 
 const SettingsView = {
   _confirm: false,
-  _waiting: false,    // Clear everything is waiting for another tab to let go of the database
+  _waiting: false,    // Erase data is waiting for another tab to let go of the database
 
   seg(name, options, current) {
     return `<div class="seg" role="group" aria-label="${escapeAttr(t('set.' + name + '.title'))}">
@@ -112,7 +112,7 @@ const SettingsView = {
     });
   },
 
-  /** In-memory state back to a fresh start, once everything was deleted in this tab or in another one (Bus 'db-deleted'). */
+  /** In-memory state back to a fresh start, once the data was erased in this tab or in another one (Bus 'db-deleted'). */
   showCleared(msgKey, tone) {
     UI._gen++;                                     // loads and imports started before this must not save
     const ask = $('#ask');
