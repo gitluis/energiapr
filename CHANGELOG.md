@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.2] — 2026-11-19
 
 ### Settings
 - **"Clear everything" is now "Erase data"** (#148; `js/i18n/settings.js`): the button in **Your data** names what it removes. Spanish **Borrar todo** is now **Borrar datos**. The words around it follow: the confirm reads "This erases all bill data and settings saved in this browser. It can't be undone." (ES "Esto borra todos los datos de facturas y la configuración guardados en este navegador. No se puede deshacer.") and its button is **Erase data** (was "Delete everything"); the toasts say "Your data was erased from this browser." (ES "Se borraron tus datos de este navegador."), also when it was done in another tab; the "close your other tabs" and "could not be" messages say erasing/erased; Settings → Privacy says "Erase data" removes your bills. What the button erases is unchanged.
