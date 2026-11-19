@@ -149,7 +149,7 @@ Only @gitluis changes repository settings; any change to a ruleset is recorded h
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-**App files:** what the app loads: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too.
+**App files:** what the app loads: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too. `.github/workflows/deploy-pages.yml` publishes exactly these to GitHub Pages, so a new file or folder the app loads is added to both lists.
 
 **No version:** a pull request that changes no app files, such as docs, `CONTRIBUTING.md`, `CLAUDE.md`, `README.md`, skills, `.github/` (templates and workflows), `tools/` or samples the app doesn't load, gets no version and no tag. Its entry is headed with the merge date and its number instead, with no square brackets, so it's never read as a version:
 

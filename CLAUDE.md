@@ -65,7 +65,7 @@ Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the 
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | A first visit opens in Spanish when the browser's first language is Spanish, in English otherwise (`browserLang()` in `js/core.js`); the choice made in the header's gear menu or in Settings is saved and wins after that. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** To be hosted on **GitHub Pages from `master`** once the owner switches Pages on (it isn't yet; GitHub Pro allows Pages from a private repository). That site will be public even though the repository is private, and Pages will serve every file on `master` (docs included), not only the app; that is fine, because bills are loaded in the visitor's browser and never reach the site. Until then the app runs by opening `index.html` locally, which stays a supported fallback afterwards (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-pages.yml` publishes `master` on every merge, but only the app files (`CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. It is off until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` (`README.md`, Hosting). The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -86,6 +86,7 @@ energiapr/
 │   ├── ISSUE_TEMPLATE/   ← Issue forms: bug.yml, feature.yml, task.yml; config.yml turns blank issues off
 │   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
 │   └── workflows/
+│       ├── deploy-pages.yml ← Publishes the app files to GitHub Pages on each merge to `master` (§2)
 │       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs (§0)
@@ -174,7 +175,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import` (the last two are not tabs). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
-- Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps on the same origin (GitHub Pages serves every `gitluis.github.io` project from one origin).
+- Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`), export files `utility-bills-export-<YYYY-MM-DD>.json` with `format: 'utility-bills'`. They stay specific enough not to collide with other apps should the app ever share an origin (GitHub Pages serves every `gitluis.github.io` project from one origin; the app's own domain avoids that, §2).
 - i18n keys: `tab.home.title`, `clause.FCA.name`, `clause.FCA.meaning`, `flag.estimated`; per-level copy `home.simple.*` / `home.detailed.*`; definitions `def.<id>.term` / `def.<id>.text`.
 
 ---
@@ -184,7 +185,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - No npm, bundler, build step, ES modules, TypeScript, framework.
 - No runtime network calls (keeps the privacy promise and offline use).
 - No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
-- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on every file on `master` is published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
+- **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on the app files on `master` are published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
 - No hard-coded rates, tiers or clause lists in code.
 - No numbers in `reference/*` or in explainer copy without a cited source and date.

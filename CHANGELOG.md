@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-11-19 · #129
+
+### Technical
+- **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder or a pull request number (`data-pr`). The custom domain is set in Settings → Pages, so the workflow doesn't name it. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
+
+### Docs
+- `README.md` (new **Hosting** section with the owner's one-time steps, the Access bypass that lets certificate renewals through, and what to do if GitHub still can't renew behind the proxy), `CONTRIBUTING.md` §7 (the app files are also the deploy list), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published. Q9 records the owner's choices: mienergiapr.com, with mienergiapr.app redirecting to it, and a Cloudflare Access sign-in in front of the site for now (README's Hosting steps say how and in what order).
+
 ## [0.8.2] — 2026-11-18
 
 ### Settings
