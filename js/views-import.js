@@ -24,7 +24,7 @@ registerView('import', {
 });
 
 const ImportView = {
-  drafts: [],   // { key, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' }
+  drafts: [],   // { key, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' | 'notPdf' }
   _seq: 0,
   _saving: false,   // a Save is running: a second click would queue the same bills again (UI.addBills)
 

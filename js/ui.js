@@ -307,7 +307,7 @@ const UI = {
   _importing: Promise.resolve(),
 
   /**
-   * Adds bills to the workspace, from a .json file or the PDF review page. Reconciles each (warnings
+   * Adds bills to the workspace, from the PDF review page. Reconciles each (warnings
    * recorded, never "fixed"), strips identifying fields (UI.intake), keeps one account (Q7) by
    * account key, then sorts by fingerprint (DESIGN.md §3.3): a bill already here is skipped, one
    * that changed is replaced only if the user says so. Own bills replace the samples.
