@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-11-19 · #129
 
 ### Technical
 - **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder or a pull request number (`data-pr`). The custom domain is set in Settings → Pages, so the workflow doesn't name it. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
