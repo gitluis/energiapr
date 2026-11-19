@@ -161,7 +161,7 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
-  /** True while Clear everything waits for another tab, and then says to close it: a save now would put bills back
+  /** True while Erase data waits for another tab, and then says to close it: a save now would put bills back
    * once the delete finishes. Callers stop when it returns true. */
   refuseWhileDeleting() {
     if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);

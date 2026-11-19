@@ -41,7 +41,7 @@ const DB = {
       };
       req.onerror = () => reject(req.error);
     });
-    // Forget it once settled, unless Clear everything already dropped it and a newer open took its place.
+    // Forget it once settled, unless Erase data already dropped it and a newer open took its place.
     const done = () => { if (DB._opening === shared) DB._opening = null; };
     const shared = opening.then(db => { done(); return db; }, e => { done(); throw e; });
     DB._opening = shared;
