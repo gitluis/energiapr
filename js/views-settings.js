@@ -131,7 +131,7 @@ const SettingsView = {
     });
   },
 
-  /** localStorage as it was before a Clear everything that then failed: bills, source, salt, language, level. */
+  /** localStorage as it was before an Erase data that then failed: bills, source, salt, language, level. */
   restoreLocal() {
     lsSet('bills', State.bills);
     lsSet('source', State.source);
@@ -140,13 +140,13 @@ const SettingsView = {
     lsSet('detailLevel', State.detailLevel);
   },
 
-  /** True while this page still shows anything Clear everything resets: bills, a language or a level. */
+  /** True while this page still shows anything Erase data resets: bills, a language or a level. */
   hasState() {
     return !!(State.bills.length || State.source || State.lang !== 'en' || State.detailLevel !== 'simple');
   },
 
   /**
-   * Everything was deleted in another tab (Bus 'db-deleted', or its localStorage keys removed): show the cleared
+   * Your data was erased in another tab (Bus 'db-deleted', or its localStorage keys removed): show the cleared
    * state once, however many of those signals arrive.
    */
   clearedElsewhere() {

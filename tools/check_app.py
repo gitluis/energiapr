@@ -520,11 +520,11 @@ def check_clear_everything(browser, args, base, fails):
         load_samples(page, base)
         page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
         clear_everything(page, base)
-        # The message is in the language in use when Clear everything was clicked (Spanish), then the page is English.
+        # The message is in the language in use when Erase data was clicked (Spanish), then the page is English.
         try:
             page.wait_for_function("!$('#toast').hidden && $('#toast').textContent === I18N.dict.es['set.data.cleared']", timeout=5000)
         except PlaywrightError:
-            fails.append(f"{tag} no 'Se borró todo' toast in Spanish (got {page.inner_text('#toast')!r})")
+            fails.append(f"{tag} no 'Se borraron tus datos' toast in Spanish (got {page.inner_text('#toast')!r})")
         left = page.evaluate(STORED_JS)
         if left["db"]:
             fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
@@ -560,7 +560,7 @@ def check_clear_everything(browser, args, base, fails):
         other.close()
 
         # A tab with no database connection (IndexedDB blocked there) hears about it through localStorage.
-        tag = "[clear everything, other tab without a database connection]"
+        tag = "[erase data, other tab without a database connection]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
@@ -644,7 +644,7 @@ def check_clear_everything(browser, args, base, fails):
         check_reload_empty(page, tag, fails)
 
         # A delete that fails keeps the bills, and puts localStorage back, so a reload keeps the language and level.
-        tag = "[clear everything, the delete fails]"
+        tag = "[erase data, the delete fails]"
         load_samples(page, base)
         page.evaluate("setLang('es'); setDetailLevel('detailed')")
         page.evaluate(FAIL_DELETE_JS)
