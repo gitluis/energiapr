@@ -63,7 +63,7 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
 1. Follow the steps in #N on this branch → you should see *What should happen* from #N.
 2. Click **<label>** → you should see ...
 <!-- Bugs first: one step per closed bug, repeating its issue's steps.
-     Then the main change, persistence (reload, Clear everything), and regressions.
+     Then the main change, persistence (reload, Erase data), and regressions.
      Cover Explain off/on (shown only with bills loaded), EN/ES and phone width where touched.
      Docs-only: list what to read and what to check. -->
 

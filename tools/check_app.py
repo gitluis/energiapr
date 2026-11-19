@@ -39,11 +39,11 @@ that breaks every later chart is caught. Both test charts must be on screen and
 checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
 page render can destroy them while they're checked.
 
-Clear everything (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
+Erase data (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
 and a reload starts again with 0 bills, both alone and with a second tab open (which must let go
 of the database and show the cleared state). When a tab won't let go (an older EnergíaPR), it must
 say to close the other tabs instead of reporting success, lock Load sample bills, Import and
-Clear everything so nothing is saved meanwhile, and finish once that tab closes.
+Erase data so nothing is saved meanwhile, and finish once that tab closes.
 
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
@@ -53,7 +53,7 @@ second account, samples kept apart from own bills (a file that mixes both includ
 identifying in storage, bills saved by an earlier version (and a migration that fails),
 the question dialog with a question already open or without showModal (the confirm box), two imports at
 once (one after the other, both kept; also bills saved from the PDF review page, and the example bills,
-behind an open question), and Clear everything.
+behind an open question), and Erase data.
 Every account number, name and address used is invented.
 
 Blocked files (#146): with an app file blocked the way an ad blocker does it (bill-hash.js, ui.js,
@@ -540,7 +540,7 @@ def open_page(browser, args, errors, **ctx_opts):
     return ctx, watch(ctx.new_page(), errors)
 
 
-# Clear everything (Settings): what's left in this browser. The database is listed while it exists; every
+# Erase data (Settings): what's left in this browser. The database is listed while it exists; every
 # utility-bills.* localStorage key counts.
 STORED_JS = """() => indexedDB.databases().then(dbs => ({
   db: dbs.some(d => d.name === 'utility_bills_db'),
@@ -548,7 +548,7 @@ STORED_JS = """() => indexedDB.databases().then(dbs => ({
 }))"""
 
 # A connection that ignores another tab's request to delete the database, like a tab still running an
-# EnergíaPR from before v0.4.7: Clear everything is blocked until it closes.
+# EnergíaPR from before v0.4.7: Erase data is blocked until it closes.
 HOLD_DB_JS = """() => new Promise((resolve, reject) => {
   const req = indexedDB.open('utility_bills_db');
   req.onsuccess = () => { window.__heldDb = req.result; resolve(true); };
@@ -565,7 +565,7 @@ def load_samples(page, base, timeout=10000):
 
 
 def clear_everything(page, base):
-    """Clicks Clear everything, then Delete everything, on the page's Settings."""
+    """Clicks Erase data, then the confirm's Erase data, on the page's Settings."""
     if "#/settings" not in page.url:
         page.goto(f"{base}#/settings")
     page.click("[data-action=clear]", timeout=5000)
@@ -578,7 +578,7 @@ def wait_toast(page, key, timeout=5000):
 
 
 def check_reload_empty(page, tag, fails):
-    """After Clear everything, a reload must finish loading with no bills and an empty database again."""
+    """After Erase data, a reload must finish loading with no bills and an empty database again."""
     page.reload()
     try:
         page.wait_for_function("State.loaded === true", timeout=5000)
@@ -592,7 +592,7 @@ def check_reload_empty(page, tag, fails):
 
 
 def check_clear_everything(browser, args, base, fails):
-    """Clear everything deletes the database and every utility-bills.* key, in one tab and with a second one open.
+    """Erase data deletes the database and every utility-bills.* key, in one tab and with a second one open.
 
     One tab: deleted, and a reload recreates an empty database with 0 bills. Two tabs: the second tab lets go
     of the database so the delete isn't blocked, and shows the cleared state, so it can't write the old bills
@@ -602,26 +602,42 @@ def check_clear_everything(browser, args, base, fails):
     errors = []
     ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
     try:
-        tag = "[clear everything, one tab]"
+        tag = "[erase data, one tab]"
         page.goto(base)
         page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
         load_samples(page, base)
         page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
+        # The button and its confirm say Erase data / Borrar datos (#148).
+        page.goto(f"{base}#/settings")
+        for lang, want in (("en", "Erase data"), ("es", "Borrar datos")):
+            page.evaluate(f"setLang('{lang}')")
+            page.click("[data-action=clear]", timeout=5000)
+            got = page.evaluate("[$('[data-action=clear]').textContent.trim(), $('[data-action=clear-yes]').textContent.trim()]")
+            if got != [want, want]:
+                fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {want!r}")
+            # Soft red, not the amber of warnings: text --danger-ink, border --danger-line.
+            red = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-line')]; probe.remove(); return r; }""")
+            if red != [True, True]:
+                fails.append(f"{tag} {lang}: the Erase data button isn't --danger-ink text with a --danger-line border ({red})")
+            page.click("[data-action=clear-no]", timeout=5000)
+        page.evaluate("setLang('es')")
         clear_everything(page, base)
         try:
             wait_toast(page, "set.data.cleared")
         except PlaywrightError:
-            fails.append(f"{tag} no 'Everything was deleted' toast")
+            fails.append(f"{tag} no 'Your data was erased' toast")
         left = page.evaluate(STORED_JS)
         if left["db"]:
-            fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
+            fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         if left["keys"]:
             fails.append(f"{tag} localStorage keys left: {', '.join(left['keys'])}")
         if page.evaluate("State.bills.length || State.lang !== 'en' || State.detailLevel !== 'simple'"):
             fails.append(f"{tag} the page doesn't show the cleared state (bills, language or level kept)")
         check_reload_empty(page, tag, fails)
 
-        tag = "[clear everything, second tab open]"
+        tag = "[erase data, second tab open]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
@@ -630,20 +646,20 @@ def check_clear_everything(browser, args, base, fails):
         try:
             wait_toast(page, "set.data.cleared")
         except PlaywrightError:
-            fails.append(f"{tag} no 'Everything was deleted' toast (the delete is blocked by the other tab)")
+            fails.append(f"{tag} no 'Your data was erased' toast (the delete is blocked by the other tab)")
         if page.evaluate(STORED_JS)["db"]:
-            fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
+            fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         try:
             other.wait_for_function("State.bills.length === 0", timeout=5000)
             if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
-                fails.append(f"{tag} the other tab doesn't say everything was deleted in another tab")
+                fails.append(f"{tag} the other tab doesn't say the data was erased in another tab")
         except PlaywrightError:
             fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
         check_reload_empty(page, tag, fails)
         other.close()
 
         # An import waiting on its question in the other tab must not save the old bills back once it is answered.
-        tag = "[clear everything, question open in another tab]"
+        tag = "[erase data, question open in another tab]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
@@ -658,19 +674,19 @@ def check_clear_everything(browser, args, base, fails):
         wait_toast(page, "set.data.cleared")
         other.wait_for_function("State.bills.length === 0", timeout=5000)
         if other.evaluate("$('#ask').open"):
-            fails.append(f"{tag} the question is still open in the other tab after everything was deleted")
+            fails.append(f"{tag} the question is still open in the other tab after the data was erased")
             other.click("#ask [data-ask=yes]")
         if other.evaluate("window.__imp") is not False:
-            fails.append(f"{tag} the import went ahead after everything was deleted")
+            fails.append(f"{tag} the import went ahead after the data was erased")
         if other.evaluate("window.__imp2") is not False:
-            fails.append(f"{tag} an import queued behind the question ran after everything was deleted")
+            fails.append(f"{tag} an import queued behind the question ran after the data was erased")
         other.wait_for_timeout(300)
         if other.evaluate("State.bills.length"):
             fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills again")
         check_reload_empty(page, tag, fails)
         other.close()
 
-        tag = "[clear everything, blocked by a tab that won't close]"
+        tag = "[erase data, blocked by a tab that won't close]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
@@ -685,7 +701,7 @@ def check_clear_everything(browser, args, base, fails):
             fails.append(f"{tag} no toast saying to close the other EnergíaPR tabs")
         page.wait_for_timeout(300)
         if page.evaluate("$('#toast').textContent === t('set.data.cleared')"):
-            fails.append(f"{tag} reports 'Everything was deleted' while the delete is still blocked")
+            fails.append(f"{tag} reports 'Your data was erased' while the delete is still blocked")
         if page.evaluate("State.bills.length") != len(BILLS):
             fails.append(f"{tag} shows the cleared state while the bills are still stored")
         enabled = [a for a in ("samples", "import", "clear") if not page.is_disabled(f"#main [data-action={a}]")]
@@ -709,7 +725,7 @@ def check_clear_everything(browser, args, base, fails):
         check_reload_empty(page, tag, fails)
     except PlaywrightError as e:
         fails.append(f"{tag} could not be checked ({first_line(e)})")
-    fails += [f"[clear everything] {e}" for e in errors]
+    fails += [f"[erase data] {e}" for e in errors]
     ctx.close()
 
 
@@ -1046,14 +1062,14 @@ def check_import(page, base, fails):
     except PlaywrightTimeout:
         bad(f"example bills after the question: {count()} bills, source {page.evaluate('State.source')}")
 
-    # Clear everything removes the salt too.
+    # Erase data removes the salt too.
     page.goto(f"{base}#/settings")
     page.click("[data-action=clear]")
     page.click("[data-action=clear-yes]")
     page.wait_for_function("State.bills.length === 0")
     left = json.loads(page.evaluate("JSON.stringify(Object.assign({}, localStorage))"))
     if page.evaluate("State.salt") is not None or left:
-        bad(f"Clear everything left salt or storage behind: {left}")
+        bad(f"Erase data left salt or storage behind: {left}")
 
     # Bills saved by an earlier version lose their identifying fields on the next visit.
     old = []
@@ -1202,7 +1218,7 @@ HISTORY_JS = """(id) => {
 def check_history_months(page, base, size, fails):
     """The 13-month history printed on a bill (#104): with one bill added, Home and Consumption show the 12 months
     before it as lighter bars, marked apart; a month with its own bill always uses the bill; the printed history
-    goes with its bill (deleting it, or Clear everything, removes the months). Both languages and levels."""
+    goes with its bill (deleting it, or Erase data, removes the months). Both languages and levels."""
     tag = f"[{size} history]"
     words = {"en": ("From your bill's history", "Months from a printed history", "Lighter bars: 12 months", "Your bill"),
              "es": ("Del historial de tu factura", "Meses del historial impreso", "Barras más claras: 12 meses", "Tu factura")}
@@ -1262,7 +1278,7 @@ def check_history_months(page, base, size, fails):
     if "the bill is used" not in text or page.evaluate("UI.analysis().rows.find(r => r.ym === '2025-11').kwh") != page.evaluate("State.bills[0].kwh"):
         fails.append(f"{tag} disagreement with a bill: not flagged, or the bill lost")
     page.evaluate("setDetailLevel('simple')")
-    # Deleting the bill the history came from removes its months; Clear everything removes everything.
+    # Deleting the bill the history came from removes its months; Erase data removes everything.
     page.evaluate("UI.setBills(State.bills.slice(0, 1), 'user')")
     if page.evaluate("UI.analysis().history.months.length") != 12 or page.evaluate("UI.analysis().history.months.some(m => m.fromYm === '2026-10')"):
         fails.append(f"{tag} the deleted bill's history months are still there")
@@ -1274,7 +1290,7 @@ def check_history_months(page, base, size, fails):
     try:
         page.wait_for_function("State.bills.length === 0", timeout=5000)
     except PlaywrightError:
-        fails.append(f"{tag} Clear everything left bills")
+        fails.append(f"{tag} Erase data left bills")
     load_samples(page, base)
 
 

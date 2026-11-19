@@ -214,13 +214,13 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
-  /** True while Clear everything waits for another tab: a save now would put bills back once the delete finishes. */
+  /** True while Erase data waits for another tab: a save now would put bills back once the delete finishes. */
   deleting() {
     if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
     return DB._deleting;
   },
 
-  /** Bumped by Clear everything (this tab or another): a load or import started before it must not save. */
+  /** Bumped by Erase data (this tab or another): a load or import started before it must not save. */
   _gen: 0,
   /** True when a load or import that started at generation gen should not save any more. */
   stale(gen) { return gen !== UI._gen || UI.deleting(); },
@@ -313,7 +313,7 @@ const UI = {
    * that changed is replaced only if the user says so. Own bills replace the samples.
    * Resolves true when the bills were taken (even if all were already here), false when refused.
    * Imports run one at a time, so each starts from the bills the one before it saved: a second import waits
-   * for the first one's question instead of saving over it. One queued before Clear everything is dropped.
+   * for the first one's question instead of saving over it. One queued before Erase data is dropped.
    */
   addBills(bills) {
     const gen = UI._gen;
