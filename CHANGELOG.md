@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-19
+## [0.10.1] — 2026-11-19
 
 ### Fixed
 - **The app opens with an ad blocker on** (#146): ad-block lists block any file named `fingerprint.js`, because the name usually means a browser-fingerprinting tracker. Ours only hashes each bill to catch duplicates, but without it the boot stopped and the page stayed blank: no Home, no Add bills, no Explain. The file is now `js/bill-hash.js`. Its object keeps the name `Fingerprint`, since blockers match file names, not code, and saved bills keep their `fingerprint` field, so nothing stored changes.
