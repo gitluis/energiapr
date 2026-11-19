@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Settings
+- **"Preview · PR #N" on a pull request's branch** (#144, `appLabel()` in `js/core.js`, `shell.preview` in `js/i18n/core.js`, replacing `shell.pr`): while `data-pr` holds a number, the footer and Settings → About read only `Preview · PR #N`, with no app name and no version, the same in English and Spanish. A branch's version is set only just before merging, so the version it showed was `master`'s and could mislead testers. On `master` both still read "EnergíaPR vX.Y.Z". How `data-pr` is set and cleared is unchanged.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts): the new text.
+
+### Technical
+- **Checks** (`tools/check_app.py`): with `data-pr` set, the footer label and a line of Settings → About read exactly `Preview · PR #N`, with no version, in both languages and levels, at desktop and phone width; without it they read "EnergíaPR vX.Y.Z" and contain no "PR #".
+
 ## 2026-11-19 · #129
 
 ### Technical
