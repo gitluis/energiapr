@@ -135,6 +135,7 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 
 ### 5.1 Home (Overview)
 
+- **With no bills saved**, Home is a welcome card: the heading ("See where your electricity payment goes"), **Try with example bills** and **Add your bills**, and one line under them: add your bills as PDFs, and you review what was read before it's saved (#151). A PDF can also be dropped on the card.
 - "You used **N kWh** last month (**about X kWh a day**). That is **↑/↓ Y% vs the previous month** and **↑/↓ Z% vs the same month last year**." Compared with the loaded bills, so a corrected month counts with its rebilled kWh (§4: the rebilled period replaces the original); the bill's printed comparison is used only when that bill isn't loaded. No % is given against a bill with no kWh.
 - "This period's charges were **$T**, which works out to **$R per kWh** all-in." Always this period's charges, never the total due.
 - **Total owed shown separately** when it differs: "You also have **$P** carried over from earlier bills, so the total due is **$D**." Plain, non-judgmental, with where to ask the utility for a payment plan: its customer line from the utility profile, as a phone link. A carried balance never feeds consumption or cost averages.
@@ -176,7 +177,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
 - **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
-- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills** (PDFs only, each reviewed before saving; any other file is named and turned away, #63); **Erase data**, after a confirmation.
+- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills** (PDFs only, each reviewed before saving; any other file is named and turned away, #63); **Erase data**, after a confirmation. With Explain on, one line under the buttons: with nothing saved, the welcome card's line; with bills loaded, "Add more bills in PDF" and that what was read is reviewed before it's saved. With Explain off, no line (#151).
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
 

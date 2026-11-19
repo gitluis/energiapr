@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Home
+- **Shorter welcome card** (#151; `js/ui.js`, `js/i18n/core.js`): the heading reads "See where your electricity payment goes" (ES "Mira a dónde va tu pago de la luz"; was "money" / "dinero"). The line under it ("Load your bills to start. Everything stays in this browser…") is gone, and the line under the buttons now says what happens next: "Load your bills in PDFs to start. You will review what was read before it's saved." (ES "Carga tus facturas en PDF para empezar. Vas a revisar lo que se leyó antes de guardarlo."). Dropping a PDF on the card still works; the text no longer mentions it.
+- **The heading stays on one line** where it fits (`index.html`, `.empty`): the card grows with its heading (at least 640 px, never wider than the screen) and wraps on a phone.
+
+### Settings
+- **One short line under Your data's buttons, with Explain on only** (#151; `js/views-settings.js`, `js/i18n/settings.js`): with nothing saved, the welcome card's line; with bills loaded, "Add more bills in PDF. You will review what was read before it's saved." (ES "Añade más facturas en PDF. Vas a revisar lo que se leyó antes de guardarlo."). With Explain off there is no line. It replaces the longer note about checking, replacing example bills and skipping duplicates, which the app already says when each happens (`set.data.importNote` becomes `set.data.importNote.start` and `.more`).
+
+### Docs
+- `docs/DESIGN.md` §5.1 describes the welcome card and §5.4 the line under Your data.
+
+### Technical
+- **Checks**: `tools/check_app.py` (`check_add_bills_text`, desktop and phone): the welcome card's heading and its one line, in both languages; the heading on one line on a desktop and inside the screen on a phone; and Settings' line by language, Explain on or off, and nothing saved, example bills or your own.
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings

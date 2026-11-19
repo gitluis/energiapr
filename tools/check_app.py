@@ -1482,6 +1482,72 @@ def check_pr_label(page, base, size, fails):
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
 
+ADD_TEXT = {   # #151: the one line about adding bills, on the welcome card and in Settings
+    "en": {"title": "See where your electricity payment goes",
+           "start": "Load your bills in PDFs to start. You will review what was read before it's saved.",
+           "more": "Add more bills in PDF. You will review what was read before it's saved."},
+    "es": {"title": "Mira a dónde va tu pago de la luz",
+           "start": "Carga tus facturas en PDF para empezar. Vas a revisar lo que se leyó antes de guardarlo.",
+           "more": "Añade más facturas en PDF. Vas a revisar lo que se leyó antes de guardarlo."},
+}
+
+
+def check_add_bills_text(page, base, size, fails):
+    """Welcome card and Settings → Your data say one line about adding bills (#151), in both languages.
+    Welcome card: the heading, no line under it, the start line under the buttons, the heading on one line on a
+    desktop and inside the card on a phone. Settings: no line with Explain off; with it on, the start line when
+    nothing is saved and the more line with example bills or your own."""
+    def settings_note(lang, level):
+        page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+        page.goto(f"{base}#/home")
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("#set-level-btn")
+        page.wait_for_timeout(50)
+        notes = page.locator("[data-import-note]")
+        return [notes.nth(i).inner_text().strip() for i in range(notes.count())]
+
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}'); setDetailLevel('simple')")
+        page.goto(f"{base}#/home")
+        page.wait_for_selector(".empty [data-action=samples]")
+        tag = f"[{size} {lang} welcome]"
+        title = page.inner_text(".empty .empty-title").strip()
+        lines = [t.strip() for t in page.locator(".empty p").all_inner_texts()]
+        if title != ADD_TEXT[lang]["title"]:
+            fails.append(f"{tag} heading reads {title!r}")
+        if lines != [ADD_TEXT[lang]["start"]]:
+            fails.append(f"{tag} lines on the card: {lines!r}, want only the one under the buttons")
+        box = page.evaluate("""(() => { const h = $('.empty .empty-title'), c = $('.empty');
+          const lh = parseFloat(getComputedStyle(h).lineHeight) || parseFloat(getComputedStyle(h).fontSize) * 1.3;
+          return { lines: Math.round(h.getBoundingClientRect().height / lh), over: h.scrollWidth > h.clientWidth + 1,
+                   out: c.getBoundingClientRect().right > innerWidth + 1, page: document.documentElement.scrollWidth > innerWidth + 1 }; })()""")
+        if size == "desktop" and box["lines"] != 1:
+            fails.append(f"{tag} heading wraps to {box['lines']} lines on a desktop")
+        if box["over"] or box["out"] or box["page"]:
+            fails.append(f"{tag} heading or card runs past the screen: {box}")
+        for level in ["simple", "detailed"]:
+            got = settings_note(lang, level)
+            want = [ADD_TEXT[lang]["start"]] if level == "detailed" else []
+            if got != want:
+                fails.append(f"[{size} {lang} {level} settings, nothing saved] note {got!r}, want {want!r}")
+
+    page.evaluate("UI.loadSamples()")
+    page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+    for source, setup in [("example bills", None), ("your own bills", "UI.setBills(State.bills.slice(-3), 'user')")]:
+        if setup:
+            page.evaluate(setup)
+            page.wait_for_function("State.source === 'user' && State.bills.length === 3")
+        for lang in ["en", "es"]:
+            for level in ["simple", "detailed"]:
+                got = settings_note(lang, level)
+                want = [ADD_TEXT[lang]["more"]] if level == "detailed" else []
+                if got != want:
+                    fails.append(f"[{size} {lang} {level} settings, {source}] note {got!r}, want {want!r}")
+    page.evaluate("UI.setBills([], null)")
+    page.wait_for_function("State.bills.length === 0")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
 VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
@@ -1828,6 +1894,8 @@ def main():
                 fails.append(f"[{size}] empty header: button {label!r}")
             if page.locator("#level-btn").count():
                 fails.append(f"[{size}] empty header shows Explain with nothing to explain")
+            if "settings" in registered:
+                check_add_bills_text(page, base, size, fails)
             if size == "phone":   # no tag, so the wordmark stays even on a small phone
                 page.set_viewport_size({"width": 320, "height": height})
                 if not page.is_visible(".wordmark"):

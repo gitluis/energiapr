@@ -197,7 +197,6 @@ const UI = {
     return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
-      <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
         <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
         <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
