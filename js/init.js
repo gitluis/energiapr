@@ -47,7 +47,7 @@
   };
   document.addEventListener('focusout', unshut);
   document.addEventListener('mouseout', unshut);
-  // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
+  // A file dropped anywhere on the page is added, instead of the browser opening it.
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', e => {
     if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;

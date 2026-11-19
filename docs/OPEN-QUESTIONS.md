@@ -6,7 +6,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. |
+| Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. _Owner, 2026-11-09 (#63): PDFs only. The `.json` import and Export (.json) are removed; a file that isn't a PDF is named and turned away._ |
 | Q2 | Synthetic sample PDFs? | **No.** Owner tests the parser locally against his own bills (never committed). JSON samples only. |
 | Q3 | Fuel-check framing | **Keep "Fuel Check"** with explicit "what this can / cannot prove" copy. |
 | Q4 | Market series | No preference, so the recommendation applies: **Brent, WTI, No. 6 residual, No. 2 diesel, Henry Hub**, plus **coal (off by default)**. EIA monthly, ~36 months, committed with provenance. |
