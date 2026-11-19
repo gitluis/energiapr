@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-19
+
+### What's new
+- **A What's new page, linked from the footer** (#153, `js/views-whatsnew.js`, `js/whats-new.js`, `js/i18n/whatsnew.js`, `js/ui.js`, `index.html`): the footer reads "EnergíaPR vX.Y.Z · What's new" (ES "Qué es nuevo"; "Preview · PR #N · What's new" on a branch), and the link opens `#/whatsnew`: the newest 10 app versions, newest first, each with its date and what the person notices, every line tagged **New**, **Improved**, **Fixed** or **Removed** with an icon (star, up arrow, check, minus) so colour is never the only signal; the version in use carries a **Current version** tag; a version with nothing visible shows "Behind-the-scenes work. Nothing changes on screen."; a note closes the list: "Showing the last 10 versions only." The page needs no bills, reads the same at both levels and hides the header's Explain button (new `explain: false` option on `registerView`; the setting is untouched). On a pull request's branch its own unversioned entry shows above the list as **In this preview · Not released yet**. Back returns to the page the link was on.
+- **A dot and a one-time tip card after a release** (`UI.whatsNewPending`, `UI.tipCard` in `js/ui.js`): with the person's own bills loaded and a release they haven't seen, an accent dot follows the footer link (screen readers: "new since your last visit") and a card points at it once the footer is in view: the icon of the release's main change, its one-line summary, **See what's new** and ×. Opening the page or closing the card clears both until the next release. Not on What's new itself nor on the review page. Someone who added their first bills this session, or has only the example bills, sees neither; someone whose bills were already saved when the app opened sees it once. Saved data: `utility-bills.whatsNewSeen` (the last version seen; on a branch, the pull request's number), removed by Erase data; nothing is written for a first-time visitor.
+- **Entries** (`js/whats-new.js`): one per version from v0.7.15, in English and Spanish, with a one-line summary for the card. Every pull request that changes the app adds its entry, unversioned; the version commit sets its version and date.
+
+### Docs
+- `docs/DESIGN.md` §5.5 (the page, the entries, the dot and card, what is saved); `docs/VISUAL-DESIGN.md` §4 (the footer), §6 (What's new tag, Tip card); `CLAUDE.md` §1, §3 and §6; `README.md`.
+- `CONTRIBUTING.md` §4, §5 and §7 (every app pull request adds its What's new entry; the version commit stamps it; conflicts resolve like the changelog's), the pull request template (a checklist item) and the `/draft-pr` and `/review-qa` skills.
+
+### Technical
+- **Checks** (`tools/check_app.py`): the page in both languages at desktop and phone width (10 versions, every version named, the Current version tag on the version in use, the note, every tag chip with icon and label, no sideways scroll, Explain hidden here and back as it was on the next page, Back to the previous page); the footer link after the label (the label still alone in the first span, #144); the data (newest versioned entry matches `index.html`, ISO dates, known tags, both languages); the dot and card rules (first-time visitor and example bills: nothing written, nothing shown; first bills this session: nothing; bills saved before: once; the card's text and icon, pointing at the link and inside the screen; closing it or opening the page clears both; never on the review page); on a branch, "Preview · PR #N", the dot keyed to the pull request and the preview card outside the 10. What's new sits before Settings in the page loop, since the header checks after it expect Explain.
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings

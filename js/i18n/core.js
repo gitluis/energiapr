@@ -8,6 +8,7 @@ I18N.add({
     'tab.fuel': 'Fuel Check',
     'tab.consumers': 'Big Consumers',
     'tab.settings': 'Settings',
+    'tab.whatsnew': "What's new",
 
     'shell.homeLink': 'EnergíaPR, go to Home',
     'shell.nav': 'Pages',
@@ -27,6 +28,10 @@ I18N.add({
     'shell.add': 'Add bills',
     'shell.addMore': 'Add more bills',
     'shell.privacy': 'Your bills never leave this browser.',
+    'shell.whatsNewDot': 'new since your last visit',
+    'shell.tip.title': 'New in EnergíaPR',
+    'shell.tip.open': "See what's new",
+    'shell.tip.close': 'Close',
     'shell.blocked': "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
 
 
@@ -133,6 +138,7 @@ I18N.add({
     'tab.fuel': 'Combustible',
     'tab.consumers': 'Grandes consumidores',
     'tab.settings': 'Configuración',
+    'tab.whatsnew': 'Qué es nuevo',
 
     'shell.homeLink': 'EnergíaPR, ir a Inicio',
     'shell.nav': 'Páginas',
@@ -152,6 +158,10 @@ I18N.add({
     'shell.add': 'Añadir facturas',
     'shell.addMore': 'Añadir más facturas',
     'shell.privacy': 'Tus facturas nunca salen de este navegador.',
+    'shell.whatsNewDot': 'nuevo desde tu última visita',
+    'shell.tip.title': 'Nuevo en EnergíaPR',
+    'shell.tip.open': 'Ver qué es nuevo',
+    'shell.tip.close': 'Cerrar',
     'shell.blocked': 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.',
 
 

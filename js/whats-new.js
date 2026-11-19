@@ -1,0 +1,102 @@
+/* EnergíaPR — whats-new.js: what changed in each version, for the What's new page (#153).
+ *
+ * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
+ * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
+ * before merging, with the CHANGELOG. The page shows the newest 10 versions; the unversioned entry shows as
+ * "In this preview" on a pull request's branch and must not reach master (tools/check_app.py).
+ *
+ * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), summary (one line for the tip card, with
+ * the tag of the main change, or null when nothing visible changed), lines (what the user notices; empty when
+ * nothing visible changed, which the page says). tag: new | improved | fixed | removed.
+ * Plain words, for the person using the app, in English and Spanish; no file names, no issue numbers. **x** is bold.
+ */
+'use strict';
+
+const WhatsNew = {
+  SHOW: 10,
+  entries: [
+    {
+      version: null, date: null,
+      summary: { tag: 'new', en: "A What's new page: see what changed in each version.", es: 'Una página Qué es nuevo: mira lo que cambió en cada versión.' },
+      lines: [
+        { tag: 'new', en: "A **What's new** page, opened from the footer next to the version. It lists what changed in the last 10 versions.", es: 'Una página **Qué es nuevo**, que abres desde el pie de página al lado de la versión. Muestra lo que cambió en las últimas 10 versiones.' },
+        { tag: 'new', en: 'After each update, a blue dot and a short note point you to it once.', es: 'Después de cada actualización, un punto azul y una nota corta te llevan a ella una sola vez.' }
+      ]
+    },
+    {
+      version: '0.10.2', date: '2026-11-19',
+      summary: { tag: 'improved', en: 'Clear everything is now Erase data.', es: 'Borrar todo ahora se llama Borrar datos.' },
+      lines: [
+        { tag: 'improved', en: "**Clear everything** is now **Erase data**, in red, so it's clear what it removes.", es: '**Borrar todo** ahora se llama **Borrar datos** y está en rojo, para que quede claro qué borra.' }
+      ]
+    },
+    {
+      version: '0.10.1', date: '2026-11-19',
+      summary: { tag: 'fixed', en: 'The app opens even with an ad blocker on.', es: 'La aplicación abre aunque tengas un bloqueador de anuncios.' },
+      lines: [
+        { tag: 'fixed', en: 'The app opens even with an ad blocker on.', es: 'La aplicación abre aunque tengas un bloqueador de anuncios.' },
+        { tag: 'improved', en: "If part of the app doesn't load, a message says what to do instead of a blank page.", es: 'Si una parte de la aplicación no carga, un mensaje te dice qué hacer en vez de dejar la página en blanco.' }
+      ]
+    },
+    {
+      version: '0.10.0', date: '2026-11-19',
+      summary: { tag: 'new', en: 'Add one bill and see a whole year.', es: 'Con una sola factura ya ves un año completo.' },
+      lines: [
+        { tag: 'new', en: 'Add one bill and see a whole year. We now read the 13-month history printed on your bill.', es: 'Con una sola factura ya ves un año completo. Ahora leemos el historial de 13 meses que viene impreso en tu factura.' }
+      ]
+    },
+    {
+      version: '0.9.0', date: '2026-11-19',
+      summary: { tag: 'removed', en: 'Bills are added as PDFs only.', es: 'Las facturas se añaden solo en PDF.' },
+      lines: [
+        { tag: 'removed', en: 'Saving your bills to a file and opening that file again. Add your bills as PDFs instead.', es: 'Guardar tus facturas en un archivo y volver a abrirlo. Ahora las facturas se añaden en PDF.' },
+        { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
+      ]
+    },
+    { version: '0.8.3', date: '2026-11-19', summary: null, lines: [] },
+    {
+      version: '0.8.2', date: '2026-11-18',
+      summary: { tag: 'fixed', en: 'Settings no longer jumps when you switch Explain.', es: 'Configuración ya no se mueve al cambiar Explicar.' },
+      lines: [
+        { tag: 'fixed', en: 'Settings no longer jumps when you switch Explain on or off.', es: 'Configuración ya no se mueve cuando prendes o apagas Explicar.' }
+      ]
+    },
+    { version: '0.8.1', date: '2026-11-18', summary: null, lines: [] },
+    {
+      version: '0.8.0', date: '2026-11-18',
+      summary: { tag: 'new', en: 'An Explain button and a Word guide.', es: 'Un botón Explicar y una Guía de palabras.' },
+      lines: [
+        { tag: 'new', en: 'An **Explain** button in the header. Turn it on to see what each chart means.', es: 'Un botón **Explicar** en el encabezado. Préndelo para ver qué quiere decir cada gráfica.' },
+        { tag: 'new', en: 'A **Word guide** for the words on your bill. Find it in the gear menu.', es: 'Una **Guía de palabras** para los términos de tu factura. Está en el menú del engranaje.' },
+        { tag: 'improved', en: 'Language and Settings moved into the gear menu.', es: 'El idioma y Configuración ahora están en el menú del engranaje.' }
+      ]
+    },
+    {
+      version: '0.7.16', date: '2026-11-18',
+      summary: { tag: 'improved', en: 'A better header on phones.', es: 'Un encabezado mejor en el celular.' },
+      lines: [
+        { tag: 'improved', en: "On phones, the tag that says whose bills you're seeing stays in view.", es: 'En el celular, la etiqueta que dice de quién son las facturas siempre se ve.' },
+        { tag: 'improved', en: 'Tap that tag to see how many bills are loaded.', es: 'Toca esa etiqueta para ver cuántas facturas hay.' },
+        { tag: 'fixed', en: "The phone menu closes when you tap the page you're already on.", es: 'El menú del celular se cierra cuando tocas la página en la que ya estás.' }
+      ]
+    },
+    {
+      version: '0.7.15', date: '2026-11-17',
+      summary: { tag: 'fixed', en: 'Numbers on phone charts no longer run together.', es: 'Los números en las gráficas del celular ya no se montan.' },
+      lines: [
+        { tag: 'fixed', en: 'Numbers on phone chart bars no longer run together.', es: 'Los números de las barras en las gráficas del celular ya no se montan uno encima del otro.' }
+      ]
+    }
+  ],
+
+  /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */
+  html(line) { return escapeHtml(line[State.lang] || line.en).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); },
+  /** The entries the page lists: the newest SHOW versions, newest first. The unversioned entry (a branch) is left out. */
+  shown() { return WhatsNew.entries.filter(e => e.version).slice(0, WhatsNew.SHOW); },
+  /** The unversioned entry, if any: this branch's own changes, shown as "In this preview". */
+  preview() { return WhatsNew.entries.find(e => !e.version) || null; },
+  /** The entry for a version, or null. */
+  of(version) { return WhatsNew.entries.find(e => e.version === version) || null; },
+  /** The entry the tip card announces: the version in use; on a branch (whose version is still X.Y.Z) its own preview entry. */
+  announced() { return WhatsNew.of(appVersion()) || WhatsNew.preview(); }
+};
