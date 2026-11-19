@@ -146,7 +146,7 @@ I18N.add({
     'import.line.newLabel': 'Cláusula',
     'import.sum': 'Suma de las líneas: {sum}',
     'import.remove': 'Dejar esta factura fuera',
-    'import.removeFile': 'Quitar',
+    'import.removeFile': 'Eliminar',
     'import.save.one': 'Guardar 1 factura',
     'import.save.other': 'Guardar {n} facturas',
     'import.cancel': 'Cancelar',
