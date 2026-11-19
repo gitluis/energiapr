@@ -185,5 +185,5 @@ function setDetailLevel(level) {
 function appVersion() { return document.documentElement.getAttribute('data-version') || ''; }
 /** The open pull request's number while testing its branch (#121); empty on master. Set by /draft-pr, cleared by the version commit. */
 function appPr() { const n = document.documentElement.getAttribute('data-pr') || ''; return /^\d+$/.test(n) ? n : ''; }
-/** "EnergíaPR v0.7.15" on master; "Preview · PR #N" alone on a pull request's branch (#144), since its version is set only before merging. Exports keep appVersion() only. */
+/** "EnergíaPR v0.7.15" on master; "Preview · PR #N" alone on a pull request's branch (#144), since its version is set only before merging. */
 function appLabel() { const pr = appPr(); return pr ? t('shell.preview', { n: pr }) : 'EnergíaPR v' + appVersion(); }

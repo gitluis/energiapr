@@ -244,40 +244,40 @@ const UI = {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.pdf,.json,application/pdf,application/json';
+    input.accept = '.pdf,application/pdf';
     input.addEventListener('change', () => UI.importFiles(input.files));
     input.click();
   },
 
   /**
-   * Files from the picker or a drop: .json goes straight in (an app export or a bill list);
-   * each PDF is read on this device (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the
-   * review page before anything is saved (Q1). Nothing is uploaded anywhere.
+   * Files from the picker or a drop. Only PDFs are taken (#63): each one is read on this device
+   * (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the review page before anything is
+   * saved (Q1). Nothing is uploaded anywhere. A file that isn't a PDF is turned away by name: on its
+   * own with a message, or next to PDFs as a card on the review page saying it was skipped.
    */
   importFiles(fileList) {
     const files = Array.from(fileList || []);
     const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
-    const isJson = f => /\.json$/i.test(f.name) || f.type === 'application/json';
-    const pdfs = files.filter(isPdf), jsons = files.filter(f => !isPdf(f) && isJson(f));
-    if (!pdfs.length && !jsons.length) { UI.toast(t('import.toast.noFiles'), 'warn'); return Promise.resolve(false); }
-    let chain = Promise.resolve();
-    jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
-    if (!pdfs.length) return chain;
+    const pdfs = files.filter(isPdf), others = files.filter(f => !isPdf(f));
+    if (!pdfs.length) {
+      if (!files.length) UI.toast(t('import.toast.noFiles'), 'warn');
+      else UI.toast(t('import.toast.notPdf', { n: others.length, file: others[0].name }), 'warn', 9000);
+      return Promise.resolve(false);
+    }
     const reading = t('import.reading', { n: pdfs.length });
     UI.toast(reading, 'info', 20000);
     // Only a failure to load pdf.js gets the "couldn't load the PDF reader" message; anything later is a real error.
-    const loaded = () => PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
-    return chain.then(loaded).then(ok => {
+    return PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; }).then(ok => {
       if (!ok) return false;
       const results = [];
       let p = Promise.resolve();
       pdfs.forEach(f => {
         p = p.then(() => PdfText.extract(f))
-          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
+          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name, items: out.items }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
           .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
       });
       return p.then(() => {
-        // Hide only the "Reading…" note: a .json file's result (loaded, refused) may have replaced it.
+        others.forEach(f => results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'notPdf' }));
         if ($('#toast').textContent === reading) $('#toast').hidden = true;
         ImportView.add(results);
         return true;
@@ -303,21 +303,11 @@ const UI = {
     });
   },
 
-  /** Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken. */
-  importText(text) {
-    let data;
-    try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
-    const bills = (list || []).filter(Calc.isBill);
-    if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    return UI.addBills(bills);
-  },
-
   /** The import running now, if any: the next one waits for it (UI.addBills). */
   _importing: Promise.resolve(),
 
   /**
-   * Adds bills to the workspace, from a .json file or the PDF review page. Reconciles each (warnings
+   * Adds bills to the workspace, from the PDF review page. Reconciles each (warnings
    * recorded, never "fixed"), strips identifying fields (UI.intake), keeps one account (Q7) by
    * account key, then sorts by fingerprint (DESIGN.md §3.3): a bill already here is skipped, one
    * that changed is replaced only if the user says so. Own bills replace the samples.
@@ -370,22 +360,29 @@ const UI = {
         // Everything was cleared while the key was derived or the question was open: saving now would bring the bills back.
         if (UI.stale(gen)) return false;
         const swap = replace ? sorted.updated : [];
-        const gone = new Set(swap.map(x => x.old));
+        // A bill already here, saved before its printed history was read (#104): the same bill read again
+        // carries the history, which the content fingerprint doesn't cover, so it is added to the stored copy.
+        const fill = sorted.duplicates.map(b => {
+          const old = current.find(e => e.fingerprint.id === b.fingerprint.id);
+          return old && !(old.history13 || []).length && (b.history13 || []).length ? { old, next: Object.assign({}, old, { history13: b.history13 }) } : null;
+        }).filter(Boolean);
+        const gone = new Set(swap.concat(fill).map(x => x.old));
         const stored = swap.map(x => x.next).concat(sorted.added);
-        const merged = current.filter(b => !gone.has(b)).concat(stored);
-        // Nothing added or replaced: save only if the stored bills just took the account key.
-        const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
+        const merged = current.filter(b => !gone.has(b)).concat(stored, fill.map(x => x.next));
+        // Nothing added, replaced or filled in: save only if the stored bills just took the account key.
+        const save = stored.length || fill.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
         return save.then(() => {
           const bad = stored.filter(b => Calc.failsReconcile(b.warnings)).length;
           const parts = [];
-          if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
+          if (!a && !u) parts.push(t(fill.length ? 'toast.historyAdded' : 'toast.nothingNew', { n: fill.length || d }));
           else {
             if (a) parts.push(t('toast.imported', { n: a }));
             if (d) parts.push(t('toast.dupes', { n: d }));
+            if (fill.length) parts.push(t('toast.historyAdded', { n: fill.length }));
             if (u) parts.push(t(replace ? 'toast.replaced' : 'toast.keptOld', { n: u }));
           }
           if (bad) parts.push(t('toast.importWarn', { n: bad }));
-          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length ? 'ok' : 'info'), 7000);
+          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length || fill.length ? 'ok' : 'info'), 7000);
           return true;
         });
       });
@@ -537,6 +534,18 @@ const UI = {
     return href
       ? `<a class="flag tone-${tone}" href="${escapeAttr(href)}">${inner}</a>`
       : `<div class="flag tone-${tone}">${inner}</div>`;
+  },
+
+  /** Detailed note under a chart with lighter bars (#104): where the printed-history months come from, any month a
+   *  history disagrees about (the bill, or the newest history, wins), plus an optional page-specific sentence. */
+  historyNote(A, hist, extra) {
+    const h = A.history, months = Array.from(new Set(hist.map(x => Fmt.monthYear(x.fromYm))));
+    const list = typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale(), { type: 'conjunction' }).format(months) : months.join(', ');
+    let text = t('history.note.text', { n: hist.length, source: t('history.note.src', { n: months.length, months: list }) });
+    h.conflicts.forEach(c => { text += ' ' + t('history.note.conflict', { month: Fmt.monthYear(c.ym), billed: Fmt.num(c.billed), printed: Fmt.num(c.printed), from: Fmt.monthYear(c.fromYm) }); });
+    h.differs.forEach(d => { text += ' ' + t('history.note.differs', { month: Fmt.monthYear(d.ym), used: Fmt.num(d.used), from: Fmt.monthYear(d.fromYm), other: Fmt.num(d.other), otherFrom: Fmt.monthYear(d.otherYm) }); });
+    if (extra) text += ' ' + extra;
+    return `<div class="note"><h3>${escapeHtml(t('history.note.title'))}</h3><p>${escapeHtml(text)}</p></div>`;
   },
 
   /** legend: [{ label, kind: 'bar'|'est'|'corr'|'line'|'band'|'dash'|'light'|'peak' }] */
