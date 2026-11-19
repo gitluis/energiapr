@@ -19,6 +19,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_parser.js` renders page 4 as positioned items (labels on one row, the year on the first and last, values listed by bar height, cents or dollars, a decoy figure above the heading and y-axis ticks left of the bars) and round-trips every sample with a 13-month history; `tools/check_calc.js` covers the newest-wins and bill-wins rules, the timeline fill and the month lengths; `tools/check_app.py` pushes a test PDF with that page through pdf.js and the review page (and one without page 4, which warns and still saves), then checks Home and Consumption with one bill, two bills a year apart, a disagreeing history, deletion and Clear everything, in both languages and levels, desktop and phone. New `tools/check_history_local.js` for the owner's real bills: pass/fail per file and whether overlapping months agree across bills, never a figure.
 
+## [0.8.3] — 2026-11-19
+
+### Settings
+- **"Preview · PR #N" on a pull request's branch** (#144, `appLabel()` in `js/core.js`, `shell.preview` in `js/i18n/core.js`, replacing `shell.pr`): while `data-pr` holds a number, the footer and Settings → About read only `Preview · PR #N`, with no app name and no version, the same in English and Spanish. A branch's version is set only just before merging, so the version it showed was `master`'s and could mislead testers. On `master` both still read "EnergíaPR vX.Y.Z". How `data-pr` is set and cleared is unchanged.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts): a branch's footer and Settings → About read "Preview · PR #N" (the same in English and Spanish), with no version.
+- **The app is live** (#129 follow-up): `README.md` (Status links mienergiapr.com; Hosting says the steps were done on 2026-11-19 and how to let someone in), `CLAUDE.md` §2, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9, repository-visibility row) and the comment at the top of `.github/workflows/deploy-pages.yml` no longer say hosting is off.
+- `README.md`: the version line drops "(in development)"; 0.x versions are official releases too (`CONTRIBUTING.md` §7).
+
+### Technical
+- **Checks** (`tools/check_app.py`): with `data-pr` set, the footer label and a line of Settings → About read exactly `Preview · PR #N`, with no version, in both languages and levels, at desktop and phone width; without it they read "EnergíaPR vX.Y.Z" and contain no "PR #".
+
 ## 2026-11-19 · #129
 
 ### Technical
