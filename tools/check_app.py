@@ -1196,7 +1196,7 @@ def check_consumption_timeline(page, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: version only without data-pr; "· PR #N" with it, in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Preview · PR #N" with it (#144), in both languages and levels."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
@@ -1207,14 +1207,18 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"EnergíaPR v{version}" + (f" · PR #{pr}" if pr else "")
+                want = f"Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
+                label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
                 tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
-                if want not in foot or (not pr and "PR #" in foot):
-                    fails.append(f"{tag} footer reads {foot!r}, not {want!r}")
-                if want not in about or (not pr and "PR #" in about):
-                    fails.append(f"{tag} Settings → About does not read {want!r}")
+                if label != want or (not pr and "PR #" in foot):
+                    fails.append(f"{tag} footer reads {label!r}, not {want!r}")
+                if (pr and ("EnergíaPR v" in foot or f"v{version}" in label)):
+                    fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
+                about_lines = [l.strip() for l in about.splitlines()]
+                if want not in about_lines or (not pr and "PR #" in about) or (pr and any(l.startswith("EnergíaPR v") for l in about_lines)):
+                    fails.append(f"{tag} Settings → About does not read exactly {want!r}")
     page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
@@ -1542,7 +1546,7 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
-            # pull request number (#121): footer and Settings → About show "· PR #N" only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if size == "desktop" and charts:
