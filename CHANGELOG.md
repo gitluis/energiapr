@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - `CONTRIBUTING.md` §4 (Drafts): the new text.
 - **The app is live** (#129 follow-up): `README.md` (Status links mienergiapr.com; Hosting says the steps were done on 2026-11-19 and how to let someone in), `CLAUDE.md` §2, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9, repository-visibility row) no longer say hosting is off.
+- `README.md`: the version line drops "(in development)"; 0.x versions are official releases too (`CONTRIBUTING.md` §7).
 
 ### Technical
 - **Checks** (`tools/check_app.py`): with `data-pr` set, the footer label and a line of Settings → About read exactly `Preview · PR #N`, with no version, in both languages and levels, at desktop and phone width; without it they read "EnergíaPR vX.Y.Z" and contain no "PR #".
