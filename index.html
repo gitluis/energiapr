@@ -397,6 +397,17 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-pv a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 700; text-decoration: none; }
 .set-pv a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 .set-pv-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-dark); font-family: var(--font-mono); font-size: 13px; font-weight: 600; line-height: 28px; text-align: center; box-shadow: 0 0 0 4px var(--bg); }
+/* In this browser right now (#99): counts and names of what is saved, never a figure */
+.saved-now { width: 100%; background: var(--surface-2); border-radius: var(--r-tile); padding: 14px 18px 10px; }
+.saved-now .eyebrow { margin: 0 0 6px; }
+.saved-rows { margin: 0; }
+.saved-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.saved-row dt { color: var(--ink-2); }
+.saved-row dd { margin: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.saved-row dd span { font-size: 13px; color: var(--muted); }
+.saved-where { margin: 0; padding: 12px 0 4px; border-top: 1px solid var(--line-soft); }
+.saved-where a { font-weight: 700; text-decoration: none; }
+.saved-where a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* [/view-css:settings] */
 
 /* [view-css:import] */
@@ -698,6 +709,10 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .bp-sw.is-never { background: var(--ink); }
 .bp-sw.is-skip { background: var(--line-soft); }
 .bp-note { font-size: 14px; }
+/* the line under the note that links to what this browser holds (#99) */
+.bp-note-saved { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.bp-note-saved a { font-weight: 700; text-decoration: none; }
+.bp-note-saved a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* the fields that aren't printed on the bill */
 .bp-offbill { display: flex; flex-direction: column; gap: 10px; }
 .bp-off { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

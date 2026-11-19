@@ -124,7 +124,7 @@ const BillPreview = {
           <section class="card bp-panel" id="bp-panel" aria-live="polite">${P.panel()}</section>
           <section class="card bp-legend" id="bp-legend">${P.legend()}</section>
           <section class="card bp-offbill" id="bp-offbill">${P.offBill()}</section>
-          <p class="flag tone-info bp-note">${UI.icon('info')}<span>${tHtml('bp.note')}</span></p>
+          <p class="flag tone-info bp-note">${UI.icon('info')}<span>${tHtml('bp.note')}<span class="bp-note-saved"><a href="#/settings" data-saved-link>${escapeHtml(t('bp.seeSaved'))}</a></span></span></p>
         </aside>
       </div>
       ${PrivacyNav.bar(1)}`;
@@ -328,6 +328,8 @@ const BillPreview = {
 
   /* ---------- Behaviour ---------- */
   wire(root) {
+    const saved = $('[data-saved-link]', root);   // "See what's saved": Settings opens at Your data (#99)
+    if (saved) saved.addEventListener('click', () => { UI._savedFrom = true; });
     const P = BillPreview;
     P.wireViewer(root);
     P.wireNav(root);

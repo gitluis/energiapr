@@ -123,7 +123,9 @@ I18N.add({
     'def.regulator.term': '{regulator}',
     'def.regulator.text': 'The regulator. It approves every rate and rider on your bill.',
     'def.advocate.term': '{advocate}',
-    'def.advocate.text': 'The consumer advocate. It represents customers before the regulator.'
+    'def.advocate.text': 'The consumer advocate. It represents customers before the regulator.',
+    'def.randomCode.term': 'Random code',
+    'def.randomCode.text': 'A random code this browser makes the first time you add a real bill of your own. It is mixed with your account number to make the account code, so that code can\u2019t be matched to your number outside this browser. It never leaves here, and Erase data deletes it.'
   },
 
   es: {
@@ -249,6 +251,8 @@ I18N.add({
     'def.regulator.term': '{regulator}',
     'def.regulator.text': 'El regulador. Aprueba cada tarifa y cláusula de tu factura.',
     'def.advocate.term': '{advocate}',
-    'def.advocate.text': 'El defensor del consumidor. Representa a los clientes ante el regulador.'
+    'def.advocate.text': 'El defensor del consumidor. Representa a los clientes ante el regulador.',
+    'def.randomCode.term': 'Código al azar',
+    'def.randomCode.text': 'Un código al azar que este navegador crea la primera vez que añades una factura real. Se mezcla con tu número de cuenta para hacer el código de cuenta, así ese código no se puede parear con tu número fuera de este navegador. Nunca sale de aquí, y Borrar datos lo elimina.'
   }
 });
