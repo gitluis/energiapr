@@ -102,7 +102,7 @@ Update the PR's `CHANGELOG.md` entry if the fixes changed what it describes.
 
 1. Run the app as the Manual QA **Setup** line says, in a fresh browser profile. If the sandbox blocks the CDN, serve Chart.js and pdf.js locally (`tools/check_app.py --chartjs`, `--pdfjs`) and say so under Environment.
 2. Load sample bills only. Never load @gitluis's own bills, and never post anything that shows them.
-3. Follow every Manual QA step exactly as written. Cover More detail off and on, English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
+3. Follow every Manual QA step exactly as written. Cover Explain off and on (the button shows only once bills are loaded), English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
 4. Some steps you may not carry out: one that starts a skill (`/new-issue`, `/draft-pr` or `/review-qa`, which would file an issue, open a pull request or merge one), or one that needs @gitluis's own bills, a real device or his judgement. Don't skip them silently. Desk-check each against the files it depends on (a skill's `SKILL.md`, `CONTRIBUTING.md`, `CLAUDE.md`) and the facts you can look up (whether that issue or PR exists, whether it's a draft), mark it ⏭️ Skipped, and say in Notes why and what you checked. If the desk check shows the step can't give what it says you should see, mark it ❌ Fail instead and describe why.
 5. Take a screenshot of every failure. Screenshots stay in this Claude Code session: show each one in your report, and never commit or upload them.
 6. Post one PR comment:
@@ -119,7 +119,7 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
 1. If `master` moved since step 1, sync again (step 1) and re-run the automated checks. Re-run QA too if the merge changed `index.html` or `js/`.
 2. **Set the version, or the date,** as `CONTRIBUTING.md` §4 (Before merging) says, and push. Do it on `--no-merge` runs too, so @gitluis can merge with GitHub's button.
    - First check whether the PR changes app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
-   - **It does:** one commit titled `Set version vX.Y.Z`. Take the bump from the **Suggested version**; if it says `None` or names no bump, ask @gitluis.
+   - **It does:** one commit titled `Set version vX.Y.Z`, which also clears the pull request number (`data-pr=""` in `index.html`). Take the bump from the **Suggested version**; if it says `None` or names no bump, ask @gitluis.
    - **It doesn't:** one commit titled `Set changelog date`, filling in `YYYY-MM-DD · #N`. If its **Suggested version** names a bump, ask @gitluis whether it really needs one.
    - Re-run the automated checks: the version check must pass, or be ⏭️ Skipped with "No app change".
 3. Go through each item:

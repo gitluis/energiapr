@@ -60,6 +60,8 @@ const Profile = {
     tariff: /\btarifa\b/,
     address: /direcci?on (de|del) servicio|lugar de servicio/,
     meterHead: /consumo kwh dias|contador/,
+    historyHead: /historial de consumo/,   // page 4: the 13-month chart's heading
+    costPerKwhHead: /costo por kwh/,       // page 4: the cost line's heading
     sameMonthLastYear: /mismo mes/,
     prevMonth: /mes anterior/
   }

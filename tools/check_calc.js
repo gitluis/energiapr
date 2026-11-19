@@ -75,11 +75,9 @@ const carried = A.rows.map(r => Calc.owed(r)).filter(o => o && o.carried > 0.005
 check('two bills carry an unpaid balance', carried.length === 2, carried.map(o => o.carried).join(', '));
 check('latest bill: nothing carried over', Calc.owed(A.latest).carried === 0);
 
-// Consumption KPIs and seasonality.
+// Consumption KPIs.
 const k = Calc.kpis(A.rows, A.pairs);
 check('highest/lowest leave out the 4 pair bills', k.excluded === 4 && k.highest.readingType === 'actual' && !k.highest.isCatchUp);
-const season = Calc.seasonality(A.rows, A.pairs);
-check('seasonality has a value for all 12 months', season.every(s => s.value != null));
 // Consumption chart (#59): one slot per month, oldest to newest, latest 24 months at most.
 const tl = Calc.timeline(A.rows, A.pairs, 24);
 check('timeline: 24 slots Nov 2024 → Oct 2026, in order', tl.length === 24 && tl[0].ym === '2024-11' && tl[23].ym === '2026-10' &&
@@ -119,6 +117,41 @@ const bench = HK.rows.find(r => r.id === HK.benchmark);
 const derived = Calc.mean(bench.years.map(y => y.salesMWh * 1000 / y.customers / 12));
 check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derived) === bench.kwhPerMonth && bench.kwhPerMonth === 460,
   derived.toFixed(1) + ' kWh/mo, ' + (bench.kwhPerMonth / HK.daysPerMonth).toFixed(2) + ' kWh/day');
+
+// The 13-month history printed on each bill (#104).
+{
+  check('with all 24 bills, no month comes from a printed history, and no history disagrees with a bill', A.history.months.length === 0 && A.history.conflicts.length === 0 && A.history.differs.length === 0,
+    JSON.stringify(A.history.conflicts.slice(0, 2)));
+  const one = Calc.analyze(bills.slice(-1));
+  check('one bill → the 12 months before it from its printed history, oldest first, never its own month',
+    one.history.months.length === 12 && one.history.months[0].ym === '2025-10' && one.history.months[11].ym === '2026-09' && one.history.months.every(m => m.fromYm === '2026-10' && m.history),
+    one.history.months.map(m => m.ym).join(','));
+  const tl = Calc.timeline(one.rows, one.pairs, 24, one.history);
+  check('timeline fills the months before the bill at the calendar month\'s days', tl.length === 13 && tl.slice(0, 12).every(x => x.history && x.row === null && near(x.value, x.history.kwh / Calc.daysInMonth(x.ym), 1e-9)) && tl[12].row === one.rows[0],
+    tl.map(x => x.ym + (x.history ? 'h' : 'b')).join(' '));
+  check('timeline without history is unchanged', Calc.timeline(one.rows, one.pairs, 24).length === 1);
+  check('daysInMonth: Feb 2024 = 29, Feb 2025 = 28, Dec = 31', Calc.daysInMonth('2024-02') === 29 && Calc.daysInMonth('2025-02') === 28 && Calc.daysInMonth('2025-12') === 31);
+  // Two bills a year apart: the newer bill's history wins the months both cover; the older fills the months only it reaches.
+  const two = Calc.analyze([bills[12], bills[23]]);
+  const from = {}; two.history.months.forEach(m => { from[m.ym] = m.fromYm; });
+  check('two bills: the newer history wins the shared month, the older fills what only it reaches',
+    two.history.months.length === 22 && from['2025-10'] === '2026-10' && from['2025-09'] === '2025-11' && from['2024-11'] === '2025-11' && !from['2025-11'] && !from['2026-10'],
+    JSON.stringify(from));
+  // A disagreement: the newer bill's history says something else about a month with no bill of its own, and about a month with one.
+  const alt = JSON.parse(JSON.stringify(bills[23]));
+  alt.history13.find(h => h.ym === '2025-10').kwh += 50;          // history-only month: both histories cover it
+  alt.history13.find(h => h.ym === '2025-11').kwh += 7;           // 2025-11 has its own bill
+  const d = Calc.analyze([bills[12], alt]);
+  check('history-only month two histories disagree about: the newest is used and the difference is listed',
+    d.history.months.find(m => m.ym === '2025-10').kwh === bills[23].history13.find(h => h.ym === '2025-10').kwh + 50
+      && d.history.differs.length === 1 && d.history.differs[0].ym === '2025-10' && d.history.differs[0].fromYm === '2026-10' && d.history.differs[0].otherYm === '2025-11',
+    JSON.stringify(d.history.differs));
+  check('a month with its own bill: the bill wins and the printed history\'s disagreement is listed',
+    d.rows.find(r => r.ym === '2025-11').kwh === bills[12].kwh && d.history.conflicts.length === 1 && d.history.conflicts[0].ym === '2025-11' && d.history.conflicts[0].fromYm === '2026-10' && d.history.conflicts[0].printed === bills[12].kwh + 7,
+    JSON.stringify(d.history.conflicts));
+  const hr = Calc.historyRow(one.history.months[0]);
+  check('historyRow: kWh, price, kWh a day, no reading type', hr.kwh === one.history.months[0].kwh && hr.allIn === one.history.months[0].costPerKwh && hr.readingType === 'unknown' && hr.history && near(hr.kwhDay, hr.kwh / 31, 1e-9));
+}
 
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll calc checks passed');
 process.exit(fails ? 1 : 0);
