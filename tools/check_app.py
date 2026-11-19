@@ -274,8 +274,9 @@ def serve():
     return httpd
 
 
-def text_pdf(pages):
-    """A minimal text-only PDF (Helvetica, WinAnsi), one line per text row. Enough for pdf.js."""
+def text_pdf(pages, items=None):
+    """A minimal text-only PDF (Helvetica, WinAnsi), one line per text row. Enough for pdf.js.
+    items: {page index: [{s, x, y}, …]} draws those strings at their positions instead (page 4's printed history, #104)."""
     objs = []
 
     def add(body):
@@ -285,12 +286,20 @@ def text_pdf(pages):
     font = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
     page_ids = []
     kids_placeholder = add(b"")   # pages tree, filled below
-    for lines in pages:
-        ops = [b"BT /F1 9 Tf 40 800 Td 12 TL"]
-        for line in lines:
-            esc = line.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
-            ops.append(b"(" + esc + b") Tj T*")
-        ops.append(b"ET")
+    def esc(s):
+        return s.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+    for n, lines in enumerate(pages):
+        if items and n in items:
+            ops = [b"BT /F1 9 Tf"]
+            for it in items[n]:
+                ops.append(b"1 0 0 1 %d %d Tm (" % (it["x"], it["y"]) + esc(it["s"]) + b") Tj")
+            ops.append(b"ET")
+        else:
+            ops = [b"BT /F1 9 Tf 40 800 Td 12 TL"]
+            for line in lines:
+                ops.append(b"(" + esc(line) + b") Tj T*")
+            ops.append(b"ET")
         stream = b"\n".join(ops)
         content = add(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
         page_ids.append(add(b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>" % (kids_placeholder, font, content)))
@@ -313,9 +322,49 @@ def make_test_pdf(tmpdir):
     text = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", PDF_SAMPLE],
                           check=True, capture_output=True, text=True, encoding="utf-8").stdout
     pages = [p.strip("\n").split("\n") for p in text.split("\f")]
+    items = json.loads(subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--items", PDF_SAMPLE],
+                                      check=True, capture_output=True, text=True, encoding="utf-8").stdout)
     path = pathlib.Path(tmpdir) / "test-bill.pdf"
+    path.write_bytes(text_pdf(pages, {3: items} if items else None))
+    return path
+
+
+def make_no_page4_pdf(tmpdir):
+    """A print of a bill without its page 4 (#104): pages 1-3 only, so no printed history."""
+    text = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", "2026-10"],
+                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    pages = [p.strip("\n").split("\n") for p in text.split("\f")][:3]
+    path = pathlib.Path(tmpdir) / "test-bill-no-page4.pdf"
     path.write_bytes(text_pdf(pages))
     return path
+
+
+def check_pdf_no_history(page, base, fails, pdf_path):
+    """A PDF without page 4: the review page says the history couldn't be read, and Save still works (#104)."""
+    tag = "[desktop pdf no page 4]"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files(str(pdf_path))
+    try:
+        page.wait_for_selector(".imp-card", timeout=20000)
+    except Exception:
+        fails.append(f"{tag} review page did not appear")
+        return
+    warns = page.inner_text(".imp-warns") if page.locator(".imp-warns").count() else ""
+    if "13-month history printed on page 4" not in warns:
+        fails.append(f"{tag} no history warning under Please check: {warns!r}")
+    page.click("[data-action=save]")
+    try:
+        page.wait_for_function("State.bills.length === 1 && (State.bills[0].history13 || []).length === 0", timeout=6000)
+    except PlaywrightError:
+        fails.append(f"{tag} Save did not keep the bill without a history")
 
 
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
@@ -373,6 +422,12 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
     if not saved["adjustments"] or saved["adjustments"][0]["replacesBillId"] != PDF_BILL["adjustments"][0]["replacesBillId"]:
         fails.append(f"{tag} saved bill lost its corrected-period section")
+    # The printed 13-month history (#104), read from page 4 through pdf.js and paired with its months by position.
+    want = [{"ym": h["ym"], "kwh": h["kwh"], "type": "unknown", "costPerKwh": round(h["costPerKwh"], 2)} for h in PDF_BILL["history13"]]   # the page prints 2 decimals
+    if saved.get("history13") != want:
+        fails.append(f"{tag} saved bill's printed history: {str(saved.get('history13'))[:160]}")
+    if f"{PDF_BILL['history13'][0]['kwh']:,}" not in page.inner_text("main") or "From your bill's history" not in page.inner_text("main"):
+        fails.append(f"{tag} Home does not show the months from the bill's printed history")
     if "#/home" not in page.url:
         fails.append(f"{tag} did not return to Home after saving ({page.url})")
     if f"{PDF_BILL['kwh']}" not in page.inner_text("main"):
@@ -1014,6 +1069,19 @@ def check_import(page, base, fails):
     if count() != 4 or "already added this bill" not in toast or len(page.evaluate("Fingerprint.keys(State.bills)")) != 1:
         bad(f"earlier-version bills then the same bill with its account: {count()} bills, toast {toast!r}")
 
+    # A bill saved before its printed history was read (#104): adding its PDF again fills in the history, nothing else.
+    reset()
+    page.evaluate("setLang('en')")
+    full = next(b for b in reversed(BILLS) if len(b.get("history13") or []) == 13)
+    imp([own(full, history13=[])])
+    toast = imp([own(full)])
+    got = page.evaluate("State.bills.map(b => (b.history13 || []).length)")
+    if got != [13] or "history was added" not in toast:
+        bad(f"the same bill again with its printed history: history lengths {got}, toast {toast!r}")
+    toast = imp([own(full)])
+    if count() != 1 or "already added this bill" not in toast:
+        bad(f"the same bill a third time: {count()} bills, toast {toast!r}")
+
     # A migration that fails still shows the bills, leaves storage as it was, and runs again next visit.
     page.evaluate("DB.clearAll()")
     page.evaluate("b => DB.save(b, 'user', null)", old)
@@ -1108,6 +1176,102 @@ SEASON_JS = """() => {
 }"""
 
 
+HISTORY_JS = """(id) => {
+  const c = Chart.getChart(id);
+  if (!c) return null;
+  const ds = c.data.datasets[0], light = ChartKit.css('--bar-light'), bar = ChartKit.css('--bar');
+  const card = document.getElementById(id).closest('.card');
+  return {
+    n: c.data.labels.length, values: ds.data,
+    lightAt: ds.backgroundColor.map((col, i) => (col === light ? i : -1)).filter(i => i >= 0),
+    barAt: ds.backgroundColor.map((col, i) => (col === bar || col === ChartKit.css('--peak') ? i : -1)).filter(i => i >= 0),   // a bill's bar: usual, or amber when it's the Highest
+    legend: [...card.querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
+    title: (card.querySelector('h2, h3') || {}).textContent || '',
+    text: card.innerText || '',
+    aria: (card.querySelector('[role=img]') || { getAttribute: () => '' }).getAttribute('aria-label') || ''
+  };
+}"""
+
+
+def check_history_months(page, base, size, fails):
+    """The 13-month history printed on a bill (#104): with one bill added, Home and Consumption show the 12 months
+    before it as lighter bars, marked apart; a month with its own bill always uses the bill; the printed history
+    goes with its bill (deleting it, or Clear everything, removes the months). Both languages and levels."""
+    tag = f"[{size} history]"
+    words = {"en": ("From your bill's history", "Months from a printed history", "Lighter bars: 12 months", "Your bill"),
+             "es": ("Del historial de tu factura", "Meses del historial impreso", "Barras más claras: 12 meses", "Tu factura")}
+    per_month = {"en": ("One bar per month", "kWh a day for each month"), "es": ("Una barra por mes", "al día de cada mes")}
+    page.evaluate("UI.setBills(State.bills.slice(-1), 'user')")   # the newest example bill alone: its history covers 12 earlier months
+    for lang in ["en", "es"]:
+        for level in ["simple", "detailed"]:
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            legend_word, note_title, foot, one_bill = words[lang]
+            for view, cid, n_bars in [("home", "home-chart", 1), ("consumption", "cons-season", 1)]:
+                page.goto(f"{base}#/{view}")
+                page.wait_for_timeout(450)
+                got = page.evaluate(HISTORY_JS, cid)
+                t2 = f"{tag} {lang} {level} {view}"
+                if not got:
+                    fails.append(f"{t2}: no chart")
+                    continue
+                if got["n"] != 13 or got["lightAt"] != list(range(12)) or got["barAt"] != [12] or None in got["values"]:
+                    fails.append(f"{t2}: {got['n']} bars, light at {got['lightAt']}, usual at {got['barAt']}")
+                if legend_word not in got["legend"]:
+                    fails.append(f"{t2}: legend {got['legend']} lacks {legend_word!r}")
+                if level == "detailed" and note_title not in got["text"]:
+                    fails.append(f"{t2}: More detail has no {note_title!r} note")
+                if level == "simple" and foot not in got["text"]:
+                    fails.append(f"{t2}: footnote lacks {foot!r}: {got['text'][-160:]!r}")
+                # Consumption names its bars by month when history months are among them, not by bill
+                if view == "consumption" and level == "simple" and per_month[lang][0] not in got["text"]:
+                    fails.append(f"{t2}: footnote should say {per_month[lang][0]!r}: {got['text'][-200:]!r}")
+                if view == "consumption" and per_month[lang][1] not in got["aria"]:
+                    fails.append(f"{t2}: chart label {got['aria']!r} should say {per_month[lang][1]!r}")
+                if view == "home" and one_bill not in got["title"]:
+                    fails.append(f"{t2}: chart title {got['title']!r} should count the bill only, not the history months")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # Readings leaves history months out: it has nothing to say about a month with no reading.
+    page.goto(f"{base}#/readings")
+    page.wait_for_timeout(450)
+    if "From your bill's history" in page.inner_text("main"):
+        fails.append(f"{tag} Readings mentions history months")
+    # Two bills a year apart: the month both histories cover comes from the newer bill; an added bill always wins its own month.
+    load_samples(page, base)
+    page.evaluate("""() => { const b = State.bills.slice().sort((x, y) => (x.period.end < y.period.end ? -1 : 1)); UI.setBills([b[12], b[23]], 'user'); }""")
+    got = page.evaluate("""() => { const A = UI.analysis(); const h = A.history;
+      return { months: h.months.length, newer: (h.months.find(m => m.ym === '2025-10') || {}).fromYm, older: (h.months.find(m => m.ym === '2025-09') || {}).fromYm,
+               own: h.months.some(m => m.ym === '2025-11' || m.ym === '2026-10'), conflicts: h.conflicts.length }; }""")
+    if got != {"months": 22, "newer": "2026-10", "older": "2025-11", "own": False, "conflicts": 0}:
+        fails.append(f"{tag} two bills a year apart: {got}")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(450)
+    got = page.evaluate(HISTORY_JS, "home-chart")
+    if not got or got["n"] != 24 or len(got["lightAt"]) != 22 or got["barAt"] != [12, 23]:
+        fails.append(f"{tag} two bills on Home: {got and (got['n'], got['lightAt'], got['barAt'])}")
+    # A printed month that disagrees with the month's own bill is flagged in More detail, and the bill is used.
+    page.evaluate("""() => { const b = JSON.parse(JSON.stringify(State.bills)); b[1].history13.find(h => h.ym === '2025-11').kwh += 7; UI.setBills(b, 'user'); setDetailLevel('detailed'); }""")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(450)
+    text = page.inner_text("main")
+    if "the bill is used" not in text or page.evaluate("UI.analysis().rows.find(r => r.ym === '2025-11').kwh") != page.evaluate("State.bills[0].kwh"):
+        fails.append(f"{tag} disagreement with a bill: not flagged, or the bill lost")
+    page.evaluate("setDetailLevel('simple')")
+    # Deleting the bill the history came from removes its months; Clear everything removes everything.
+    page.evaluate("UI.setBills(State.bills.slice(0, 1), 'user')")
+    if page.evaluate("UI.analysis().history.months.length") != 12 or page.evaluate("UI.analysis().history.months.some(m => m.fromYm === '2026-10')"):
+        fails.append(f"{tag} the deleted bill's history months are still there")
+    # Nothing identifying in a history month: kWh, cost and the month only.
+    keys = page.evaluate("Array.from(new Set(State.bills.flatMap(b => (b.history13 || []).flatMap(h => Object.keys(h))))).sort()")
+    if keys != ["costPerKwh", "kwh", "type", "ym"]:
+        fails.append(f"{tag} history months carry {keys}")
+    clear_everything(page, base)
+    try:
+        page.wait_for_function("State.bills.length === 0", timeout=5000)
+    except PlaywrightError:
+        fails.append(f"{tag} Clear everything left bills")
+    load_samples(page, base)
+
+
 def check_consumption_timeline(page, base, fails):
     """kWh a day, by month (#59): one bar per bill, oldest to newest, with years, one AC band per summer."""
     tag = "[desktop consumption timeline]"
@@ -1152,8 +1316,9 @@ def check_consumption_timeline(page, base, fails):
     page.evaluate("ConsumptionView.MAX_MONTHS = 24; ConsumptionView._dataOf = null; setDetailLevel('simple'); UI.render()")
 
     # Only an estimate and its catch-up: no Highest tile, so no amber bar and no "Highest month" in the legend.
+    # (without the bills' printed histories, which would fill the months around them: check_history_months covers those)
     page.evaluate("""() => { const p = UI.analysis().pairs[0];
-      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id), 'user'); }""")
+      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id).map(b => Object.assign({}, b, { history13: [] })), 'user'); }""")
     got = read()
     if not got or got["n"] != 2 or got["peakAt"] or "Highest month" in got["legend"]:
         fails.append(f"{tag} estimate + catch-up only: amber at {got and got['peakAt']}, legend {got and got['legend']}")
@@ -1161,7 +1326,7 @@ def check_consumption_timeline(page, base, fails):
 
     # Six bills crossing New Year (the bug): Sep 2025 → Feb 2026, in order, with both years.
     page.evaluate("""() => UI.setBills(State.bills.filter(b => b.period.end.slice(0, 7) >= '2025-09'
-      && b.period.end.slice(0, 7) <= '2026-02'), 'user')""")
+      && b.period.end.slice(0, 7) <= '2026-02').map(b => Object.assign({}, b, { history13: [] })), 'user')""")
     got = read()
     want = ["Sep 2025", "Oct", "Nov", "Dec", "Jan 2026", "Feb"]
     if not got or got["ticks"] != want or None in got["values"]:
@@ -1306,6 +1471,7 @@ def main():
         shots.mkdir(parents=True, exist_ok=True)
     tmpdir = tempfile.mkdtemp(prefix="energiapr-check-")
     pdf_path = make_test_pdf(tmpdir)
+    no_page4_path = make_no_page4_pdf(tmpdir)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
@@ -1556,6 +1722,8 @@ def main():
                 check_pr_label(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
+            if charts:
+                check_history_months(page, base, size, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
@@ -1583,6 +1751,8 @@ def main():
                     fails.append(f"[{size} pdf] review page scrolls sideways")
 
             if size == "desktop":
+                if "import" in registered:
+                    check_pdf_no_history(page, base, fails, no_page4_path)
                 check_import(page, base, fails)
 
             missing = page.evaluate("Array.from(I18N.missing)")

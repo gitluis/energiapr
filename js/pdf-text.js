@@ -49,18 +49,27 @@ const PdfText = {
       .then(b => URL.createObjectURL(new Blob([b], { type: 'application/javascript' })));
   },
 
-  /** file: File | Blob → Promise<{ pages: string[][], numPages }>. */
+  /** file: File | Blob → Promise<{ pages: string[][], items: Item[][], numPages }>. items[p] are the page's text items
+   *  with their positions ({ s, x, y, w, h }), for the parts a line can't express (page 4's chart, paired by x). */
   extract(file) {
     return PdfText.load()
       .then(lib => file.arrayBuffer().then(buf => lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true }).promise))
       .then(doc => {
-        const pages = [];
+        const pages = [], items = [];
         let chain = Promise.resolve();
         for (let n = 1; n <= doc.numPages; n++) {
-          chain = chain.then(() => doc.getPage(n)).then(page => page.getTextContent()).then(tc => { pages.push(PdfText.linesOf(tc)); });
+          chain = chain.then(() => doc.getPage(n)).then(page => page.getTextContent()).then(tc => { pages.push(PdfText.linesOf(tc)); items.push(PdfText.itemsOf(tc)); });
         }
-        return chain.then(() => { try { doc.destroy(); } catch (e) { /* already closed */ } return { pages, numPages: doc.numPages }; });
+        return chain.then(() => { try { doc.destroy(); } catch (e) { /* already closed */ } return { pages, items, numPages: doc.numPages }; });
       });
+  },
+
+  /** The page's non-blank text items with their positions, in the order the PDF stores them. */
+  itemsOf(tc) {
+    return (tc.items || []).filter(i => i.str && i.str.trim()).map(i => ({
+      s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0,
+      h: Math.abs(i.height || i.transform[3] || i.transform[0]) || 10
+    }));
   },
 
   /**
@@ -70,10 +79,7 @@ const PdfText = {
    * the parser reads the figure right after each label, so that is harmless.
    */
   linesOf(tc) {
-    const items = (tc.items || []).filter(i => i.str && i.str.trim()).map(i => ({
-      s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0,
-      h: Math.abs(i.height || i.transform[3] || i.transform[0]) || 10
-    }));
+    const items = PdfText.itemsOf(tc);
     items.sort((a, b) => (b.y - a.y) || (a.x - b.x));
     const rows = [];
     items.forEach(it => {
