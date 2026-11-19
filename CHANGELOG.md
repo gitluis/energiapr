@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.9.0] — 2026-11-19
+## [0.10.0] — 2026-11-19
 
 ### Import
 - **The 13-month history printed on each bill is read** (#104, `ParserLuma.history` in `js/parser-luma.js`, `PdfText.itemsOf` in `js/pdf-text.js`, `UI.openImport` in `js/ui.js`): page 4's two charts (kWh bars, and cost per kWh under them) are read from the text layer by position, each value paired with the nearest month label of its own chart, for both bill formats (layout verified on real bills of both formats, without committing or quoting them). `history13` now holds 13 months (`ym`, `kwh`, `costPerKwh`, type `unknown`: the colour that marks the reading type doesn't reach the text). When the page can't be read in full, the months read are kept and the review page says so (`import.warn.parse:history`); a PDF without page 4 gets the same warning and saves without a history. Bills saved before this change carry no history; re-adding the PDF adds it to the bill already saved (`UI._addNow`: the content fingerprint doesn't cover the history, so the bill counts as already here and only its history is filled in, with a toast saying so, `toast.historyAdded`).
@@ -18,6 +18,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks**: `tools/check_parser.js` renders page 4 as positioned items (labels on one row, the year on the first and last, values listed by bar height, cents or dollars, a decoy figure above the heading and y-axis ticks left of the bars) and round-trips every sample with a 13-month history; `tools/check_calc.js` covers the newest-wins and bill-wins rules, the timeline fill and the month lengths; `tools/check_app.py` pushes a test PDF with that page through pdf.js and the review page (and one without page 4, which warns and still saves), then checks Home and Consumption with one bill, two bills a year apart, a disagreeing history, deletion and Clear everything, in both languages and levels, desktop and phone. New `tools/check_history_local.js` for the owner's real bills: pass/fail per file and whether overlapping months agree across bills, never a figure.
+
+## [0.9.0] — 2026-11-19
+
+### Adding bills
+- **PDFs only** (`UI.openImport`, `UI.importFiles` in `js/ui.js`; #63): bills come in only as the PDF the utility sends. The file picker offers PDFs only, and the `.json` way in (`UI.importText`, a bill list or an app export) is removed. "Add your bills (PDF or .json)" is now "Add your bills" on the first screen and in Settings.
+- **A file that isn't a PDF is named and turned away** (`js/i18n/import.js`, `js/views-import.js`): chosen or dropped on its own, a message says "“notes.json” isn't a PDF. Only bills in PDF format can be added." (or "None of these 2 files is a PDF…"). Chosen together with PDFs, the PDFs are read as usual and the other file gets its own card on the review page saying it was skipped, with a **Remove** button (`import.removeFile`; ES **Eliminar**). Before, a `.json` file was imported and any other file was ignored with "No PDF or .json file was chosen."
+
+### Settings
+- **Export (.json) removed** (`js/views-settings.js`, `Fingerprint.forExport` in `js/fingerprint.js`; #63): export existed only to be re-imported, and the bill PDFs already do that job, through the review page. The Data note and the Clear everything warning drop their export wording; the warning ends at "It cannot be undone.", since the app never keeps the PDFs. Bills already saved in a browser are kept as they are.
+- **Opened from a file** (`toast.samplesFile`): the message no longer suggests adding `samples/bills.json`; it says to open EnergíaPR from its web address.
+
+### Docs
+- `docs/DESIGN.md` §3.2 (option C removed), §3.3 and Settings; `docs/OPEN-QUESTIONS.md` Q1; `CLAUDE.md` §4, §6 (no export file names) and §8.
+
+### Technical
+- **Checks**: `tools/check_app.py` adds bills through `UI.addBills` instead of `UI.importText`; new checks that the picker accepts PDFs only, that a `.json` file alone (English) and two non-PDF files (Spanish) are named and turned away without opening the review page, and that a `.json` chosen with a PDF gets a skipped card. The export checks there and in `tools/check_fingerprint.js` are retired; the bills-with-no-account-number check now builds them directly.
+
+---
 
 ## [0.8.3] — 2026-11-19
 
