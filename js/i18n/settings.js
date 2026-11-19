@@ -24,7 +24,7 @@ I18N.add({
     'set.data.clearedElsewhere': 'Your data was erased from this browser in another EnergíaPR tab.',
     'set.data.waiting': 'Close your other EnergíaPR tabs and windows to finish erasing. Until then, your bills are still stored in this browser.',
     'set.data.clearFailed': 'The bills stored in this browser could not be erased. Reload the page and try again.',
-    'set.data.importNote.start': "Load your bills in PDFs to start. You will review what was read before it's saved.",
+    'set.data.importNote.start': "Load your bills as PDFs to start. You will review what was read before it's saved.",
     'set.data.importNote.more': "Add more bills in PDF. You will review what was read before it's saved.",
     'set.privacy.title': 'Privacy',
     'set.privacy.text': 'Your bills never leave this browser. There is no account and no upload: EnergíaPR keeps them only on this device, and "Erase data" removes them. It never keeps your name, address, account number or meter number. To recognise a bill you already added, it keeps a one-way code made from the account number, not the number itself.',

@@ -1484,7 +1484,7 @@ def check_pr_label(page, base, size, fails):
 
 ADD_TEXT = {   # #151: the one line about adding bills, on the welcome card and in Settings
     "en": {"title": "See where your electricity payment goes",
-           "start": "Load your bills in PDFs to start. You will review what was read before it's saved.",
+           "start": "Load your bills as PDFs to start. You will review what was read before it's saved.",
            "more": "Add more bills in PDF. You will review what was read before it's saved."},
     "es": {"title": "Mira a dónde va tu pago de la luz",
            "start": "Carga tus facturas en PDF para empezar. Vas a revisar lo que se leyó antes de guardarlo.",

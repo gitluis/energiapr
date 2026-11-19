@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — YYYY-MM-DD
 
 ### Home
-- **Shorter welcome card** (#151; `js/ui.js`, `js/i18n/core.js`): the heading reads "See where your electricity payment goes" (ES "Mira a dónde va tu pago de la luz"; was "money" / "dinero"). The line under it ("Load your bills to start. Everything stays in this browser…") is gone, and the line under the buttons now says what happens next: "Load your bills in PDFs to start. You will review what was read before it's saved." (ES "Carga tus facturas en PDF para empezar. Vas a revisar lo que se leyó antes de guardarlo."). Dropping a PDF on the card still works; the text no longer mentions it.
+- **Shorter welcome card** (#151; `js/ui.js`, `js/i18n/core.js`): the heading reads "See where your electricity payment goes" (ES "Mira a dónde va tu pago de la luz"; was "money" / "dinero"). The line under it ("Load your bills to start. Everything stays in this browser…") is gone, and the line under the buttons now says what happens next: "Load your bills as PDFs to start. You will review what was read before it's saved." (ES "Carga tus facturas en PDF para empezar. Vas a revisar lo que se leyó antes de guardarlo."). Dropping a PDF on the card still works; the text no longer mentions it.
 - **The heading stays on one line** where it fits (`index.html`, `.empty`): the card grows with its heading (at least 640 px, never wider than the screen) and wraps on a phone.
 
 ### Settings

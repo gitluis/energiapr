@@ -34,7 +34,7 @@ I18N.add({
     'empty.title': 'See where your electricity payment goes',
     'empty.samples': 'Try with example bills',
     'empty.import': 'Add your bills',
-    'empty.pdfNote': "Load your bills in PDFs to start. You will review what was read before it's saved.",
+    'empty.pdfNote': "Load your bills as PDFs to start. You will review what was read before it's saved.",
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
     'toast.samplesFailed': "Couldn't load the example bills. Try reloading the page.",
