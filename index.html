@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.10.2" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -131,7 +131,7 @@ button { font: inherit; color: inherit; }
 .data-tag.is-shut .tag-tip { display: none; }   /* hidden with Esc until the tag is left (js/init.js) */
 .btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 5px; }
 /* The plus fills its box, is as heavy as the bold label, and sits 1 px low to line up with the lowercase letters. */
-.btn.compact .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
+.btn.compact .ico, .btn.compact.primary .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .actions { display: inline-flex; align-items: center; gap: 6px; }
 /* Explain: same size and font as Add bills; white with a grey outline when off, the data tag's grey when on. The bulb is an outline when off and lit when on. */
@@ -237,6 +237,8 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .btn:hover { background: var(--surface-2); color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-dark); }
+/* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico) */
+.btn.primary .ico { width: 13px; height: 13px; stroke-width: 4; position: relative; top: 1px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ===== Cards (VISUAL-DESIGN.md §6) ===== */
