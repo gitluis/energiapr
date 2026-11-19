@@ -1,6 +1,6 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, data tag, Add bills, More detail switch,
- * definitions, settings, phone menu), definitions panel, shared components and chart helpers
+ * View registry and router, header (tabs, data tag, Add bills, Explain button,
+ * gear menu, phone menu), Word guide (the definitions panel), shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
 'use strict';
@@ -13,7 +13,9 @@ const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumer
  * render must be synchronous (no async/await inside registerView callbacks, CLAUDE.md §5).
  */
 function registerView(id, def) {
-  Views[id] = Object.assign({ tab: true, needsData: true }, def);
+  // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
+  // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
+  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false }, def);
 }
 
 const UI = {
@@ -53,7 +55,7 @@ const UI = {
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
-    main.className = 'main level-' + State.detailLevel;
+    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : State.detailLevel);
     if (!State.loaded) { main.innerHTML = ''; return; }
     const A = UI.analysis();
     if (!view) {   // no page registered yet: the shell still loads data and shows what it holds
@@ -81,30 +83,28 @@ const UI = {
       // Every tab shows its icon and name; the active one collapses to its icon (the name stays for assistive tech and as a tooltip).
       return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page" title="' + escapeAttr(label) + '"' : ''}><span>${UI.icon('tab-' + id)}<span class="${active ? 'sr-only' : 'tab-label'}">${escapeHtml(label)}</span></span></a>`;
     }).join('');
-    const settings = Views.settings
-      ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
-      : '';
-    // Whose data is on screen: example bills (amber dot) or the user's own (green dot). Nothing loaded: no tag.
+    // Whose data is on screen: example bills (orange ring) or the user's own (green dot). Nothing loaded: no tag.
     const n = State.bills.length;
     const example = State.source === 'sample';
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
-    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" title="${escapeAttr(tagTip)}"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span></span>` : '';
+    // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
     // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
     const own = n && !example;
-    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : '';
+    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button>` : '';
+    $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
+    // Order: tag · divider · Add bills · Explain · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain.
+    // The gear opens a menu: Language, Word guide, Settings.
     $('#controls').innerHTML = `
-      ${tag}
-      ${add}
-      ${UI.levelSwitch('level-btn')}
-      <button type="button" class="icon-btn" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
-        aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
-      ${settings}`;
+      ${tag}${tag ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}
+      <span class="actions">${add}${n ? UI.explainButton('level-btn') : ''}</span>
+      ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
-    if (imp) imp.addEventListener('click', () => UI.openImport());
-    UI.wireLevelSwitch($('#level-btn'));
-    $('#defs-btn').addEventListener('click', () => UI.togglePanel());
+    if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
+    if (n) UI.wireLevelSwitch($('#level-btn'));
+    UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
     const nav = $('#nav-toggle');
@@ -112,13 +112,21 @@ const UI = {
     nav.setAttribute('aria-label', t('shell.menu'));
     nav.setAttribute('aria-expanded', String(UI._navOpen));
     $('.header').classList.toggle('is-open', UI._navOpen);
+    $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
   },
 
-  /** "More detail" on/off switch: off = Simple (the default), on = Detailed. Used in the header and in Settings (hideLabel: the card's heading already names it). */
-  levelSwitch(id, hideLabel) {
+  /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb before the label: an outline when off, lit when on.
+   *  Same size and font as Add bills. Used in the header and in Settings. */
+  explainButton(id, action) {
     const on = isDetailed();
-    return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}" title="${escapeAttr(t('shell.moreDetailTip'))}">
-      <span${hideLabel ? ' class="sr-only"' : ''}>${escapeHtml(t('shell.moreDetail'))}</span><span class="switch" aria-hidden="true"></span></button>`;
+    // Header: a toggle that shows the state (pressed and lit while on).
+    // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
+    if (action) {
+      return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
+        ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
+    }
+    return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" title="${escapeAttr(t('shell.explainTip'))}">
+      ${UI.icon('bulb')}${escapeHtml(t('shell.explain'))}</button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
@@ -131,12 +139,57 @@ const UI = {
 
   toggleNav(force) {
     UI._navOpen = force == null ? !UI._navOpen : force;
+    if (UI._navOpen) UI._menuOpen = false;   // the phone menu shows the gear menu's rows itself
     UI.renderHeader();
     if (UI._panelOpen) UI.placePanel();   // the header just changed height
   },
 
+  /* ---------- Gear menu: Language, Word guide, Settings ---------- */
+  _menuOpen: false,
+  /** The rows the menu holds. Phones (the open phone menu) show them as plain rows; desktop shows them in a popover under the gear. */
+  gearRows() {
+    const lang = v => `<button type="button" data-lang="${v}" lang="${v}" aria-pressed="${State.lang === v}" aria-label="${v === 'en' ? 'English' : 'Español'}">${v.toUpperCase()}</button>`;
+    return `
+      <div class="menu-row">${UI.icon('globe')}<span class="menu-label" id="menu-lang-label">${escapeHtml(t('shell.language'))}</span>
+        <span class="seg compact" role="group" aria-labelledby="menu-lang-label">${lang('en')}${lang('es')}</span></div>
+      <button type="button" class="menu-row" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel">${UI.icon('words')}<span class="menu-label">${escapeHtml(t('defs.title'))}</span>${UI.icon('arrow')}</button>
+      <a class="menu-row" href="#/settings"${State.view === 'settings' ? ' aria-current="page"' : ''}>${UI.icon('gear')}<span class="menu-label">${escapeHtml(t('tab.settings'))}</span>${UI.icon('arrow')}</a>`;
+  },
+  gearMenu() {
+    const open = UI._menuOpen && !UI._navOpen;
+    return `<span class="gear-wrap">
+      <button type="button" class="icon-btn gear-btn${State.view === 'settings' ? ' is-pressed' : ''}" id="gear-btn" aria-expanded="${open}" aria-controls="gear-menu"
+        aria-label="${escapeAttr(t('shell.gearMenu'))}" title="${escapeAttr(t('shell.gearMenu'))}">${UI.icon('gear')}${UI.icon('chevron')}</button>
+      <div class="gear-menu" id="gear-menu" role="group" aria-label="${escapeAttr(t('shell.gearMenu'))}"${open ? '' : ' hidden'}>${UI.gearRows()}</div></span>`;
+  },
+  wireGearMenu() {
+    $('#gear-btn').addEventListener('click', () => UI.toggleMenu());
+    $$('#gear-menu [data-lang]').forEach(b => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-lang');
+      if (v === State.lang) return;
+      setLang(v);   // the header re-renders with the menu still open
+      const again = $(`#gear-menu [data-lang="${v}"]`);
+      if (again) again.focus();
+    }));
+    $('#defs-btn').addEventListener('click', () => { UI.toggleMenu(false); UI.togglePanel(); });
+    // Settings is a link: hashchange re-renders the header with the menu closed (js/init.js); on Settings already there is no hashchange, so close it here.
+    $('#gear-menu a.menu-row').addEventListener('click', () => UI.toggleMenu(false));
+  },
+  toggleMenu(force) {
+    const open = force == null ? !UI._menuOpen : force;
+    if (open === UI._menuOpen) return;
+    UI._menuOpen = open;
+    if (open && UI._panelOpen) UI.togglePanel(false);
+    const menu = $('#gear-menu'), btn = $('#gear-btn');
+    if (!menu || !btn) return;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) { const first = $('[data-lang][aria-pressed="true"]', menu); if (first) first.focus(); }
+    else if (force == null) btn.focus();
+  },
+
   renderFooter() {
-    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
   },
 
   /* ---------- Empty state ---------- */
@@ -368,16 +421,24 @@ const UI = {
     });
   },
 
-  /* ---------- Definitions panel ("?") ---------- */
+  /* ---------- Word guide (the definitions panel) ---------- */
   DEF_IDS: ['kwh', 'kwhDay', 'allIn', 'periodCharges', 'totalDue', 'actual', 'estimated', 'catchUp', 'corrected',
     'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate'],
 
-  togglePanel(force) {
+  togglePanel(force, focusBack) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;
     const btn = $('#defs-btn');
     if (btn) btn.setAttribute('aria-expanded', String(UI._panelOpen));
+    const p = $('#defs-panel');
     if (UI._panelOpen) { UI.renderPanel(); $('#defs-close').focus(); }
-    else { $('#defs-panel').hidden = true; if (btn) btn.focus(); }
+    else {
+      // Fade out (about 150 ms; none with reduced motion), then hide. Focus returns to the gear, which the Word guide row lives under.
+      p.classList.add('is-closing');
+      const done = () => { UI._panelFade = null; p.hidden = true; p.classList.remove('is-closing'); };
+      clearTimeout(UI._panelFade);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else UI._panelFade = setTimeout(done, 150);
+      if (focusBack !== false) { const g = $('#gear-btn'); if (g) g.focus(); }
+    }
   },
 
   /** Under the header: its height changes when it wraps or the phone menu is open. */
@@ -393,6 +454,9 @@ const UI = {
       return `<div class="def"><dt>${escapeHtml(t('def.' + id + '.term', v))}</dt><dd>${escapeHtml(t('def.' + id + '.text', v))}</dd></div>`;
     }).join('');
     const p = $('#defs-panel');
+    clearTimeout(UI._panelFade);   // reopened while fading out: don't let the fade hide it
+    UI._panelFade = null;
+    p.classList.remove('is-closing');
     p.hidden = false;
     UI.placePanel();
     p.innerHTML = `<div class="panel-head"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
@@ -426,7 +490,11 @@ const UI = {
       plus: '<path d="M12 3v18M3 12h18"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
-      book: '<path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.3.4-8 1.7zM12 6.5v13.4"/>',
+      // Word guide: a book with "Aa" (words), not the Consumption tab's bulb
+      words: '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M8.6 11.5l1.8-5 1.8 5M9.2 9.9h2.4"/><path d="M15.6 11.5V9.3a1.2 1.2 0 1 0-1.2 1.2h1.2"/>',
+      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
+      // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
+      bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
@@ -479,9 +547,11 @@ const UI = {
     </section>`;
   },
 
-  /** A chart canvas inside a sideways-scrolling box; ariaLabel summarises the chart. */
-  chartBox(id, ariaLabel, height) {
-    return `<div class="chart-scroll"><div class="chart-box" style="height:${height || 300}px" role="img" aria-label="${escapeAttr(ariaLabel)}">
+  /** A chart canvas inside a sideways-scrolling box; ariaLabel summarises the chart.
+   *  minWidth (px) widens the box beyond the usual 760 px, so a crowded chart scrolls further instead of squeezing its bars. */
+  chartBox(id, ariaLabel, height, minWidth) {
+    const wide = minWidth > 760 ? `;min-width:${Math.ceil(minWidth)}px` : '';
+    return `<div class="chart-scroll"><div class="chart-box" style="height:${height || 300}px${wide}" role="img" aria-label="${escapeAttr(ariaLabel)}">
       <canvas id="${escapeAttr(id)}"></canvas></div></div>`;
   },
 
@@ -778,20 +848,37 @@ const ChartKit = {
     }
   },
 
-  /** options.plugins.epBarValues = { datasetIndex, format(v) } — value above each bar */
+  /** options.plugins.epBarValues = { datasetIndex, format(v), first } — value above each bar.
+   *  A label that would touch one already drawn (narrow screens, neighbouring bars of similar height) is left out;
+   *  the tooltip still shows it. Placed first: bar `first` (e.g. the highest month), then newest to oldest.
+   *  The labels drawn are kept on chart.$epBarValues as { i, x0, x1, y0, y1 } boxes, for the checks. */
   barValues: {
     id: 'epBarValues',
+    GAP: 4,
     afterDatasetsDraw(chart, args, o) {
       if (!o || !o.format) return;
       const ds = chart.data.datasets[o.datasetIndex || 0];
       const meta = chart.getDatasetMeta(o.datasetIndex || 0);
-      const ctx = chart.ctx;
+      const ctx = chart.ctx, gap = ChartKit.barValues.GAP, h = 11;
       ctx.save();
       ctx.font = '600 11px ' + ChartKit.fontMono();
       ctx.fillStyle = ChartKit.css('--ink');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      meta.data.forEach((el, i) => { if (ds.data[i] != null) ctx.fillText(o.format(ds.data[i]), el.x, el.y - 4); });
+      const order = meta.data.map((el, i) => i).reverse();
+      if (o.first != null && o.first >= 0 && o.first < order.length) order.splice(order.indexOf(o.first), 1), order.unshift(o.first);
+      const drawn = [];
+      order.forEach(i => {
+        const el = meta.data[i];
+        if (!el || ds.data[i] == null) return;
+        const text = o.format(ds.data[i]), w = ctx.measureText(text).width;
+        const box = { i, x0: el.x - w / 2, x1: el.x + w / 2, y0: el.y - 4 - h, y1: el.y - 4 };
+        const clash = drawn.some(b => box.x0 < b.x1 + gap && b.x0 < box.x1 + gap && box.y0 < b.y1 + gap && b.y0 < box.y1 + gap);
+        if (clash) return;
+        drawn.push(box);
+        ctx.fillText(text, el.x, el.y - 4);
+      });
+      chart.$epBarValues = drawn;
       ctx.restore();
     }
   },
