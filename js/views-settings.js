@@ -6,6 +6,7 @@
 registerView('settings', {
   tab: false,
   needsData: false,
+  oneLevel: true,      // nothing here changes with Explain, so the page keeps the Simple spacing (#128)
   render(A) {
     const S = SettingsView;
     return `<h2 class="settings-title">${escapeHtml(t('set.title'))}</h2>
@@ -35,7 +36,7 @@ const SettingsView = {
     return `<section class="card set-card">
       <div><h3>${escapeHtml(t('set.level.title'))}</h3>
         <p class="muted">${escapeHtml(t('set.level.text'))}</p></div>
-      ${UI.levelSwitch('set-level-btn', true)}
+      ${UI.explainButton('set-level-btn', true)}
     </section>`;
   },
 
@@ -77,7 +78,7 @@ const SettingsView = {
   about() {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.about.title'))}</h3>
-      <p>${escapeHtml(t('set.about.version', { v: appVersion() }))}</p>
+      <p>${escapeHtml(appLabel())}</p>
       <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
     </section>`;
   },

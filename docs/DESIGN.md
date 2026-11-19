@@ -4,7 +4,7 @@
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the Word guide) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings.
 
 ---
 
@@ -29,8 +29,8 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 | **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; reference numbers are committed, cited data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual** | Every visible string goes through `t(key)`. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise; the language is then changed in Settings and persisted. |
-| **Hosting** | GitHub Pages from `master` once the owner switches it on (not yet; that site will be public even though the repository is private, and will serve every file on `master`, docs included; bills still never leave the browser), plus opening `index.html` locally, which is how the app runs until then and stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
-| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
+| **Hosting** | GitHub Pages at the app's own domain, published from `master` on every merge once the owner switches it on (not yet). Only the files the app loads are published, never docs, tools or per-month samples; the site is public even though the repository is private (for now behind a Cloudflare Access sign-in, a gate rather than secrecy), and bills still never leave the browser. Plus opening `index.html` locally, which is how the app runs until then and stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
+| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header button labelled **Explain** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. The **Word guide** (a row in the gear menu) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `reference/` holds public, cited data only. |
 
 ---
@@ -131,7 +131,7 @@ Rider codes are an **open enum** — the parser keeps any rider line it does not
 
 ## 5. The tabs
 
-Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gear icon, and the PDF review page (§3.2). Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
+Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gear menu, and the PDF review page (§3.2). Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
 
 ### 5.1 Home (Overview)
 
@@ -174,8 +174,8 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 
 Opened from the gear icon, not a tab. Sections, in order:
 
-- **Language**: English or Español, the only place to change it (a first visit follows the browser).
-- **More detail**: on = Detailed, the same setting as the header switch.
+- **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
+- **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
 - **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills (PDF or .json)** (a PDF is reviewed before saving; a .json is an EnergíaPR export); **Export** a JSON file (without the account key, salt or fingerprints, §3.3); **Clear everything**, after a confirmation.
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
@@ -202,7 +202,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 
 ## 7. "Why are they allowed to charge riders?" (explainer content)
 
-The structure is generic; the names, laws and contacts come from the profile. Today it reaches the user in two places: the definitions panel (regulator, rider, fuel and purchased-power charges, consumer advocate) and Readings' help card (how to send a reading, and how to object to a bill before its due date). The full explainer belongs to the Costs page (§12.1).
+The structure is generic; the names, laws and contacts come from the profile. Today it reaches the user in two places: the Word guide (regulator, rider, fuel and purchased-power charges, consumer advocate) and Readings' help card (how to send a reading, and how to object to a bill before its due date). The full explainer belongs to the Costs page (§12.1).
 
 1. **Who sets the rates.** Which company operates the grid, which runs generation, who owns the assets, and which **regulator** approves every rate. The utility cannot invent a charge.
 2. **Base rate vs. riders.** The base tariff (fixed charge + energy charges) changes only through a rate case. Costs that move month to month — fuel, purchased power — are recovered through regulator-approved **riders**. They are *pass-throughs*: the utility is supposed to recover exactly what it spent, reconciled periodically (over-collections are credited back, under-collections added).
