@@ -85,8 +85,8 @@ I18N.add({
     'import.warn.line': "A line's kWh × rate doesn't give its amount.",
     'import.toast.libFailed': "Couldn't load the PDF reader (it comes from a content network). Check your connection and try again.",
     'import.toast.noFiles': 'No file was chosen.',
-    'import.toast.notPdf.one': "“{file}” isn't a PDF. Only bills in PDF format can be added, like the one you download from {utility}.",
-    'import.toast.notPdf.other': "None of these {n} files is a PDF. Only bills in PDF format can be added, like the ones you download from {utility}."
+    'import.toast.notPdf.one': "“{file}” isn't a PDF. Only bills in PDF format can be added.",
+    'import.toast.notPdf.other': "None of these {n} files is a PDF. Only bills in PDF format can be added."
   },
 
   es: {
@@ -174,7 +174,7 @@ I18N.add({
     'import.warn.line': 'En una línea, kWh × tarifa no da el importe.',
     'import.toast.libFailed': 'No se pudo cargar el lector de PDF (viene de una red de contenido). Revisa tu conexión e inténtalo de nuevo.',
     'import.toast.noFiles': 'No se escogió ningún archivo.',
-    'import.toast.notPdf.one': '«{file}» no es un PDF. Solo se pueden añadir facturas en PDF, como la que descargas de {utility}.',
-    'import.toast.notPdf.other': 'Ninguno de estos {n} archivos es un PDF. Solo se pueden añadir facturas en PDF, como las que descargas de {utility}.'
+    'import.toast.notPdf.one': '«{file}» no es un PDF. Solo se pueden añadir facturas en PDF.',
+    'import.toast.notPdf.other': 'Ninguno de estos {n} archivos es un PDF. Solo se pueden añadir facturas en PDF.'
   }
 });

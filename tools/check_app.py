@@ -432,7 +432,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     fc.value.set_files(str(notes))
     page.wait_for_timeout(300)
     toast = page.inner_text("#toast")
-    if "\u201cnotes.json\u201d isn't a PDF" not in toast or "LUMA" not in toast or "#/settings" not in page.url:
+    if toast != "\u201cnotes.json\u201d isn't a PDF. Only bills in PDF format can be added." or "#/settings" not in page.url:
         fails.append(f"{tag} a .json file alone: toast {toast!r}, page {page.url}")
     page.evaluate("setLang('es')")
     page.evaluate("f => UI.importFiles([new File(['x'], 'a.txt'), new File(['y'], 'b.json')])", None)

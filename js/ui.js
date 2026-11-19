@@ -261,7 +261,7 @@ const UI = {
     const pdfs = files.filter(isPdf), others = files.filter(f => !isPdf(f));
     if (!pdfs.length) {
       if (!files.length) UI.toast(t('import.toast.noFiles'), 'warn');
-      else UI.toast(t('import.toast.notPdf', { n: others.length, file: others[0].name, utility: Profile.utility }), 'warn', 9000);
+      else UI.toast(t('import.toast.notPdf', { n: others.length, file: others[0].name }), 'warn', 9000);
       return Promise.resolve(false);
     }
     const reading = t('import.reading', { n: pdfs.length });
