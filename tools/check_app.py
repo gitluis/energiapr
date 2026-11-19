@@ -1483,6 +1483,9 @@ def check_pr_label(page, base, size, fails):
 
 
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
+# Position and size of everything in the header that is on screen, to prove a switch moves nothing (#155)
+HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn, .header .nav-toggle')]
+  .filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })"""
 VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
   if (!t || !t.getClientRects().length) return null; const b = t.getBoundingClientRect();
@@ -1658,25 +1661,44 @@ def main():
                         vis = a.query_selector(".tab-label")
                         if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
                             fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
-                    # Explain button: same height as Add bills, reflects the level (pressed, lit bulb) and toggles it
+                    # Explain and Add bills: round icon buttons, Explain first, the names in their labels (#155); Explain reflects the level
+                    # (pressed, lit bulb), toggles it, stays white in both states, and switching it moves nothing else in the header
                     want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
-                    if page.text_content("#level-btn").strip() != {"en": "Explain", "es": "Explicar"}[lang]:
-                        fails.append(f"[{size} {lang} {level}] the Explain button reads {page.text_content('#level-btn').strip()!r}")
+                    names = {"en": ("Explain", "Add bills"), "es": ("Explicar", "Añadir facturas")}[lang]
+                    labels = page.evaluate("['#level-btn', '#controls [data-action=import]'].map(s => { const b = document.querySelector(s); return [b.getAttribute('aria-label'), b.textContent.trim()]; })")
+                    if labels != [[names[0], names[0]], [names[1], names[1]]]:
+                        fails.append(f"[{size} {lang} {level}] the round buttons' labels are {labels}, expected {names} (label and tooltip)")
+                    order = page.evaluate("[...document.querySelectorAll('#controls .actions .btn')].map(b => b.id || b.dataset.action)")
+                    if order != ["level-btn", "import"]:
+                        fails.append(f"[{size} {lang} {level}] header actions are {order}, expected Explain then Add bills")
                     if page.get_attribute("#level-btn", "aria-pressed") != want:
                         fails.append(f"[{size} {lang} {level}] Explain does not show {level}")
-                    heights = page.evaluate("['#controls [data-action=import]', '#level-btn'].map(s => document.querySelector(s).getBoundingClientRect().height)")
-                    if abs(heights[0] - heights[1]) > 0.5:
-                        fails.append(f"[{size} {lang} {level}] Explain ({heights[1]} px) is not as tall as Add bills ({heights[0]} px)")
+                    boxes = page.evaluate("['#controls [data-action=import]', '#level-btn'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.width, b.height]; })")
+                    if abs(boxes[0][1] - boxes[1][1]) > 0.5 or any(abs(w - h) > 0.5 for w, h in boxes):
+                        fails.append(f"[{size} {lang} {level}] the round buttons are not equal circles: Add bills {boxes[0]}, Explain {boxes[1]}")
                     glass = page.evaluate("getComputedStyle(document.querySelector('#level-btn .glass')).fill")
                     if (glass == "rgb(255, 255, 255)") != (level == "simple"):
                         fails.append(f"[{size} {lang} {level}] the Explain bulb is {'lit' if level == 'simple' else 'off'} (fill {glass})")
+                    if page.evaluate("getComputedStyle(document.querySelector('#level-btn')).backgroundColor") != "rgb(255, 255, 255)":
+                        fails.append(f"[{size} {lang} {level}] Explain is not white when {level}")
+                    before_boxes = page.evaluate(HEADER_BOXES)
                     page.click("#level-btn")
                     if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-pressed") == want:
                         fails.append(f"[{size} {lang} {level}] Explain did not change the level to {other}")
+                    if page.evaluate(HEADER_BOXES) != before_boxes:
+                        fails.append(f"[{size} {lang} {level}] switching Explain moved something in the header: {before_boxes} → {page.evaluate(HEADER_BOXES)}")
                     page.click("#level-btn")
                     if page.evaluate("State.detailLevel") != level:
                         fails.append(f"[{size} {lang} {level}] Explain did not change back")
+                    if size == "desktop" and level == "simple":
+                        # the name shows in a tooltip on hover (phones have no hover: the label alone)
+                        for sel, name in (("#level-btn", names[0]), ("#controls [data-action=import]", names[1])):
+                            page.hover(sel)
+                            tip = page.evaluate(f"(() => {{ const t = document.querySelector('{sel} .tag-tip'); return t && t.getClientRects().length ? t.textContent : null; }})()")
+                            if tip != name:
+                                fails.append(f"[{size} {lang}] hovering {name} shows {tip!r}")
+                        page.mouse.move(5, page.viewport_size["height"] - 5)
                     if size == "phone":
                         wrapped = page.evaluate("[...document.querySelectorAll('.header.is-open .actions .btn')].some(b => b.getBoundingClientRect().height > 48)")
                         if wrapped:
@@ -1817,13 +1839,13 @@ def main():
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
             tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
-            label = page.text_content("#controls [data-action=import]").strip()
+            label = page.get_attribute("#controls [data-action=import]", "aria-label")
             cls = page.get_attribute("#controls [data-action=import]", "class")
             if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
                 fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
             page.evaluate("UI.setBills([], null)")
             page.wait_for_selector(".data-tag", state="detached")
-            label = page.text_content("#controls [data-action=import]").strip()
+            label = page.get_attribute("#controls [data-action=import]", "aria-label")
             if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
                 fails.append(f"[{size}] empty header: button {label!r}")
             if page.locator("#level-btn").count():
