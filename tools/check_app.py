@@ -329,6 +329,44 @@ def make_test_pdf(tmpdir):
     return path
 
 
+def make_no_page4_pdf(tmpdir):
+    """A print of a bill without its page 4 (#104): pages 1-3 only, so no printed history."""
+    text = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", "2026-10"],
+                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    pages = [p.strip("\n").split("\n") for p in text.split("\f")][:3]
+    path = pathlib.Path(tmpdir) / "test-bill-no-page4.pdf"
+    path.write_bytes(text_pdf(pages))
+    return path
+
+
+def check_pdf_no_history(page, base, fails, pdf_path):
+    """A PDF without page 4: the review page says the history couldn't be read, and Save still works (#104)."""
+    tag = "[desktop pdf no page 4]"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files(str(pdf_path))
+    try:
+        page.wait_for_selector(".imp-card", timeout=20000)
+    except Exception:
+        fails.append(f"{tag} review page did not appear")
+        return
+    warns = page.inner_text(".imp-warns") if page.locator(".imp-warns").count() else ""
+    if "13-month history printed on page 4" not in warns:
+        fails.append(f"{tag} no history warning under Please check: {warns!r}")
+    page.click("[data-action=save]")
+    try:
+        page.wait_for_function("State.bills.length === 1 && (State.bills[0].history13 || []).length === 0", timeout=6000)
+    except PlaywrightError:
+        fails.append(f"{tag} Save did not keep the bill without a history")
+
+
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     """Picker → review page → Save → Home shows the bill → survives a reload."""
     page.goto(f"{base}#/settings")
@@ -1113,7 +1151,8 @@ HISTORY_JS = """(id) => {
     barAt: ds.backgroundColor.map((col, i) => (col === bar || col === ChartKit.css('--peak') ? i : -1)).filter(i => i >= 0),   // a bill's bar: usual, or amber when it's the Highest
     legend: [...card.querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
     title: (card.querySelector('h2, h3') || {}).textContent || '',
-    text: card.innerText || ''
+    text: card.innerText || '',
+    aria: (card.querySelector('[role=img]') || { getAttribute: () => '' }).getAttribute('aria-label') || ''
   };
 }"""
 
@@ -1125,6 +1164,7 @@ def check_history_months(page, base, size, fails):
     tag = f"[{size} history]"
     words = {"en": ("From your bill's history", "Months from a printed history", "Lighter bars: 12 months", "Your bill"),
              "es": ("Del historial de tu factura", "Meses del historial impreso", "Barras más claras: 12 meses", "Tu factura")}
+    per_month = {"en": ("One bar per month", "kWh a day for each month"), "es": ("Una barra por mes", "al día de cada mes")}
     page.evaluate("UI.setBills(State.bills.slice(-1), 'user')")   # the newest example bill alone: its history covers 12 earlier months
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
@@ -1146,6 +1186,11 @@ def check_history_months(page, base, size, fails):
                     fails.append(f"{t2}: More detail has no {note_title!r} note")
                 if level == "simple" and foot not in got["text"]:
                     fails.append(f"{t2}: footnote lacks {foot!r}: {got['text'][-160:]!r}")
+                # Consumption names its bars by month when history months are among them, not by bill
+                if view == "consumption" and level == "simple" and per_month[lang][0] not in got["text"]:
+                    fails.append(f"{t2}: footnote should say {per_month[lang][0]!r}: {got['text'][-200:]!r}")
+                if view == "consumption" and per_month[lang][1] not in got["aria"]:
+                    fails.append(f"{t2}: chart label {got['aria']!r} should say {per_month[lang][1]!r}")
                 if view == "home" and one_bill not in got["title"]:
                     fails.append(f"{t2}: chart title {got['title']!r} should count the bill only, not the history months")
     page.evaluate("setLang('en'); setDetailLevel('simple')")
@@ -1386,6 +1431,7 @@ def main():
         shots.mkdir(parents=True, exist_ok=True)
     tmpdir = tempfile.mkdtemp(prefix="energiapr-check-")
     pdf_path = make_test_pdf(tmpdir)
+    no_page4_path = make_no_page4_pdf(tmpdir)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
@@ -1665,6 +1711,8 @@ def main():
                     fails.append(f"[{size} pdf] review page scrolls sideways")
 
             if size == "desktop":
+                if "import" in registered:
+                    check_pdf_no_history(page, base, fails, no_page4_path)
                 check_import(page, base, fails)
 
             missing = page.evaluate("Array.from(I18N.missing)")

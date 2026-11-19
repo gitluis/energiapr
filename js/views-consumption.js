@@ -117,7 +117,7 @@ const ConsumptionView = {
     if (d.peakIdx >= 0) legend.push({ label: t('cons.legend.peak'), kind: 'peak' });
     if (d.runs.length) legend.push({ label: t('cons.legend.season'), kind: 'season' });
     if (d.bench) legend.push({ label: t('cons.legend.bench'), kind: 'dash' });
-    const foot = [t('cons.foot.perBill'), hist.length ? t('history.foot', { n: hist.length }) : null, d.clipped ? t('cons.foot.latest', { n: ConsumptionView.MAX_MONTHS }) : null,
+    const foot = [t(hist.length ? 'cons.foot.perMonth' : 'cons.foot.perBill'), hist.length ? t('history.foot', { n: hist.length }) : null, d.clipped ? t('cons.foot.latest', { n: ConsumptionView.MAX_MONTHS }) : null,
       A.pairs.length ? t('cons.foot.spread') : null,
       d.bench ? t('cons.foot.bench', { kwh: Fmt.num(d.bench.row.kwhPerMonth), years: ConsumptionView.benchYears(d.bench) }) : null].filter(Boolean).join(' · ');
     let notes = '';
@@ -143,7 +143,7 @@ const ConsumptionView = {
       title: t('cons.season.title'),
       subtitle: isDetailed() && pl ? escapeHtml(t('cons.season.sub', pl)) : '',
       legend,
-      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 380,
+      bodyHtml: UI.chartBox('cons-season', pl ? t(hist.length ? 'cons.season.ariaMonths' : 'cons.season.aria', pl) : t('cons.season.title'), 380,
         d.line.length * ConsumptionView.SLOT_PX + ConsumptionView.AXIS_PX),
       footnote: isDetailed() ? '' : escapeHtml(foot),
       notesHtml: notes

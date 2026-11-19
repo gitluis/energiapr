@@ -373,21 +373,23 @@ const ParserLuma = {
   COST_RE: /^\$?(\d{1,2}\.\d{2,4})$|^(\d{1,3}(?:\.\d+)?)\s*¢$/, // "$0.27", "0.2691" (dollars) or "26.9¢" (cents)
   /**
    * The 13 months printed on page 4, as [{ ym, kwh, type, costPerKwh }] sorted by month, or [] when the page
-   * can't be read (a 'parse:history' warning says so when the page is there). Needs the page's positioned items
+   * can't be read or isn't in the PDF (a 'parse:history' warning says so either way). Needs the page's positioned items
    * (PdfText.extract's items): the page holds two charts, each with its own heading and its own row of 13 month
    * labels: the kWh bars (labels.historyHead) and, under it, the cost per kWh (labels.costPerKwhHead). In the
    * text layer each chart's values come out grouped by height, not by month, so every value between a chart's
    * heading and its label row is paired with the month label nearest to it on the x axis; the y-axis ticks sit
    * left of the first label and are skipped. The bars' colours (actual / estimated / corrected) don't reach the
    * text layer, so every month is type 'unknown'; page 3's marker is the current month's source.
+   * Without items (older callers, which read no positions) it returns [] quietly.
    */
   history(pages, items, period, warn) {
     const P = ParserLuma, L = Profile.labels;
+    const say = w => { if (warn) warn(w); };
+    if (!items) return [];
     const flat = P.flatten(pages);
     const head = flat.find(ln => L.historyHead.test(ln.n));
-    if (!head || !items) return [];
+    if (!head) { say('parse:history'); return []; }   // no page 4 (a print without it): the bill saves without its history
     const page = items[head.page - 1] || [];
-    const say = w => { if (warn) warn(w); };
     const labelRows = P._rowsOf(page.filter(it => P._monthLabel(it))).filter(r => r.length >= 6);
     labelRows.forEach(r => r.sort((a, b) => a.x - b.x));
     const kwh = P._chart(page, L.historyHead, labelRows, period, P.KWH_RE, s => +s.replace(/,/g, ''));

@@ -235,8 +235,10 @@ function compare(b, r, tag) {
   const r7 = Parser.parse(textOf(last), { items: noCost });
   check('cost chart missing → 13 months with kWh, no cost, parse:history warning', r7.bill.history13.length === 13 && r7.bill.history13.every(m => m.costPerKwh === null) && r7.warnings.indexOf('parse:history') >= 0);
   const early = bills.find(b => (b.history13 || []).length < 13);
-  const r6 = Parser.parse(textOf(early), { items: itemsOf(early) });
-  check('a sample with fewer printed months renders no chart and parses no history', r6.bill.history13.length === 0 && r6.warnings.indexOf('parse:history') < 0);
+  const r6 = Parser.parse(textOf(early), { items: itemsOf(early) || [[], [], [], []] });   // a PDF always has items, even with no chart
+  check('a sample with fewer printed months renders no chart: no history + parse:history warning', r6.bill.history13.length === 0 && r6.warnings.indexOf('parse:history') >= 0);
+  const r8 = Parser.parse(textOf(last).slice(0, 3), { items: itemsOf(last).slice(0, 3) });
+  check('a print without page 4 → the bill parses, no history, parse:history warning', r8.bill && !r8.failed && r8.bill.history13.length === 0 && r8.warnings.indexOf('parse:history') >= 0, r8.warnings.join(','));
 }
 
 // 2. The corrected bill's cancelled/rebilled pages become adjustments[] that match the sample.
