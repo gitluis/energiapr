@@ -69,7 +69,7 @@ I18N.add({
     'pu.data.mixed.title': 'Never mixed with anything else',
     'pu.data.mixed.text': 'No other files, no other sites, no profile. The fuel prices and benchmarks the app compares you with ship inside the app.',
     'pu.data.kept.title': 'Never kept longer than the pages need',
-    'pu.data.kept.text': 'The PDF is read once, in memory, and dropped. Clear everything removes every number, code and setting.'
+    'pu.data.kept.text': 'The PDF is read once, in memory, and dropped. Erase data removes every number, code and setting.'
   },
   es: {
     'tab.privacy-use': '¿Cómo y dónde usamos la data de una factura?',
@@ -85,7 +85,7 @@ I18N.add({
     'pu.page.readings': 'Lecturas',
     'pu.page.costs': 'Costos',
     'pu.page.fuel': 'Combustible',
-    'pu.page.settings': 'Ajustes y revisión',
+    'pu.page.settings': 'Configuración y revisión',
     'pu.f.reading': 'kWh, las dos lecturas, días, {actual} o {estimated}',
     'pu.f.charges': 'Cada línea de cargo y cláusula',
     'pu.f.period': 'Periodo facturado, expedición, vencimiento, ciclo',
@@ -140,6 +140,6 @@ I18N.add({
     'pu.data.mixed.title': 'Nunca se mezcla con nada más',
     'pu.data.mixed.text': 'Ni otros archivos, ni otros sitios, ni un perfil. Los precios de combustible y las referencias con las que la aplicación te compara vienen dentro de la aplicación.',
     'pu.data.kept.title': 'Nunca se guarda más de lo que las páginas necesitan',
-    'pu.data.kept.text': 'El PDF se lee una vez, en memoria, y se descarta. Borrar todo elimina cada número, código y ajuste.'
+    'pu.data.kept.text': 'El PDF se lee una vez, en memoria, y se descarta. Borrar datos elimina cada número, código y ajuste.'
   }
 });

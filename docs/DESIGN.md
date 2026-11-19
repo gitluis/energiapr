@@ -199,9 +199,9 @@ Three short pages that show, on an example bill, what the app reads, how and whe
 
 **3 · Where is the data stored?** (`#/privacy-stored`)
 - **The whole picture.** A flat SVG diagram of eight numbered pieces: GitHub Pages ①, your device ②, your PDF ③ (read once, then discarded), your browser ④, EnergíaPR running ⑤, this site's storage ⑥ (locked), the database ⑦ (IndexedDB `utility_bills_db`) and the notepad ⑧ (localStorage `utility-bills.*`). Redrawn top to bottom on phones. Pointing at a piece fills a panel beside it (number, name, one line, "What that means for you", ‹ n of 8 ›); moving off the picture clears the highlight and keeps the panel. On phones the panel is a bottom sheet with ‹ › and Close, closed until a tap.
-- **Where your data goes when you…** add a bill, look at a page, change a setting, close the tab, clear everything: a table that refers to the picture's numbers, then "Nothing reaches the internet ①."
+- **Where your data goes when you…** add a bill, look at a page, change a setting, close the tab, erase data: a table that refers to the picture's numbers, then "Nothing reaches the internet ①."
 - **Check it yourself**: where to look in the browser's developer tools (Application → IndexedDB → `utility_bills_db` → `bills`, Local storage, Network), next to a drawing of that window with the example bill as the first record. On phones, one line says to do it on a computer.
-- **How to erase your data**: Clear everything (in Settings), or clear this site's data in the browser.
+- **How to erase your data**: Erase data (in Settings), or clear this site's data in the browser.
 
 **The field map** (`js/billmap-luma.js`, the utility profile's) is the single source for page 1's marks and counts and page 2's codes: each field names the model paths it keeps or drops, and `tools/check_fingerprint.js` fails when the map and `Fingerprint`'s whitelists disagree or when the codes shown are not what the app computes, so the pages can't go stale quietly. Another utility profile would bring its own drawing and map.
 
