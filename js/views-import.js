@@ -52,7 +52,7 @@ const ImportView = {
       return `<section class="card imp-card" data-draft="${d.key}">
         <div class="card-head"><div><h2 class="card-title">${escapeHtml(d.file)}</h2></div></div>
         ${UI.flag(tHtml('import.failed.' + d.failed, { utility: Profile.utility }), 'warn')}
-        <div class="btn-row imp-foot"><button type="button" class="btn" data-remove="${d.key}">${escapeHtml(t('import.remove'))}</button></div>
+        <div class="btn-row imp-foot"><button type="button" class="btn" data-remove="${d.key}">${escapeHtml(t(d.failed === 'notPdf' ? 'import.removeFile' : 'import.remove'))}</button></div>
       </section>`;
     }
     const title = b.period.end ? t('import.billFor', { month: Fmt.monthYear(b.period.end) }) : t('import.billUnknown');

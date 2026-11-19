@@ -448,6 +448,11 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     text = page.inner_text("main")
     if "isn't a PDF, so it was skipped" not in text or "notes.json" not in text or "doesn't look like" not in text:
         fails.append(f"{tag} a PDF and a .json together: the .json has no skipped card ({text[:300]!r})")
+    buttons = page.eval_on_selector_all(".imp-card [data-remove]", "bs => bs.map(b => b.textContent.trim())")
+    if buttons != ["Leave this bill out", "Remove"]:
+        fails.append(f"{tag} the skipped card's button: {buttons!r}, expected Remove (a PDF's card keeps Leave this bill out)")
+    page.click(".imp-card:last-of-type [data-remove]")
+    page.wait_for_function("document.querySelectorAll('.imp-card').length === 1", timeout=5000)
     page.click("[data-action=cancel]")
 
 
