@@ -9,8 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Settings
 - **"Clear everything" is now "Erase data"** (#148; `js/i18n/settings.js`): the button in **Your data** names what it removes. Spanish **Borrar todo** is now **Borrar datos**. The words around it follow: the confirm reads "This erases all bill data and settings saved in this browser. It can't be undone." (ES "Esto borra todos los datos de facturas y la configuración guardados en este navegador. No se puede deshacer.") and its button is **Erase data** (was "Delete everything"); the toasts say "Your data was erased from this browser." (ES "Se borraron tus datos de este navegador."), also when it was done in another tab; the "close your other tabs" and "could not be" messages say erasing/erased; Settings → Privacy says "Erase data" removes your bills. What the button erases is unchanged.
+- **The Erase data button is a soft red** (`index.html`, new tokens `--danger-ink` `#B5474B`, `--danger-line` `#CF7376`, `--danger-bg` `#FDF2F2`): text and border in red, a pale red background on hover, instead of the amber used for warnings. Text contrast 5.3:1 on white, 4.8:1 hovered; the border 3.3:1. The confirm under it stays amber.
 
 ### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 lists the three new colours.
 - `CLAUDE.md` §4 and §7, `docs/DESIGN.md`, `docs/VISUAL-DESIGN.md`, `docs/OPEN-QUESTIONS.md` (Q23), the pull request template and code comments use the new name. Code names such as `DB.clearAll()` stay. Older entries in this changelog keep the name they shipped with.
 
 ### Technical

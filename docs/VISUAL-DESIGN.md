@@ -123,6 +123,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--est-fill-hover` | `#EBC289` | Estimated, hovered: hatch background (`--est-line` at 30% over `--est-fill`) |
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
+| `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn) |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
 | `--ok-bg` / `--ok-ink` | `#E5F4EA` / `#1D5E33` | Good-news chips ("Nothing carried over", "Actual", credits) |
@@ -130,7 +131,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
 | `--sun` | `#F2B53A` | Logo arc only |
 
-Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
+Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
 **Light only.** There is no dark palette and no theme control (`docs/OPEN-QUESTIONS.md` Q19).
 

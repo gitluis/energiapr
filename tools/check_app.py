@@ -609,6 +609,12 @@ def check_clear_everything(browser, args, base, fails):
             got = page.evaluate("[$('[data-action=clear]').textContent.trim(), $('[data-action=clear-yes]').textContent.trim()]")
             if got != [want, want]:
                 fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {want!r}")
+            # Soft red, not the amber of warnings: text --danger-ink, border --danger-line.
+            red = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-line')]; probe.remove(); return r; }""")
+            if red != [True, True]:
+                fails.append(f"{tag} {lang}: the Erase data button isn't --danger-ink text with a --danger-line border ({red})")
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)
