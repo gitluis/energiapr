@@ -326,7 +326,7 @@ const Calc = {
       if (slot) { if (!slot.row) { slot.value = value; slot.history = m; } }
       else { const x = { ym: m.ym, row: null, value, history: m }; have.set(m.ym, x); out.push(x); }
     });
-    out.sort((a, b) => (a.ym < b.ym ? -1 : 1));
+    out.sort((a, b) => (a.ym < b.ym ? -1 : (a.ym > b.ym ? 1 : 0)));   // ties keep Calc.rows' order
     const floor = Calc.addMonths(latest, -((max || 24) - 1));
     return out.filter(x => x.ym >= floor);
   },

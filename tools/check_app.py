@@ -995,6 +995,19 @@ def check_import(page, base, fails):
     if count() != 4 or "already added this bill" not in toast or len(page.evaluate("Fingerprint.keys(State.bills)")) != 1:
         bad(f"earlier-version bills then the same bill with its account: {count()} bills, toast {toast!r}")
 
+    # A bill saved before its printed history was read (#104): adding its PDF again fills in the history, nothing else.
+    reset()
+    page.evaluate("setLang('en')")
+    full = next(b for b in reversed(BILLS) if len(b.get("history13") or []) == 13)
+    imp([own(full, history13=[])])
+    toast = imp([own(full)])
+    got = page.evaluate("State.bills.map(b => (b.history13 || []).length)")
+    if got != [13] or "history was added" not in toast:
+        bad(f"the same bill again with its printed history: history lengths {got}, toast {toast!r}")
+    toast = imp([own(full)])
+    if count() != 1 or "already added this bill" not in toast:
+        bad(f"the same bill a third time: {count()} bills, toast {toast!r}")
+
     # A migration that fails still shows the bills, leaves storage as it was, and runs again next visit.
     page.evaluate("DB.clearAll()")
     page.evaluate("b => DB.save(b, 'user', null)", old)

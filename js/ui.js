@@ -370,22 +370,29 @@ const UI = {
         // Everything was cleared while the key was derived or the question was open: saving now would bring the bills back.
         if (UI.stale(gen)) return false;
         const swap = replace ? sorted.updated : [];
-        const gone = new Set(swap.map(x => x.old));
+        // A bill already here, saved before its printed history was read (#104): the same bill read again
+        // carries the history, which the content fingerprint doesn't cover, so it is added to the stored copy.
+        const fill = sorted.duplicates.map(b => {
+          const old = current.find(e => e.fingerprint.id === b.fingerprint.id);
+          return old && !(old.history13 || []).length && (b.history13 || []).length ? { old, next: Object.assign({}, old, { history13: b.history13 }) } : null;
+        }).filter(Boolean);
+        const gone = new Set(swap.concat(fill).map(x => x.old));
         const stored = swap.map(x => x.next).concat(sorted.added);
-        const merged = current.filter(b => !gone.has(b)).concat(stored);
-        // Nothing added or replaced: save only if the stored bills just took the account key.
-        const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
+        const merged = current.filter(b => !gone.has(b)).concat(stored, fill.map(x => x.next));
+        // Nothing added, replaced or filled in: save only if the stored bills just took the account key.
+        const save = stored.length || fill.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
         return save.then(() => {
           const bad = stored.filter(b => Calc.failsReconcile(b.warnings)).length;
           const parts = [];
-          if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
+          if (!a && !u) parts.push(t(fill.length ? 'toast.historyAdded' : 'toast.nothingNew', { n: fill.length || d }));
           else {
             if (a) parts.push(t('toast.imported', { n: a }));
             if (d) parts.push(t('toast.dupes', { n: d }));
+            if (fill.length) parts.push(t('toast.historyAdded', { n: fill.length }));
             if (u) parts.push(t(replace ? 'toast.replaced' : 'toast.keptOld', { n: u }));
           }
           if (bad) parts.push(t('toast.importWarn', { n: bad }));
-          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length ? 'ok' : 'info'), 7000);
+          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length || fill.length ? 'ok' : 'info'), 7000);
           return true;
         });
       });

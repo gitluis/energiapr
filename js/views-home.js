@@ -151,7 +151,7 @@ const HomeView = {
   /** Bills plus the months known only from a bill's printed history (#104), by month, the latest 24. */
   chartRows(A) {
     const all = A.rows.concat((A.history ? A.history.months : []).map(m => Calc.historyRow(m)));
-    all.sort((a, b) => (a.ym < b.ym ? -1 : (a.ym > b.ym ? 1 : (a.history ? -1 : 1))));
+    all.sort((a, b) => (a.ym < b.ym ? -1 : (a.ym > b.ym ? 1 : (!a.history === !b.history ? 0 : (a.history ? -1 : 1)))));   // ties keep the bills' order
     return all.slice(-24);
   },
 
