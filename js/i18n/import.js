@@ -23,6 +23,7 @@ I18N.add({
     'import.failed.noText': "This PDF has no text to read. It is probably a scan or a photo, which EnergíaPR can't read yet. Try the PDF you download from the utility's site or app.",
     'import.failed.notBill': "This doesn't look like a {utility} bill: no charge lines were found. If it is one, its layout may have changed; let the project know.",
     'import.failed.error': "This PDF couldn't be opened. It may be damaged or protected by a password.",
+    'import.failed.notPdf': "This isn't a PDF, so it was skipped. Only bills in PDF format can be added.",
     'import.sec.period': 'Period and reading',
     'import.sec.period.hint': 'Page 1 shows the dates and the total; page 3 shows the meter readings, with L (actual) or E (estimated) after the current reading.',
     'import.sec.charges': "This period's charges",
@@ -55,6 +56,7 @@ I18N.add({
     'import.line.newLabel': 'Cláusula',
     'import.sum': 'Sum of the lines: {sum}',
     'import.remove': 'Leave this bill out',
+    'import.removeFile': 'Remove',
     'import.save.one': 'Save 1 bill',
     'import.save.other': 'Save {n} bills',
     'import.cancel': 'Cancel',
@@ -80,10 +82,13 @@ I18N.add({
     'import.warn.parse:total': '"Total a pagar" wasn\'t found.',
     'import.warn.parse:balance': "The balance lines don't add up to the total due.",
     'import.warn.parse:adjustments': 'This bill corrects an earlier period, but the corrected section couldn\'t be read. The correction was left out.',
+    'import.warn.parse:history': "The 13-month history printed on page 4 couldn't be read in full. The months that were read are kept; the rest show only once you add their bills.",
     'import.warn.total': "The lines don't add up to \"Cargos corrientes\".",
     'import.warn.line': "A line's kWh × rate doesn't give its amount.",
     'import.toast.libFailed': "Couldn't load the PDF reader (it comes from a content network). Check your connection and try again.",
-    'import.toast.noFiles': 'No PDF or .json file was chosen.'
+    'import.toast.noFiles': 'No file was chosen.',
+    'import.toast.notPdf.one': "“{file}” isn't a PDF. Only bills in PDF format can be added.",
+    'import.toast.notPdf.other': "None of these {n} files is a PDF. Only bills in PDF format can be added."
   },
 
   es: {
@@ -109,6 +114,7 @@ I18N.add({
     'import.failed.noText': 'Este PDF no tiene texto que leer. Probablemente es un escaneo o una foto, que EnergíaPR todavía no puede leer. Prueba con el PDF que descargas del sitio o la app de la compañía.',
     'import.failed.notBill': 'Esto no parece una factura de {utility}: no se encontraron líneas de cargos. Si lo es, puede que el formato haya cambiado; avísale al proyecto.',
     'import.failed.error': 'No se pudo abrir este PDF. Puede estar dañado o protegido con contraseña.',
+    'import.failed.notPdf': 'Esto no es un PDF, así que se saltó. Solo se pueden añadir facturas en PDF.',
     'import.sec.period': 'Período y lectura',
     'import.sec.period.hint': 'La página 1 muestra las fechas y el total; la página 3, las lecturas del contador, con L (actual) o E (estimada) después de la lectura actual.',
     'import.sec.charges': 'Cargos de este período',
@@ -141,6 +147,7 @@ I18N.add({
     'import.line.newLabel': 'Cláusula',
     'import.sum': 'Suma de las líneas: {sum}',
     'import.remove': 'Dejar esta factura fuera',
+    'import.removeFile': 'Eliminar',
     'import.save.one': 'Guardar 1 factura',
     'import.save.other': 'Guardar {n} facturas',
     'import.cancel': 'Cancelar',
@@ -166,9 +173,12 @@ I18N.add({
     'import.warn.parse:total': 'No se encontró «Total a pagar».',
     'import.warn.parse:balance': 'Las líneas del balance no suman el total a pagar.',
     'import.warn.parse:adjustments': 'Esta factura corrige un período anterior, pero la sección corregida no se pudo leer. La corrección se dejó fuera.',
+    'import.warn.parse:history': 'El historial de 13 meses impreso en la página 4 no se pudo leer completo. Los meses que sí se leyeron se conservan; los demás aparecerán cuando añadas sus facturas.',
     'import.warn.total': 'Las líneas no suman «Cargos corrientes».',
     'import.warn.line': 'En una línea, kWh × tarifa no da el importe.',
     'import.toast.libFailed': 'No se pudo cargar el lector de PDF (viene de una red de contenido). Revisa tu conexión e inténtalo de nuevo.',
-    'import.toast.noFiles': 'No se escogió ningún PDF ni archivo .json.'
+    'import.toast.noFiles': 'No se escogió ningún archivo.',
+    'import.toast.notPdf.one': '«{file}» no es un PDF. Solo se pueden añadir facturas en PDF.',
+    'import.toast.notPdf.other': 'Ninguno de estos {n} archivos es un PDF. Solo se pueden añadir facturas en PDF.'
   }
 });
