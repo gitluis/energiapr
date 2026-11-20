@@ -25,6 +25,52 @@ const WhatsNew = {
       ]
     },
     {
+      version: '0.10.8', date: '2026-11-20',
+      summary: { tag: 'new', en: 'Try the app with example PDF bills.', es: 'Prueba la aplicación con facturas de ejemplo en PDF.' },
+      lines: [
+        { tag: 'new', en: 'Example bills also come as PDFs, so you can try **Add bills** and the review page without a bill of your own.', es: 'Las facturas de ejemplo también vienen en PDF, así que puedes probar **Añadir facturas** y la página de revisión sin una factura tuya.' },
+        { tag: 'improved', en: 'Every example bill now shows a full 13-month history.', es: 'Cada factura de ejemplo ahora muestra un historial completo de 13 meses.' }
+      ]
+    },
+    {
+      version: '0.10.7', date: '2026-11-20',
+      summary: { tag: 'fixed', en: 'Readings reads better with only one bill.', es: 'Lecturas se lee mejor con una sola factura.' },
+      lines: [
+        { tag: 'fixed', en: 'With only one bill, Readings says it in one sentence instead of "1 of your 1 bills".', es: 'Con una sola factura, Lecturas lo dice en una oración en vez de "1 de tus 1 facturas".' }
+      ]
+    },
+    {
+      version: '0.10.6', date: '2026-11-20',
+      summary: { tag: 'fixed', en: 'Erase data keeps your language.', es: 'Borrar datos mantiene tu idioma.' },
+      lines: [
+        { tag: 'fixed', en: '**Erase data** keeps the language you were using.', es: '**Borrar datos** mantiene el idioma que estabas usando.' },
+        { tag: 'fixed', en: 'If erasing fails, your language and Explain setting stay as they were.', es: 'Si no se puede borrar, tu idioma y Explicar se quedan como estaban.' },
+        { tag: 'fixed', en: 'Other open tabs of the app also show that your data was erased.', es: 'Las otras pestañas abiertas de la aplicación también muestran que se borraron tus datos.' }
+      ]
+    },
+    {
+      version: '0.10.5', date: '2026-11-20',
+      summary: { tag: 'improved', en: 'Round Explain and Add bills buttons.', es: 'Botones redondos para Explicar y Añadir facturas.' },
+      lines: [
+        { tag: 'improved', en: '**Explain** and **Add bills** are round buttons in the header, Explain first.', es: '**Explicar** y **Añadir facturas** son botones redondos en el encabezado, Explicar primero.' },
+        { tag: 'improved', en: 'When Explain is on, only the bulb lights up.', es: 'Cuando Explicar está prendido, solo se enciende el bombillo.' }
+      ]
+    },
+    {
+      version: '0.10.4', date: '2026-11-20',
+      summary: { tag: 'improved', en: 'Add bills is always the blue button.', es: 'Añadir facturas siempre es el botón azul.' },
+      lines: [
+        { tag: 'improved', en: '**Add bills** stays the blue button, even once your bills are loaded.', es: '**Añadir facturas** sigue siendo el botón azul, aunque ya tengas facturas.' }
+      ]
+    },
+    {
+      version: '0.10.3', date: '2026-11-20',
+      summary: { tag: 'improved', en: "Example bills follow LUMA's billing periods.", es: 'Las facturas de ejemplo siguen los periodos de LUMA.' },
+      lines: [
+        { tag: 'improved', en: "Example bills follow LUMA's billing periods: each one starts the day the previous one was read.", es: 'Las facturas de ejemplo siguen los periodos de facturación de LUMA: cada una empieza el día en que se leyó la anterior.' }
+      ]
+    },
+    {
       version: '0.10.2', date: '2026-11-19',
       summary: { tag: 'improved', en: 'Clear everything is now Erase data.', es: 'Borrar todo ahora se llama Borrar datos.' },
       lines: [
