@@ -17,6 +17,13 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      summary: { tag: 'fixed', en: 'Messages on the review page no longer cover the Add and Cancel buttons.', es: 'Los mensajes en la página de revisión ya no tapan los botones de Añadir y Cancelar.' },
+      lines: [
+        { tag: 'fixed', en: 'On the page where you check your bills before adding them, messages now show just above the note and the Add and Cancel buttons instead of on top of them.', es: 'En la página donde revisas tus facturas antes de añadirlas, los mensajes ahora salen justo encima de la nota y de los botones de Añadir y Cancelar, en vez de taparlos.' }
+      ]
+    },
+    {
       version: '0.11.2', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
       lines: [

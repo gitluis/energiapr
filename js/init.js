@@ -26,6 +26,9 @@
     if (e.key === LS_PREFIX + 'bills' && e.newValue === null && !DB._deleting) SettingsView.clearedElsewhere();
   });
   window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
+  // A toast stays clear of the review page's pinned bar when the window changes size or the bar steps aside for the keyboard (#179).
+  window.addEventListener('resize', () => UI.placeToast());
+  ['focusin', 'focusout'].forEach(ev => document.addEventListener(ev, () => setTimeout(() => UI.placeToast(), 0)));
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):

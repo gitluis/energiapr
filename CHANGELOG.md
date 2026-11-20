@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-20
+
+### Review page
+- **Toasts sit above the pinned bar** (`js/ui.js`, new `UI.placeToast` and `UI.renderMain`, `js/init.js`; #179): while the review page's pinned bar (the storage note and **Add** / **Cancel**) is on screen, a toast shows 12 px above the note, at every width, instead of 20 px from the bottom of the screen, where it covered the note and the buttons on phones. It's placed when it appears, when the page renders under it, when the window changes size and when the bar steps aside for the on-screen keyboard (then the toast goes back to its usual place). Every other page is unchanged.
+
+### Docs
+- `docs/DESIGN.md` §3 (What Add keeps): where toasts sit on the review page.
+
+### Technical
+- **Checks** (`tools/check_app.py`, desktop and phone, English and Spanish): on the review page a toast sits above the pinned bar, never overlapping the note or the buttons, with a short and a long message; on Home it keeps its usual place.
+
+---
+
 ## [0.11.2] — 2026-11-20
 
 ### Settings

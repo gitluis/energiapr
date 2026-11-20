@@ -462,6 +462,35 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # A toast sits above the pinned bar, never on the note or the buttons, at every width and in both languages (#179)
+    gap_js = """() => { const t = document.getElementById('toast').getBoundingClientRect(), b = document.querySelector('.imp-actions').getBoundingClientRect();
+      return { gap: b.top - t.bottom, toastTop: t.top, inView: b.top < innerHeight }; }"""
+    for lang in ("en", "es"):
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(150)
+        for msg in ("t('import.cancelled')", "t('import.toast.notPdf', { n: 1, file: 'a-file-with-a-rather-long-name-for-testing.txt' })"):
+            page.evaluate(f"UI.toast({msg}, 'warn', 60000)")
+            page.wait_for_timeout(100)
+            g = page.evaluate(gap_js)
+            if not g["inView"] or g["gap"] < 8 or g["gap"] > 16 or g["toastTop"] < 0:
+                fails.append(f"{tag} [{lang}] toast not just above the pinned bar: {g}")
+    if shots:
+        page.screenshot(path=str(shots / f"import-toast-{tag.strip('[]').split()[0]}.png"))
+    page.evaluate("setLang('en')")
+    # Elsewhere it keeps its usual place, and comes back above the bar when the review page renders under it
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    page.evaluate("UI.toast(t('import.cancelled'), 'info', 60000)")
+    home_bottom = page.evaluate("getComputedStyle(document.getElementById('toast')).bottom")
+    if page.evaluate("document.getElementById('toast').style.bottom") != "" or home_bottom != "20px":
+        fails.append(f"{tag} toast on Home is not in its usual place: bottom {home_bottom}")
+    page.goto(f"{base}#/import")
+    page.wait_for_selector(".imp-actions")
+    page.wait_for_timeout(200)
+    g = page.evaluate(gap_js)
+    if g["gap"] < 8 or g["gap"] > 16:
+        fails.append(f"{tag} a toast left from another page was not moved above the bar: {g}")
+    page.evaluate("document.getElementById('toast').hidden = true")
     # The bar stays in view at the bottom while the page is scrolled to its top
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(100)

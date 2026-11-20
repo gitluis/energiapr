@@ -57,6 +57,11 @@ const UI = {
   },
 
   renderView() {
+    UI.renderMain();
+    UI.placeToast();   // a page with a pinned bar may have come or gone under a toast (#179)
+  },
+
+  renderMain() {
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
@@ -562,9 +567,24 @@ const UI = {
     el.className = 'toast tone-' + (tone || 'info');
     el.textContent = msg;
     el.hidden = false;
+    UI.placeToast();
     clearTimeout(UI._toastT);
     UI._toastT = setTimeout(() => { el.hidden = true; }, ms || 4500);
   },
+
+  /**
+   * Toasts sit above the review page's pinned bar (its storage note and Add / Cancel) while it's on screen, at every
+   * width, so they never cover it (#179); everywhere else, and while the bar steps aside for the keyboard, in their
+   * usual place at the bottom (the .toast rule in index.html).
+   */
+  placeToast() {
+    const el = $('#toast');
+    if (!el || el.hidden) return;
+    const bar = $('.imp-actions');
+    const top = bar && bar.offsetHeight ? bar.getBoundingClientRect().top : Infinity;
+    el.style.bottom = top < window.innerHeight ? Math.round(window.innerHeight - top + UI.TOAST_GAP) + 'px' : '';
+  },
+  TOAST_GAP: 12,   // px between a toast and the pinned bar under it
 
   /* ---------- Components (VISUAL-DESIGN.md §6) ---------- */
   icon(name) {
