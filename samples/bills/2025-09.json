@@ -114,9 +114,25 @@
       "rate": 0.2289,
       "readingType": "actual"
     },
-    "sameMonthLastYear": null
+    "sameMonthLastYear": {
+      "kwh": 1490,
+      "rate": 0.2273,
+      "readingType": "actual"
+    }
   },
   "history13": [
+    {
+      "ym": "2024-09",
+      "kwh": 1490,
+      "type": "actual",
+      "costPerKwh": 0.2273
+    },
+    {
+      "ym": "2024-10",
+      "kwh": 1410,
+      "type": "actual",
+      "costPerKwh": 0.2208
+    },
     {
       "ym": "2024-11",
       "kwh": 1340,
