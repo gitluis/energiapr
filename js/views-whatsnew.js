@@ -40,7 +40,8 @@ const WhatsNewView = {
   tag(kind) { return UI.chip(t('wn.tag.' + kind), WhatsNewView.TONE[kind], { icon: WhatsNewView.ICON[kind] }); },
 
   lines(entry) {
-    if (!entry.lines.length) return `<p class="wn-quiet muted">${escapeHtml(t('wn.quiet'))}</p>`;
+    // Nothing visible: the entry's one line on the behind-the-scenes work, or the general one
+    if (!entry.lines.length) return `<p class="wn-quiet muted">${entry.quiet ? WhatsNew.html(entry.quiet) : escapeHtml(t('wn.quiet'))}</p>`;
     return entry.lines.map(l => `<div class="wn-item">${WhatsNewView.tag(l.tag)}<p>${WhatsNew.html(l)}</p></div>`).join('');
   },
 

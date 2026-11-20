@@ -7,7 +7,8 @@
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), summary (one line for the tip card, with
  * the tag of the main change, or null when nothing visible changed), lines (what the user notices; empty when
- * nothing visible changed, which the page says). tag: new | improved | fixed | removed.
+ * nothing visible changed), quiet (only when lines is empty: one line on the behind-the-scenes work, ending
+ * "Nothing changes on screen."). tag: new | improved | fixed | removed.
  * Plain words, for the person using the app, in English and Spanish; no file names, no issue numbers. **x** is bold.
  */
 'use strict';
@@ -53,7 +54,8 @@ const WhatsNew = {
         { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
       ]
     },
-    { version: '0.8.3', date: '2026-11-19', summary: null, lines: [] },
+    { version: '0.8.3', date: '2026-11-19', summary: null, lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which change they preview. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora dicen qué cambio muestran. No cambia nada en pantalla.' } },
     {
       version: '0.8.2', date: '2026-11-18',
       summary: { tag: 'fixed', en: 'Settings no longer jumps when you switch Explain.', es: 'Configuración ya no se mueve al cambiar Explicar.' },
@@ -61,7 +63,8 @@ const WhatsNew = {
         { tag: 'fixed', en: 'Settings no longer jumps when you switch Explain on or off.', es: 'Configuración ya no se mueve cuando prendes o apagas Explicar.' }
       ]
     },
-    { version: '0.8.1', date: '2026-11-18', summary: null, lines: [] },
+    { version: '0.8.1', date: '2026-11-18', summary: null, lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now show the number of the change being tested. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora muestran el número del cambio que se prueba. No cambia nada en pantalla.' } },
     {
       version: '0.8.0', date: '2026-11-18',
       summary: { tag: 'new', en: 'An Explain button and a Word guide.', es: 'Un botón Explicar y una Guía de palabras.' },
@@ -86,7 +89,22 @@ const WhatsNew = {
       lines: [
         { tag: 'fixed', en: 'Numbers on phone chart bars no longer run together.', es: 'Los números de las barras en las gráficas del celular ya no se montan uno encima del otro.' }
       ]
-    }
+    },
+    { version: '0.7.14', date: '2026-11-17', summary: null, lines: [],
+      quiet: { en: 'Behind-the-scenes work: unused code was removed. Nothing changes on screen.', es: 'Mejoras internas: se quitó código que ya no se usaba. No cambia nada en pantalla.' } },
+    {
+      version: '0.7.13', date: '2026-11-13',
+      summary: { tag: 'improved', en: 'The monthly chart now shows your bills in order, oldest to newest.', es: 'La gráfica mensual ahora muestra tus facturas en orden, de la más vieja a la más nueva.' },
+      lines: [
+        { tag: 'improved', en: 'The **kWh a day, by month** chart now shows one bar per bill, oldest to newest, with the year under the first bar and each January.', es: 'La gráfica **kWh al día, por mes** ahora muestra una barra por factura, de la más vieja a la más nueva, con el año debajo de la primera barra y de cada enero.' },
+        { tag: 'fixed', en: 'Bills from across New Year no longer show up out of order.', es: 'Las facturas de fin y principio de año ya no salen en desorden.' },
+        { tag: 'fixed', en: 'The highlighted bar is always the same bill as the **Highest** number above the chart.', es: 'La barra resaltada siempre es la misma factura que el número **Más alto** de arriba.' }
+      ]
+    },
+    { version: '0.7.12', date: '2026-11-13', summary: null, lines: [],
+      quiet: { en: 'Behind-the-scenes work: the project\'s internal docs now describe what the app does today. Nothing changes on screen.', es: 'Mejoras internas: los documentos internos del proyecto ahora describen lo que la aplicación hace hoy. No cambia nada en pantalla.' } },
+    { version: '0.7.11', date: '2026-11-13', summary: null, lines: [],
+      quiet: { en: 'Behind-the-scenes work: new internal rules for how changes are planned and reviewed. Nothing changes on screen.', es: 'Mejoras internas: nuevas reglas internas para planificar y revisar los cambios. No cambia nada en pantalla.' } }
   ],
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */
