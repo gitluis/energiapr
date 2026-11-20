@@ -87,20 +87,23 @@ const UI = {
     // Whose data is on screen: example bills (orange ring) or the user's own (green dot). Nothing loaded: no tag.
     const n = State.bills.length;
     const example = State.source === 'sample';
-    const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
-    // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
-    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
-    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
-    const own = n && !example;
-    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button>` : '';
+    // The full name at 400 px and wider; a short one on narrower phones (index.html picks by width, #156). The tooltip on hover,
+    // tap or keyboard focus (tapping is wired in js/init.js) and the screen-reader text carry the full name at every width.
+    const tagName = t(example ? 'shell.example' : 'shell.yours');
+    const tagShort = t(example ? 'shell.exampleShort' : 'shell.yoursShort');
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span><span class="tag-text tag-full" aria-hidden="true">${escapeHtml(tagName)}</span><span class="tag-text tag-short" aria-hidden="true">${escapeHtml(tagShort)}</span><span class="sr-only">${escapeHtml(tagName)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagName)}</span></span>` : '';
+    // Adding bills is the main action in every data state: the blue button, always "Add bills" (#154).
+    // A round icon button (#155): the name is in its label for assistive tech and in a tooltip on hover and keyboard focus.
+    const addLabel = t('shell.add');
+    const add = State.loaded ? `<button type="button" class="btn primary compact round" data-action="import" aria-label="${escapeAttr(addLabel)}">${UI.icon('plus')}<span class="tag-tip" aria-hidden="true">${escapeHtml(addLabel)}</span></button>` : '';
     $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
-    // Order: tag · divider · Add bills · Explain · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain.
+    // Order: tag · divider · Explain · Add bills · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain.
     // The gear opens a menu: Language, Word guide, Settings.
     $('#controls').innerHTML = `
       ${tag}${tag ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}
-      <span class="actions">${add}${n ? UI.explainButton('level-btn') : ''}</span>
+      <span class="actions">${n ? UI.explainButton('level-btn') : ''}${add}</span>
       ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
     if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
@@ -113,23 +116,22 @@ const UI = {
     nav.setAttribute('aria-label', t('shell.menu'));
     nav.setAttribute('aria-expanded', String(UI._navOpen));
     $('.header').classList.toggle('is-open', UI._navOpen);
-    $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
-
     if (typeof Tour !== 'undefined') Tour.place();        // keeps the tips' ring on its control
   },
 
-  /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb before the label: an outline when off, lit when on.
-   *  Same size and font as Add bills. Used in the header and in Settings. */
+  /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb: an outline when off, lit when on.
+   *  Header: a round icon button, the same size as Add bills, white in both states; only the bulb changes (#155). Its name
+   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button. */
   explainButton(id, action) {
     const on = isDetailed();
-    // Header: a toggle that shows the state (pressed and lit while on).
     // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
     if (action) {
       return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
         ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
     }
-    return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" title="${escapeAttr(t('shell.explainTip'))}">
-      ${UI.icon('bulb')}${escapeHtml(t('shell.explain'))}</button>`;
+    // Header: a toggle that shows the state (pressed, bulb lit while on).
+    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" aria-label="${escapeAttr(t('shell.explain'))}">
+      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(t('shell.explain'))}</span></button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
@@ -202,8 +204,8 @@ const UI = {
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
-        <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
-        <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn primary" data-action="import">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
       <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
     </section>`;
