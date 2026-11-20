@@ -1220,7 +1220,7 @@ def check_import(page, base, fails):
         bad(f"example bills loaded while an import's question was open: {count()} bills, source {page.evaluate('State.source')}")
     page.click("#ask [data-ask=no]")
     page.evaluate("window.__a")
-    page.wait_for_timeout(800)
+    page.evaluate("UI._importing")   # wait until the queued loader has run (or refused)
     if count() != 12 or page.evaluate("State.source") != "user":
         bad(f"example bills replaced own bills after the question: {count()} bills, source {page.evaluate('State.source')}")
 
@@ -1230,7 +1230,7 @@ def check_import(page, base, fails):
     if page.query_selector("#main [data-action=samples]"):
         bad("Settings offers Load example bills while the person's own bills are saved")
     page.evaluate("UI.loadSamples()")
-    page.wait_for_timeout(800)
+    page.evaluate("UI._importing")
     if count() != 12 or page.evaluate("State.source") != "user":
         bad(f"UI.loadSamples() replaced own bills: {count()} bills, source {page.evaluate('State.source')}")
 
