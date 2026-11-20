@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.5] — 2026-11-20
 
 ### Header
 - **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's, and Esc hides it until the button is left (`js/init.js`); Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
