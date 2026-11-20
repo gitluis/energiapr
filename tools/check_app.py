@@ -1640,13 +1640,14 @@ def check_whats_new(page, base, size, fails):
             page.wait_for_timeout(200)
             if page.locator("#wn-tip").count() or page.locator("#footer .new-dot").count():
                 bad("closing the card leaves the card or the dot")
-            if page.evaluate("lsGet('whatsNewSeen', null)") != version:
+            if page.evaluate("lsGet('whatsNewSeen', null) === UI.whatsNewKey()") is not True:
                 bad("closing the card did not mark the version seen")
     # opening the page clears them too
     page.evaluate("lsSet('whatsNewSeen', '0.0.1'); UI.renderFooter()")
     page.click("#footer .footer-link")
     page.wait_for_timeout(300)
-    if page.evaluate("lsGet('whatsNewSeen', null)") != version or page.locator("#footer .new-dot").count():
+    # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
+    if page.evaluate("lsGet('whatsNewSeen', null) === UI.whatsNewKey()") is not True or page.locator("#footer .new-dot").count():
         bad("opening the page did not clear the dot")
     # the review page never shows the card
     page.evaluate("lsSet('whatsNewSeen', '0.0.1')")
