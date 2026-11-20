@@ -9,13 +9,14 @@ const Views = {};
 const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumers'];
 
 /**
- * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false }
+ * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false, oneLevel: true|false, explain: true|false }
  * render must be synchronous (no async/await inside registerView callbacks, CLAUDE.md §5).
  */
 function registerView(id, def) {
   // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
   // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
-  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false }, def);
+  // explain: false hides the header's Explain button on that page only (What's new, #153); the setting itself is untouched.
+  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false, explain: true }, def);
 }
 
 const UI = {
@@ -44,7 +45,11 @@ const UI = {
 
   /* ---------- Full render ---------- */
   render() {
+    const prev = State.view;
     State.view = UI.route();
+    // The page this one was reached from inside the app (What's new's Back); none on the first render.
+    if (UI._rendered && prev !== State.view) UI._cameFrom = prev;
+    UI._rendered = true;
     UI.renderHeader();
     UI.renderView();
     UI.renderFooter();
@@ -96,15 +101,17 @@ const UI = {
     $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
-    // Order: tag · divider · Explain · Add bills · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain.
+    // Order: tag · divider · Explain · Add bills · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain;
+    // a page registered with explain: false (What's new) has nothing to explain either.
     // The gear opens a menu: Language, Word guide, Settings.
+    const explain = n && (!Views[State.view] || Views[State.view].explain !== false);
     $('#controls').innerHTML = `
       ${tag}${tag ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}
-      <span class="actions">${n ? UI.explainButton('level-btn') : ''}${add}</span>
+      <span class="actions">${explain ? UI.explainButton('level-btn') : ''}${add}</span>
       ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
     if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
-    if (n) UI.wireLevelSwitch($('#level-btn'));
+    if (explain) UI.wireLevelSwitch($('#level-btn'));
     UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
@@ -191,7 +198,79 @@ const UI = {
   },
 
   renderFooter() {
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
+    // Left: the version (or "Preview · PR #N") and the What's new link, with a dot while there is a release the person hasn't seen (#153).
+    // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
+    if (!Views.whatsnew) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
+      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
+      return;
+    }
+    const pending = UI.whatsNewPending();
+    const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.whatsNewDot'))})</span>` : '';
+    const link = `<a class="footer-link" href="#/whatsnew"${State.view === 'whatsnew' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.whatsnew'))}${dot}</a>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>${pending ? UI.tipCard() : ''}`;
+    UI.wireTipCard();
+  },
+
+  /* ---------- What's new: the footer's dot and the one-time tip card (#153) ---------- */
+  /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
+  whatsNewKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
+  /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
+   *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
+   *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
+   *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
+  whatsNewPending() {
+    if (!State.loaded) return false;
+    const own = !!(State.bills.length && State.source !== 'sample');
+    // What was saved when the app opened; with no own bills (none yet, example bills, or just erased) the next own bills are first bills.
+    if (UI._wnBoot === undefined || !own) UI._wnBoot = own;
+    if (!own) return false;
+    const key = UI.whatsNewKey(), seen = lsGet('whatsNewSeen', null);
+    // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
+    // alongside their bills, so Erase data still leaves storage empty.
+    if (seen == null && !UI._wnBoot) { lsSet('whatsNewSeen', key); return false; }
+    return seen == null || seen !== key;
+  },
+  /** The page was read, or the card closed: nothing to point at until the next release. */
+  whatsNewSeen() {
+    if (lsGet('whatsNewSeen', null) === UI.whatsNewKey()) return;
+    lsSet('whatsNewSeen', UI.whatsNewKey());
+    UI.renderFooter();
+  },
+  /** The card: title, the release's one-line summary with the icon of its main change, See what's new and Close. Hidden until
+   *  the footer scrolls into view (wireTipCard). Not on What's new itself (the page is the answer) nor on the review page (its Save bar is pinned). */
+  tipCard() {
+    if (State.view === 'whatsnew' || State.view === 'import' || typeof WhatsNew === 'undefined' || typeof WhatsNewView === 'undefined') return '';
+    const entry = WhatsNew.announced();
+    if (!entry || !entry.summary) return '';
+    const kind = entry.summary.tag;
+    return `<div class="wn-tip" id="wn-tip" role="status" hidden>
+      <button type="button" class="icon-btn wn-tip-close" data-action="wn-tip-close" aria-label="${escapeAttr(t('shell.tip.close'))}">${UI.icon('close')}</button>
+      <p class="wn-tip-title">${UI.icon(WhatsNewView.ICON[kind])}${escapeHtml(t('shell.tip.title'))}</p>
+      <p class="wn-tip-text">${WhatsNew.html(entry.summary)}</p>
+      <a class="btn primary compact" href="#/whatsnew">${escapeHtml(t('shell.tip.open'))}</a>
+    </div>`;
+  },
+  wireTipCard() {
+    if (UI._tipObserver) { UI._tipObserver.disconnect(); UI._tipObserver = null; }
+    const card = $('#wn-tip');
+    if (!card) return;
+    $('[data-action="wn-tip-close"]', card).addEventListener('click', () => UI.whatsNewSeen());
+    const show = () => {
+      // Put the card so its arrow points at the middle of the link; on a narrow screen the card stays inside the
+      // footer and the arrow (--ax, index.html) moves along the card's edge instead.
+      const footer = $('#footer'), link = $('.footer-link', footer);
+      const mid = link.getBoundingClientRect().left + link.offsetWidth / 2 - footer.getBoundingClientRect().left;
+      const gutter = parseFloat(getComputedStyle(footer).paddingLeft) || 0;
+      card.hidden = false;   // before measuring: a hidden card has no width
+      const left = Math.max(gutter, Math.min(mid - 70, footer.clientWidth - card.offsetWidth - gutter));
+      card.style.left = left + 'px';
+      card.style.setProperty('--ax', Math.max(24, Math.min(mid - left, card.offsetWidth - 24)) + 'px');
+    };
+    if (typeof IntersectionObserver !== 'function') { show(); return; }
+    UI._tipObserver = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { show(); UI._tipObserver.disconnect(); UI._tipObserver = null; }
+    }, { threshold: 0.5 });
+    UI._tipObserver.observe($('#footer'));
   },
 
   /* ---------- Empty state ---------- */
@@ -505,6 +584,12 @@ const UI = {
       // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
       bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      back: '<path d="M15 6l-6 6 6 6"/>',
+      // What's new tags (#153): star = New, up arrow = Improved, check = Fixed, minus = Removed
+      star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
+      up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+      check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+      minus: '<path d="M6 12h12"/>',
       lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
