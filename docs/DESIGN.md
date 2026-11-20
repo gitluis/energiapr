@@ -1,6 +1,6 @@
 # EnergíaPR — Functional Design
 
-> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings** and **Settings**. Pages and features that are designed but not built yet (Costs, Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
+> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings** and **Settings**. Pages and features that are designed but not built yet (Costs, Fuel Check and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
@@ -259,7 +259,7 @@ Net-metering (solar) bills, tariffs other than the profile's general residential
 
 ## 12. Not built yet
 
-Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33, Big Consumers #34, all drafts), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
+Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33), and when one merges, its part moves up into §5 and the other sections it touches. The Costs design was approved on 2026-11-09; Fuel Check's is still open (`docs/OPEN-QUESTIONS.md` Q20). A third page, Big Consumers, was shelved (§12.3).
 
 ### 12.1 Costs (where the money goes)
 
@@ -300,13 +300,9 @@ Answers "does what we pay for fuel track the market?" — carefully, because **t
 
 Fuel data is **stored in the repo** (`fuel-prices/eia-monthly.json`, 36 months, monthly), sourced from EIA, with provenance fields; refreshed by a documented script, not by the app at runtime (§12.4).
 
-### 12.3 Big Consumers (separate tab)
+### 12.3 Big Consumers (shelved)
 
-Static reference table of the **top 10 electricity users in a Puerto Rico home**, computed at the **user's own all-in $/kWh** from their bills (falls back to the island average when no bills are loaded):
-
-| Appliance | Typical watts | Typical hours/day (PR) | kWh/month | $/month at your rate | Share of your average bill |
-
-Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, electric water heater, refrigerator, clothes dryer, electric stove/oven, pool pump, washing machine, lighting, TV/entertainment, desktop computers. Each row has a one-line saving tip. Sort by $/month. A slider "hours per day" per row lets the user personalise.
+Shelved on 2026-11-11 and not planned: its PR (#34) was closed. The section number is kept so references to §12.4 still hold.
 
 ### 12.4 Smaller pieces
 
@@ -315,7 +311,6 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
   | Dataset | Source | Stored where | Refresh |
   |---|---|---|---|
   | Crude (Brent, WTI), No. 2 diesel, No. 6 residual, Henry Hub, coal | EIA open data (monthly) | `fuel-prices/eia-monthly.json` (committed, with `source`, `series_id`, `fetched_at`) | `tools/fetch_fuel_prices.py` run by the maintainer; app never fetches at runtime (keeps it offline and privacy-clean). |
-  | Appliance table | The utility's consumption calculator, EIA RECS, DOE | `reference/appliances.json`, with citations per row | Manual |
   | Heat rates and fuel-cost assumptions | Cited per row | `reference/heat-rates.json` | Manual |
 
   Which market series map to which plants is in the LUMA profile (`docs/BILL-FORMATS.md`, Generation mix).

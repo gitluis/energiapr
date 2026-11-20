@@ -1379,7 +1379,7 @@ def check_history_months(page, base, size, fails):
                 if legend_word not in got["legend"]:
                     fails.append(f"{t2}: legend {got['legend']} lacks {legend_word!r}")
                 if level == "detailed" and note_title not in got["text"]:
-                    fails.append(f"{t2}: More detail has no {note_title!r} note")
+                    fails.append(f"{t2}: Explain on has no {note_title!r} note")
                 if level == "simple" and foot not in got["text"]:
                     fails.append(f"{t2}: footnote lacks {foot!r}: {got['text'][-160:]!r}")
                 # Consumption names its bars by month when history months are among them, not by bill
@@ -1408,7 +1408,7 @@ def check_history_months(page, base, size, fails):
     got = page.evaluate(HISTORY_JS, "home-chart")
     if not got or got["n"] != 24 or len(got["lightAt"]) != 22 or got["barAt"] != [12, 23]:
         fails.append(f"{tag} two bills on Home: {got and (got['n'], got['lightAt'], got['barAt'])}")
-    # A printed month that disagrees with the month's own bill is flagged in More detail, and the bill is used.
+    # A printed month that disagrees with the month's own bill is flagged with Explain on, and the bill is used.
     page.evaluate("""() => { const b = JSON.parse(JSON.stringify(State.bills)); b[1].history13.find(h => h.ym === '2025-11').kwh += 7; UI.setBills(b, 'user'); setDetailLevel('detailed'); }""")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(450)

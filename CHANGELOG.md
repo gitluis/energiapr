@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Docs
+- **Not built yet lists only Costs and Fuel Check** (#173; `docs/DESIGN.md` status line and §12, `CLAUDE.md` §1 and §6): §12 no longer calls #32 and #33 drafts, says the Costs design was approved on 2026-11-09, and §12.3 says Big Consumers was shelved (its spec and the appliance-table row in §12.4 are gone). `consumers` stays a reserved view id.
+- **Open questions** (`docs/OPEN-QUESTIONS.md`): Q15 (answered) and Q21 (decided) move to the decided tables of their dates; Q20 now asks only for Fuel Check's design.
+- **Sample history type** (`samples/README.md`): the `adjusted` month in the samples' `history13` is a type real bills don't print; the parser reads printed months as `unknown`.
+
+### Technical
+- **Checks** (`tools/check_app.py`): two messages say **Explain on** instead of **More detail**.
+
 ## [0.10.8] — 2026-11-20
 
 ### Example bills
