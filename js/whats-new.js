@@ -17,7 +17,7 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.11.1', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'The + on Add bills lines up with its words.', es: 'El + de Añadir facturas queda alineado con sus palabras.' },
       lines: [
         { tag: 'fixed', en: 'The **+** on **Add bills** now lines up with its words.', es: 'El **+** de **Añadir facturas** ahora queda alineado con sus palabras.' }
