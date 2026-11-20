@@ -182,14 +182,16 @@ Opened from the gear icon, not a tab. Sections, in order:
 
 ### 5.5 First-visit tips
 
-A short tour of the header's controls, shown **once**: the first time a page shows bills (example or the user's own), never on the PDF review page. Four steps, each a card with a title, one or two sentences, "1 of 4", × (close), **Skip tips**, **Back** (from step 2) and **Next** (**Done** on the last):
+A short tour of the controls, one card per control, each with a title, one or two sentences, a count ("1 of 2"), × (close), **Skip tips**, **Back** (from the second card) and **Next** (**Done** on the last):
 
 1. **Add bills**: what to add, and that bills are read on the device and nothing is uploaded.
 2. **Explain**: the light bulb shows and hides the explanations.
 3. **The data tag**: what "Example bills" or "Your bills" means (the card says whichever the tag shows).
 4. **The gear menu**: language, Word guide and Settings.
 
-Done, Skip tips, ×, Esc, a click anywhere else and leaving the page all end it for good in that browser: one saved setting, `tourDone` (`lsSet`), which **Erase data** removes with the rest, so the tips show again after it. Explain on or off doesn't change the tour. It doesn't start while a "What's new" tip is on screen (#153). Look and placement: `docs/VISUAL-DESIGN.md` §4.
+A card shows only once its control can be on screen. A **first visit** opens on the welcome screen, where there are no bills yet, so the tour shows **Add bills** (on the welcome card's blue button) and the **gear**. The first time bills are on screen (example or the user's own), it picks up with **Explain** and the **data tag**. A visit that already has bills, such as someone who added bills before the tips existed, sees all four at once.
+
+The tour stays open while the person uses the app: clicks elsewhere and other pages don't close it, and adding bills mid-tour is fine. It never starts on the PDF review page and hides there, coming back after it. Only **Done**, **Skip tips**, **×** and **Esc** close it. Done saves the cards just shown (so Explain and the tag still come with the first bills). Skip tips, × and Esc save them all, so no more tips show. Saved as one setting, `tourSeen` (`lsSet`, the ids of the cards seen), which **Erase data** removes with the rest, so the tips show again after it. Explain on or off doesn't change the tour. It doesn't start while a "What's new" tip is on screen (#153). Look and placement: `docs/VISUAL-DESIGN.md` §4.
 
 ---
 

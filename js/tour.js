@@ -1,48 +1,69 @@
 /* EnergíaPR — tour.js: first-visit tips (#157, DESIGN.md §5.5, VISUAL-DESIGN.md §4).
- * Four short cards, one per header control: Add bills, Explain, the data tag, the gear menu.
- * Shown once, the first time a page shows bills (not the review page). Desktop: a white card under the control,
- * which gets a blue ring. Phones: a sheet at the bottom of the screen, with the phone menu opened for the controls in it.
- * Done, Skip tips, ×, Esc, a click elsewhere or leaving the page end it for good: lsSet('tourDone', true),
- * which Erase data clears with every other utility-bills.* key. */
+ * One card per control: Add bills, Explain, the data tag, the gear menu. A card shows only when its control can be on screen,
+ * so a first visit (the welcome screen, no bills yet) shows Add bills and the gear, and the first time bills are on screen
+ * the tour picks up with Explain and the data tag. A visit that already has bills sees all four at once.
+ * Desktop: a white card under the control, which gets a blue ring. Phones: a sheet at the bottom of the screen, with the
+ * phone menu opened for the controls that live in it.
+ * Only Done, Skip tips, × and Esc close it: clicks elsewhere and other pages leave it open (hidden on the review page).
+ * Saved: lsSet('tourSeen', [step ids]). Done saves the cards just shown; Skip tips, × and Esc save them all.
+ * Erase data clears it with every other utility-bills.* key. */
 const Tour = {
-  step: -1,          // -1: not showing
+  batch: [],         // the steps this run of the tour shows, in order
+  step: -1,          // index in batch; -1: not showing
   _opened: false,    // the tour opened the phone menu, so it closes it again
   _drawn: '',        // what the card shows now (step, language, data), so a re-render keeps focus
-  _from: null,       // focus before the tour, given back when it ends from the card
+  _from: null,       // focus before the tour, given back when it ends
   STEPS: [
-    { id: 'add', sel: '#controls [data-action="import"]' },
-    { id: 'explain', sel: '#level-btn' },
-    { id: 'tag', sel: '#tag-phone .data-tag, #controls .data-tag' },
+    // The welcome card's Add bills first (the screen a first visit sees), else the header's
+    { id: 'add', sel: 'main .empty [data-action="import"], #controls [data-action="import"]' },
+    { id: 'explain', sel: '#level-btn', bills: true },
+    { id: 'tag', sel: '#tag-phone .data-tag, #controls .data-tag', bills: true },
     // Phones show the gear menu's rows in the open menu; the ring goes on Settings there
     { id: 'gear', sel: '#gear-btn, .header.is-open #gear-menu a.menu-row' }
   ],
 
   phone() { return window.matchMedia('(max-width: 760px)').matches; },
-  /** The step's control that is on screen (the header renders some controls twice, one for each width). */
+  /** The step's control that is on screen (the header renders some controls twice, one for each width; Add bills is also on the welcome card). */
   target(s) {
-    return $$(s.sel).find(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    for (const sel of s.sel.split(', ')) {   // in the order listed: the first selector with a control on screen wins
+      const el = $$(sel).find(shown);
+      if (el) return el;
+    }
+    return null;
   },
+  seen() { const v = lsGet('tourSeen', []); return Array.isArray(v) ? v : []; },
 
-  /** Called after every full render (UI.render). Starts the tour the first time bills are on screen. */
+  /** Called after every full render (UI.render): keeps a showing card in place, or starts the cards not seen yet
+   *  whose controls exist now. */
   maybeStart() {
-    if (Tour.step >= 0 || window.__noTour || lsGet('tourDone', false)) return;
-    if (!State.loaded || !State.bills.length || State.view === 'import') return;
+    if (Tour.step >= 0) { Tour.place(); return; }
+    if (window.__noTour || !State.loaded || State.view === 'import') return;
     if ($('.wn-tip')) return;   // What's new (#153) is showing: one tip at a time
+    const seen = Tour.seen();
+    const bills = State.bills.length > 0;
+    Tour.batch = Tour.STEPS.filter(s => !seen.includes(s.id) && (bills || !s.bills));
+    if (!Tour.batch.length) return;
     Tour._from = document.activeElement;
     Tour.step = 0;
-    // Listen from the next tick, so the click that loaded the bills doesn't end the tour it started
-    setTimeout(() => { if (Tour.step >= 0) Tour.listen(true); }, 0);
+    Tour.listen(true);
     Tour.show();
   },
 
   show() {
-    if (Tour.phone() && !UI._navOpen) { Tour._opened = true; UI.toggleNav(true); }   // re-renders the header, which calls place()
+    // Phones: a control that isn't on screen is in the menu, so open it for the person
+    if (Tour.phone() && !UI._navOpen && !Tour.target(Tour.batch[Tour.step])) { Tour._opened = true; UI.toggleNav(true); }   // re-renders the header, which calls place()
+    const el = Tour.target(Tour.batch[Tour.step]);
+    if (el && !Tour.phone()) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' });
+    }
     Tour.place();
     const next = $('#tour [data-tour="next"]');
     if (next) next.focus({ preventScroll: true });
   },
 
-  /** Draws the card and puts the ring on the step's control. Called again after each header render and on resize. */
+  /** Draws the card and puts the ring on the step's control. Called again after each render and on resize. */
   place() {
     if (Tour.step < 0) return;
     let box = $('#tour');
@@ -51,19 +72,23 @@ const Tour = {
       box.id = 'tour';
       document.body.appendChild(box);
     }
+    box.hidden = State.view === 'import';   // the review page has its own pinned bar; the tour comes back after it
     const drawn = [Tour.step, State.lang, State.source].join('|');
     if (Tour._drawn !== drawn || !$('.tour-card', box)) {
       Tour._drawn = drawn;
       box.innerHTML = Tour.html();
       Tour.wire(box);
     }
+    if (box.hidden) return;
     const ring = $('.tour-ring', box);
     const card = $('.tour-card', box);
-    const phone = Tour.phone();
-    card.classList.toggle('is-sheet', phone);
-    const el = Tour.target(Tour.STEPS[Tour.step]);
+    const el = Tour.target(Tour.batch[Tour.step]);
+    // No control on screen for now (e.g. the phone menu was closed): no ring, and the card waits at the bottom
+    const sheet = Tour.phone() || !el;
+    card.classList.toggle('is-sheet', sheet);
     ring.hidden = !el;
-    if (!el) { card.style.left = card.style.top = ''; return; }
+    if (sheet) card.style.left = card.style.top = '';
+    if (!el) return;
     const r = el.getBoundingClientRect();
     const sx = window.scrollX, sy = window.scrollY;
     const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
@@ -71,8 +96,7 @@ const Tour = {
       left: r.left + sx + 'px', top: r.top + sy + 'px', width: r.width + 'px', height: r.height + 'px',
       borderRadius: Math.max(radius, 12) + 'px'
     });
-    if (phone) { card.style.left = card.style.top = ''; return; }   // the sheet sits at the bottom (CSS)
-    if (r.top < 0) window.scrollTo(0, 0);
+    if (sheet) return;   // the sheet sits at the bottom (CSS)
     const w = card.offsetWidth;
     const vw = document.documentElement.clientWidth;
     const mid = r.left + r.width / 2;
@@ -83,9 +107,9 @@ const Tour = {
   },
 
   html() {
-    const total = Tour.STEPS.length;
+    const total = Tour.batch.length;
     const i = Tour.step;
-    const id = Tour.STEPS[i].id;
+    const id = Tour.batch[i].id;
     const last = i === total - 1;
     // The data tag's card says what the tag says now: example bills or the person's own
     const text = id === 'tag' && State.source !== 'sample' ? 'tour.tag.textYours' : `tour.${id}.text`;
@@ -110,37 +134,41 @@ const Tour = {
   wire(box) {
     $$('[data-tour]', box).forEach(b => b.addEventListener('click', () => {
       const act = b.getAttribute('data-tour');
-      if (act === 'next' && Tour.step < Tour.STEPS.length - 1) { Tour.step++; Tour.show(); }
+      if (act === 'next' && Tour.step < Tour.batch.length - 1) { Tour.step++; Tour.show(); }
       else if (act === 'back' && Tour.step > 0) { Tour.step--; Tour.show(); }
-      else Tour.end(true);   // Done, Skip tips, ×
+      else Tour.end(act === 'next');   // Done saves the cards just shown; Skip tips and × save them all
     }));
   },
 
-  /** Ends the tour for good in this browser. fromCard: ended from the card or Esc, so the menu it opened closes
-   *  and focus goes back. A click elsewhere leaves the header alone: re-rendering it would lose that click. */
-  end(fromCard) {
+  /** Ends this run. done: Done on the last card, so the cards not shown yet (Explain and the tag, before bills) still
+   *  come later. Otherwise (Skip tips, ×, Esc) every card is saved as seen. Closes the menu the tour opened and gives focus back. */
+  end(done) {
     if (Tour.step < 0) return;
+    const ids = done ? Tour.seen().concat(Tour.batch.map(s => s.id)) : Tour.STEPS.map(s => s.id);
+    lsSet('tourSeen', Tour.STEPS.map(s => s.id).filter(id => ids.includes(id)));
     Tour.step = -1;
+    Tour.batch = [];
     Tour._drawn = '';
-    lsSet('tourDone', true);
     Tour.listen(false);
     const box = $('#tour');
     if (box) box.remove();
-    if (fromCard && Tour._opened && UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }
-    else if (fromCard && Tour._from && document.contains(Tour._from)) Tour._from.focus();
+    if (Tour._opened && UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }
+    else if (Tour._from && document.contains(Tour._from)) Tour._from.focus();
     Tour._opened = false;
     Tour._from = null;
+    if (done) Tour.maybeStart();   // bills arrived while the tour was showing: their cards follow now
   },
 
   listen(on) {
     const f = on ? 'addEventListener' : 'removeEventListener';
-    document[f]('click', Tour._click, true);
     document[f]('keydown', Tour._esc, true);   // before the header's own Esc handling (js/init.js)
-    window[f]('hashchange', Tour._leave);
     window[f]('resize', Tour._resize);
   },
-  _click(e) { if (!e.target.closest('#tour')) Tour.end(false); },
-  _esc(e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); Tour.end(true); } },
-  _leave() { Tour.end(false); },
+  _esc(e) {
+    const box = $('#tour');
+    if (e.key !== 'Escape' || Tour.step < 0 || !box || box.hidden) return;
+    e.stopImmediatePropagation();
+    Tour.end(false);
+  },
   _resize() { Tour.place(); }
 };

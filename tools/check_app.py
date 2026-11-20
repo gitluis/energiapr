@@ -56,11 +56,12 @@ once (one after the other, both kept; also bills saved from the PDF review page,
 behind an open question), and Erase data.
 Every account number, name and address used is invented.
 
-First-visit tips (#157, check_tour): not on the review page; shown the first time a page shows bills, on
-desktop and phone, in both languages; each step's ring sits on its control (the phone's gear step on Settings
-in the open menu); the phone menu opens for the tour and closes after Done; Done, Skip tips, × and Esc end it
-for good, a click elsewhere too (without losing that click), and Erase data clears it. Every other check runs
-with the tips off (open_page).
+First-visit tips (#157, check_tour): a first visit (the welcome screen) shows Add bills, ringing the welcome
+card's button, and the gear; the first time bills are on screen, Explain and the data tag; a visit that already
+has bills, all four. Desktop and phone, both languages; each step's ring sits on its control (the phone's gear
+step on Settings in the open menu, which the tour opens and closes). A click elsewhere and another page keep it
+open, the review page hides it, and it never starts there. Skip tips, × and Esc end every card, also the ones
+still to come; Erase data clears it. Every other check runs with the tips off (open_page).
 
 Blocked files (#146): with an app file blocked the way an ad blocker does it (bill-hash.js, ui.js,
 views-import.js, the shell's translations, core.js), the page shows the "didn't load" notice instead of
@@ -1556,60 +1557,78 @@ def check_bar_labels(got, tag, fails, all_shown=True):
         fails.append(f"{tag} every bar labelled: expected some left out")
 
 
-# First-visit tips (#157): the ring sits on each step's control (within a pixel).
+# First-visit tips (#157): the step on screen, and whether its ring sits on its control (within a pixel).
 TOUR_RING_JS = """() => {
-  const ring = document.querySelector('#tour .tour-ring');
-  const el = Tour.target(Tour.STEPS[Tour.step]);
-  if (!ring || ring.hidden || !el) return null;
-  const a = ring.getBoundingClientRect(), b = el.getBoundingClientRect();
-  return { step: Tour.STEPS[Tour.step].id, off: Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)),
-           settingsRow: el.matches('a.menu-row'), card: !!document.querySelector('#tour .tour-card'), sheet: document.querySelector('#tour .tour-card').classList.contains('is-sheet'),
-           title: document.querySelector('#tour-title').textContent, nav: UI._navOpen };
+  const box = document.querySelector('#tour');
+  if (!box || Tour.step < 0) return null;
+  const ring = box.querySelector('.tour-ring'), card = box.querySelector('.tour-card');
+  const el = Tour.target(Tour.batch[Tour.step]);
+  let off = null;
+  if (el && !ring.hidden) {
+    const a = ring.getBoundingClientRect(), b = el.getBoundingClientRect();
+    off = Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+  }
+  return { step: Tour.batch[Tour.step].id, count: box.querySelector('.tour-count').textContent, off, hidden: box.hidden,
+           onCard: !!(el && el.closest('main .empty')), settingsRow: !!(el && el.matches('a.menu-row')),
+           sheet: card.classList.contains('is-sheet'), title: box.querySelector('#tour-title').textContent, nav: UI._navOpen };
 }"""
 
 
+def tour_steps(page, tag, fails, steps, size, lang, total=None):
+    """Walks the steps on screen with Next, checking each one's ring, title, count and layout, then presses Done."""
+    total = total or len(steps)
+    for i, step in enumerate(steps):
+        got = page.evaluate(TOUR_RING_JS)
+        if not got or got["step"] != step:
+            fails.append(f"{tag} step {i + 1}: expected {step}, got {got}")
+            return False
+        want_count = page.evaluate(f"t('tour.count', {{ i: {i + 1}, total: {total} }})")
+        want_title = page.evaluate(f"t('tour.{step}.title')")
+        if got["off"] is None or got["off"] > 1:
+            fails.append(f"{tag} step {i + 1} ({step}): the ring isn't on its control ({got['off']})")
+        if got["title"] != want_title or got["count"] != want_count:
+            fails.append(f"{tag} step {i + 1}: {got['count']!r} {got['title']!r}, expected {want_count!r} {want_title!r}")
+        if got["sheet"] != (size == "phone"):
+            fails.append(f"{tag} step {i + 1}: {'no ' if size == 'phone' else ''}bottom sheet")
+        if step == "add" and not got["onCard"] and page.query_selector("main .empty"):
+            fails.append(f"{tag} the Add bills step doesn't ring the welcome card's button")
+        if size == "phone" and step in ("explain", "gear") and not got["nav"]:
+            fails.append(f"{tag} step {i + 1} ({step}): the phone menu is closed")
+        if size == "phone" and step == "gear" and not got["settingsRow"]:
+            fails.append(f"{tag} the gear step doesn't ring Settings in the menu")
+        if size == "phone" and step == "add" and got["onCard"] and got["nav"]:
+            fails.append(f"{tag} the menu opened for the welcome card's Add bills")
+        page.click("#tour [data-tour=next]")
+        page.wait_for_timeout(150)
+    return True
+
+
 def check_tour(browser, args, base, fails):
-    """First-visit tips: shown once the first time a page shows bills (not the review page); every step rings
-    its control; Done, Skip tips, × and Esc end it for good; phones open the menu and close it at the end."""
-    steps = ["add", "explain", "tag", "gear"]
+    """First-visit tips: on a first visit (the welcome screen) Add bills and the gear; the first time bills are on
+    screen, Explain and the data tag; a visit that already has bills, all four. Each step rings its control. Only
+    Done, Skip tips, × and Esc close it: clicks elsewhere and other pages don't, and the review page hides it.
+    Phones open the menu for the controls in it and close it at the end. Erase data clears it."""
     for size, opts in [("desktop", {"viewport": {"width": 1280, "height": 900}}),
                        ("phone", {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True})]:
         for lang in ["en", "es"]:
             tag = f"[tour {size} {lang}]"
             errors = []
-            ctx, page = open_page(browser, args, errors, tour=True, **opts)
+            ctx, page = open_page(browser, args, errors, tour=True, locale="es-PR" if lang == "es" else "en-US", **opts)
             try:
-                page.goto(f"{base}#/import")
-                page.wait_for_function("State.loaded")
-                page.evaluate(f"setLang('{lang}')")
-                page.evaluate("b => UI.setBills(b, 'sample')", BILLS)
-                page.wait_for_timeout(300)
-                if page.query_selector("#tour"):
-                    fails.append(f"{tag} shown on the review page")
                 page.goto(f"{base}#/home")
                 page.wait_for_selector("#tour .tour-card", timeout=5000)
                 page.wait_for_timeout(200)
-                for i, step in enumerate(steps):
-                    got = page.evaluate(TOUR_RING_JS)
-                    if not got or got["step"] != step:
-                        fails.append(f"{tag} step {i + 1}: no ring on {step} ({got})")
-                    else:
-                        if got["off"] > 1:
-                            fails.append(f"{tag} step {i + 1}: the ring is {got['off']:.1f} px off its control")
-                        want = page.evaluate(f"t('tour.{step}.title')")
-                        if got["title"] != want:
-                            fails.append(f"{tag} step {i + 1}: title {got['title']!r}, expected {want!r}")
-                        if got["sheet"] != (size == "phone"):
-                            fails.append(f"{tag} step {i + 1}: {'no ' if size == 'phone' else ''}bottom sheet")
-                        if size == "phone" and not got["nav"]:
-                            fails.append(f"{tag} step {i + 1}: the phone menu is closed")
-                        if size == "phone" and step == "gear" and not got["settingsRow"]:
-                            fails.append(f"{tag} gear step doesn't ring Settings in the menu")
-                    page.click("#tour [data-tour=next]")
-                    page.wait_for_timeout(150)
-                state = page.evaluate("[!!document.querySelector('#tour'), UI._navOpen, lsGet('tourDone', false)]")
-                if state != [False, False, True]:
-                    fails.append(f"{tag} after Done: tour shown, menu open, saved = {state}")
+                if tour_steps(page, f"{tag} welcome", fails, ["add", "gear"], size, lang):
+                    state = page.evaluate("[!!document.querySelector('#tour'), UI._navOpen, lsGet('tourSeen', [])]")
+                    if state != [False, False, ["add", "gear"]]:
+                        fails.append(f"{tag} after the welcome tips: shown, menu open, saved = {state}")
+                page.click("main .empty [data-action=samples]")
+                page.wait_for_selector("#tour .tour-card", timeout=5000)
+                page.wait_for_timeout(200)
+                if tour_steps(page, f"{tag} with bills", fails, ["explain", "tag"], size, lang):
+                    state = page.evaluate("[!!document.querySelector('#tour'), UI._navOpen, lsGet('tourSeen', [])]")
+                    if state != [False, False, ["add", "explain", "tag", "gear"]]:
+                        fails.append(f"{tag} after Done: shown, menu open, saved = {state}")
                 page.reload()
                 page.wait_for_function("State.loaded && State.bills.length > 0")
                 page.wait_for_timeout(300)
@@ -1622,34 +1641,63 @@ def check_tour(browser, args, base, fails):
                 fails.append(f"{tag} could not be checked ({first_line(e)})")
             fails += [f"{tag} {e}" for e in errors]
             ctx.close()
-    # Skip tips, × and Esc end it for good too; a click elsewhere ends it without losing that click.
-    for how in ["skip", "close", "esc", "click"]:
+    # A visit that already has bills: all four, not on the review page; a click elsewhere and another page keep it open.
+    tag = "[tour desktop with bills]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, tour=True, viewport={"width": 1280, "height": 900})
+    try:
+        page.goto(f"{base}#/import")
+        page.wait_for_function("State.loaded")
+        page.evaluate("b => UI.setBills(b, 'sample')", BILLS)
+        page.wait_for_timeout(300)
+        if page.query_selector("#tour"):
+            fails.append(f"{tag} started on the review page")
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#tour .tour-card", timeout=5000)
+        page.mouse.click(40, 500)                           # the page, not the card
+        page.goto(f"{base}#/consumption")
+        page.wait_for_timeout(300)
+        got = page.evaluate(TOUR_RING_JS)
+        if not got or got["step"] != "add":
+            fails.append(f"{tag} a click elsewhere or another page closed the tips ({got})")
+        page.goto(f"{base}#/import")
+        page.wait_for_timeout(200)
+        if not page.evaluate("document.querySelector('#tour').hidden"):
+            fails.append(f"{tag} shown on the review page")
+        page.goto(f"{base}#/home")
+        page.wait_for_timeout(300)
+        tour_steps(page, tag, fails, ["add", "explain", "tag", "gear"], "desktop", "en")
+        if page.query_selector("#tour"):
+            fails.append(f"{tag} still shown after Done")
+    except PlaywrightError as e:
+        fails.append(f"{tag} could not be checked ({first_line(e)})")
+    fails += [f"{tag} {e}" for e in errors]
+    ctx.close()
+    # Skip tips, × and Esc on the welcome screen end every card, also the ones that would come with bills.
+    for how in ["skip", "close", "esc"]:
         tag = f"[tour desktop {how}]"
         errors = []
         ctx, page = open_page(browser, args, errors, tour=True, viewport={"width": 1280, "height": 900})
         try:
-            load_samples(page, base)
+            page.goto(f"{base}#/home")
             page.wait_for_selector("#tour .tour-card", timeout=5000)
             if how == "esc":
                 page.keyboard.press("Escape")
-            elif how == "click":
-                page.click("#level-btn")
             else:
                 page.click(f"#tour [data-tour={how}]")
             page.wait_for_timeout(150)
-            if page.query_selector("#tour") or not page.evaluate("lsGet('tourDone', false)"):
-                fails.append(f"{tag} didn't end the tour for good")
-            if how == "click" and not page.evaluate("isDetailed()"):
-                fails.append(f"{tag} the click that ended the tour was lost")
-            page.reload()
-            page.wait_for_function("State.loaded && State.bills.length > 0")
+            if page.query_selector("#tour") or page.evaluate("lsGet('tourSeen', []).length") != 4:
+                fails.append(f"{tag} didn't end the tips for good")
+            page.click("main .empty [data-action=samples]")
+            page.wait_for_function("n => State.bills.length === n", arg=len(BILLS))
             page.wait_for_timeout(300)
             if page.query_selector("#tour"):
-                fails.append(f"{tag} shown again")
-            clear_everything(page, base)                    # Erase data clears the key, so the tips show again
+                fails.append(f"{tag} the tips came back with bills")
+            clear_everything(page, base)                    # Erase data clears them, so the tips show again
             page.wait_for_function("State.bills.length === 0")
-            if page.evaluate("lsGet('tourDone', false)"):
-                fails.append(f"{tag} Erase data left tourDone")
+            page.wait_for_timeout(300)
+            if page.evaluate("lsGet('tourSeen', null)") is not None:
+                fails.append(f"{tag} Erase data left tourSeen")
         except PlaywrightError as e:
             fails.append(f"{tag} could not be checked ({first_line(e)})")
         fails += [f"{tag} {e}" for e in errors]

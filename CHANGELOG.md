@@ -8,14 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — YYYY-MM-DD
 
 ### Added
-- **First-visit tips** (#157; `js/tour.js`, `js/i18n/tour.js`): the first time a page shows bills, a short tour explains the header's controls one at a time: **Add bills**, **Explain** (the light bulb), the **data tag** and the **gear menu**. Each step rings its control in blue and shows a card with "1 of 4", ×, **Skip tips**, **Back** and **Next** (**Done** on the last). On desktop the card hangs under the control; on phones it is a sheet at the bottom of the screen, and the tour opens the phone menu for the person and closes it at the end. In English and Spanish. Not on the PDF review page, and not while a "What's new" tip is showing (#153).
-- **Shown once**: Done, Skip tips, ×, Esc, a click anywhere else or leaving the page end it for good in this browser. One new saved setting, `tourDone` (localStorage `utility-bills.tourDone`); **Erase data** removes it with the rest, so the tips show again after it.
+- **First-visit tips** (#157; `js/tour.js`, `js/i18n/tour.js`): a short tour explains the controls one at a time, each ringed in blue with a card ("1 of 2", ×, **Skip tips**, **Back**, **Next** / **Done**). A first visit, on the welcome screen, shows **Add bills** (the welcome card's blue button) and the **gear menu**; the first time bills are on screen it picks up with **Explain** (the light bulb) and the **data tag**. Someone who already has bills sees all four at once. On desktop the card hangs under the control; on phones it is a sheet at the bottom of the screen, and the tour opens the phone menu for the controls that live in it and closes it at the end. In English and Spanish. Not on the PDF review page, and not while a "What's new" tip is showing (#153).
+- **Stays until closed**: clicks elsewhere and other pages leave the card open; only Done, Skip tips, × and Esc close it. Done saves the cards shown; Skip tips, × and Esc stop every tip. One new saved setting, `tourSeen` (localStorage `utility-bills.tourSeen`, the cards seen); **Erase data** removes it with the rest, so the tips show again after it.
 
 ### Docs
 - `docs/DESIGN.md` §5.5 (what the tips say and when they show) and `docs/VISUAL-DESIGN.md` §4 (card, sheet and ring); `CLAUDE.md` §3 lists the new files and the script order.
 
 ### Technical
-- **Checks**: `tools/check_app.py` (`check_tour`) checks that the tips don't show on the review page, show the first time a page shows bills (desktop and phone, English and Spanish), ring each step's control, open and close the phone menu, and end for good after Done, Skip tips, ×, Esc or a click elsewhere (keeping that click), and that Erase data clears them. Every other check runs with the tips off.
+- **Checks**: `tools/check_app.py` (`check_tour`) checks the welcome cards and the cards that follow with bills (desktop and phone, English and Spanish), all four for a visit that already has bills, each step's ring on its control (the welcome card's Add bills, Settings in the phone menu), the phone menu opening and closing, that a click elsewhere and another page keep the tips open, that the review page hides them and never starts them, that Skip tips, × and Esc stop every tip, and that Erase data clears them. Every other check runs with the tips off.
 
 ## [X.Y.Z] — YYYY-MM-DD
 
