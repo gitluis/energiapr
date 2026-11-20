@@ -2,7 +2,7 @@
 # Runs on each push to master (only merged PRs reach it), alongside deploy-production.yml, and on demand from the Actions tab.
 # Publishes exactly the files production publishes (tools/collect_app_files.sh), plus a header that keeps search engines out.
 # Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
-name: Deploy staging
+name: Deploy to Staging
 
 on:
   push:

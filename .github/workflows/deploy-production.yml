@@ -3,7 +3,7 @@
 # Publishes only what the app loads (tools/collect_app_files.sh, CONTRIBUTING.md §7, App files):
 # never docs, tools, per-month samples, PDFs or anything else in the repository.
 # Runs only while the repository variable DEPLOY_PRODUCTION is "true" (README.md, Hosting).
-name: Deploy production
+name: Deploy to Production
 
 on:
   push:
