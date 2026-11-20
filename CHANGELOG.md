@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-11-20 · #180
 
 ### Technical
 - **The What's new check passes on a pull request's branch** (`tools/check_app.py`, #178): the check clears the page's pull request number to test the footer, then tested the dot and tip card for "first bills on this version" with it still cleared. The app saved the seen version under `master`'s key, the reload brought the number back (key `pr#N`), and the dot showed, so the check failed on every branch with its number set. It now puts the page's own number back before the dot and card tests, so they run as a real visit does. Checked on `master`'s state (no number) and with a number set.
