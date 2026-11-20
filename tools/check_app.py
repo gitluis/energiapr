@@ -628,10 +628,15 @@ FAIL_DELETE_JS = """() => { indexedDB.deleteDatabase = () => { const req = {};
 
 
 def load_samples(page, base, timeout=10000):
-    """Opens Settings on a page and loads the sample bills (all of them stored once State has them)."""
+    """Opens Settings on a page and loads the sample bills (all of them stored once State has them). With nothing
+    saved it clicks Load example bills; with bills saved (a check's own set) Settings has no such button (#171), so
+    the samples are put back the way the loader does it."""
     page.goto(f"{base}#/settings")
     page.wait_for_function("State.loaded", timeout=timeout)
-    page.click("[data-action=samples]", timeout=timeout)
+    if page.evaluate("State.bills.length"):
+        page.evaluate("b => UI.seal(b.filter(Calc.isBill)).then(s => UI.setBills(s, 'sample'))", BILLS)
+    else:
+        page.click("[data-action=samples]", timeout=timeout)
     page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=timeout)
 
 
@@ -822,7 +827,7 @@ def check_clear_everything(browser, args, base, fails):
             fails.append(f"{tag} reports 'Your data was erased' while the delete is still blocked")
         if page.evaluate("State.bills.length") != len(BILLS):
             fails.append(f"{tag} shows the cleared state while the bills are still stored")
-        enabled = [a for a in ("samples", "import", "clear") if not page.is_disabled(f"#main [data-action={a}]")]
+        enabled = [a for a in ("import", "clear") if not page.is_disabled(f"#main [data-action={a}]")]   # no Load example bills with bills saved (#171)
         if enabled:
             fails.append(f"{tag} buttons still enabled while the delete waits: {', '.join(enabled)}")
         # Loading bills while the delete waits (as the sample banner's Add your bills could) must not save them:
@@ -1204,7 +1209,8 @@ def check_import(page, base, fails):
     if count() != 12 or page.evaluate(rt6) != BILLS[6]["meter"]["readingType"]:
         bad(f"review page behind a question: {count()} bills (12 expected), kept bill reads {page.evaluate(rt6)!r}")
 
-    # Loading the example bills waits for an open question too, then replaces the bills as before.
+    # Loading the example bills waits for an open question too, and once it's answered the own bills are still
+    # there, so the example bills never replace them (#171).
     changed7 = own(BILLS[7])
     changed7["meter"]["readingType"] = "estimated" if BILLS[7]["meter"]["readingType"] == "actual" else "actual"
     page.evaluate("b => { window.__a = UI.addBills(b); UI.loadSamples(); }", [changed7])
@@ -1214,10 +1220,19 @@ def check_import(page, base, fails):
         bad(f"example bills loaded while an import's question was open: {count()} bills, source {page.evaluate('State.source')}")
     page.click("#ask [data-ask=no]")
     page.evaluate("window.__a")
-    try:
-        page.wait_for_function("State.source === 'sample' && State.bills.length === %d" % len(BILLS), timeout=5000)
-    except PlaywrightTimeout:
-        bad(f"example bills after the question: {count()} bills, source {page.evaluate('State.source')}")
+    page.evaluate("UI._importing")   # wait until the queued loader has run (or refused)
+    if count() != 12 or page.evaluate("State.source") != "user":
+        bad(f"example bills replaced own bills after the question: {count()} bills, source {page.evaluate('State.source')}")
+
+    # Load example bills (#171): offered in Settings only while nothing is saved, and the loader refuses otherwise.
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("#main [data-action=import]")
+    if page.query_selector("#main [data-action=samples]"):
+        bad("Settings offers Load example bills while the person's own bills are saved")
+    page.evaluate("UI.loadSamples()")
+    page.evaluate("UI._importing")
+    if count() != 12 or page.evaluate("State.source") != "user":
+        bad(f"UI.loadSamples() replaced own bills: {count()} bills, source {page.evaluate('State.source')}")
 
     # Erase data removes the salt too.
     page.goto(f"{base}#/settings")
@@ -1227,6 +1242,17 @@ def check_import(page, base, fails):
     left = json.loads(page.evaluate("JSON.stringify(Object.assign({}, localStorage))"))
     if page.evaluate("State.salt") is not None or left:
         bad(f"Erase data left salt or storage behind: {left}")
+    page.wait_for_selector("#main [data-action=import]")
+    if not page.query_selector("#main [data-action=samples]"):
+        bad("Settings hides Load example bills with nothing saved")
+    page.click("#main [data-action=samples]")
+    page.wait_for_function("State.bills.length === %d" % len(BILLS))
+    page.wait_for_selector("#main [data-action=import]")
+    if page.query_selector("#main [data-action=samples]"):
+        bad("Settings still offers Load example bills with the example bills loaded")
+    page.click("[data-action=clear]")
+    page.click("[data-action=clear-yes]")
+    page.wait_for_function("State.bills.length === 0")
 
     # Bills saved by an earlier version lose their identifying fields on the next visit.
     old = []
@@ -2223,10 +2249,11 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
-                # Settings → Your data: Add bills is the blue button and comes first (#154)
+                # Settings → Your data: Add bills is the blue button and comes first (#154); with the example bills
+                # loaded there is no Load example bills (#171), so Erase data follows
                 row = page.evaluate("[...document.querySelectorAll('.set-card .btn-row .btn')].map(b => [b.dataset.action, b.classList.contains('primary')])")
-                if row[:2] != [["import", True], ["samples", False]]:
-                    fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Load example bills")
+                if row[:2] != [["import", True], ["clear", False]]:
+                    fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:

@@ -17,6 +17,13 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
+      version: '0.11.2', date: '2026-11-20',
+      summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
+      lines: [
+        { tag: 'fixed', en: 'In Settings, **Load example bills** shows only while nothing is saved, so it can no longer replace your own bills.', es: 'En Configuración, **Cargar facturas de ejemplo** solo aparece cuando no hay nada guardado, así que ya no puede reemplazar tus facturas.' }
+      ]
+    },
+    {
       version: '0.11.1', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'The + on Add bills lines up with its words.', es: 'El + de Añadir facturas queda alineado con sus palabras.' },
       lines: [
