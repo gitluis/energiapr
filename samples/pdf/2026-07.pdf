@@ -10,7 +10,7 @@ endobj
 << /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
 endobj
 4 0 obj
-<< /Length 1086 >>
+<< /Length 1087 >>
 stream
 q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
 q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
@@ -23,7 +23,7 @@ BT /F1 9 Tf 0 g 36 676 Td (Tarifa: Servicio Residencial General) Tj ET
 BT /F1 9 Tf 0 g 36 663 Td (Total a pagar $867.19) Tj ET
 BT /F1 9 Tf 0 g 36 650 Td (Fecha de vencimiento: 08/13/2026) Tj ET
 BT /F1 9 Tf 0 g 36 637 Td (Consumo \(kWh\) 1,630) Tj ET
-BT /F1 9 Tf 0 g 36 624 Td (Mismo mes año anterior 1,440 kWh $0.229/kWh) Tj ET
+BT /F1 9 Tf 0 g 36 624 Td (Mismo mes año anterior 1,440 kWh $0.2290/kWh) Tj ET
 BT /F1 9 Tf 0 g 36 611 Td (Mes anterior 1,570 kWh $0.2706/kWh) Tj ET
 BT /F1 9 Tf 0 g 36 598 Td (Dirección de servicio: CALLE INVENTADA 123) Tj ET
 BT /F1 9 Tf 0 g 36 585 Td (SAN JUAN PR 00901) Tj ET
@@ -181,17 +181,17 @@ xref
 0000000112 00000 n 
 0000000214 00000 n 
 0000000290 00000 n 
-0000001428 00000 n 
-0000001564 00000 n 
-0000002088 00000 n 
-0000002224 00000 n 
-0000004271 00000 n 
-0000004407 00000 n 
-0000007871 00000 n 
-0000008009 00000 n 
-0000008115 00000 n 
+0000001429 00000 n 
+0000001565 00000 n 
+0000002089 00000 n 
+0000002225 00000 n 
+0000004272 00000 n 
+0000004408 00000 n 
+0000007872 00000 n 
+0000008010 00000 n 
+0000008116 00000 n 
 trailer
 << /Size 14 /Root 13 0 R /Info 12 0 R >>
 startxref
-8165
+8166
 %%EOF

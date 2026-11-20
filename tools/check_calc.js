@@ -125,8 +125,9 @@ check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derive
 
 // The 13-month history printed on each bill (#104).
 {
-  check('with all 24 bills, no month comes from a printed history, and no history disagrees with a bill', A.history.months.length === 0 && A.history.conflicts.length === 0 && A.history.differs.length === 0,
-    JSON.stringify(A.history.conflicts.slice(0, 2)));
+  check('with all 24 bills, only the 12 months before the first bill come from a printed history, and no history disagrees with a bill',
+    A.history.months.length === 12 && A.history.months[0].ym === '2023-11' && A.history.months[11].ym === '2024-10' && A.history.conflicts.length === 0 && A.history.differs.length === 0,
+    A.history.months.map(m => m.ym).join(',') + ' ' + JSON.stringify(A.history.conflicts.slice(0, 2)));
   const one = Calc.analyze(bills.slice(-1));
   check('one bill → the 12 months before it from its printed history, oldest first, never its own month',
     one.history.months.length === 12 && one.history.months[0].ym === '2025-10' && one.history.months[11].ym === '2026-09' && one.history.months.every(m => m.fromYm === '2026-10' && m.history),

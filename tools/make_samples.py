@@ -137,6 +137,16 @@ def compute_charges(kwh, fmt, end, fca_mult=1.0):
 meter = 4210
 bills = []
 history = []  # (ym, kwh, type, cost_per_kwh) for page-4 reconstruction
+
+# The 12 months before the first sample (Nov 2023 → Oct 2024), invented for the page-4 history only, so every
+# sample prints 13 months as a real bill does (#141). Their own random stream leaves the 24 bills' figures unchanged.
+pre = random.Random(20231111)
+for k in range(12, 0, -1):
+    y, m = (periods[0][1].year * 12 + periods[0][1].month - 1 - k) // 12, (periods[0][1].month - 1 - k) % 12 + 1
+    pe = date(y, m, 11)
+    pdays = (pe - date(y - (m == 1), (m - 2) % 12 + 1, 11)).days
+    pkwh = int(round(SEASON[m] * pdays * pre.uniform(0.9, 1.1) / 10.0) * 10)
+    history.append((f"{y}-{m:02d}", pkwh, "actual", round(compute_charges(pkwh, tariff_for(pe), pe)["current"] / pkwh, 4)))
 prev_total = None
 
 for i, (s, e) in enumerate(periods):

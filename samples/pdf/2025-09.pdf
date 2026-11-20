@@ -10,7 +10,7 @@ endobj
 << /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
 endobj
 4 0 obj
-<< /Length 1008 >>
+<< /Length 1087 >>
 stream
 q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
 q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
@@ -23,9 +23,10 @@ BT /F1 9 Tf 0 g 36 676 Td (Tarifa: Servicio Residencial General) Tj ET
 BT /F1 9 Tf 0 g 36 663 Td (Total a pagar $394.65) Tj ET
 BT /F1 9 Tf 0 g 36 650 Td (Fecha de vencimiento: 10/14/2025) Tj ET
 BT /F1 9 Tf 0 g 36 637 Td (Consumo \(kWh\) 1,500) Tj ET
-BT /F1 9 Tf 0 g 36 624 Td (Mes anterior 1,590 kWh $0.2289/kWh) Tj ET
-BT /F1 9 Tf 0 g 36 611 Td (Dirección de servicio: CALLE INVENTADA 123) Tj ET
-BT /F1 9 Tf 0 g 36 598 Td (SAN JUAN PR 00901) Tj ET
+BT /F1 9 Tf 0 g 36 624 Td (Mismo mes año anterior 1,490 kWh $0.2273/kWh) Tj ET
+BT /F1 9 Tf 0 g 36 611 Td (Mes anterior 1,590 kWh $0.2289/kWh) Tj ET
+BT /F1 9 Tf 0 g 36 598 Td (Dirección de servicio: CALLE INVENTADA 123) Tj ET
+BT /F1 9 Tf 0 g 36 585 Td (SAN JUAN PR 00901) Tj ET
 BT /F1 8 Tf 0.45 g 36 24 Td (Example 1 / 4  ·  Ejemplo 1 / 4) Tj ET
 endstream
 endobj
@@ -82,12 +83,87 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 8 0 R >>
 endobj
 10 0 obj
-<< /Length 367 >>
+<< /Length 3411 >>
 stream
 q 0.86 g BT /F2 52 Tf 0.819 0.574 -0.574 0.819 110 120 Tm (EXAMPLE · EJEMPLO) Tj ET Q
 q 0.95 0.55 0.10 rg 0 758 612 34 re f Q
 BT /F2 10 Tf 1 g 36 770 Td (EXAMPLE BILL - NOT A REAL BILL  ·  FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL) Tj ET
-BT /F1 9 Tf 0 g 36 728 Td (Lectura Estimado Ajustado) Tj ET
+BT /F1 7 Tf 0 g 404 759 Td (Resumen de consumo) Tj ET
+BT /F1 7 Tf 0 g 404 759 Td ($999.99) Tj ET
+BT /F1 7 Tf 0 g 235 719 Td (Historial de consumo \(kWh\)) Tj ET
+BT /F1 7 Tf 0 g 82 693 Td (2,000) Tj ET
+BT /F1 7 Tf 0 g 82 677 Td (1,500) Tj ET
+BT /F1 7 Tf 0 g 82 661 Td (1,000) Tj ET
+BT /F1 7 Tf 0 g 82 645 Td (500) Tj ET
+BT /F1 7 Tf 0 g 86 631 Td (300) Tj ET
+BT /F1 7 Tf 0 g 86 615 Td (200) Tj ET
+BT /F1 7 Tf 0 g 86 599 Td (100) Tj ET
+BT /F1 7 Tf 0 g 93 584 Td (0) Tj ET
+BT /F1 7 Tf 0 g 427 681 Td (2,080) Tj ET
+BT /F1 7 Tf 0 g 497 671 Td (1,590) Tj ET
+BT /F1 7 Tf 0 g 532 670 Td (1,500) Tj ET
+BT /F1 7 Tf 0 g 112 669 Td (1,490) Tj ET
+BT /F1 7 Tf 0 g 462 668 Td (1,440) Tj ET
+BT /F1 7 Tf 0 g 147 668 Td (1,410) Tj ET
+BT /F1 7 Tf 0 g 182 666 Td (1,340) Tj ET
+BT /F1 7 Tf 0 g 357 665 Td (1,290) Tj ET
+BT /F1 7 Tf 0 g 252 664 Td (1,210) Tj ET
+BT /F1 7 Tf 0 g 217 663 Td (1,190) Tj ET
+BT /F1 7 Tf 0 g 287 663 Td (1,190) Tj ET
+BT /F1 7 Tf 0 g 322 660 Td (1,000) Tj ET
+BT /F1 7 Tf 0 g 392 655 Td (790) Tj ET
+BT /F1 7 Tf 0 g 110 578 Td (sep-24) Tj ET
+BT /F1 7 Tf 0 g 145 578 Td (oct) Tj ET
+BT /F1 7 Tf 0 g 180 578 Td (nov) Tj ET
+BT /F1 7 Tf 0 g 215 578 Td (dic) Tj ET
+BT /F1 7 Tf 0 g 250 578 Td (ene) Tj ET
+BT /F1 7 Tf 0 g 285 578 Td (feb) Tj ET
+BT /F1 7 Tf 0 g 320 578 Td (mar) Tj ET
+BT /F1 7 Tf 0 g 355 578 Td (abr) Tj ET
+BT /F1 7 Tf 0 g 390 578 Td (may) Tj ET
+BT /F1 7 Tf 0 g 425 578 Td (jun) Tj ET
+BT /F1 7 Tf 0 g 460 578 Td (jul) Tj ET
+BT /F1 7 Tf 0 g 495 578 Td (ago) Tj ET
+BT /F1 7 Tf 0 g 530 578 Td (sep-25) Tj ET
+BT /F1 7 Tf 0 g 266 555 Td (Lectura) Tj ET
+BT /F1 7 Tf 0 g 319 555 Td (Estimado) Tj ET
+BT /F1 7 Tf 0 g 373 555 Td (Ajustado) Tj ET
+BT /F1 7 Tf 0 g 310 531 Td (Costo por kWh) Tj ET
+BT /F1 7 Tf 0 g 79 520 Td (Costo) Tj ET
+BT /F1 7 Tf 0 g 81 500 Td (0.30) Tj ET
+BT /F1 7 Tf 0 g 81 486 Td (0.25) Tj ET
+BT /F1 7 Tf 0 g 81 472 Td (0.20) Tj ET
+BT /F1 7 Tf 0 g 81 458 Td (0.15) Tj ET
+BT /F1 7 Tf 0 g 81 444 Td (0.10) Tj ET
+BT /F1 7 Tf 0 g 81 430 Td (0.05) Tj ET
+BT /F1 7 Tf 0 g 81 416 Td (0.00) Tj ET
+BT /F1 7 Tf 0 g 110 500 Td ($0.23) Tj ET
+BT /F1 7 Tf 0 g 145 503 Td ($0.22) Tj ET
+BT /F1 7 Tf 0 g 180 506 Td ($0.22) Tj ET
+BT /F1 7 Tf 0 g 215 500 Td ($0.22) Tj ET
+BT /F1 7 Tf 0 g 250 503 Td ($0.23) Tj ET
+BT /F1 7 Tf 0 g 285 506 Td ($0.23) Tj ET
+BT /F1 7 Tf 0 g 320 500 Td ($0.23) Tj ET
+BT /F1 7 Tf 0 g 355 503 Td ($0.22) Tj ET
+BT /F1 7 Tf 0 g 390 506 Td ($0.22) Tj ET
+BT /F1 7 Tf 0 g 425 500 Td ($0.22) Tj ET
+BT /F1 7 Tf 0 g 460 503 Td ($0.23) Tj ET
+BT /F1 7 Tf 0 g 495 506 Td ($0.23) Tj ET
+BT /F1 7 Tf 0 g 530 500 Td ($0.26) Tj ET
+BT /F1 7 Tf 0 g 110 411 Td (sep-24) Tj ET
+BT /F1 7 Tf 0 g 145 411 Td (oct) Tj ET
+BT /F1 7 Tf 0 g 180 411 Td (nov) Tj ET
+BT /F1 7 Tf 0 g 215 411 Td (dic) Tj ET
+BT /F1 7 Tf 0 g 250 411 Td (ene) Tj ET
+BT /F1 7 Tf 0 g 285 411 Td (feb) Tj ET
+BT /F1 7 Tf 0 g 320 411 Td (mar) Tj ET
+BT /F1 7 Tf 0 g 355 411 Td (abr) Tj ET
+BT /F1 7 Tf 0 g 390 411 Td (may) Tj ET
+BT /F1 7 Tf 0 g 425 411 Td (jun) Tj ET
+BT /F1 7 Tf 0 g 460 411 Td (jul) Tj ET
+BT /F1 7 Tf 0 g 495 411 Td (ago) Tj ET
+BT /F1 7 Tf 0 g 530 411 Td (sep-25) Tj ET
+BT /F1 7 Tf 0 g 60 20 Td (ID localidad 12345) Tj ET
 BT /F1 8 Tf 0.45 g 36 24 Td (Example 4 / 4  ·  Ejemplo 4 / 4) Tj ET
 endstream
 endobj
@@ -107,17 +183,17 @@ xref
 0000000112 00000 n 
 0000000214 00000 n 
 0000000290 00000 n 
-0000001350 00000 n 
-0000001486 00000 n 
-0000002010 00000 n 
-0000002146 00000 n 
-0000004398 00000 n 
-0000004534 00000 n 
-0000004953 00000 n 
-0000005091 00000 n 
-0000005197 00000 n 
+0000001429 00000 n 
+0000001565 00000 n 
+0000002089 00000 n 
+0000002225 00000 n 
+0000004477 00000 n 
+0000004613 00000 n 
+0000008077 00000 n 
+0000008215 00000 n 
+0000008321 00000 n 
 trailer
 << /Size 14 /Root 13 0 R /Info 12 0 R >>
 startxref
-5247
+8371
 %%EOF
