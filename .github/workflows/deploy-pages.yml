@@ -1,0 +1,65 @@
+# Publish the app to GitHub Pages at its own domain (#116, CLAUDE.md §2).
+# Runs on each push to master (only merged PRs reach it) and on demand from the Actions tab.
+# Publishes only what the app loads (CONTRIBUTING.md §7, App files): never docs, tools,
+# per-month samples, PDFs or anything else in the repository.
+# Runs only while the repository variable DEPLOY_PAGES is "true" (README.md, Hosting).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master' && vars.DEPLOY_PAGES == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Refuse a draft version or a leftover PR number
+        run: |
+          version=$(sed -n 's/.*<html[^>]*data-version="\([^"]*\)".*/\1/p' index.html)
+          echo "index.html version: $version"
+          if [ -z "$version" ] || [ "$version" = "X.Y.Z" ]; then
+            echo "::error::index.html has no version or still has the X.Y.Z placeholder; nothing is published."
+            exit 1
+          fi
+          if grep -q '<html[^>]*data-pr="[^"]' index.html; then
+            echo "::error::index.html still has a pull request number (data-pr); nothing is published."
+            exit 1
+          fi
+      - name: Collect the app files
+        run: |
+          mkdir _site _site/samples
+          cp index.html _site/
+          cp -R js fonts reference fuel-prices _site/
+          cp samples/bills.json _site/samples/
+          find _site -name .gitkeep -delete
+          if find _site -iname '*.pdf' | grep -q .; then
+            echo "::error::A PDF would be published; nothing is published."
+            exit 1
+          fi
+          find _site -type f | sort
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
