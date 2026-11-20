@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.10.4] — 2026-11-20
+## [0.10.5] — 2026-11-20
 
 ### Settings
 - **"Your data was erased" in the language you were using** (`SettingsView.showCleared` in `js/views-settings.js`): Erase data puts the language back to the first-visit one (English unless the browser's first language is Spanish), and the message was built after that, so someone using the app in Spanish could get it in English. It's now built first: "Se borraron tus datos de este navegador." The page itself still goes back to the first-visit language, Simple. The same holds for the message a second tab shows.
@@ -15,6 +15,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+
+## [0.10.4] — 2026-11-20
+
+### Header, Home, Settings
+- **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: one rule for Add bills.
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-19 decision (Add bills always blue, revises Q22).
+
+### Technical
+- **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
 
 ## [0.10.3] — 2026-11-20
 
