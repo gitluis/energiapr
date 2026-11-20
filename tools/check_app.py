@@ -2052,53 +2052,57 @@ def check_plus_centred(page, sel, tag, fails):
     off = plus_offset(page, sel)
     if off is None:
         fails.append(f"{tag} the plus or the label on Add bills has no ink to measure (#175)")
-    elif abs(off) > 0.5:
+    elif abs(off) > PLUS_TOLERANCE:
         fails.append(f"{tag} the plus on Add bills sits {off:+.1f} device px off the centre of its label's capitals (#175)")
 
 
-PLUS_ZOOMS = (1.75, 2, 2.5, 3, 4, 5)   # browser zoom from 175 % up, where the plus's own rule takes over (#175)
+PLUS_ZOOMS = (1, 1.25, 1.5, 1.75, 2, 3, 5)   # browser zoom, 100 % to 500 % (#175)
+PLUS_TOLERANCE = 0.7   # CSS px: the plus and the letters each round to a screen pixel, so up to about half of one either way
 
 
 def check_plus_zoom(browser, args, base, fails):
-    """The plus on Add bills at high browser zoom (#175), on the welcome card and in Settings. Two steps per zoom:
-    a context at that device scale shows which `top` the resolution media query picks, then a 1x page zoomed with
-    CSS `zoom` (which rounds to screen pixels the way browser zoom does, unlike device-scale emulation) wears that
-    `top` and is measured on its pixels. Within 0.45 CSS px of the capitals' centre."""
+    """The plus on Add bills, on the welcome card and in Settings, at browser zoom from 100 % to 500 %, in English and
+    Spanish, at desktop and phone width (#175): its ink centred on the label's capitals within PLUS_TOLERANCE.
+    Zoom is CSS `zoom` on a 1x page, which rounds to screen pixels the way browser zoom does (device-scale emulation
+    keeps rounding to the 100 % grid). The plus sits in the label's line (.btn-label), so where each language and
+    width puts the button doesn't matter; checking both is what catches it if that ever changes."""
     errors = []
     for z in PLUS_ZOOMS:
-        ctx = None
-        try:
-            ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, device_scale_factor=z)
-            page.goto(f"{base}#/home")
-            page.wait_for_selector("main .empty [data-action=import] .ico")
-            top = page.evaluate("getComputedStyle(document.querySelector('main .empty [data-action=import] .ico')).top")
-            ctx.close()
-            ctx, page = open_page(browser, args, errors, viewport={"width": int(1280 * z), "height": int(900 * z)})
-            page.goto(f"{base}#/home")
-            page.wait_for_selector("main .empty [data-action=import] .ico")
-            set_zoom = f"document.documentElement.style.zoom = '{z}'; document.querySelectorAll('.btn.primary .ico').forEach(i => i.style.top = '{top}')"
-            page.evaluate(set_zoom)
-            page.wait_for_timeout(150)
-            offs = [("welcome", plus_offset(page, "main .empty [data-action=import]"))]
-            page.evaluate("document.documentElement.style.zoom = ''")
-            page.click("main .empty [data-action=samples]")
-            page.wait_for_selector(".data-tag", state="attached")
-            page.goto(f"{base}#/settings")
-            page.wait_for_selector(".set-card [data-action=import] .ico")
-            page.evaluate(set_zoom)
-            page.wait_for_timeout(150)
-            offs.append(("settings", plus_offset(page, ".set-card [data-action=import]")))
-        except PlaywrightError as e:
-            fails.append(f"[zoom {z:g}×] the plus on Add bills could not be checked ({first_line(e)})")
-            continue
-        finally:
-            if ctx:
-                ctx.close()
-        for where, off in offs:
-            if off is None:
-                fails.append(f"[zoom {z:g}× {where}] the plus or the label on Add bills has no ink to measure (#175)")
-            elif abs(off / z) > 0.45:
-                fails.append(f"[zoom {z:g}× {where}] the plus on Add bills sits {off / z:+.2f} px off the centre of its label's capitals (top {top}; #175)")
+        for lang in ("en", "es"):
+            for width in (1280, 390):
+                tag = f"[zoom {z:g}× {lang} {width}px"
+                ctx = None
+                try:
+                    ctx, page = open_page(browser, args, errors, viewport={"width": int(width * z), "height": int(900 * z)},
+                                          locale="es-PR" if lang == "es" else "en-US")
+                    page.goto(f"{base}#/home")
+                    page.wait_for_selector("main .empty [data-action=import] .ico")
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_selector("main .empty [data-action=import] .ico")
+                    zoom = f"document.documentElement.style.zoom = '{z}'"
+                    page.evaluate(zoom)
+                    page.wait_for_timeout(150)
+                    offs = [("welcome", plus_offset(page, "main .empty [data-action=import]"))]
+                    page.evaluate("document.documentElement.style.zoom = ''")
+                    page.click("main .empty [data-action=samples]")
+                    page.wait_for_selector(".data-tag", state="attached")
+                    page.goto(f"{base}#/settings")
+                    page.wait_for_selector(".set-card [data-action=import] .ico")
+                    page.evaluate("$('#toast').hidden = true")   # the "example bills loaded" toast can cover the button
+                    page.evaluate(zoom)
+                    page.wait_for_timeout(150)
+                    offs.append(("settings", plus_offset(page, ".set-card [data-action=import]")))
+                except PlaywrightError as e:
+                    fails.append(f"{tag}] the plus on Add bills could not be checked ({first_line(e)})")
+                    continue
+                finally:
+                    if ctx:
+                        ctx.close()
+                for where, off in offs:
+                    if off is None:
+                        fails.append(f"{tag} {where}] the plus or the label on Add bills has no ink to measure (#175)")
+                    elif abs(off / z) > PLUS_TOLERANCE:
+                        fails.append(f"{tag} {where}] the plus on Add bills sits {off / z:+.2f} px off the centre of its label's capitals (#175)")
     fails.extend(f"[plus zoom] {e}" for e in errors)
 
 

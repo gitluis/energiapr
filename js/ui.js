@@ -280,7 +280,7 @@ const UI = {
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
-        <button type="button" class="btn primary" data-action="import">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn primary" data-action="import"><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</span></button>
         <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
       <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
