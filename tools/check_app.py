@@ -633,7 +633,7 @@ def check_clear_everything(browser, args, base, fails):
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)
-        # The message is in the language in use when Erase data was clicked (Spanish), then the page is in the first-visit language.
+        # The message and the page stay in the language in use (Spanish), kept in memory only: nothing is saved.
         try:
             page.wait_for_function("!$('#toast').hidden && $('#toast').textContent === I18N.dict.es['set.data.cleared']", timeout=5000)
         except PlaywrightError:
@@ -643,9 +643,13 @@ def check_clear_everything(browser, args, base, fails):
             fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         if left["keys"]:
             fails.append(f"{tag} localStorage keys left: {', '.join(left['keys'])}")
-        if page.evaluate("State.bills.length || State.lang !== 'en' || State.detailLevel !== 'simple'"):
-            fails.append(f"{tag} the page doesn't show the cleared state (bills, language or level kept)")
+        if page.evaluate("State.bills.length || State.detailLevel !== 'simple'"):
+            fails.append(f"{tag} the page doesn't show the cleared state (bills or level kept)")
+        if page.evaluate("State.lang") != "es" or page.evaluate("document.documentElement.lang") != "es":
+            fails.append(f"{tag} the page switched language under the message (expected it to stay Spanish)")
         check_reload_empty(page, tag, fails)
+        if page.evaluate("State.lang") != "en":
+            fails.append(f"{tag} after a reload the page is {page.evaluate('State.lang')!r}, not the browser's language (en)")
 
         tag = "[erase data, second tab open]"
         load_samples(page, base)
@@ -672,8 +676,7 @@ def check_clear_everything(browser, args, base, fails):
         check_reload_empty(page, tag, fails)
         other.close()
 
-        # Same, in a tab whose browser is in Spanish: the cleared state goes back to Spanish, which must not count as
-        # something left to clear when the second signal arrives (it was shown twice).
+        # Same, in a tab whose browser is in Spanish (its language must not count as something left to clear).
         tag = "[erase data, second tab, browser in Spanish]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
@@ -684,7 +687,7 @@ def check_clear_everything(browser, args, base, fails):
         clear_everything(page, base)
         wait_toast(page, "set.data.cleared")
         try:
-            other.wait_for_function("State.bills.length === 0 && State.lang === 'es'", timeout=5000)
+            other.wait_for_function("State.bills.length === 0", timeout=5000)
         except PlaywrightError:
             fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills, {other.evaluate('State.lang')}")
         other.wait_for_timeout(300)

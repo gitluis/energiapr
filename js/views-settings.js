@@ -130,9 +130,9 @@ const SettingsView = {
     if ((saved && saved.detailLevel != null) || State.detailLevel !== 'simple') lsSet('detailLevel', State.detailLevel);
   },
 
-  /** True while this page still shows anything Erase data resets: bills, or a language or level other than the fresh start's. */
+  /** True while this page still shows anything Erase data resets: bills, or a level other than Simple (the language stays). */
   hasState() {
-    return !!(State.bills.length || State.source || State.lang !== browserLang() || State.detailLevel !== 'simple');
+    return !!(State.bills.length || State.source || State.detailLevel !== 'simple');
   },
 
   /**
@@ -146,10 +146,10 @@ const SettingsView = {
 
   /**
    * In-memory state back to a fresh start, once the data was erased in this tab or in another one.
-   * The message is in the language that was in use, before the language goes back to the first-visit one.
+   * The language in use stays on screen, in memory only (the saved one is gone), so the page doesn't switch under
+   * the message; the next visit opens in the browser's language (Q23, revised 2026-11-20).
    */
   showCleared(msgKey, tone) {
-    const msg = t(msgKey);
     UI._gen++;                                     // loads and imports started before this must not save
     const ask = $('#ask');
     if (ask && ask.open) ask.close();              // a question about bills that are gone
@@ -158,12 +158,10 @@ const SettingsView = {
     State.salt = null;
     State.billOverrides = {};
     if (typeof ImportView !== 'undefined') ImportView.drafts = [];   // PDFs read but not saved (they hold the account number in memory)
-    State.lang = browserLang();                    // back to the first-visit language (Q23)
     State.detailLevel = 'simple';
-    document.documentElement.lang = State.lang;
     SettingsView._confirm = false;
     UI._open = {};
     UI.render();
-    UI.toast(msg, tone);
+    UI.toast(t(msgKey), tone);
   }
 };
