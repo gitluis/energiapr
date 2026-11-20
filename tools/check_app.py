@@ -1704,6 +1704,7 @@ def check_whats_new(page, base, size, fails):
     if page.evaluate("WhatsNew.entries.some(e => e.lines.some(l => !l.en || !l.es) || (e.summary && (!e.summary.en || !e.summary.es)))"):
         bad("a line without both languages")
 
+    served_pr = page.get_attribute("html", "data-pr") or ""   # this branch's own number, put back before the dot and card (#178)
     page.evaluate("document.documentElement.setAttribute('data-pr', '')")
     for lang in ["en", "es"]:
         page.evaluate(f"setLang('{lang}')")
@@ -1775,7 +1776,10 @@ def check_whats_new(page, base, size, fails):
         if page.evaluate("State.view") != "readings":
             bad(f"[{lang}] Back went to {page.evaluate('State.view')!r}, not readings")
 
-    # the dot and the card: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version
+    # the dot and the card: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version.
+    # They run with the number the page was served with, as a real visit does: a reload brings it back, and the seen key
+    # (the version on master, pr#N on a branch) must be the same before and after it (#178)
+    page.evaluate("pr => document.documentElement.setAttribute('data-pr', pr)", served_pr)
     page.evaluate("setLang('en')")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
