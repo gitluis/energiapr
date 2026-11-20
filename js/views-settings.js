@@ -125,8 +125,9 @@ const SettingsView = {
     lsSet('bills', State.bills);
     lsSet('source', State.source);
     lsSet('salt', State.salt || null);
-    if (saved && saved.lang != null) lsSet('lang', saved.lang);
-    if (saved && saved.detailLevel != null) lsSet('detailLevel', saved.detailLevel);
+    // The values in use (one may have been changed while the delete waited), if they were saved or changed since.
+    if ((saved && saved.lang != null) || State.lang !== browserLang()) lsSet('lang', State.lang);
+    if ((saved && saved.detailLevel != null) || State.detailLevel !== 'simple') lsSet('detailLevel', State.detailLevel);
   },
 
   /** True while this page still shows anything Erase data resets: bills, or a language or level other than the fresh start's. */
