@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Check** (`tools/check_app.py`, `check_plus_centred`): measures the rendered pixels instead of the layout boxes, which missed this (#169's check compared the plus with the line of text, not the letters). A small PNG decoder (`png_pixels`, standard library only) reads the button's screenshot; the plus's ink centre must be within 0.5 device px of the first capital's, counting anti-aliased edge rows by how much ink they hold. On `master` it reports +0.7 px on the welcome card.
 - **Check** (`tools/check_app.py`, `check_plus_zoom`): the same measurement at 175–500 % zoom, both buttons. A page at that device scale shows which `top` the media query picks; a 1× page zoomed with CSS `zoom` (which rounds to screen pixels the way browser zoom does; device-scale emulation keeps rounding to the 100 % grid) wears it and is measured. Within 0.45 px.
+- **Check** (`tools/check_app.py`, `check_row_baselines`): in Settings → Your data, the buttons side by side put their labels on one line, so Add bills is neither higher nor lower than Load example bills and Erase data; within 0.5 px, measured on the pixels of each label's first letter, desktop and phone.
 
 ---
 

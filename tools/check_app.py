@@ -1976,6 +1976,39 @@ def plus_offset(page, sel):
     return centre(runs[0]) - centre(runs[1])
 
 
+def label_baseline(page, btn):
+    """Where a button's first letter sits on its line, in page px: the bottom edge of its ink, sub-pixel (#175).
+    The first run of ink columns after the icon, if the button has one. Ink is measured against the button's own
+    background and scaled by the strongest ink in it, so white, dark and red labels compare alike."""
+    w, h, px = png_pixels(btn.screenshot())
+    x0, x1, y0, y1 = h // 4, w - h // 4, int(h * .15), int(h * .85)
+    bg = px[y0][x0]
+    dist = lambda x, y: sum(abs(px[y][x][i] - bg[i]) for i in range(3))
+    full = max(dist(x, y) for x in range(x0, x1) for y in range(y0, y1)) or 1
+    cover = lambda x, y: min(1.0, dist(x, y) / full)
+    cols = [x for x in range(x0, x1) if any(cover(x, y) > .1 for y in range(y0, y1))]
+    runs, start = [], cols[0]
+    for a, b in zip(cols, cols[1:] + [None]):
+        if b is None or b > a + 1:
+            runs.append((start, a))
+            start = b
+    run = runs[1 if btn.locator(".ico").count() else 0]
+    row = [max(cover(x, y) for x in range(run[0], run[1] + 1)) for y in range(y0, y1)]
+    last = max(i for i, c in enumerate(row) if c > .1)
+    return btn.bounding_box()["y"] + y0 + last + row[last]
+
+
+def check_row_baselines(page, sel, tag, fails):
+    """Buttons side by side in a row put their labels on the same line (#175): Add bills is neither higher nor lower
+    than the buttons next to it. Buttons that wrapped onto another line are compared only with their own line."""
+    lines = {}
+    for btn in page.locator(f"{sel} .btn").all():
+        lines.setdefault(round(btn.bounding_box()["y"]), []).append((btn.inner_text().strip(), label_baseline(page, btn)))
+    for found in lines.values():
+        if len(found) > 1 and max(b for _, b in found) - min(b for _, b in found) > 0.5:
+            fails.append(f"{tag} button labels in a row don't sit on one line: " + ", ".join(f"{l} {b - found[0][1]:+.2f} px" for l, b in found))
+
+
 def check_plus_centred(page, sel, tag, fails):
     off = plus_offset(page, sel)
     if abs(off) > 0.5:
@@ -2317,6 +2350,7 @@ def main():
                 if row[:2] != [["import", True], ["samples", False]]:
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Load example bills")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
+                check_row_baselines(page, ".set-card .btn-row", f"[{size} settings]", fails)
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
