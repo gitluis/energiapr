@@ -1993,11 +1993,13 @@ def plus_offset(page, sel):
     bg = px[y0][x0][1]                                                 # the button's blue, green channel
     cover = lambda x, y: max(0.0, min(1.0, (px[y][x][1] - bg) / (255 - bg)))
     cols = [x for x in range(x0, x1) if any(cover(x, y) > .1 for y in range(y0, y1))]
-    runs, start = [], cols[0]
+    runs, start = [], cols[0] if cols else None
     for a, b in zip(cols, cols[1:] + [None]):
         if b is None or b > a + 1:
             runs.append((start, a))
             start = b
+    if len(runs) < 2:
+        return None                                                     # no plus and letter to compare: the caller fails
     def centre(run):
         row = [max(cover(x, y) for x in range(run[0], run[1] + 1)) for y in range(y0, y1)]
         ys = [i for i, c in enumerate(row) if c > .1]
@@ -2017,12 +2019,15 @@ def label_baseline(page, btn):
     full = max(dist(x, y) for x in range(x0, x1) for y in range(y0, y1)) or 1
     cover = lambda x, y: min(1.0, dist(x, y) / full)
     cols = [x for x in range(x0, x1) if any(cover(x, y) > .1 for y in range(y0, y1))]
-    runs, start = [], cols[0]
+    runs, start = [], cols[0] if cols else None
     for a, b in zip(cols, cols[1:] + [None]):
         if b is None or b > a + 1:
             runs.append((start, a))
             start = b
-    run = runs[1 if btn.locator(".ico").count() else 0]
+    first = 1 if btn.locator(".ico").count() else 0
+    if len(runs) <= first:
+        return None                                                     # no label ink found: the caller fails
+    run = runs[first]
     row = [max(cover(x, y) for x in range(run[0], run[1] + 1)) for y in range(y0, y1)]
     last = max(i for i, c in enumerate(row) if c > .1)
     return btn.bounding_box()["y"] + y0 + last + row[last]
@@ -2033,7 +2038,11 @@ def check_row_baselines(page, sel, tag, fails):
     than the buttons next to it. Buttons that wrapped onto another line are compared only with their own line."""
     lines = {}
     for btn in page.locator(f"{sel} .btn").all():
-        lines.setdefault(round(btn.bounding_box()["y"]), []).append((btn.inner_text().strip(), label_baseline(page, btn)))
+        label, base = btn.inner_text().strip(), label_baseline(page, btn)
+        if base is None:
+            fails.append(f"{tag} no label ink found on the {label!r} button")
+            return
+        lines.setdefault(round(btn.bounding_box()["y"]), []).append((label, base))
     for found in lines.values():
         if len(found) > 1 and max(b for _, b in found) - min(b for _, b in found) > 0.5:
             fails.append(f"{tag} button labels in a row don't sit on one line: " + ", ".join(f"{l} {b - found[0][1]:+.2f} px" for l, b in found))
@@ -2041,7 +2050,9 @@ def check_row_baselines(page, sel, tag, fails):
 
 def check_plus_centred(page, sel, tag, fails):
     off = plus_offset(page, sel)
-    if abs(off) > 0.5:
+    if off is None:
+        fails.append(f"{tag} the plus or the label on Add bills has no ink to measure (#175)")
+    elif abs(off) > 0.5:
         fails.append(f"{tag} the plus on Add bills sits {off:+.1f} device px off the centre of its label's capitals (#175)")
 
 
@@ -2055,30 +2066,39 @@ def check_plus_zoom(browser, args, base, fails):
     `top` and is measured on its pixels. Within 0.45 CSS px of the capitals' centre."""
     errors = []
     for z in PLUS_ZOOMS:
-        ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, device_scale_factor=z)
-        page.goto(f"{base}#/home")
-        page.wait_for_selector("main .empty [data-action=import] .ico")
-        top = page.evaluate("getComputedStyle(document.querySelector('main .empty [data-action=import] .ico')).top")
-        ctx.close()
-        ctx, page = open_page(browser, args, errors, viewport={"width": int(1280 * z), "height": int(900 * z)})
-        page.goto(f"{base}#/home")
-        page.wait_for_selector("main .empty [data-action=import] .ico")
-        set_zoom = f"document.documentElement.style.zoom = '{z}'; document.querySelectorAll('.btn.primary .ico').forEach(i => i.style.top = '{top}')"
-        page.evaluate(set_zoom)
-        page.wait_for_timeout(150)
-        offs = [("welcome", plus_offset(page, "main .empty [data-action=import]") / z)]
-        page.evaluate("document.documentElement.style.zoom = ''")
-        page.click("main .empty [data-action=samples]")
-        page.wait_for_selector(".data-tag", state="attached")
-        page.goto(f"{base}#/settings")
-        page.wait_for_selector(".set-card [data-action=import] .ico")
-        page.evaluate(set_zoom)
-        page.wait_for_timeout(150)
-        offs.append(("settings", plus_offset(page, ".set-card [data-action=import]") / z))
-        ctx.close()
+        ctx = None
+        try:
+            ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, device_scale_factor=z)
+            page.goto(f"{base}#/home")
+            page.wait_for_selector("main .empty [data-action=import] .ico")
+            top = page.evaluate("getComputedStyle(document.querySelector('main .empty [data-action=import] .ico')).top")
+            ctx.close()
+            ctx, page = open_page(browser, args, errors, viewport={"width": int(1280 * z), "height": int(900 * z)})
+            page.goto(f"{base}#/home")
+            page.wait_for_selector("main .empty [data-action=import] .ico")
+            set_zoom = f"document.documentElement.style.zoom = '{z}'; document.querySelectorAll('.btn.primary .ico').forEach(i => i.style.top = '{top}')"
+            page.evaluate(set_zoom)
+            page.wait_for_timeout(150)
+            offs = [("welcome", plus_offset(page, "main .empty [data-action=import]"))]
+            page.evaluate("document.documentElement.style.zoom = ''")
+            page.click("main .empty [data-action=samples]")
+            page.wait_for_selector(".data-tag", state="attached")
+            page.goto(f"{base}#/settings")
+            page.wait_for_selector(".set-card [data-action=import] .ico")
+            page.evaluate(set_zoom)
+            page.wait_for_timeout(150)
+            offs.append(("settings", plus_offset(page, ".set-card [data-action=import]")))
+        except PlaywrightError as e:
+            fails.append(f"[zoom {z:g}×] the plus on Add bills could not be checked ({first_line(e)})")
+            continue
+        finally:
+            if ctx:
+                ctx.close()
         for where, off in offs:
-            if abs(off) > 0.45:
-                fails.append(f"[zoom {z:g}× {where}] the plus on Add bills sits {off:+.2f} px off the centre of its label's capitals (top {top}; #175)")
+            if off is None:
+                fails.append(f"[zoom {z:g}× {where}] the plus or the label on Add bills has no ink to measure (#175)")
+            elif abs(off / z) > 0.45:
+                fails.append(f"[zoom {z:g}× {where}] the plus on Add bills sits {off / z:+.2f} px off the centre of its label's capitals (top {top}; #175)")
     fails.extend(f"[plus zoom] {e}" for e in errors)
 
 
