@@ -311,7 +311,10 @@ const UI = {
     const gen = UI._gen;
     // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
     // either be saved over by it or save over the bills it just added.
-    const run = UI._importing.then(() => UI.stale(gen) ? null : fetch('samples/bills.json')
+    // Only into an empty workspace (#171): the example bills would replace any bills already saved, the person's own
+    // included. Checked again once the queue reaches it, since an import ahead of it may have saved bills meanwhile.
+    if (State.bills.length) return;
+    const run = UI._importing.then(() => UI.stale(gen) || State.bills.length ? null : fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
       .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
