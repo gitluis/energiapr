@@ -213,9 +213,9 @@ const UI = {
   /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
   whatsNewKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
   /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
-   *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature (or before the
-   *  key was written) and gets it once; someone who added their first bills this session has nothing to catch up on.
-   *  Nothing is written here, so Erase data leaves storage empty (CLAUDE.md §7). */
+   *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
+   *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
+   *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
   whatsNewPending() {
     if (!State.loaded) return false;
     const own = !!(State.bills.length && State.source !== 'sample');
@@ -223,7 +223,10 @@ const UI = {
     if (UI._wnBoot === undefined || !own) UI._wnBoot = own;
     if (!own) return false;
     const key = UI.whatsNewKey(), seen = lsGet('whatsNewSeen', null);
-    return seen == null ? UI._wnBoot : seen !== key;
+    // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
+    // alongside their bills, so Erase data still leaves storage empty.
+    if (seen == null && !UI._wnBoot) { lsSet('whatsNewSeen', key); return false; }
+    return seen == null || seen !== key;
   },
   /** The page was read, or the card closed: nothing to point at until the next release. */
   whatsNewSeen() {

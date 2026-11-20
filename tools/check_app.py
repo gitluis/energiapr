@@ -1513,6 +1513,8 @@ def check_whats_new(page, base, size, fails):
         bad(f"unknown tags {tags}")
     if page.evaluate("WhatsNew.entries.filter(e => e.version).some(e => !/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date || ''))"):
         bad("a versioned entry without an ISO date")
+    if page.evaluate("WhatsNew.entries.some(e => !e.lines.length && !(e.quiet && e.quiet.en && e.quiet.es))"):
+        bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
     if page.evaluate("WhatsNew.entries.some(e => e.lines.some(l => !l.en || !l.es) || (e.summary && (!e.summary.en || !e.summary.es)))"):
         bad("a line without both languages")
 
@@ -1550,8 +1552,8 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
             bad(f"[{lang}] a Current version tag with the version still X.Y.Z")
-        want = {"en": ("Current version", "Showing the last 15 versions only.", "Behind-the-scenes work."),
-                "es": ("Versión actual", "Se muestran solo las últimas 15 versiones.", "Mejoras internas.")}[lang]
+        want = {"en": ("Current version", "Showing the last 15 versions only.", "Behind-the-scenes work:"),
+                "es": ("Versión actual", "Se muestran solo las últimas 15 versiones.", "Mejoras internas:")}[lang]
         for w in want:
             quiet = w.startswith(("Behind", "Mejoras")) and all(e["n"] for e in shown[:rels])
             current = w in ("Current version", "Versión actual") and not real
@@ -1602,7 +1604,16 @@ def check_whats_new(page, base, size, fails):
     page.evaluate("UI.renderFooter()")
     if page.locator("#footer .new-dot").count() or page.locator("#wn-tip").count():
         bad("someone who added their first bills this session gets the dot or the card")
+    # their next visit, same version: still nothing, since the version they started on counts as seen (#168)
+    if page.evaluate("lsGet('whatsNewSeen', null)") != page.evaluate("UI.whatsNewKey()"):
+        bad("first bills this session don't save the version as seen")
+    page.reload()
+    page.wait_for_function("State.loaded && State.bills.length === 3")
+    page.wait_for_timeout(200)
+    if page.locator("#footer .new-dot").count() or page.locator("#wn-tip").count():
+        bad("someone who added their first bills on this version gets the dot or the card on their next visit")
     # bills already saved when the app opens, nothing seen yet (from before this feature): once
+    page.evaluate("localStorage.removeItem('utility-bills.whatsNewSeen')")
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
