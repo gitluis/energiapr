@@ -1,8 +1,8 @@
 {
-  "id": "bill_2025-09-12",
+  "id": "bill_2025-09-11",
   "source": {
     "parsedAt": "2026-11-02T00:00:00Z",
-    "parserVersion": "sample-1.3",
+    "parserVersion": "sample-1.4",
     "billFormat": "F1"
   },
   "account": {
@@ -11,7 +11,7 @@
     "cycle": "09"
   },
   "period": {
-    "start": "2025-09-12",
+    "start": "2025-09-11",
     "end": "2025-10-10",
     "days": 29,
     "issued": "2025-10-10",
