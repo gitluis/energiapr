@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.10.6] — 2026-11-20
+
+### Settings
+- **Erase data keeps the language on screen** (`SettingsView.showCleared` in `js/views-settings.js`, Q23 revised 2026-11-20): Erase data switched the page back to the browser's language and built the message after that, so someone using the app in Spanish got it in English. Now the page and the message stay in the language in use: "Se borraron tus datos de este navegador." It's kept in memory only; the saved language is still deleted, so the next visit opens in the browser's language. Explain still goes back to off. The same holds for a second tab.
+- **A delete that fails puts localStorage back** (`SettingsView.restoreLocal`): Erase data empties localStorage before it deletes the database. When that delete failed, the bills stayed in IndexedDB but the language, level and the localStorage copy of the bills were gone, so a reload came back in English, Simple. Now this page's bills, source and salt are written back, and the language and level if they had been saved, so a reload shows the page as it was.
+- **Tabs without a database connection hear about Erase data** (`js/init.js`): a tab where IndexedDB is blocked keeps its bills only in localStorage and never gets the database's delete notice, so it kept showing the old bills and could save them back. It now listens for another tab removing the stored bills (`storage` event) and shows the cleared state, like any other tab. A tab that gets both signals shows it once (`SettingsView.clearedElsewhere`), whatever the browser's language.
+- No change to what is stored.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message and the page stays Spanish until a reload; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+
 ## [0.10.5] — 2026-11-20
 
 ### Header

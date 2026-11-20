@@ -556,6 +556,15 @@ HOLD_DB_JS = """() => new Promise((resolve, reject) => {
 })"""
 
 
+# Counts how often this page shows the cleared state (it must be once, however many signals arrive).
+COUNT_CLEARED_JS = """() => { window.__cleared = 0; const f = SettingsView.showCleared;
+  SettingsView.showCleared = function () { window.__cleared++; return f.apply(this, arguments); }; }"""
+
+# This page's deleteDatabase fails, as it could on a full or damaged disk.
+FAIL_DELETE_JS = """() => { indexedDB.deleteDatabase = () => { const req = {};
+  setTimeout(() => { if (req.onerror) req.onerror(); }, 50); return req; }; }"""
+
+
 def load_samples(page, base, timeout=10000):
     """Opens Settings on a page and loads the sample bills (all of them stored once State has them)."""
     page.goto(f"{base}#/settings")
@@ -624,24 +633,30 @@ def check_clear_everything(browser, args, base, fails):
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)
+        # The message and the page stay in the language in use (Spanish), kept in memory only: nothing is saved.
         try:
-            wait_toast(page, "set.data.cleared")
+            page.wait_for_function("!$('#toast').hidden && $('#toast').textContent === I18N.dict.es['set.data.cleared']", timeout=5000)
         except PlaywrightError:
-            fails.append(f"{tag} no 'Your data was erased' toast")
+            fails.append(f"{tag} no 'Se borraron tus datos' toast in Spanish (got {page.inner_text('#toast')!r})")
         left = page.evaluate(STORED_JS)
         if left["db"]:
             fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         if left["keys"]:
             fails.append(f"{tag} localStorage keys left: {', '.join(left['keys'])}")
-        if page.evaluate("State.bills.length || State.lang !== 'en' || State.detailLevel !== 'simple'"):
-            fails.append(f"{tag} the page doesn't show the cleared state (bills, language or level kept)")
+        if page.evaluate("State.bills.length || State.detailLevel !== 'simple'"):
+            fails.append(f"{tag} the page doesn't show the cleared state (bills or level kept)")
+        if page.evaluate("State.lang") != "es" or page.evaluate("document.documentElement.lang") != "es":
+            fails.append(f"{tag} the page switched language under the message (expected it to stay Spanish)")
         check_reload_empty(page, tag, fails)
+        if page.evaluate("State.lang") != "en":
+            fails.append(f"{tag} after a reload the page is {page.evaluate('State.lang')!r}, not the browser's language (en)")
 
         tag = "[erase data, second tab open]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
         other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate(COUNT_CLEARED_JS)
         clear_everything(page, base)
         try:
             wait_toast(page, "set.data.cleared")
@@ -653,6 +668,47 @@ def check_clear_everything(browser, args, base, fails):
             other.wait_for_function("State.bills.length === 0", timeout=5000)
             if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
                 fails.append(f"{tag} the other tab doesn't say the data was erased in another tab")
+        except PlaywrightError:
+            fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
+        other.wait_for_timeout(300)
+        if other.evaluate("window.__cleared") != 1:
+            fails.append(f"{tag} the other tab showed the cleared state {other.evaluate('window.__cleared')} times, not once")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
+        # Same, in a tab whose browser is in Spanish (its language must not count as something left to clear).
+        tag = "[erase data, second tab, browser in Spanish]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate("() => Object.defineProperty(navigator, 'languages', { get: () => ['es-PR'] })")
+        other.evaluate(COUNT_CLEARED_JS)
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        try:
+            other.wait_for_function("State.bills.length === 0", timeout=5000)
+        except PlaywrightError:
+            fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills, {other.evaluate('State.lang')}")
+        other.wait_for_timeout(300)
+        if other.evaluate("window.__cleared") != 1:
+            fails.append(f"{tag} the other tab showed the cleared state {other.evaluate('window.__cleared')} times, not once")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
+        # A tab with no database connection (IndexedDB blocked there) hears about it through localStorage.
+        tag = "[erase data, other tab without a database connection]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate("() => { if (DB._db) { DB._db.close(); DB._db = null; } DB.open = () => Promise.reject(new Error('blocked')); }")
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        try:
+            other.wait_for_function("State.bills.length === 0", timeout=5000)
+            if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
+                fails.append(f"{tag} the other tab doesn't say everything was deleted in another tab")
         except PlaywrightError:
             fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
         check_reload_empty(page, tag, fails)
@@ -723,6 +779,29 @@ def check_clear_everything(browser, args, base, fails):
         if page.evaluate("State.bills.length") or page.is_visible("[data-clear-waiting]"):
             fails.append(f"{tag} the page doesn't show the cleared state once done")
         check_reload_empty(page, tag, fails)
+
+        # A delete that fails keeps the bills, and puts localStorage back, so a reload keeps the language and level.
+        tag = "[erase data, the delete fails]"
+        load_samples(page, base)
+        page.evaluate("setLang('es'); setDetailLevel('detailed')")
+        page.evaluate(FAIL_DELETE_JS)
+        clear_everything(page, base)
+        try:
+            wait_toast(page, "set.data.clearFailed")
+        except PlaywrightError:
+            fails.append(f"{tag} no 'could not be deleted' toast")
+        keys = page.evaluate(STORED_JS)["keys"]
+        missing = [k for k in ("bills", "source", "lang", "detailLevel") if "utility-bills." + k not in keys]
+        if missing:
+            fails.append(f"{tag} localStorage lost {', '.join(missing)} although nothing was deleted")
+        page.reload()
+        page.wait_for_function("State.loaded", timeout=5000)
+        got = page.evaluate("[State.bills.length, State.lang, State.detailLevel]")
+        if got != [len(BILLS), "es", "detailed"]:
+            fails.append(f"{tag} after a reload: {got[0]} bills, {got[1]}, {got[2]} (expected {len(BILLS)}, es, detailed)")
+        page.evaluate("setLang('en'); setDetailLevel('simple')")
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
     except PlaywrightError as e:
         fails.append(f"{tag} could not be checked ({first_line(e)})")
     fails += [f"[erase data] {e}" for e in errors]
