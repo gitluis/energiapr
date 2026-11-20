@@ -25,7 +25,6 @@ I18N.add({
     'shell.yoursTip.one': '1 bill, saved only in this browser',
     'shell.yoursTip.other': '{n} bills, saved only in this browser',
     'shell.add': 'Add bills',
-    'shell.addMore': 'Add more bills',
     'shell.privacy': 'Your bills never leave this browser.',
     'shell.blocked': "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
 
@@ -150,7 +149,6 @@ I18N.add({
     'shell.yoursTip.one': '1 factura, guardada solo en este navegador',
     'shell.yoursTip.other': '{n} facturas, guardadas solo en este navegador',
     'shell.add': 'Añadir facturas',
-    'shell.addMore': 'Añadir más facturas',
     'shell.privacy': 'Tus facturas nunca salen de este navegador.',
     'shell.blocked': 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.',
 

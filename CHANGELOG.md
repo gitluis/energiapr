@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.10.4] — 2026-11-20
+## [0.10.5] — 2026-11-20
 
 ### Example bills
 - **Example bills as PDFs** (`samples/pdf/2024-11.pdf` … `2026-10.pdf`, new; #64): the 24 example bills also come as synthetic PDFs, so anyone can try **Add your bills** and the review page without a bill of their own. Each is a plain text PDF on US Letter with no logo or utility styling, an invented name, account and meter, **"EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL"** across the top of every page, a large diagonal **EXAMPLE · EJEMPLO** mark and an "Example 1 / 4 · Ejemplo 1 / 4" footer. Each reads back to its sample, adding up to the cent. Page 4 draws the 13-month history where the parser reads it (#141), so an example bill from Nov 2025 on adds its history months like a real bill. "Try with example bills" still loads `samples/bills.json`: instant and offline.
@@ -19,6 +19,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Checks**: `tools/check_samples.py` fails on any file in `samples/pdf/` that isn't byte for byte one the generator writes, so a real bill can't sit there unnoticed. `tools/check_app.py` reads every example PDF in the browser with pdf.js and the parser, with the positioned items as the app passes them: the text must match what it was made from (watermark lines aside), with no warnings, and the bill's id, period, kWh, reading type, current charges, total, clauses, corrected periods and 13-month history must match its sample.
 
 ---
+
+## [0.10.4] — 2026-11-20
+
+### Header, Home, Settings
+- **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: one rule for Add bills.
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-19 decision (Add bills always blue, revises Q22).
+
+### Technical
+- **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
 
 ## [0.10.3] — 2026-11-20
 
