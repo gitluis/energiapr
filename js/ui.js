@@ -711,7 +711,7 @@ const ChartKit = {
    * How a colour shows in a swatch on a tooltip with background tipBg. A see-through colour is flattened onto the
    * chart background (what you see on the chart), so the swatch is one even colour. A colour with contrast under
    * 1.6:1 against the tooltip shows in --on-dark: that's the dark inks (--ink, --ink-2 1.44, --info-ink 1.52,
-   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82, --bar-strong 1.97) keep theirs.
+   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82) keep theirs.
    */
   _swatchColour(tipBg) {
     const color = Chart.helpers.color, tip = color(String(tipBg)), page = color(ChartKit._chartBg).rgb;

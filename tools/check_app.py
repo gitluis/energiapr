@@ -810,7 +810,7 @@ def check_clear_everything(browser, args, base, fails):
 
 # What ChartKit.tooltipSwatch gives kinds of series no page draws yet, on throwaway charts: a pie slice shows its fill,
 # not its white separator border; a band with no visible stroke shows its fill, flattened to one even colour; a line
-# too dark for the tooltip (--ink-2) shows in --on-dark, while a dark colour with a hue (--bar-strong) keeps it;
+# too dark for the tooltip (--ink-2) shows in --on-dark, while a dark colour with a hue (--warn-ink) keeps it;
 # a dashed line keeps its dash; a bar with its own border keeps it (like the legend), one without gets a 3px stroke.
 # Returns what's wrong, including a missing or throwing tooltipSwatch, so the rest of the run still reports.
 SWATCH_RULES_JS = """() => {
@@ -843,11 +843,11 @@ SWATCH_RULES_JS = """() => {
     if (lc(sw(lines, 2).backgroundColor) !== onDark) bad.push('--ink-2 line isn\\'t shown in --on-dark');
     if (!(sw(lines, 3).borderDash || []).length) bad.push('dashed line lost its dash');
     const bars = mk({ type: 'bar', data: { labels: ['a'], datasets: [
-      { data: [3], backgroundColor: css('--bar-strong') },
+      { data: [3], backgroundColor: css('--warn-ink') },
       { data: [2], backgroundColor: css('--est-fill'), borderColor: css('--est-line'), borderWidth: 1.5 }
     ] } });
     s = sw(bars, 0);
-    if (lc(s.backgroundColor) !== lc(css('--bar-strong'))) bad.push('--bar-strong bar lost its colour');
+    if (lc(s.backgroundColor) !== lc(css('--warn-ink'))) bad.push('--warn-ink bar lost its colour');
     if (s.borderWidth !== 3) bad.push(`borderless bar's stroke is ${s.borderWidth}px, not 3px`);
     s = sw(bars, 1);
     if (s.borderWidth !== 1.5 || lc(s.borderColor) !== lc(css('--est-line'))) bad.push(`bordered bar didn't keep its 1.5px ${css('--est-line')} border (${s.borderWidth}px ${s.borderColor})`);
@@ -926,6 +926,22 @@ def check_drawn(page, canvas, tag, fails, must_show=False):
         return True
     fails.append(f"{tag} {why}")
     return False
+
+
+def check_page_charts(page, tag, fails, hover_them, shot=None):
+    """Draw check on every chart on the page; a page whose charts are all off screen fails, since none was checked.
+    Then the screenshot, if asked (before any hover, so no tooltip shows in it), then, if hover_them, the hover check
+    on each chart that drew (one that's hidden, or already reported by the draw check, isn't hovered). Used by the
+    desktop and phone pass and the reduced-motion pass, so both apply the same rules. Returns how many were hovered."""
+    canvases = page.query_selector_all("main canvas")
+    drawn = [check_drawn(page, cv, f"{tag} chart {i + 1}", fails) for i, cv in enumerate(canvases)]
+    if canvases and all(d is None for d in drawn):
+        fails.append(f"{tag} no chart is on screen ({len(canvases)} hidden), so none was checked")
+    if shot:
+        page.screenshot(path=shot, full_page=True)
+    if not hover_them:
+        return 0
+    return sum(1 for i, cv in enumerate(canvases) if drawn[i] and hover(page, cv, f"{tag} chart {i + 1}", fails))
 
 
 def hover_test_chart(page, tag, fails):
@@ -1689,16 +1705,11 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
-                        canvases = page.query_selector_all("main canvas") if charts else []
-                        drawn = [check_drawn(page, cv, f"{tag} chart {i + 1}", fails) for i, cv in enumerate(canvases)]
-                        if canvases and all(d is None for d in drawn):
-                            fails.append(f"{tag} no chart is on screen ({len(canvases)} hidden), so none was checked")
-                        if shots:
-                            page.screenshot(path=str(shots / f"{view}-{lang}-{level}-{size}.png"), full_page=True)
-                        if size == "desktop":
-                            for i, canvas in enumerate(canvases):
-                                if drawn[i]:                # hidden, or already reported by the draw check
-                                    hover(page, canvas, f"{tag} chart {i + 1}", fails)
+                        shot = str(shots / f"{view}-{lang}-{level}-{size}.png") if shots else None
+                        if charts:
+                            check_page_charts(page, tag, fails, hover_them=size == "desktop", shot=shot)
+                        elif shot:
+                            page.screenshot(path=shot, full_page=True)
                     # header: on phones the controls sit under the menu button
                     # whose data is on screen: exactly one tag visible, on phones beside the menu button with the menu closed
                     shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
@@ -1986,6 +1997,44 @@ def main():
         check_tag_tip(page, "[touch 360 px]", fails, touch=True)
         fails += [f"[touch] {e}" for e in errors]
         ctx.close()
+        # One bill: Readings speaks of "your only bill" in one sentence, never "1 bills", and the latest-bill line
+        # doesn't repeat it: hidden, or for an estimate only when to send a reading (EN and ES, Detailed)
+        if "readings" in registered:
+            errors = []
+            ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
+            try:
+                load_samples(page, base)
+                page.evaluate("window._allBills = State.bills.slice()")
+                # (kind, {lang: (sentence, what the latest-bill line must say or None for no line)})
+                one_bill = (
+                    ("actual", {"en": ("Your only bill so far was based on a real reading.", None),
+                                "es": ("Tu única factura hasta ahora se basó en una lectura real.", None)}),
+                    ("estimated", {"en": ("Your only bill so far was estimated instead of read.", "Send your own reading before "),
+                                   "es": ("Tu única factura hasta ahora fue estimada en vez de leída.", "Envía tu propia lectura antes del ")}),
+                    ("unknown", {"en": ("We could not read whether your only bill so far was a real reading or an estimate.", None),
+                                 "es": ("No pudimos leer si tu única factura hasta ahora fue una lectura real o un estimado.", None)}),
+                )
+                for kind, wants in one_bill:
+                    # no sample has an unreadable reading type, so that one is an actual sample with its type cleared
+                    page.evaluate(f"""UI.setBills([(() => {{ const b = JSON.parse(JSON.stringify(_allBills.find(b => b.meter.readingType === '{'actual' if kind == 'unknown' else kind}')));
+                        if ('{kind}' === 'unknown') b.meter.readingType = 'unknown'; return b; }})()], 'sample')""")
+                    page.wait_for_function("State.bills.length === 1")
+                    for lang, (sentence, latest) in wants.items():
+                        page.evaluate(f"setLang('{lang}'); setDetailLevel('detailed'); UI.go('readings')")
+                        page.wait_for_selector(".read-head .lead")
+                        lead = page.inner_text(".read-head .lead").strip()
+                        lines = [e.strip() for e in page.locator(".read-head .read-latest").all_inner_texts()]
+                        text = page.inner_text("main") + " " + (page.get_attribute(".tl-row", "aria-label") or "")
+                        if lead != sentence or re.search(r"\b1 (bills|facturas)\b", text):
+                            fails.append(f"[one {kind} bill {lang}] Readings reads {lead[:90]!r}")
+                        if latest is None and lines:
+                            fails.append(f"[one {kind} bill {lang}] the latest-bill line repeats the sentence: {lines[0][:80]!r}")
+                        if latest and (len(lines) != 1 or not lines[0].startswith(latest)):
+                            fails.append(f"[one {kind} bill {lang}] the latest-bill line should only say when to send a reading: {lines!r}")
+            except PlaywrightError as e:
+                fails.append(f"[one bill] Readings could not be checked ({first_line(e)})")
+            fails += [f"[one bill] {e}" for e in errors]
+            ctx.close()
         # First visit: the language follows the browser; a saved choice wins on later visits.
         for locale, want in [("es-PR", "es"), ("es-US", "es"), ("en-US", "en"), ("fr-FR", "en")]:
             ctx = browser.new_context(locale=locale)
@@ -2025,10 +2074,7 @@ def main():
                 try:
                     page.goto(f"{base}#/{view}")
                     page.wait_for_timeout(200)                  # charts draw in setTimeout(…, 0); no animation
-                    for i, canvas in enumerate(page.query_selector_all("main canvas")):
-                        if check_drawn(page, canvas, f"{tag} chart {i + 1}", fails) \
-                                and hover(page, canvas, f"{tag} chart {i + 1}", fails):
-                            hovered += 1
+                    hovered += check_page_charts(page, tag, fails, hover_them=True)
                 except PlaywrightError as e:
                     fails.append(f"{tag} page charts could not be checked ({first_line(e)})")
             if views and not hovered:                          # so the pass can't succeed without hovering a page chart
