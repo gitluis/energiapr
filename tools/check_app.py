@@ -1541,6 +1541,10 @@ def check_whats_new(page, base, size, fails):
         for e in shown[:rels]:
             if f"v{e['v']}" not in text:
                 bad(f"[{lang}] v{e['v']} missing from the page")
+        dates = page.locator(".wn-rel:not(.wn-preview) .wn-date").all_inner_texts()
+        odd = [d for d in dates if not re.fullmatch(r"[A-Z][a-z]{2} \d{1,2}, \d{4}", d.strip())]
+        if odd:
+            bad(f"[{lang}] version dates not written MMM D, YYYY: {odd[:3]}")
         cur = page.locator(".wn-rel:has(.wn-current) .wn-ver")
         if real and (cur.count() != 1 or cur.inner_text().strip() != f"v{version}"):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")

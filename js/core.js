@@ -162,6 +162,13 @@ const Fmt = {
   date(iso) {
     return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(iso)).replace('.', '');
   },
+  /** "Nov 14, 2026" in both languages (ES "Nov 19, 2026"): a date that stands alone, like a version's on What's new. */
+  dateMDY(iso) {
+    const parts = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatToParts(Fmt._d(iso));
+    const get = type => (parts.find(x => x.type === type) || {}).value || '';
+    const m = get('month').replace('.', '').slice(0, 3);   // MMM: "Sept" becomes "Sep"
+    return `${m.charAt(0).toUpperCase()}${m.slice(1)} ${get('day')}, ${get('year')}`;
+  },
   year(iso) { return iso.slice(0, 4); }
 };
 

@@ -49,7 +49,7 @@ const WhatsNewView = {
     return `<section class="wn-rel" aria-label="${escapeAttr(t('wn.version', { v: entry.version }))}">
       <div class="wn-head">
         <p class="wn-ver">v${escapeHtml(entry.version)}</p>
-        <p class="wn-date muted">${escapeHtml(Fmt.date(entry.date))}</p>
+        <p class="wn-date muted">${escapeHtml(Fmt.dateMDY(entry.date))}</p>
         ${current ? `<span class="wn-current"><span class="dot" aria-hidden="true"></span>${escapeHtml(t('wn.current'))}</span>` : ''}
       </div>
       <div class="wn-items">${WhatsNewView.lines(entry)}</div>
