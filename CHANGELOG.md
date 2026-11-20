@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.10.5] — 2026-11-20
+## [X.Y.Z] — YYYY-MM-DD
 
 ### Readings
 - **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
@@ -14,6 +14,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Unused `--bar-strong` removed** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1, `js/ui.js` comment) — its last user, the Consumption peak bar, moved to `--peak` in v0.7.1, so the token and its `.sw-strong` legend swatch were dead. The swatch-rule test in `tools/check_app.py` uses `--warn-ink` as its dark colour with a hue instead.
 - **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
 - `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
+
+## [0.10.5] — 2026-11-20
+
+### Header
+- **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's, and Esc hides it until the button is left (`js/init.js`); Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
+- **Explain stays white when on**: only the bulb lights up, so switching Explain changes nothing else in the header (it used to take the data tag's grey).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §2 and §4: the round buttons, their order, the tooltip and the phone row.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks the order (Explain, then Add bills), the labels and tooltips in both languages, that both are equal circles, that Explain is white in both states, that switching Explain moves nothing in the header, that Esc hides a tooltip (and still closes the phone menu), and reads Add bills' name from its label.
 
 ## [0.10.4] — 2026-11-20
 
