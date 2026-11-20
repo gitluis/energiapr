@@ -180,6 +180,17 @@ Opened from the gear icon, not a tab. Sections, in order:
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
 
+### 5.5 First-visit tips
+
+A short tour of the header's controls, shown **once**: the first time a page shows bills (example or the user's own), never on the PDF review page. Four steps, each a card with a title, one or two sentences, "1 of 4", × (close), **Skip tips**, **Back** (from step 2) and **Next** (**Done** on the last):
+
+1. **Add bills**: what to add, and that bills are read on the device and nothing is uploaded.
+2. **Explain**: the light bulb shows and hides the explanations.
+3. **The data tag**: what "Example bills" or "Your bills" means (the card says whichever the tag shows).
+4. **The gear menu**: language, Word guide and Settings.
+
+Done, Skip tips, ×, Esc, a click anywhere else and leaving the page all end it for good in that browser: one saved setting, `tourDone` (`lsSet`), which **Erase data** removes with the rest, so the tips show again after it. Explain on or off doesn't change the tour. It doesn't start while a "What's new" tip is on screen (#153). Look and placement: `docs/VISUAL-DESIGN.md` §4.
+
 ---
 
 ## 6. Calculations reference

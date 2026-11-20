@@ -49,6 +49,7 @@ const UI = {
     UI.renderView();
     UI.renderFooter();
     if (UI._panelOpen) UI.renderPanel();
+    if (typeof Tour !== 'undefined') Tour.maybeStart();   // first-visit tips (js/tour.js)
   },
 
   renderView() {
@@ -113,6 +114,8 @@ const UI = {
     nav.setAttribute('aria-expanded', String(UI._navOpen));
     $('.header').classList.toggle('is-open', UI._navOpen);
     $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
+
+    if (typeof Tour !== 'undefined') Tour.place();        // keeps the tips' ring on its control
   },
 
   /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb before the label: an outline when off, lit when on.

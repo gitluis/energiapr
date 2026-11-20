@@ -127,6 +127,7 @@ energiapr/
     ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers
+    ├── tour.js           ← First-visit tips: one card per header control, shown once (`docs/DESIGN.md` §5.5)
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
@@ -135,7 +136,7 @@ energiapr/
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → i18n/tour → tour → [i18n/<page> → views-<page>]… → init`.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings in the gear menu. A new page adds its own files, slots and row in this tree.
 

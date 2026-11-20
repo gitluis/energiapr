@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-20
+
+### Added
+- **First-visit tips** (#157; `js/tour.js`, `js/i18n/tour.js`): the first time a page shows bills, a short tour explains the header's controls one at a time: **Add bills**, **Explain** (the light bulb), the **data tag** and the **gear menu**. Each step rings its control in blue and shows a card with "1 of 4", ×, **Skip tips**, **Back** and **Next** (**Done** on the last). On desktop the card hangs under the control; on phones it is a sheet at the bottom of the screen, and the tour opens the phone menu for the person and closes it at the end. In English and Spanish. Not on the PDF review page, and not while a "What's new" tip is showing (#153).
+- **Shown once**: Done, Skip tips, ×, Esc, a click anywhere else or leaving the page end it for good in this browser. One new saved setting, `tourDone` (localStorage `utility-bills.tourDone`); **Erase data** removes it with the rest, so the tips show again after it.
+
+### Docs
+- `docs/DESIGN.md` §5.5 (what the tips say and when they show) and `docs/VISUAL-DESIGN.md` §4 (card, sheet and ring); `CLAUDE.md` §3 lists the new files and the script order.
+
+### Technical
+- **Checks**: `tools/check_app.py` (`check_tour`) checks that the tips don't show on the review page, show the first time a page shows bills (desktop and phone, English and Spanish), ring each step's control, open and close the phone menu, and end for good after Done, Skip tips, ×, Esc or a click elsewhere (keeping that click), and that Erase data clears them. Every other check runs with the tips off.
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings
