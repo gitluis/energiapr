@@ -89,10 +89,10 @@ const UI = {
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
     // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
     const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
-    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
+    // Adding bills is the main action until the user's own bills are in; after that it is quieter (outlined). Its name is always "Add bills".
     // A round icon button (#155): the name is in its label for assistive tech and in a tooltip on hover and keyboard focus.
     const own = n && !example;
-    const addLabel = t(own ? 'shell.addMore' : 'shell.add');
+    const addLabel = t('shell.add');
     const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact round" data-action="import" aria-label="${escapeAttr(addLabel)}">${UI.icon('plus')}<span class="tag-tip" aria-hidden="true">${escapeHtml(addLabel)}</span></button>` : '';
     $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;

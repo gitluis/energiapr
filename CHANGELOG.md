@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Header
 - **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's; Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
 - **Explain stays white when on**: only the bulb lights up, so switching Explain changes nothing else in the header (it used to take the data tag's grey).
+- **Add bills keeps its name** (`js/ui.js`, `js/i18n/core.js`): with your own bills loaded the button's label and tooltip still read **Add bills** / **Añadir facturas** (no more "Add more bills"); `shell.addMore` is removed. The same change is in #158, so either can merge first.
 
 ### Docs
 - `docs/VISUAL-DESIGN.md` §2 and §4: the round buttons, their order, the tooltip and the phone row.

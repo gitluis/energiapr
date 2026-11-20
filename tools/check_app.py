@@ -1835,13 +1835,13 @@ def main():
                 check_consumption_timeline(page, base, fails)
             if charts:
                 check_history_months(page, base, size, fails)
-            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            # the user's own bills: green "Your bills" tag and a quieter (outlined) "Add bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
             tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
             label = page.get_attribute("#controls [data-action=import]", "aria-label")
             cls = page.get_attribute("#controls [data-action=import]", "class")
-            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+            if "3 bills" not in tip or label != "Add bills" or "primary" in cls:
                 fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
             page.evaluate("UI.setBills([], null)")
             page.wait_for_selector(".data-tag", state="detached")
