@@ -19,7 +19,12 @@
 
   Bus.on('settings', () => UI.render());
   // Erase data in another tab: show the cleared state here, so this tab can't save the old bills back.
-  Bus.on('db-deleted', () => SettingsView.showCleared('set.data.clearedElsewhere', 'info'));
+  Bus.on('db-deleted', () => SettingsView.clearedElsewhere());
+  // A tab without a database connection (IndexedDB blocked) never gets the delete's versionchange, but it does see
+  // another tab remove the stored bills from localStorage. DB._deleting: this tab's own Erase data.
+  window.addEventListener('storage', e => {
+    if (e.key === LS_PREFIX + 'bills' && e.newValue === null && !DB._deleting) SettingsView.clearedElsewhere();
+  });
   window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
