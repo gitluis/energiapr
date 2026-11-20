@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.4] — 2026-11-20
 
 ### Settings
 - **"Your data was erased" in the language you were using** (`SettingsView.showCleared` in `js/views-settings.js`): Erase data puts the language back to the first-visit one (English unless the browser's first language is Spanish), and the message was built after that, so someone using the app in Spanish could get it in English. It's now built first: "Se borraron tus datos de este navegador." The page itself still goes back to the first-visit language, Simple. The same holds for the message a second tab shows.
@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - No change to what is stored.
 
 ### Technical
-- **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message; a second tab shows the cleared state once; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+- **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
 
 ## [0.10.3] — 2026-11-20
 
