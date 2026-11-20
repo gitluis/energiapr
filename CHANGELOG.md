@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — 2026-11-20
 
 ### Footer and Settings
-- **"Staging Preview · PR #N" on a pull request's branch** (`js/i18n/core.js`, `shell.preview`; #187): the footer and Settings → About said `Preview · PR #N`. Pull requests are now opened as staging previews behind the staging sign-in (#183), so the label names the site: `Staging Preview · PR #N`, the same in English and Spanish as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
+- **"Staging · Showing PR #N" on a pull request's branch** (`js/i18n/core.js`, `shell.preview`; #187): the footer and Settings → About said `Preview · PR #N`. Pull requests are now opened as staging previews behind the staging sign-in (#183), so the label names the site: `Staging · Showing PR #N`, the same in English and Spanish as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
 
 ### Docs
 - `docs/VISUAL-DESIGN.md` (Footer), `CONTRIBUTING.md` §4 (Drafts).

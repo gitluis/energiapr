@@ -1638,7 +1638,7 @@ def check_blocked_boot(browser, args, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Staging Preview · PR #N" with it (#144, #187), in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Staging · Showing PR #N" with it (#144, #187), in both languages and levels."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
@@ -1649,7 +1649,7 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"Staging Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
+                want = f"Staging · Showing PR #{pr}" if pr else f"EnergíaPR v{version}"
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
@@ -1866,12 +1866,12 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
     if page.locator("#wn-tip").count():
         bad("the tip card shows on the review page")
-    # a pull request's branch: "Staging Preview · PR #N · What's new", the preview card, and the dot keyed to the PR
+    # a pull request's branch: "Staging · Showing PR #N · What's new", the preview card, and the dot keyed to the PR
     page.evaluate("document.documentElement.setAttribute('data-pr', '77'); lsSet('whatsNewSeen', appVersion())")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    if page.inner_text("#footer span:first-child").strip() != "Staging Preview · PR #77":
-        bad("branch footer label is not 'Staging Preview · PR #77'")
+    if page.inner_text("#footer span:first-child").strip() != "Staging · Showing PR #77":
+        bad("branch footer label is not 'Staging · Showing PR #77'")
     has_preview = any(not e["v"] for e in entries)
     if has_preview and not page.locator("#footer .new-dot").count():
         bad("on a branch with its own entry, the dot does not show for a tester who saw the master version")
@@ -2265,7 +2265,7 @@ def main():
                 if row[:2] != [["import", True], ["clear", False]]:
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
-            # pull request number (#121, #144): footer and Settings → About show "Staging Preview · PR #N" only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Staging · Showing PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if "whatsnew" in registered:

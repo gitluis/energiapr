@@ -25,7 +25,7 @@ I18N.add({
     'wn.tag.improved': 'Mejorado',
     'wn.tag.fixed': 'Arreglado',
     'wn.tag.removed': 'Eliminado',
-    'wn.preview.title': 'Preview of PR #{n}',   // same in both languages, like the footer's "Staging Preview · PR #N" (#144, #187)
+    'wn.preview.title': 'Preview of PR #{n}',   // same in both languages, like the footer's "Staging · Showing PR #N" (#144, #187)
     'wn.preview.badge': 'Aún no publicado'
   }
 });
