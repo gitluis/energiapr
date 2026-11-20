@@ -1692,17 +1692,34 @@ def main():
                     if page.evaluate("State.detailLevel") != level:
                         fails.append(f"[{size} {lang} {level}] Explain did not change back")
                     if size == "desktop" and level == "simple":
-                        # the name shows in a tooltip on hover (phones have no hover: the label alone)
+                        # the name shows in a tooltip on hover (phones have no hover: the label alone). Explain still has the focus
+                        # its clicks gave it, which shows the tooltip too; blur it so this checks the pointer alone
+                        page.evaluate("document.activeElement && document.activeElement.blur()")
                         for sel, name in (("#level-btn", names[0]), ("#controls [data-action=import]", names[1])):
                             page.hover(sel)
                             tip = page.evaluate(f"(() => {{ const t = document.querySelector('{sel} .tag-tip'); return t && t.getClientRects().length ? t.textContent : null; }})()")
                             if tip != name:
                                 fails.append(f"[{size} {lang}] hovering {name} shows {tip!r}")
+                            # Esc hides it until the pointer leaves (WCAG 1.4.13, like the data tag's count)
+                            page.keyboard.press("Escape")
+                            if page.evaluate(f"document.querySelector('{sel} .tag-tip').getClientRects().length"):
+                                fails.append(f"[{size} {lang}] Esc did not hide the {name} tooltip")
+                            page.mouse.move(5, page.viewport_size["height"] - 5)
+                            page.hover(sel)
+                            if not page.evaluate(f"document.querySelector('{sel} .tag-tip').getClientRects().length"):
+                                fails.append(f"[{size} {lang}] the {name} tooltip stays hidden after the pointer left and came back")
                         page.mouse.move(5, page.viewport_size["height"] - 5)
                     if size == "phone":
                         wrapped = page.evaluate("[...document.querySelectorAll('.header.is-open .actions .btn')].some(b => b.getBoundingClientRect().height > 48)")
                         if wrapped:
                             fails.append(f"[{size} {lang} {level}] a button label wraps in the phone menu")
+                        # no tooltip in the menu, so Esc on a focused round button closes the menu, as on any other control there
+                        page.focus("#level-btn")
+                        page.keyboard.press("Escape")
+                        if page.evaluate("document.querySelector('.header').classList.contains('is-open')"):
+                            fails.append(f"[{size} {lang} {level}] Esc on Explain in the phone menu did not close the menu")
+                            page.keyboard.press("Escape")
+                        page.click("#nav-toggle")   # reopen it for the checks below
                     # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; on phones the rows sit in the open menu
                     if size == "desktop":
                         if not page.is_hidden("#gear-menu"):

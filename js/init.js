@@ -23,9 +23,12 @@
   window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    // A data tag showing its count (tapped, pointed at or focused): Esc hides the count until the tag is left.
+    // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):
+    // Esc hides the tooltip until it is left (WCAG 1.4.13). A round button counts only while its tooltip is on screen,
+    // so in the phone menu (no tooltip there) Esc still closes the menu.
     const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
-      && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement));
+      && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement))
+      || $$('.btn.round').find(x => !x.classList.contains('is-shut') && $$('.tag-tip', x).some(t => t.getClientRects().length));
     if (UI._panelOpen) UI.togglePanel(false);
     else if (UI._menuOpen) { UI.toggleMenu(false); $('#gear-btn').focus(); }   // the focused row is now hidden
     else if (tag) { tag.classList.remove('is-open'); tag.classList.add('is-shut'); }
@@ -51,10 +54,11 @@
     $$('.data-tag.is-open').forEach(x => { if (x !== tag) x.classList.remove('is-open'); });
     if (tag) { tag.classList.remove('is-shut'); tag.classList.toggle('is-open'); }
   });
-  // After Esc, the count stays hidden until focus leaves the tag (or, when it isn't focused, the pointer does).
+  // After Esc, the tooltip stays hidden until focus leaves the tag or button (or, when it isn't focused, the pointer does).
   const unshut = e => {
-    const tag = e.target.closest && e.target.closest('.data-tag.is-shut');
-    if (tag && !tag.contains(e.relatedTarget) && (e.type === 'focusout' || tag !== document.activeElement)) tag.classList.remove('is-shut');
+    const tag = e.target.closest && e.target.closest('.data-tag.is-shut, .btn.round.is-shut');
+    // A tag or button focused by a click (Explain keeps focus after one) shows no tooltip for that focus, so the pointer leaving is enough.
+    if (tag && !tag.contains(e.relatedTarget) && (e.type === 'focusout' || tag !== document.activeElement || !tag.matches(':focus-visible'))) tag.classList.remove('is-shut');
   };
   document.addEventListener('focusout', unshut);
   document.addEventListener('mouseout', unshut);

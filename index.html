@@ -154,6 +154,7 @@ button { font: inherit; color: inherit; }
 .btn.round .tag-tip { left: 50%; transform: translateX(-50%); }
 @media (hover: hover) { .btn.round:hover .tag-tip { display: block; } }
 .btn.round:focus-visible .tag-tip { display: block; }
+.btn.round.is-shut .tag-tip { display: none; }   /* hidden with Esc until the button is left (js/init.js) */
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);
   border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
