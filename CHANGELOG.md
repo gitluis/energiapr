@@ -17,6 +17,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-11-20 · #180
+
+### Technical
+- **The What's new check passes on a pull request's branch** (`tools/check_app.py`, #178): the check clears the page's pull request number to test the footer, then tested the dot and tip card for "first bills on this version" with it still cleared. The app saved the seen version under `master`'s key, the reload brought the number back (key `pr#N`), and the dot showed, so the check failed on every branch with its number set. It now puts the page's own number back before the dot and card tests, so they run as a real visit does. Checked on `master`'s state (no number) and with a number set.
+
+---
+
+## [0.11.2] — 2026-11-20
+
+### Settings
+- **Load example bills only while nothing is saved** (#171; `js/views-settings.js`): **Your data** offered the button even with the person's own bills saved, and one tap replaced them with the 24 example bills without asking. It now shows only when nothing is saved (someone who opened Settings from the welcome screen); with example bills loaded it's hidden too, since they're already there. Adding bills and Erase data are unchanged.
+- **The loader refuses with bills saved** (`UI.loadSamples()` in `js/ui.js`): it checks again once the import queue reaches it, so an import saved just ahead of it is never replaced either.
+
+### Docs
+- `docs/DESIGN.md` §5.4 and §10: when Load example bills is offered.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Settings has no Load example bills with own bills or example bills saved, and has it with nothing saved; `UI.loadSamples()` leaves own bills in place, including when it waits behind an import's question (that check used to expect the example bills to win). `load_samples()` puts the samples back directly when a check has its own bills loaded.
+
 ## [0.11.1] — 2026-11-20
 
 ### Welcome card and Settings
