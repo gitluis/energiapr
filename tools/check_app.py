@@ -1817,6 +1817,10 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
+                # Settings → Your data: Add bills is the blue button and comes first (#154)
+                row = page.evaluate("[...document.querySelectorAll('.set-card .btn-row .btn')].map(b => [b.dataset.action, b.classList.contains('primary')])")
+                if row[:2] != [["import", True], ["samples", False]]:
+                    fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Load example bills")
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
@@ -1824,19 +1828,25 @@ def main():
                 check_consumption_timeline(page, base, fails)
             if charts:
                 check_history_months(page, base, size, fails)
-            # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
+            # the user's own bills: green "Your bills" tag; Add bills stays the blue button and keeps its label (#154); nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
             tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
             label = page.text_content("#controls [data-action=import]").strip()
             cls = page.get_attribute("#controls [data-action=import]", "class")
-            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+            if "3 bills" not in tip or label != "Add bills" or "primary" not in cls:
                 fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
             page.evaluate("UI.setBills([], null)")
             page.wait_for_selector(".data-tag", state="detached")
             label = page.text_content("#controls [data-action=import]").strip()
             if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
                 fails.append(f"[{size}] empty header: button {label!r}")
+            # the welcome card: Add bills is the blue button and comes first, Try with example bills white and second (#154)
+            page.goto(f"{base}#/home")
+            page.wait_for_selector("main .empty .btn-row .btn")
+            first = page.evaluate("[...document.querySelectorAll('main .empty .btn-row .btn')].map(b => [b.dataset.action, b.classList.contains('primary')])")
+            if first != [["import", True], ["samples", False]]:
+                fails.append(f"[{size}] welcome card buttons are {first}, expected Add bills (blue) then Try with example bills")
             if page.locator("#level-btn").count():
                 fails.append(f"[{size}] empty header shows Explain with nothing to explain")
             if size == "phone":   # no tag, so the wordmark stays even on a small phone
