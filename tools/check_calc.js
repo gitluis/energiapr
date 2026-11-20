@@ -95,7 +95,7 @@ const tl6 = Calc.timeline(A6.rows, A6.pairs, 24);
 check('timeline: six bills across New Year run Sep 2025 → Feb 2026', tl6.map(s => s.ym).join() === '2025-09,2025-10,2025-11,2025-12,2026-01,2026-02',
   tl6.map(s => s.ym).join());
 check('timeline: 12-month cap keeps the latest months', Calc.timeline(A.rows, A.pairs, 12).map(s => s.ym).join() === tl.slice(12).map(s => s.ym).join());
-const tlGap = Calc.timeline(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-12')), [], 24);
+const tlGap = Calc.timeline(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-11')), [], 24);
 check('timeline: a missing bill keeps an empty slot', tlGap.length === 24 && tlGap.filter(s => s.value == null).map(s => s.ym).join() === '2026-03',
   tlGap.filter(s => s.value == null).map(s => s.ym).join());
 check('timeline: no bills → no slots', Calc.timeline([], [], 24).length === 0);
