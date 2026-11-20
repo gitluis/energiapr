@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-20
+## [0.10.9] — 2026-11-20
 
 ### Welcome card and Settings
 - **The plus on Add bills lines up with its label** (`index.html`, `.btn.primary .ico`; #169): on the welcome card's **Add your bills** and Settings → Your data's **Add bills**, the plus sat about 2–3 px below the middle of the label's capitals and dropped below its baseline, because the rule pushed it 1 px down on top of the font's own offset. It is now raised 1 px instead, which centres it on the capitals. The header's round Add bills is unchanged.
