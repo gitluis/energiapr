@@ -17,6 +17,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks** (`tools/check_app.py`): Settings has no Load example bills with own bills or example bills saved, and has it with nothing saved; `UI.loadSamples()` leaves own bills in place, including when it waits behind an import's question (that check used to expect the example bills to win). `load_samples()` puts the samples back directly when a check has its own bills loaded.
 
+## [0.11.1] — 2026-11-20
+
+### Welcome card and Settings
+- **The plus on Add bills lines up with its label** (`index.html`, `.btn.primary .ico`; #169): on the welcome card's **Add your bills** and Settings → Your data's **Add bills**, the plus sat about 2–3 px below the middle of the label's capitals and dropped below its baseline, because the rule pushed it 1 px down on top of the font's own offset. It is now raised 1 px instead, which centres it on the capitals. The header's round Add bills is unchanged.
+
+### Technical
+- **Check** (`tools/check_app.py`): on both buttons, desktop and phone, the plus's centre must be within 0.75 px of the label's centre.
+
+---
+
 ## [0.11.0] — 2026-11-20
 
 ### What's new
