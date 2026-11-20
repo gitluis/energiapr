@@ -480,11 +480,11 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         title, add = page.inner_text("main h2.settings-title"), page.inner_text("[data-action=save]")
         if cards != 1 or toast.strip() != want or title.strip() not in ("Check this bill before adding it", "Revisa esta factura antes de añadirla") or not re.search(r"\b1\b", add):
             fails.append(f"{tag} same PDF again ({label}): {cards} cards, title {title!r}, button {add!r}, toast {toast!r}")
-    repick([pdf_path], "You're already checking this bill.", "alone")
-    repick([pdf_path, copy_path], "You're already checking these 2 bills.", "twice in one pick")
+    repick([pdf_path], "You are already reviewing this bill.", "alone")
+    repick([pdf_path, copy_path], "You are already reviewing these bills.", "twice in one pick")
     page.fill("[data-f='charges.customer.amount']", "7.00")
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
-    repick([pdf_path], "You're already checking this bill.", "after a fix")
+    repick([pdf_path], "You are already reviewing this bill.", "after a fix")
     if page.input_value("[data-f='charges.customer.amount']") not in ("7.00", "7", "7.0"):
         fails.append(f"{tag} the fix on the card was lost when the same PDF was picked again: {page.input_value("[data-f='charges.customer.amount']")!r}")
     # A new bill next to one already here: 2 cards, and the toast names only the repeat
@@ -496,7 +496,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     fc.value.set_files([str(pdf_path), str(ROOT / "samples" / "pdf" / "2025-01.pdf")])
     page.wait_for_function("document.getElementById('toast').textContent.trim() !== '' && State.view === 'import'", timeout=20000)
     page.wait_for_timeout(200)
-    if page.locator(".imp-card").count() != 2 or page.inner_text("#toast").strip() != "1 was already on this page." or "2" not in page.inner_text("[data-action=save]"):
+    if page.locator(".imp-card").count() != 2 or page.inner_text("#toast").strip() != "This bill is already on this page." or "2" not in page.inner_text("[data-action=save]"):
         fails.append(f"{tag} a new PDF next to a repeat: {page.locator('.imp-card').count()} cards, button {page.inner_text('[data-action=save]')!r}, toast {page.inner_text('#toast')!r}")
     page.locator(".imp-card").nth(1).locator("[data-remove]").click()
     page.wait_for_timeout(200)
@@ -507,7 +507,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if shots:
         page.screenshot(path=str(shots / f"import-repeat-es-{tag.strip('[]').split()[0]}.png"))
     page.evaluate("setLang('en')")
-    repick([copy_path], "You're already checking this bill.", "a copy under another name")
+    repick([copy_path], "You are already reviewing this bill.", "a copy under another name")
     if shots:
         page.screenshot(path=str(shots / f"import-repeat-en-{tag.strip('[]').split()[0]}.png"))
     copy_path.unlink()
