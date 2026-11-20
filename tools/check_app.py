@@ -633,7 +633,7 @@ def check_clear_everything(browser, args, base, fails):
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)
-        # The message is in the language in use when Erase data was clicked (Spanish), then the page is English.
+        # The message is in the language in use when Erase data was clicked (Spanish), then the page is in the first-visit language.
         try:
             page.wait_for_function("!$('#toast').hidden && $('#toast').textContent === I18N.dict.es['set.data.cleared']", timeout=5000)
         except PlaywrightError:
@@ -666,6 +666,27 @@ def check_clear_everything(browser, args, base, fails):
                 fails.append(f"{tag} the other tab doesn't say the data was erased in another tab")
         except PlaywrightError:
             fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
+        other.wait_for_timeout(300)
+        if other.evaluate("window.__cleared") != 1:
+            fails.append(f"{tag} the other tab showed the cleared state {other.evaluate('window.__cleared')} times, not once")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
+        # Same, in a tab whose browser is in Spanish: the cleared state goes back to Spanish, which must not count as
+        # something left to clear when the second signal arrives (it was shown twice).
+        tag = "[erase data, second tab, browser in Spanish]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate("() => Object.defineProperty(navigator, 'languages', { get: () => ['es-PR'] })")
+        other.evaluate(COUNT_CLEARED_JS)
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        try:
+            other.wait_for_function("State.bills.length === 0 && State.lang === 'es'", timeout=5000)
+        except PlaywrightError:
+            fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills, {other.evaluate('State.lang')}")
         other.wait_for_timeout(300)
         if other.evaluate("window.__cleared") != 1:
             fails.append(f"{tag} the other tab showed the cleared state {other.evaluate('window.__cleared')} times, not once")
