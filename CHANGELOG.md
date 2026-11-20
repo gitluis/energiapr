@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.3] — 2026-11-20
 
 ### Technical
 - **Samples follow LUMA's period convention** (`tools/make_samples.py`, `samples/`): each period now starts on the previous bill's reading date, so consecutive bills share a date, and `days` counts the days between the two dates, as the owner's real bills do (`docs/BILL-FORMATS.md`, Layout differences recorded). Every start date and bill id moves one day earlier (`bill_2025-12-13` → `bill_2025-12-12`, …); no kWh, rate, amount, day count or other figure changes, because the old inclusive count equals the new one. `parserVersion` is now `sample-1.4`.
