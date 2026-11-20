@@ -1638,7 +1638,7 @@ def check_blocked_boot(browser, args, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Preview · PR #N" with it (#144), in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Staging Preview · PR #N" with it (#144, #187), in both languages and levels."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
@@ -1649,7 +1649,7 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
+                want = f"Staging Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
@@ -1807,12 +1807,18 @@ def check_whats_new(page, base, size, fails):
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
-    if not page.locator("#footer .new-dot").count() or not page.locator("#wn-tip").count():
+    # a release with nothing visible (no summary, only a quiet note) gets the dot but no card: the card has nothing to say (#187)
+    has_card = page.evaluate("!!(WhatsNew.announced() || {}).summary")
+    if not page.locator("#footer .new-dot").count() or (has_card and not page.locator("#wn-tip").count()):
         bad("someone with bills saved from before this feature gets no dot or card")
+    if not has_card and page.locator("#wn-tip").count():
+        bad("a release with nothing visible shows a tip card")
     page.evaluate("lsSet('whatsNewSeen', '0.0.1'); UI.renderFooter()")
     if not page.locator("#footer .new-dot").count():
         bad("no dot for a returning visitor with an older seen version")
-    if not page.locator("#wn-tip").count():
+    if not has_card:
+        pass
+    elif not page.locator("#wn-tip").count():
         bad("no tip card for a returning visitor")
     else:
         if page.is_visible("#wn-tip") and page.evaluate("document.getElementById('footer').getBoundingClientRect().top > window.innerHeight"):
@@ -1860,12 +1866,12 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
     if page.locator("#wn-tip").count():
         bad("the tip card shows on the review page")
-    # a pull request's branch: "Preview · PR #N · What's new", the preview card, and the dot keyed to the PR
+    # a pull request's branch: "Staging Preview · PR #N · What's new", the preview card, and the dot keyed to the PR
     page.evaluate("document.documentElement.setAttribute('data-pr', '77'); lsSet('whatsNewSeen', appVersion())")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    if page.inner_text("#footer span:first-child").strip() != "Preview · PR #77":
-        bad("branch footer label is not 'Preview · PR #77'")
+    if page.inner_text("#footer span:first-child").strip() != "Staging Preview · PR #77":
+        bad("branch footer label is not 'Staging Preview · PR #77'")
     has_preview = any(not e["v"] for e in entries)
     if has_preview and not page.locator("#footer .new-dot").count():
         bad("on a branch with its own entry, the dot does not show for a tester who saw the master version")
@@ -2259,7 +2265,7 @@ def main():
                 if row[:2] != [["import", True], ["clear", False]]:
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
-            # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Staging Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if "whatsnew" in registered:

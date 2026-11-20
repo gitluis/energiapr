@@ -92,7 +92,7 @@ The language is set in the gear menu or in Settings, which are one setting; a fi
 
 **Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings, What's new) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
-**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; "Preview · PR #N" on a pull request's branch), a middle dot and the **What's new** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While there is a release the person hasn't seen, an 8 px accent dot follows the link text (screen readers get "new since your last visit"), and the **tip card** (§6) points at the link.
+**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; "Staging Preview · PR #N" on a pull request's branch, the staging preview of that pull request (#187)), a middle dot and the **What's new** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While there is a release the person hasn't seen, an 8 px accent dot follows the link text (screen readers get "new since your last visit"), and the **tip card** (§6) points at the link.
 
 ---
 

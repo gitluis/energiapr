@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-20
+
+### Footer and Settings
+- **"Staging Preview · PR #N" on a pull request's branch** (`js/i18n/core.js`, `shell.preview`; #187): the footer and Settings → About said `Preview · PR #N`. Pull requests are now opened as staging previews behind the staging sign-in (#183), so the label names the site: `Staging Preview · PR #N`, the same in English and Spanish as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` (Footer), `CONTRIBUTING.md` §4 (Drafts).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the footer and About checks expect the new label. The What's new check no longer expects a tip card for a release with nothing visible (no summary, only its behind-the-scenes note): the app shows the dot but has nothing for the card to say, and this is the first such release since the page was added.
+
+---
+
 ## 2026-11-20 · #180
 
 ### Technical

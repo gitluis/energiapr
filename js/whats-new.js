@@ -17,6 +17,12 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      summary: null,
+      lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now say they are staging previews. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen que son vistas previas de prueba. No cambia nada en pantalla.' }
+    },
+    {
       version: '0.11.2', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
       lines: [
