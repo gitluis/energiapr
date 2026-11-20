@@ -442,6 +442,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         if got.get(f) != want:
             fails.append(f"{tag} review field {f} = {got.get(f)!r}, expected {want!r}")
     # The page reads in both languages and levels without missing keys
+    stored_note = {"en": "Only the numbers shown on this page are saved in this browser. PDFs were discarded.",
+                   "es": "Solo los números que se muestran en esta página se almacenan en este navegador. Los PDF se descartaron."}
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
@@ -449,9 +451,24 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             t = page.inner_text("main")
             for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b", t):
                 fails.append(f"{tag} review page ({lang} {level}) shows {bad!r}")
+            # What Add keeps (#78): one note, the same at both levels, in the bar with Add
+            note = page.locator(".imp-actions .imp-stored")
+            if note.count() != 1 or note.inner_text().strip() != stored_note[lang]:
+                fails.append(f"{tag} review page ({lang} {level}) storage note is {note.inner_text() if note.count() else None!r}")
+            elif not page.locator(".imp-actions [data-action=save]").count():
+                fails.append(f"{tag} review page ({lang} {level}) storage note is not in the bar with Add")
+            elif "desktop" in tag and note.evaluate("e => { const s = e.querySelector('span'); return s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5; }"):
+                fails.append(f"{tag} review page ({lang} {level}) storage note wraps on desktop")
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # The bar stays in view at the bottom while the page is scrolled to its top
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(100)
+    box, vh = page.locator(".imp-actions").bounding_box(), page.viewport_size["height"]
+    tall = page.evaluate("document.documentElement.scrollHeight") > vh + 50
+    if tall and (not box or box["y"] < 0 or box["y"] + box["height"] > vh + 1 or box["y"] + box["height"] < vh - 2):
+        fails.append(f"{tag} the Add bar is not pinned to the bottom of the screen at the top of the page ({box}, viewport {vh})")
     # An edit is reflected: change the fixed charge and the bill stops adding up; change it back
     page.fill("[data-f='charges.customer.amount']", "5.00")
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
@@ -464,8 +481,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.dblclick("[data-action=save]")   # a double click saves once (ImportView._saving) and says so
     page.wait_for_function("State.source === 'user' && State.bills.length === 1", timeout=5000)
     page.wait_for_timeout(300)
-    if "Loaded 1 bill" not in page.inner_text("#toast"):
-        fails.append(f"{tag} a double click on Save ends on {page.inner_text('#toast')!r}, not \"Loaded 1 bill\"")
+    if "Added 1 bill" not in page.inner_text("#toast"):
+        fails.append(f"{tag} a double click on Add ends on {page.inner_text('#toast')!r}, not \"Added 1 bill\"")
     saved = page.evaluate("State.bills[0]")
     if saved["id"] != PDF_BILL["id"] or saved["charges"]["current"] != PDF_BILL["charges"]["current"] or saved.get("warnings"):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
@@ -511,6 +528,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.wait_for_timeout(200)
     if "Nothing to check" not in page.inner_text("main"):
         fails.append(f"{tag} empty review page missing its message")
+    if page.locator(".imp-actions, .imp-stored").count():
+        fails.append(f"{tag} the empty review page shows the Add bar or its note")
     junk = pathlib.Path(pdf_path).with_name("junk.pdf")
     junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
     with page.expect_file_chooser() as fc:
@@ -1078,13 +1097,13 @@ def check_import(page, base, fails):
     # Own bills replace the samples; the same file again adds nothing.
     mine = [own(b) for b in BILLS[:6]]
     toast = imp(mine)
-    if count() != 6 or page.evaluate("State.source") != "user" or "Loaded 6 bills" not in toast:
+    if count() != 6 or page.evaluate("State.source") != "user" or "Added 6 bills" not in toast:
         bad(f"own bills: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
     toast = imp(mine)
     if count() != 6 or "already added these 6 bills" not in toast:
         bad(f"same file twice: {count()} bills, toast {toast!r}")
     toast = imp([own(b) for b in BILLS[4:9]])
-    if count() != 9 or "Loaded 3 bills" not in toast or "2 were already here" not in toast:
+    if count() != 9 or "Added 3 bills" not in toast or "2 were already here" not in toast:
         bad(f"overlapping file: {count()} bills, toast {toast!r}")
 
     # Nothing identifying is stored, in either store.
@@ -1142,7 +1161,7 @@ def check_import(page, base, fails):
         "JSON.stringify(State.bills.slice(0, 2).map(b => { const o = Object.assign({}, b); delete o.fingerprint;"
         " o.account = Object.assign({}, b.account); delete o.account.key; return o; }))"))
     toast = imp(no_number + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
-    if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
+    if count() != 10 or "Added 1 bill" not in toast or "2 were already here" not in toast:
         bad(f"bills with no account number: {count()} bills, toast {toast!r}")
 
     # Reload: bills, account key and salt survive, and the same file is still recognised.

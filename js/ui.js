@@ -589,7 +589,8 @@ const UI = {
       star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
       check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-      minus: '<path d="M6 12h12"/>'
+      minus: '<path d="M6 12h12"/>',
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },

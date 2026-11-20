@@ -62,6 +62,8 @@ A printed history is valuable: **one bill can give a year or more of consumption
 
 _Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history (`history13`) is read from the page that carries it, using each text item's position: the page holds two charts (kWh bars, and cost per kWh under them), each with its own row of month labels; the values come out of the text layer grouped by height, so each is paired with the month label nearest to it on the x axis, within its own chart. Its reading type is `unknown` (shown by colour only). When the page can't be read in full, the months that were read are kept and a `parse:history` warning says so; a PDF without that page (a print that leaves it out) gets the same warning and saves without a history.
 
+**What Add keeps.** The button that stores the checked bills says **Add N bills**, not "Save", so it matches the way the flow starts ("Add your bills") and doesn't suggest the PDF itself is stored; the page title, the validation toasts, the Cancel toast ("Nothing was added.") and the toast afterwards ("Added N bills.") use the same verb. Add / Cancel sit in a bar pinned to the bottom of the review page, with one note directly above the buttons: only the numbers shown on the page are saved, in this browser; the PDFs were discarded (each one is read, then let go, before the page opens). On a computer the note stays on one line. The note is the same with Explain on or off, because it answers a doubt everyone has at the moment of adding. On phones the bar steps aside while a field is being typed in, so the keyboard doesn't hide the field.
+
 ### 3.3 Data hygiene the importer must do
 
 - **Duplicate detection**: every bill gets two fingerprints (`js/bill-hash.js`), both SHA-256:
@@ -176,7 +178,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
 - **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
-- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills** (PDFs only, each reviewed before saving; any other file is named and turned away, #63); **Erase data**, after a confirmation.
+- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills** (PDFs only, each reviewed before it is added; any other file is named and turned away, #63); **Erase data**, after a confirmation.
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
 

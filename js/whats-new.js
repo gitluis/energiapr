@@ -25,6 +25,14 @@ const WhatsNew = {
       ]
     },
     {
+      version: '0.10.9', date: '2026-11-20',
+      summary: { tag: 'new', en: "The review page says what's kept when you add bills.", es: 'La página de revisión dice qué se guarda cuando añades facturas.' },
+      lines: [
+        { tag: 'new', en: 'A note above **Add** says only the numbers on the page are kept in this browser, and the PDFs are discarded.', es: 'Una nota encima de **Añadir** dice que solo se guardan en este navegador los números de la página, y que los PDF se descartan.' },
+        { tag: 'improved', en: 'The review page\'s button now says **Add N bills**, and the messages after it say added.', es: 'El botón de la página de revisión ahora dice **Añadir N facturas**, y los mensajes después dicen añadidas.' }
+      ]
+    },
+    {
       version: '0.10.8', date: '2026-11-20',
       summary: { tag: 'new', en: 'Try the app with example PDF bills.', es: 'Prueba la aplicación con facturas de ejemplo en PDF.' },
       lines: [
