@@ -1683,6 +1683,8 @@ def check_whats_new(page, base, size, fails):
         page.wait_for_timeout(150)
     if page.locator(".wn-rel:not(.wn-preview)").count() != min(10, len(shown)):
         bad("the preview card counts toward the 10")
+    if has_preview and page.evaluate("parseFloat(getComputedStyle(document.querySelector('.wn-preview')).paddingLeft)") < 8:
+        bad(f"preview card has no side padding at {size}")
     page.evaluate("document.documentElement.setAttribute('data-pr', ''); lsSet('whatsNewSeen', appVersion())")
     page.evaluate("b => UI.setBills(b, 'sample')", samples)
     page.wait_for_function("n => State.bills.length === n", arg=len(BILLS))
