@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.10.2" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,6 +58,8 @@
   --season-ink: #6B4A00;
   --sun: #F2B53A;
   --bulb-lit: #FFD43B;    /* the Explain bulb when on */
+  --c-fuel: #D9542B;      /* Costs: the fuel charge (same as #32's charge groups) */
+  --c-purchased: #16967A; /* Costs: the purchased-power charge */
   --on-dark: #FFFFFF;
 
   --font: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
@@ -530,6 +532,62 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .help-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 /* [/view-css:readings] */
 
+/* [view-css:costs] */
+.sw-c-fuel { background: var(--c-fuel); }
+.sw-c-purchased { background: var(--c-purchased); }
+.sw-c-rest { background: var(--line-soft); }
+.costs-share { display: grid; gap: 20px 48px; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+@media (max-width: 860px) { .costs-share { grid-template-columns: 1fr; } }
+.costs-share-head { display: flex; flex-direction: column; gap: 10px; }
+.costs-share-fig { font-size: 72px; font-weight: 800; line-height: 1; color: var(--ink); }
+.costs-share-went { font-size: 22px; line-height: 1.3; color: var(--ink-2); }
+.costs-share-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.costs-bar { display: flex; gap: 2px; height: 20px; border-radius: var(--r-pill); overflow: hidden; }
+.costs-bar span { display: block; height: 100%; }
+.costs-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px; color: var(--ink-2); }
+.costs-legend li { display: flex; align-items: center; gap: 8px; }
+.costs-legend .sw-c-rest { box-shadow: inset 0 0 0 1px var(--control); }
+.costs-legend strong { color: var(--ink); }
+.costs-explain { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line-soft); padding-top: 16px; }
+.costs-explain p { margin: 0; font-size: 18px; line-height: 1.45; color: var(--ink-2); }
+.costs-explain p:first-child { font-size: 20px; }
+.costs-explain strong { color: var(--ink); }
+@media (max-width: 640px) {
+  .costs-share-fig { font-size: 56px; }
+  .costs-share-went { font-size: 18px; }
+  .costs-legend { flex-direction: column; gap: 0; }
+  .costs-legend li { padding: 8px 0; border-top: 1px solid var(--line-soft); }
+  .costs-legend strong { margin-left: auto; }
+  .costs-explain p, .costs-explain p:first-child { font-size: 17px; }
+}
+.costs-soon { display: flex; flex-direction: column; gap: 18px; }
+.costs-soon-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.costs-soon-head .card-title { margin: 0; }
+.soon-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.soon-tile { background: var(--surface-2); border-radius: var(--r-tile); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.soon-pic { height: 96px; display: flex; align-items: center; justify-content: center; }
+.soon-text { display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: var(--ink-2); }
+.soon-text .muted { font-size: 15px; line-height: 1.4; }
+.soon-donut { width: 84px; height: 84px; border-radius: 50%; border: 18px solid var(--line); border-top-color: var(--control); border-right-color: var(--line-soft); box-sizing: border-box; }
+.soon-bars { width: 100%; height: 96px; display: flex; align-items: flex-end; gap: 6px; padding: 0 12px; box-sizing: border-box; }
+.soon-bars span { flex: 1; background: var(--line); border-radius: 3px 3px 0 0; }
+.soon-bars span:nth-child(1) { height: 50%; } .soon-bars span:nth-child(2) { height: 65%; } .soon-bars span:nth-child(3) { height: 80%; background: var(--control); }
+.soon-bars span:nth-child(4) { height: 70%; } .soon-bars span:nth-child(5) { height: 90%; background: var(--control); } .soon-bars span:nth-child(6) { height: 75%; }
+.soon-lines { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 0 12px; box-sizing: border-box; }
+.soon-lines span { height: 10px; border-radius: 5px; background: var(--line); }
+.soon-lines span:nth-child(1) { height: 12px; width: 70%; background: var(--control); } .soon-lines span:nth-child(2) { width: 95%; }
+.soon-lines span:nth-child(3) { width: 85%; } .soon-lines span:nth-child(4) { width: 60%; }
+@media (max-width: 640px) {
+  .soon-tiles { grid-template-columns: 1fr; gap: 12px; }
+  .soon-tile { flex-direction: row; align-items: flex-start; padding: 14px; }
+  .soon-pic { width: 56px; height: 56px; flex: none; }
+  .soon-donut { width: 56px; height: 56px; border-width: 12px; }
+  .soon-bars { height: 56px; gap: 4px; padding: 0; }
+  .soon-lines { gap: 7px; padding: 0; }
+  .soon-lines span { height: 7px; } .soon-lines span:nth-child(1) { height: 9px; }
+}
+/* [/view-css:costs] */
+
 </style>
 </head>
 <body>
@@ -597,6 +655,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/readings.js"></script>
 <script src="js/views-readings.js"></script>
 <!-- [/view:readings] -->
+
+<!-- [view:costs] -->
+<script src="js/i18n/costs.js"></script>
+<script src="js/views-costs.js"></script>
+<!-- [/view:costs] -->
 
 <script src="js/init.js"></script>
 </body>

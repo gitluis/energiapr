@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Added
+- **A first Costs tab** (#164; `js/views-costs.js`, `js/i18n/costs.js`): after Readings, a card shows how much of the latest bill's current charges went to **fuel and purchased power**, the two charges that move every quarter: the share in large type (59% on the example Oct 2026 bill), one bar in three pieces (fuel, purchased power, everything else) and the $ of each. With Explain on, two sentences say what those two charges pay for and that the regulator approves new rates for them every quarter, so they can move even when use stays the same. A second card, **More on this page soon** / **Más en esta página pronto**, names what the full Costs page (#32) will add, with three grey sketches hidden from screen readers. On phones the legend and the tiles stack. It shows with example bills too, and nothing is saved. The full Costs page replaces this tab when it merges.
+- **A Costs tab icon** (`tab-costs` in `js/ui.js`): a pie, like the other tabs' icons.
+
+### Docs
+- `docs/DESIGN.md`: §5.4 is the first Costs card (Settings is now §5.5); §6 adds the cost pieces; the status line and §12.1 say what is built and what the full page adds.
+- `docs/VISUAL-DESIGN.md`: §5.1 lists `--c-fuel` and `--c-purchased`; §8.4 describes the Costs card in Simple and Detailed.
+- `CLAUDE.md` §1, §3 and §6, `README.md`: Costs is a built tab; `costs` is no longer a reserved view id.
+
+### Technical
+- **Cost pieces** (`Calc.COST_GROUPS`, `Calc.costGroup`, `Calc.breakdown` in `js/calc.js`): a bill's charges in five groups and the fuel + purchased power total and share, the same code as #32's.
+- **Colours** (`index.html`): `--c-fuel` `#D9542B` and `--c-purchased` `#16967A`, #32's values.
+- **Checks**: `tools/check_calc.js` checks that the five groups add up to every sample's charges and that the latest sample comes to $289.07 (59%); `tools/check_app.py` checks the Costs card in both languages, both levels, desktop and phone: the share and the three amounts against `samples/bills.json`, a bar whose three pieces fill it, Explain's two sentences only with Explain on, and three coming-soon tiles with hidden sketches.
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings

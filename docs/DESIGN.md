@@ -1,6 +1,6 @@
 # EnergíaPR — Functional Design
 
-> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings** and **Settings**. Pages and features that are designed but not built yet (Costs, Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
+> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings**, a first **Costs** tab (one card, §5.4) and **Settings**. Pages and features that are designed but not built yet (the full Costs page, Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
@@ -16,7 +16,7 @@ Puerto Rico households get a monthly electricity bill whose total is driven larg
 2. **What did our last bill charge, and did the utility's prices change?**
 3. **Were any of our bills based on an *estimated* reading instead of a real one — and did that cost us money?**
 
-Three more questions are designed but not built yet (§12): what each line of the bill pays for, whether the fuel charge tracks the market, and what each appliance costs at the household's own rate.
+Three more questions are designed but not built yet (§12): what each line of the bill pays for (a first Costs tab answers part of it, §5.4), whether the fuel charge tracks the market, and what each appliance costs at the household's own rate.
 
 The audience is a non-technical adult who does not know what a watt is. Every number on screen must either be self-explanatory or sit next to a one-sentence "what does this mean" explainer.
 
@@ -170,7 +170,16 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 - **Current-bill alert:** if the most recent bill is estimated, Home and Readings say so and suggest submitting a meter reading before the due date.
 - Plain-language guidance: how to submit your own reading or request a re-read, and the right to object to a bill before the due date — using the channels and law named in the profile.
 
-### 5.4 Settings
+### 5.4 Costs (first card)
+
+A first **Costs** tab, after Readings, until the full page (§12.1, #32) replaces it. It shows the **latest bill** only:
+
+- **Where the bill went**: the share of the bill's current charges that went to the **fuel** and **purchased-power** riders together (`Calc.breakdown`, §6), the two charges that move every quarter, with one bar in three pieces (fuel, purchased power, everything else) and the $ of each. Current charges only, never the total owed (carried balances stay out, §4). Detailed adds what the two charges pay for and that the regulator approves new rates for them every quarter, so they move even when use stays the same.
+- **More on this page soon**: three decorative tiles naming what the full page will add: each charge piece by piece, how charges changed bill by bill, and why the utility can charge each one.
+
+It shows with example bills too. Nothing is saved.
+
+### 5.5 Settings
 
 Opened from the gear icon, not a tab. Sections, in order:
 
@@ -196,6 +205,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 | Estimation cost | `Σ charged(pair) − Σ price_b(kwhEven_b)`, with `kwhEven_b = (kwh_est + kwh_next) × days_b / (days_est + days_next)` rounded to whole kWh (as bills count them; the other bill gets the rest) and each bill b priced at its own tiers and riders, each line rounded to the cent | Covers tier, rider and rate-change effects in one formula |
 | Catch-up pair | every estimated bill whose next bill is actual; `factor = kwhDay_next / mean(kwhDay over the 6 bills before the estimate)` | Always shown; the factor is displayed, not used as a filter |
 | kWh a day by bill | each bill's kWh/day, oldest to newest, latest 24 months, with an empty slot for each month a gap (Calc.gaps) leaves out; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | `Calc.timeline` |
+| Cost pieces | each line's amount summed into five groups: fixed charge, base energy (both tiers), fuel rider, purchased-power rider, everything else; `moving = fuel + purchased`, `share = moving / charges.current` | `Calc.breakdown`; the groups add up to the bill's current charges. Costs, §5.4 |
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
 
 ---
@@ -257,9 +267,12 @@ Net-metering (solar) bills, tariffs other than the profile's general residential
 
 ## 12. Not built yet
 
-Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33, Big Consumers #34, all drafts), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
+Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33, Big Consumers #34), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
 
 ### 12.1 Costs (where the money goes)
+
+The first Costs card is built (§5.4); everything below is the full page, which replaces it.
+
 
 - Stacked bar per bill: Fixed charge · Base energy tier 1 · Base energy tier 2 · Fuel rider · Purchased-power rider · everything else.
 - Pie for the selected bill matching the breakdown the bill itself prints (when it does), so users can reconcile with paper.

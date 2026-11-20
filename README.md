@@ -11,12 +11,13 @@ Add your electricity bills (PDF) or try the example bills, and see in plain lang
 - **Home** — last month's use and charges, compared with the month before and the same month last year, plus flags for estimated bills, missing months, the fuel charge's share and rate changes.
 - **Consumption** — kWh per month and per day, your highest and lowest months, the trend, the summer AC season and a typical Puerto Rico home for comparison.
 - **Readings** — which bills were read and which were estimated, the catch-up bill that follows an estimate, and whether that cost you anything.
+- **Costs** — how much of your latest bill went to fuel and purchased power, the two charges that change every quarter. More of this page is on the way.
 
 Your bills never leave your browser. There's no server, no account and nothing is uploaded. The app never stores your name, address, account number or meter number: to recognise a bill you already added it keeps a one-way code made from the account number, and that code stays in your browser too.
 
 ## Status
 
-In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings** and **Settings**, plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
+In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings**, a first **Costs** card and **Settings**, plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
 
 The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign-in for now (below). It also runs by opening `index.html` in a browser; either way, choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
 

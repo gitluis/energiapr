@@ -787,6 +787,57 @@ def check_swatch_rules(page, tag, fails):
     fails += [f"{tag} tooltip swatch rule: {why}" for why in page.evaluate(SWATCH_RULES_JS)]
 
 
+def check_costs_teaser(page, tag, level, fails):
+    """Costs tab teaser (#164): the latest bill's fuel + purchased power share and amounts, matching the sample
+    to the cent; a three-piece bar that fills the card; Explain's two sentences only in Detailed; three
+    "coming soon" tiles whose pictures are hidden from screen readers."""
+    ch = LATEST["charges"]
+    amt = lambda code: next(c["amount"] for c in ch["clauses"] if c["code"] == code)
+    fuel, pp, total = amt("FCA"), amt("PPCA"), ch["current"]
+    rest = round(total - round(fuel + pp, 2), 2)
+    got = page.evaluate("""() => {
+        const card = document.querySelector('.costs-share');
+        if (!card) return null;
+        const bar = card.querySelector('.costs-bar');
+        return {
+            fig: card.querySelector('.costs-share-fig').textContent.replace(/\\s/g, ''),
+            legend: [...card.querySelectorAll('.costs-legend strong')].map(e => e.textContent.trim()),
+            widths: [...bar.children].map(e => e.getBoundingClientRect().width),
+            barWidth: bar.getBoundingClientRect().width,
+            aria: bar.getAttribute('aria-label') || '',
+            explain: card.querySelectorAll('.costs-explain p').length,
+            tiles: document.querySelectorAll('.costs-soon .soon-tile').length,
+            hiddenPics: document.querySelectorAll('.costs-soon .soon-pic[aria-hidden="true"]').length,
+            more: document.querySelectorAll('.costs-soon .soon-text .muted').length,
+            tab: !!document.querySelector('#tabs a[href="#/costs"]')
+        };
+    }""")
+    if got is None:
+        fails.append(f"{tag} the Costs teaser card is missing")
+        return
+    share = round(round(fuel + pp, 2) / total * 100)
+    if not got["fig"].startswith(str(share)):
+        fails.append(f"{tag} the share reads {got['fig']!r}, expected {share}%")
+    want = [f"${v:,.2f}" for v in (fuel, pp, rest)]
+    if got["legend"] != want:
+        fails.append(f"{tag} the legend reads {got['legend']}, expected {want}")
+    if len(got["widths"]) != 3 or abs(sum(got["widths"]) + 4 - got["barWidth"]) > 2:
+        fails.append(f"{tag} the bar's three pieces don't fill it ({got['widths']} of {got['barWidth']} px)")
+    elif got["widths"][0] / got["barWidth"] < 0.3:
+        fails.append(f"{tag} the fuel piece is too narrow ({got['widths'][0]:.0f} of {got['barWidth']:.0f} px)")
+    if not got["aria"] or "{" in got["aria"]:
+        fails.append(f"{tag} the bar has no screen-reader label ({got['aria']!r})")
+    want_explain = 2 if level == "detailed" else 0
+    if got["explain"] != want_explain:
+        fails.append(f"{tag} {got['explain']} Explain sentences, expected {want_explain}")
+    if got["tiles"] != 3 or got["hiddenPics"] != 3:
+        fails.append(f"{tag} {got['tiles']} coming-soon tiles, {got['hiddenPics']} pictures hidden from screen readers (expected 3 and 3)")
+    if got["more"] != (3 if level == "detailed" else 0):
+        fails.append(f"{tag} {got['more']} coming-soon detail lines in {level}")
+    if not got["tab"]:
+        fails.append(f"{tag} no Costs tab in the header")
+
+
 def first_line(e):
     """First non-empty line of a Playwright error's message, or the error's type if it has none."""
     return next((ln for ln in (e.message or str(e)).splitlines() if ln.strip()), type(e).__name__)
@@ -1607,6 +1658,8 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
+                        if view == "costs":
+                            check_costs_teaser(page, tag, level, fails)
                         canvases = page.query_selector_all("main canvas") if charts else []
                         drawn = [check_drawn(page, cv, f"{tag} chart {i + 1}", fails) for i, cv in enumerate(canvases)]
                         if canvases and all(d is None for d in drawn):

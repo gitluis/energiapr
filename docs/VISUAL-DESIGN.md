@@ -37,7 +37,7 @@ The user never sees the words "Simple" or "Detailed": the default view has no na
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The control is the **Explain** button in the header (§4), a toggle with `aria-pressed`: off is Simple, on is Detailed. It has the size, shape and bold type of **Add bills**, white with a grey outline (`--axis`) when off and the data tag's grey (`--surface-2`) when on, and a light bulb before the label (a flat-shoulder bulb with a filament, 17 px): a grey outline when off; when on, filled bright yellow (`--bulb-lit`) with an orange outline and filament (`--est-line`) and yellow rays (`--sun`). The label stays "Explain" in both states; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Erase data. Settings shows the same button as a plain action, labelled **Turn on** / **Turn off** (the card is already titled Explain), its bulb lit for Turn on and dark for Turn off (what the click gives, not the current state), with a two-line description of each state (`docs/DESIGN.md` §5.4).
+- The control is the **Explain** button in the header (§4), a toggle with `aria-pressed`: off is Simple, on is Detailed. It has the size, shape and bold type of **Add bills**, white with a grey outline (`--axis`) when off and the data tag's grey (`--surface-2`) when on, and a light bulb before the label (a flat-shoulder bulb with a filament, 17 px): a grey outline when off; when on, filled bright yellow (`--bulb-lit`) with an orange outline and filament (`--est-line`) and yellow rays (`--sun`). The label stays "Explain" in both states; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Erase data. Settings shows the same button as a plain action, labelled **Turn on** / **Turn off** (the card is already titled Explain), its bulb lit for Turn on and dark for Turn off (what the click gives, not the current state), with a two-line description of each state (`docs/DESIGN.md` §5.5).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
@@ -130,6 +130,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--corr` / `--corr-ink` / `--corr-card` | `#6B4FA0` / `#553C85` / `#A08BC6` | Corrected: chart outline / text / card dashed border |
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
 | `--sun` | `#F2B53A` | Logo arc only |
+| `--c-fuel` / `--c-purchased` | `#D9542B` / `#16967A` | Costs: the fuel and purchased-power pieces of the bar and their legend swatches; everything else on that bar is `--line-soft` with a `--control` edge on its swatch |
 
 Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
@@ -235,6 +236,13 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | 3 | **"What happened"**: one case card per estimate → catch-up pair, with "×N usual" and cost chips, and one per corrected bill (old → new amount, what changed, credit chip). | One card per pair with sentences and the cost explanation; a corrected-bill card with the reason, what changed and an old/new/credit table; a method note. |
 | 4 | **"If a bill looks wrong"**: three one-liners (send a reading, object before the due date, outside help), with channels from the profile. | **"What you can do"**: three cards with the full wording from the profile. |
 | 5 | Expander **"Show all readings"**: bill, reading, days, kWh, kWh a day, note. | Same, with longer notes. |
+
+### 8.4 Costs (first card)
+
+| # | Simple | Detailed |
+|---|---|---|
+| 1 | **Where the bill went**: eyebrow "<Month YYYY> bill · $<charges>"; the fuel + purchased power share at 72 px in `--ink` (56 px on phones), "went to fuel and purchased power" under it; on the right a 20 px pill bar in three pieces (`--c-fuel`, `--c-purchased`, `--line-soft`, 2 px gaps) and a legend with each piece's $. On phones the card stacks and the legend becomes three rows with the $ on the right. | Adds two sentences under a divider: what the $ paid for, and that the regulator approves new rates for these two charges every quarter. |
+| 2 | **More on this page soon** with an info chip "Coming soon": three tiles on `--surface-2`, each a grey sketch (doughnut, bars, text lines; hidden from screen readers) and one line. On phones the tiles stack with the sketch at 56 px on the left. | Adds one line under each tile. |
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
 
