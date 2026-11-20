@@ -100,6 +100,8 @@ const SettingsView = {
   clearAll() {
     SettingsView._confirm = false;
     UI.renderView();
+    // The settings as saved (null: never chosen), so a delete that fails can put back exactly these.
+    const saved = { lang: lsGet('lang', null), detailLevel: lsGet('detailLevel', null) };
     DB.clearAll(() => {
       SettingsView._waiting = true;
       UI.renderView();
@@ -107,12 +109,46 @@ const SettingsView = {
     }).then(deleted => {
       SettingsView._waiting = false;
       if (deleted) { SettingsView.showCleared('set.data.cleared', 'ok'); return; }
+      // The bills are still in IndexedDB, but localStorage was emptied before the delete: put this page's
+      // bills and settings back there, so a reload shows what the message says is still stored.
+      SettingsView.restoreLocal(saved);
       UI.renderView();
       UI.toast(t('set.data.clearFailed'), 'warn', 9000);
     });
   },
 
-  /** In-memory state back to a fresh start, once the data was erased in this tab or in another one (Bus 'db-deleted'). */
+  /**
+   * localStorage as it was before an Erase data that then failed: bills, source, salt, and the language and level
+   * only if they had been saved (one never chosen stays unsaved, so the first-visit language still applies).
+   */
+  restoreLocal(saved) {
+    lsSet('bills', State.bills);
+    lsSet('source', State.source);
+    lsSet('salt', State.salt || null);
+    // The values in use (one may have been changed while the delete waited), if they were saved or changed since.
+    if ((saved && saved.lang != null) || State.lang !== browserLang()) lsSet('lang', State.lang);
+    if ((saved && saved.detailLevel != null) || State.detailLevel !== 'simple') lsSet('detailLevel', State.detailLevel);
+  },
+
+  /** True while this page still shows anything Erase data resets: bills, or a level other than Simple (the language stays). */
+  hasState() {
+    return !!(State.bills.length || State.source || State.detailLevel !== 'simple');
+  },
+
+  /**
+   * Your data was erased in another tab (Bus 'db-deleted', or its localStorage keys removed): show the cleared
+   * state once, however many of those signals arrive.
+   */
+  clearedElsewhere() {
+    if (SettingsView.hasState()) { SettingsView.showCleared('set.data.clearedElsewhere', 'info'); return; }
+    UI._gen++;   // nothing to show, but a load or import started before the delete must still not save
+  },
+
+  /**
+   * In-memory state back to a fresh start, once the data was erased in this tab or in another one.
+   * The language in use stays on screen, in memory only (the saved one is gone), so the page doesn't switch under
+   * the message; the next visit opens in the browser's language (Q23, revised 2026-11-20).
+   */
   showCleared(msgKey, tone) {
     UI._gen++;                                     // loads and imports started before this must not save
     const ask = $('#ask');
@@ -122,9 +158,7 @@ const SettingsView = {
     State.salt = null;
     State.billOverrides = {};
     if (typeof ImportView !== 'undefined') ImportView.drafts = [];   // PDFs read but not saved (they hold the account number in memory)
-    State.lang = browserLang();                    // back to the first-visit language (Q23)
     State.detailLevel = 'simple';
-    document.documentElement.lang = State.lang;
     SettingsView._confirm = false;
     UI._open = {};
     UI.render();

@@ -599,6 +599,15 @@ HOLD_DB_JS = """() => new Promise((resolve, reject) => {
 })"""
 
 
+# Counts how often this page shows the cleared state (it must be once, however many signals arrive).
+COUNT_CLEARED_JS = """() => { window.__cleared = 0; const f = SettingsView.showCleared;
+  SettingsView.showCleared = function () { window.__cleared++; return f.apply(this, arguments); }; }"""
+
+# This page's deleteDatabase fails, as it could on a full or damaged disk.
+FAIL_DELETE_JS = """() => { indexedDB.deleteDatabase = () => { const req = {};
+  setTimeout(() => { if (req.onerror) req.onerror(); }, 50); return req; }; }"""
+
+
 def load_samples(page, base, timeout=10000):
     """Opens Settings on a page and loads the sample bills (all of them stored once State has them)."""
     page.goto(f"{base}#/settings")
@@ -667,24 +676,30 @@ def check_clear_everything(browser, args, base, fails):
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)
+        # The message and the page stay in the language in use (Spanish), kept in memory only: nothing is saved.
         try:
-            wait_toast(page, "set.data.cleared")
+            page.wait_for_function("!$('#toast').hidden && $('#toast').textContent === I18N.dict.es['set.data.cleared']", timeout=5000)
         except PlaywrightError:
-            fails.append(f"{tag} no 'Your data was erased' toast")
+            fails.append(f"{tag} no 'Se borraron tus datos' toast in Spanish (got {page.inner_text('#toast')!r})")
         left = page.evaluate(STORED_JS)
         if left["db"]:
             fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         if left["keys"]:
             fails.append(f"{tag} localStorage keys left: {', '.join(left['keys'])}")
-        if page.evaluate("State.bills.length || State.lang !== 'en' || State.detailLevel !== 'simple'"):
-            fails.append(f"{tag} the page doesn't show the cleared state (bills, language or level kept)")
+        if page.evaluate("State.bills.length || State.detailLevel !== 'simple'"):
+            fails.append(f"{tag} the page doesn't show the cleared state (bills or level kept)")
+        if page.evaluate("State.lang") != "es" or page.evaluate("document.documentElement.lang") != "es":
+            fails.append(f"{tag} the page switched language under the message (expected it to stay Spanish)")
         check_reload_empty(page, tag, fails)
+        if page.evaluate("State.lang") != "en":
+            fails.append(f"{tag} after a reload the page is {page.evaluate('State.lang')!r}, not the browser's language (en)")
 
         tag = "[erase data, second tab open]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
         other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate(COUNT_CLEARED_JS)
         clear_everything(page, base)
         try:
             wait_toast(page, "set.data.cleared")
@@ -696,6 +711,47 @@ def check_clear_everything(browser, args, base, fails):
             other.wait_for_function("State.bills.length === 0", timeout=5000)
             if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
                 fails.append(f"{tag} the other tab doesn't say the data was erased in another tab")
+        except PlaywrightError:
+            fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
+        other.wait_for_timeout(300)
+        if other.evaluate("window.__cleared") != 1:
+            fails.append(f"{tag} the other tab showed the cleared state {other.evaluate('window.__cleared')} times, not once")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
+        # Same, in a tab whose browser is in Spanish (its language must not count as something left to clear).
+        tag = "[erase data, second tab, browser in Spanish]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate("() => Object.defineProperty(navigator, 'languages', { get: () => ['es-PR'] })")
+        other.evaluate(COUNT_CLEARED_JS)
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        try:
+            other.wait_for_function("State.bills.length === 0", timeout=5000)
+        except PlaywrightError:
+            fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills, {other.evaluate('State.lang')}")
+        other.wait_for_timeout(300)
+        if other.evaluate("window.__cleared") != 1:
+            fails.append(f"{tag} the other tab showed the cleared state {other.evaluate('window.__cleared')} times, not once")
+        check_reload_empty(page, tag, fails)
+        other.close()
+
+        # A tab with no database connection (IndexedDB blocked there) hears about it through localStorage.
+        tag = "[erase data, other tab without a database connection]"
+        load_samples(page, base)
+        other = watch(ctx.new_page(), errors)
+        other.goto(base)
+        other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
+        other.evaluate("() => { if (DB._db) { DB._db.close(); DB._db = null; } DB.open = () => Promise.reject(new Error('blocked')); }")
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        try:
+            other.wait_for_function("State.bills.length === 0", timeout=5000)
+            if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
+                fails.append(f"{tag} the other tab doesn't say everything was deleted in another tab")
         except PlaywrightError:
             fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
         check_reload_empty(page, tag, fails)
@@ -766,6 +822,29 @@ def check_clear_everything(browser, args, base, fails):
         if page.evaluate("State.bills.length") or page.is_visible("[data-clear-waiting]"):
             fails.append(f"{tag} the page doesn't show the cleared state once done")
         check_reload_empty(page, tag, fails)
+
+        # A delete that fails keeps the bills, and puts localStorage back, so a reload keeps the language and level.
+        tag = "[erase data, the delete fails]"
+        load_samples(page, base)
+        page.evaluate("setLang('es'); setDetailLevel('detailed')")
+        page.evaluate(FAIL_DELETE_JS)
+        clear_everything(page, base)
+        try:
+            wait_toast(page, "set.data.clearFailed")
+        except PlaywrightError:
+            fails.append(f"{tag} no 'could not be deleted' toast")
+        keys = page.evaluate(STORED_JS)["keys"]
+        missing = [k for k in ("bills", "source", "lang", "detailLevel") if "utility-bills." + k not in keys]
+        if missing:
+            fails.append(f"{tag} localStorage lost {', '.join(missing)} although nothing was deleted")
+        page.reload()
+        page.wait_for_function("State.loaded", timeout=5000)
+        got = page.evaluate("[State.bills.length, State.lang, State.detailLevel]")
+        if got != [len(BILLS), "es", "detailed"]:
+            fails.append(f"{tag} after a reload: {got[0]} bills, {got[1]}, {got[2]} (expected {len(BILLS)}, es, detailed)")
+        page.evaluate("setLang('en'); setDetailLevel('simple')")
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
     except PlaywrightError as e:
         fails.append(f"{tag} could not be checked ({first_line(e)})")
     fails += [f"[erase data] {e}" for e in errors]
@@ -1526,6 +1605,9 @@ def check_pr_label(page, base, size, fails):
 
 
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
+# Position and size of everything in the header that is on screen, to prove a switch moves nothing (#155)
+HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn, .header .nav-toggle')]
+  .filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })"""
 VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
   if (!t || !t.getClientRects().length) return null; const b = t.getBoundingClientRect();
@@ -1701,29 +1783,65 @@ def main():
                         vis = a.query_selector(".tab-label")
                         if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
                             fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
-                    # Explain button: same height as Add bills, reflects the level (pressed, lit bulb) and toggles it
+                    # Explain and Add bills: round icon buttons, Explain first, the names in their labels (#155); Explain reflects the level
+                    # (pressed, lit bulb), toggles it, stays white in both states, and switching it moves nothing else in the header
                     want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
-                    if page.text_content("#level-btn").strip() != {"en": "Explain", "es": "Explicar"}[lang]:
-                        fails.append(f"[{size} {lang} {level}] the Explain button reads {page.text_content('#level-btn').strip()!r}")
+                    names = {"en": ("Explain", "Add bills"), "es": ("Explicar", "Añadir facturas")}[lang]
+                    labels = page.evaluate("['#level-btn', '#controls [data-action=import]'].map(s => { const b = document.querySelector(s); return [b.getAttribute('aria-label'), b.textContent.trim()]; })")
+                    if labels != [[names[0], names[0]], [names[1], names[1]]]:
+                        fails.append(f"[{size} {lang} {level}] the round buttons' labels are {labels}, expected {names} (label and tooltip)")
+                    order = page.evaluate("[...document.querySelectorAll('#controls .actions .btn')].map(b => b.id || b.dataset.action)")
+                    if order != ["level-btn", "import"]:
+                        fails.append(f"[{size} {lang} {level}] header actions are {order}, expected Explain then Add bills")
                     if page.get_attribute("#level-btn", "aria-pressed") != want:
                         fails.append(f"[{size} {lang} {level}] Explain does not show {level}")
-                    heights = page.evaluate("['#controls [data-action=import]', '#level-btn'].map(s => document.querySelector(s).getBoundingClientRect().height)")
-                    if abs(heights[0] - heights[1]) > 0.5:
-                        fails.append(f"[{size} {lang} {level}] Explain ({heights[1]} px) is not as tall as Add bills ({heights[0]} px)")
+                    boxes = page.evaluate("['#controls [data-action=import]', '#level-btn'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.width, b.height]; })")
+                    if abs(boxes[0][1] - boxes[1][1]) > 0.5 or any(abs(w - h) > 0.5 for w, h in boxes):
+                        fails.append(f"[{size} {lang} {level}] the round buttons are not equal circles: Add bills {boxes[0]}, Explain {boxes[1]}")
                     glass = page.evaluate("getComputedStyle(document.querySelector('#level-btn .glass')).fill")
                     if (glass == "rgb(255, 255, 255)") != (level == "simple"):
                         fails.append(f"[{size} {lang} {level}] the Explain bulb is {'lit' if level == 'simple' else 'off'} (fill {glass})")
+                    if page.evaluate("getComputedStyle(document.querySelector('#level-btn')).backgroundColor") != "rgb(255, 255, 255)":
+                        fails.append(f"[{size} {lang} {level}] Explain is not white when {level}")
+                    before_boxes = page.evaluate(HEADER_BOXES)
                     page.click("#level-btn")
                     if page.evaluate("State.detailLevel") != other or page.get_attribute("#level-btn", "aria-pressed") == want:
                         fails.append(f"[{size} {lang} {level}] Explain did not change the level to {other}")
+                    if page.evaluate(HEADER_BOXES) != before_boxes:
+                        fails.append(f"[{size} {lang} {level}] switching Explain moved something in the header: {before_boxes} → {page.evaluate(HEADER_BOXES)}")
                     page.click("#level-btn")
                     if page.evaluate("State.detailLevel") != level:
                         fails.append(f"[{size} {lang} {level}] Explain did not change back")
+                    if size == "desktop" and level == "simple":
+                        # the name shows in a tooltip on hover (phones have no hover: the label alone). Explain still has the focus
+                        # its clicks gave it, which shows the tooltip too; blur it so this checks the pointer alone
+                        page.evaluate("document.activeElement && document.activeElement.blur()")
+                        for sel, name in (("#level-btn", names[0]), ("#controls [data-action=import]", names[1])):
+                            page.hover(sel)
+                            tip = page.evaluate(f"(() => {{ const t = document.querySelector('{sel} .tag-tip'); return t && t.getClientRects().length ? t.textContent : null; }})()")
+                            if tip != name:
+                                fails.append(f"[{size} {lang}] hovering {name} shows {tip!r}")
+                            # Esc hides it until the pointer leaves (WCAG 1.4.13, like the data tag's count)
+                            page.keyboard.press("Escape")
+                            if page.evaluate(f"document.querySelector('{sel} .tag-tip').getClientRects().length"):
+                                fails.append(f"[{size} {lang}] Esc did not hide the {name} tooltip")
+                            page.mouse.move(5, page.viewport_size["height"] - 5)
+                            page.hover(sel)
+                            if not page.evaluate(f"document.querySelector('{sel} .tag-tip').getClientRects().length"):
+                                fails.append(f"[{size} {lang}] the {name} tooltip stays hidden after the pointer left and came back")
+                        page.mouse.move(5, page.viewport_size["height"] - 5)
                     if size == "phone":
                         wrapped = page.evaluate("[...document.querySelectorAll('.header.is-open .actions .btn')].some(b => b.getBoundingClientRect().height > 48)")
                         if wrapped:
                             fails.append(f"[{size} {lang} {level}] a button label wraps in the phone menu")
+                        # no tooltip in the menu, so Esc on a focused round button closes the menu, as on any other control there
+                        page.focus("#level-btn")
+                        page.keyboard.press("Escape")
+                        if page.evaluate("document.querySelector('.header').classList.contains('is-open')"):
+                            fails.append(f"[{size} {lang} {level}] Esc on Explain in the phone menu did not close the menu")
+                            page.keyboard.press("Escape")
+                        page.click("#nav-toggle")   # reopen it for the checks below
                     # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; on phones the rows sit in the open menu
                     if size == "desktop":
                         if not page.is_hidden("#gear-menu"):
@@ -1864,13 +1982,13 @@ def main():
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
             tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
-            label = page.text_content("#controls [data-action=import]").strip()
+            label = page.get_attribute("#controls [data-action=import]", "aria-label")
             cls = page.get_attribute("#controls [data-action=import]", "class")
             if "3 bills" not in tip or label != "Add bills" or "primary" not in cls:
                 fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
             page.evaluate("UI.setBills([], null)")
             page.wait_for_selector(".data-tag", state="detached")
-            label = page.text_content("#controls [data-action=import]").strip()
+            label = page.get_attribute("#controls [data-action=import]", "aria-label")
             if label != "Add bills" or "primary" not in page.get_attribute("#controls [data-action=import]", "class"):
                 fails.append(f"[{size}] empty header: button {label!r}")
             # the welcome card: Add bills is the blue button and comes first, Try with example bills white and second (#154)
