@@ -1879,24 +1879,40 @@ def main():
         check_tag_tip(page, "[touch 360 px]", fails, touch=True)
         fails += [f"[touch] {e}" for e in errors]
         ctx.close()
-        # One bill: Readings speaks of "your only bill", never "1 bills" (EN and ES, Detailed)
+        # One bill: Readings speaks of "your only bill" in one sentence, never "1 bills", and the latest-bill line
+        # doesn't repeat it: hidden, or for an estimate only when to send a reading (EN and ES, Detailed)
         if "readings" in registered:
             errors = []
             ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
             try:
                 load_samples(page, base)
                 page.evaluate("window._allBills = State.bills.slice()")
-                # an actual and an estimated bill, so both one-bill sentences are rendered
-                for kind, wants in (("actual", (("en", "Your only bill was not estimated"), ("es", "Tu única factura no fue estimada"))),
-                                    ("estimated", (("en", "Your only bill was estimated"), ("es", "Tu única factura fue estimada")))):
-                    page.evaluate(f"UI.setBills([_allBills.find(b => b.meter.readingType === '{kind}')], 'sample')")
+                # (kind, {lang: (sentence, what the latest-bill line must say or None for no line)})
+                one_bill = (
+                    ("actual", {"en": ("Your only bill so far was based on a real reading.", None),
+                                "es": ("Tu única factura hasta ahora se basó en una lectura real.", None)}),
+                    ("estimated", {"en": ("Your only bill so far was estimated instead of read.", "Send your own reading before "),
+                                   "es": ("Tu única factura hasta ahora fue estimada en vez de leída.", "Envía tu propia lectura antes del ")}),
+                    ("unknown", {"en": ("We could not read whether your only bill so far was a real reading or an estimate.", None),
+                                 "es": ("No pudimos leer si tu única factura hasta ahora fue una lectura real o un estimado.", None)}),
+                )
+                for kind, wants in one_bill:
+                    # no sample has an unreadable reading type, so that one is an actual sample with its type cleared
+                    page.evaluate(f"""UI.setBills([(() => {{ const b = JSON.parse(JSON.stringify(_allBills.find(b => b.meter.readingType === '{'actual' if kind == 'unknown' else kind}')));
+                        if ('{kind}' === 'unknown') b.meter.readingType = 'unknown'; return b; }})()], 'sample')""")
                     page.wait_for_function("State.bills.length === 1")
-                    for lang, want in wants:
+                    for lang, (sentence, latest) in wants.items():
                         page.evaluate(f"setLang('{lang}'); setDetailLevel('detailed'); UI.go('readings')")
                         page.wait_for_selector(".read-head .lead")
+                        lead = page.inner_text(".read-head .lead").strip()
+                        lines = [e.strip() for e in page.locator(".read-head .read-latest").all_inner_texts()]
                         text = page.inner_text("main") + " " + (page.get_attribute(".tl-row", "aria-label") or "")
-                        if want not in text or re.search(r"\b1 (bills|facturas)\b", text):
-                            fails.append(f"[one {kind} bill {lang}] Readings reads {page.inner_text('.read-head .lead')[:80]!r}")
+                        if lead != sentence or re.search(r"\b1 (bills|facturas)\b", text):
+                            fails.append(f"[one {kind} bill {lang}] Readings reads {lead[:90]!r}")
+                        if latest is None and lines:
+                            fails.append(f"[one {kind} bill {lang}] the latest-bill line repeats the sentence: {lines[0][:80]!r}")
+                        if latest and (len(lines) != 1 or not lines[0].startswith(latest)):
+                            fails.append(f"[one {kind} bill {lang}] the latest-bill line should only say when to send a reading: {lines!r}")
             except PlaywrightError as e:
                 fails.append(f"[one bill] Readings could not be checked ({first_line(e)})")
             fails += [f"[one bill] {e}" for e in errors]

@@ -8,12 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [0.10.5] — 2026-11-20
 
 ### Readings
-- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". They now read "Your only bill was not estimated: its reading was real.", "Your only bill was **estimated** instead of read." and "Timeline of 1 bill." (ES: "Tu única factura…", "Línea de tiempo de 1 factura."). With more bills, nothing changes.
+- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
 
 ### Technical
 - **Unused `--bar-strong` removed** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1, `js/ui.js` comment) — its last user, the Consumption peak bar, moved to `--peak` in v0.7.1, so the token and its `.sw-strong` legend swatch were dead. The swatch-rule test in `tools/check_app.py` uses `--warn-ink` as its dark colour with a hue instead.
 - **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
-- `tools/check_app.py` — Readings with one bill, in English and Spanish, must say "your only bill" and never "1 bills".
+- `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
 
 ## [0.10.4] — 2026-11-20
 
