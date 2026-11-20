@@ -1,0 +1,39 @@
+# Publish the app to staging: dev.mienergiapr.com, a Cloudflare Pages project behind Cloudflare Access (#183).
+# Runs on each push to master (only merged PRs reach it), alongside deploy-production.yml, and on demand from the Actions tab.
+# Publishes exactly the files production publishes (tools/collect_app_files.sh), plus a header that keeps search engines out.
+# Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
+name: Deploy staging
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: true
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/master' && vars.DEPLOY_STAGING == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://dev.mienergiapr.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Collect the app files
+        run: bash tools/collect_app_files.sh _site --release
+      - name: Keep search engines out
+        run: |
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: pages deploy _site --project-name=energiapr-staging --branch=master --commit-hash=${{ github.sha }} --commit-dirty=true

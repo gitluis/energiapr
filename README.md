@@ -22,17 +22,30 @@ The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign
 
 ## Hosting
 
-Every merge to `master` publishes the app to GitHub Pages through `.github/workflows/deploy-pages.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
+Every merge to `master` publishes the app to production, GitHub Pages at mienergiapr.com, through `.github/workflows/deploy-production.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`, copied by `tools/collect_app_files.sh`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
 
-For now the site sits behind **Cloudflare Access**: visitors sign in with an email on the owner's list and a one-time code. It is a gate, not secrecy: GitHub's servers can still be reached directly, which is fine because the site holds only the app and the example bills, never anyone's bills. Deleting the Access application opens the site to everyone. To let someone in, add their email to the Access application's Allow policy; the Free plan counts up to 50 people who sign in.
+For now the site sits behind **Cloudflare Access**: visitors sign in with an email on the owner's list and a one-time code. It is a gate, not secrecy: GitHub's servers can still be reached directly, which is fine because the site holds only the app and the example bills, never anyone's bills. Deleting the Access application (**EnergíaPR production**) opens the site to everyone; staging has its own and stays locked. To let someone in, add their email to the Access application's Allow policy; the Free plan counts up to 50 people who sign in.
 
 The owner switched it on (2026-11-19) with these one-time steps, in this order; they stay here for setting it up again:
 
 1. Register the domain and point its DNS at GitHub Pages (GitHub's docs: *Managing a custom domain for your GitHub Pages site*), with Cloudflare's proxy **off** (grey cloud) so GitHub can issue the certificate. A Pages site takes one custom domain, so any other domain for the app is a redirect at the DNS provider, not a second site.
 2. **Settings → Pages:** set **Source** to **GitHub Actions**, enter the custom domain, and tick **Enforce HTTPS** once GitHub has issued the certificate.
 3. **Cloudflare:** in Zero Trust, add a self-hosted Access application for the domain and `www` with an Allow policy listing the permitted emails (one-time PIN login). Add a second self-hosted application for the path `.well-known/acme-challenge/*` on the domain with a **Bypass** policy for **Everyone**, so Let's Encrypt can reach GitHub when the certificate is renewed (every few months); nothing is published at that path, so it opens nothing else, and without it renewal fails behind the sign-in. Set **SSL/TLS** to **Full (strict)**, then switch the domain's DNS records to **Proxied** (orange cloud). GitHub's DNS check may then report a failure; that is expected. If renewal still fails (**Settings → Pages** reports a certificate problem, or visitors get a Cloudflare 526 error), switch the records back to DNS only until the certificate is renewed (the sign-in is off meanwhile), then to Proxied again.
-4. **Settings → Secrets and variables → Actions → Variables:** add `DEPLOY_PAGES` with the value `true`.
-5. Run **Deploy to GitHub Pages** from the Actions tab (or merge a pull request) and open the domain: it asks you to sign in first.
+4. **Settings → Secrets and variables → Actions → Variables:** add `DEPLOY_PRODUCTION` with the value `true` (called `DEPLOY_PAGES` until #183).
+5. Run **Deploy production** from the Actions tab (or merge a pull request) and open the domain: it asks you to sign in first.
+
+### Staging
+
+The same merge also publishes the same files to **dev.mienergiapr.com**, a staging copy for testing `master` in a real browser, through `.github/workflows/deploy-staging.yml` (#183). It runs on Cloudflare Pages (project `energiapr-staging`) and always sits behind its own Cloudflare Access application, **EnergíaPR staging**, which also covers `energiapr-staging.pages.dev` and every `*.energiapr-staging.pages.dev` deploy address, so it stays locked when production goes public. It sends `X-Robots-Tag: noindex, nofollow`. Its browser storage is separate from production's (another origin), so test data never reaches the public site. People sign in with an allowed email and a one-time code (add them to the application's Allow policy); Claude signs in with its own service token (a **Service Auth** policy), kept in its session environment, never in the repository. The repository variable `DEPLOY_STAGING` switches it on or off.
+
+One-time setup, in this order:
+
+1. **Cloudflare Pages project, without publishing anything:** `npx wrangler@4 login`, then `npx wrangler@4 pages project create energiapr-staging --production-branch=master`. Don't connect it to Git.
+2. **API token:** a custom token with **Account · Cloudflare Pages · Edit** on this account only. In **Settings → Secrets and variables → Actions**, add the secrets `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_STAGING` = `false`. In **Settings → Environments**, add `staging`.
+3. **Access, before the first deploy:** in the Pages project, **Settings → General → Enable access policy**. In Zero Trust, rename the application it creates **EnergíaPR staging**, add the hostnames `energiapr-staging.pages.dev` and `dev.mienergiapr.com` next to `*.energiapr-staging.pages.dev`, and replace its policy with an Allow policy listing the permitted emails (one-time PIN). Production's application lists only `mienergiapr.com` and `www`, never a wildcard.
+4. **Custom domain:** in the Pages project, **Custom domains → Set up a custom domain → `dev.mienergiapr.com`**. Cloudflare adds the DNS record and the certificate; no certificate bypass is needed.
+5. Set `DEPLOY_STAGING` to `true` and run **Deploy staging** from the Actions tab: every address asks for a sign-in first.
+6. **Claude's access:** Zero Trust → **Access → Service auth → Service Tokens**: create `claude-staging` (1 year), then add a **Service Auth** policy for it on **EnergíaPR staging** only. Put the Client ID and Secret in Claude's session environment as `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, and allow `dev.mienergiapr.com` in its network settings. Rotate the token before it expires.
 
 ## Docs
 
