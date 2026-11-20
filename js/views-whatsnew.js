@@ -26,8 +26,8 @@ registerView('whatsnew', {
   after(A, root) {
     UI.whatsNewSeen();   // the page was read: no dot, no card, until the next release
     $('[data-action="wn-back"]', root).addEventListener('click', () => {
-      // Back to the page the link was on; with no history (the address was typed), Home.
-      if (window.history.length > 1) window.history.back(); else UI.go('home');
+      // Back to the page the link was on; opened straight from an address or another site, Home (never out of the app).
+      if (UI._cameFrom) window.history.back(); else UI.go('home');
     });
   }
 });

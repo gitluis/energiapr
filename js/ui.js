@@ -45,7 +45,11 @@ const UI = {
 
   /* ---------- Full render ---------- */
   render() {
+    const prev = State.view;
     State.view = UI.route();
+    // The page this one was reached from inside the app (What's new's Back); none on the first render.
+    if (UI._rendered && prev !== State.view) UI._cameFrom = prev;
+    UI._rendered = true;
     UI.renderHeader();
     UI.renderView();
     UI.renderFooter();
@@ -214,8 +218,10 @@ const UI = {
    *  Nothing is written here, so Erase data leaves storage empty (CLAUDE.md §7). */
   whatsNewPending() {
     if (!State.loaded) return false;
-    if (UI._wnBoot === undefined) UI._wnBoot = !!(State.bills.length && State.source !== 'sample');   // what was saved when the app opened
-    if (!(State.bills.length && State.source !== 'sample')) return false;
+    const own = !!(State.bills.length && State.source !== 'sample');
+    // What was saved when the app opened; with no own bills (none yet, example bills, or just erased) the next own bills are first bills.
+    if (UI._wnBoot === undefined || !own) UI._wnBoot = own;
+    if (!own) return false;
     const key = UI.whatsNewKey(), seen = lsGet('whatsNewSeen', null);
     return seen == null ? UI._wnBoot : seen !== key;
   },
