@@ -10,7 +10,8 @@
 ## Summary
 What the change is, in a few lines. The problem is described in the issue.
 
-**Suggested version:** vX.Y.Z
+**Suggested version:** vX.Y.Z (patch, Z)
+<!-- Keep X.Y.Z until the version is set before merging; name the bump: (patch, Z), (minor, Y) or (major, X). No app files changed: None (no app change) -->
 
 ## Issues
 - Closes #N
@@ -26,9 +27,13 @@ What the change is, in a few lines. The problem is described in the issue.
 ### Files
 Files touched and what changed in each.
 
+### Design
+The design agreed on a canvas: its link, one line on what was chosen, and the chosen boards.
+<!-- Only when a design was made or agreed for this work; otherwise delete. Desktop and phone, EN and ES where the canvas has them. Fold tall or many images into <details> blocks. Images live on the design-images branch, linked to their commit (CONTRIBUTING.md §4, Images) -->
+
 ### Behavior
-What the user sees or what the app does differently.
-<!-- UI PRs: before/after screenshots, Simple + More detail, EN + ES -->
+What the user sees or what the app does differently, and where the build differs from the Design above.
+<!-- UI PRs: screenshots of the build, before/after, Explain off + on, EN + ES, from the design-images branch (CONTRIBUTING.md §4, Images) -->
 <!-- Storage changes: what happens to data already saved (kept, migrated, cleared) -->
 
 ### Trade-offs
@@ -47,7 +52,7 @@ Links to issues filed with a contributor's go, or "None".
 |---|---|---|
 | Version matches CHANGELOG, index.html, README and CLAUDE.md, and is next after master | ✅ Pass | |
 | ... | | |
-<!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Drafts mark the version check ⏭️ Skipped: "Draft: no version yet". -->
+<!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Until the version is set before merging, mark the version check ⏭️ Skipped: "No version yet" ("No app change" when it needs none). -->
 
 ### Not verified
 What the tests couldn't cover (real devices or browsers, real data, external services).
@@ -58,8 +63,8 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
 1. Follow the steps in #N on this branch → you should see *What should happen* from #N.
 2. Click **<label>** → you should see ...
 <!-- Bugs first: one step per closed bug, repeating its issue's steps.
-     Then the main change, persistence (reload, Clear everything), and regressions.
-     Cover More detail on/off, EN/ES and phone width where touched.
+     Then the main change, persistence (reload, Erase data), and regressions.
+     Cover Explain off/on (shown only with bills loaded), EN/ES and phone width where touched.
      Docs-only: list what to read and what to check. -->
 
 ## Checklist before merge

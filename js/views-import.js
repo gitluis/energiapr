@@ -1,6 +1,6 @@
 /* EnergíaPR — views-import.js: the review page for bills read from PDFs (DESIGN.md §3.2, Q1).
  * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Add N bills".
- * Drafts live only in memory here (ImportView.drafts); "Clear everything" empties them (js/views-settings.js).
+ * Drafts live only in memory here (ImportView.drafts); "Erase data" empties them (js/views-settings.js).
  * Opened by the flow (#/import), not a tab. Reuses the visual system (cards, chips, flags, table).
  * Add / Cancel sit in a bar pinned to the bottom with one note on what Add keeps, the same at both levels (#78).
  */
@@ -28,7 +28,7 @@ registerView('import', {
 });
 
 const ImportView = {
-  drafts: [],   // { key, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' }
+  drafts: [],   // { key, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' | 'notPdf' }
   _seq: 0,
   _saving: false,   // a Save is running: a second click would queue the same bills again (UI.addBills)
 
@@ -56,7 +56,7 @@ const ImportView = {
       return `<section class="card imp-card" data-draft="${d.key}">
         <div class="card-head"><div><h2 class="card-title">${escapeHtml(d.file)}</h2></div></div>
         ${UI.flag(tHtml('import.failed.' + d.failed, { utility: Profile.utility }), 'warn')}
-        <div class="btn-row imp-foot"><button type="button" class="btn" data-remove="${d.key}">${escapeHtml(t('import.remove'))}</button></div>
+        <div class="btn-row imp-foot"><button type="button" class="btn" data-remove="${d.key}">${escapeHtml(t(d.failed === 'notPdf' ? 'import.removeFile' : 'import.remove'))}</button></div>
       </section>`;
     }
     const title = b.period.end ? t('import.billFor', { month: Fmt.monthYear(b.period.end) }) : t('import.billUnknown');

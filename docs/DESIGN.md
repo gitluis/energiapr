@@ -4,7 +4,7 @@
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the definitions panel) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the Word guide) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings.
 
 ---
 
@@ -29,8 +29,8 @@ The audience is a non-technical adult who does not know what a watt is. Every nu
 | **Zero-install, browser-native** | `index.html` + `js/*.js`, CDN libraries only, no build step, no server. |
 | **Nothing leaves the machine** | Bills contain name, address, account number. All parsing and storage is local (IndexedDB/localStorage). No analytics, no uploads, no runtime network calls; reference numbers are committed, cited data (§8). **No AI tab, ever** (owner decision Q12). |
 | **Bilingual** | Every visible string goes through `t(key)`. A first visit opens in Spanish when the browser's first language is Spanish and in English otherwise; the language is then changed in Settings and persisted. |
-| **Hosting** | GitHub Pages from `master` once the owner switches it on (not yet; that site will be public even though the repository is private, and will serve every file on `master`, docs included; bills still never leave the browser), plus opening `index.html` locally, which is how the app runs until then and stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
-| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header switch labelled **More detail** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. A definitions panel (book icon) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
+| **Hosting** | GitHub Pages at the app's own domain, published from `master` on every merge, live at mienergiapr.com since 2026-11-19. Only the files the app loads are published, never docs, tools or per-month samples; the site is public even though the repository is private (for now behind a Cloudflare Access sign-in, a gate rather than secrecy), and bills still never leave the browser. Plus opening `index.html` locally, which stays a supported fallback (pdf.js worker must load on `file://` or fall back to the main thread). |
+| **Simple first, detail on demand** | Each tab opens in the **Simple** view: key numbers, one chart and short notes. A header button labelled **Explain** (Simple \| Detailed, Q18) swaps in the descriptive version: plain sentences, comparisons and method notes. The **Word guide** (a row in the gear menu) defines every term, and tables live behind "Show …" expanders. Layout: `docs/VISUAL-DESIGN.md`. |
 | **No real bill data is committed** | `samples/` is synthetic (see §10). Real bills stay outside the repo and `*.pdf` is git-ignored. No figure from a real bill (consumption, amounts, billing periods) appears in the docs either. `reference/` holds public, cited data only. |
 
 ---
@@ -56,30 +56,31 @@ A printed history is valuable: **one bill can give a year or more of consumption
 |---|---|---|---|
 | **A. PDF upload + client-side text extraction** (recommended) | `pdf.js` from CDN, extract positioned text, regex/anchor parser keyed on the labels defined in the utility's profile | Zero effort for the user; works offline; bills are text PDFs | Parser is coupled to each utility's layout and breaks when the utility changes its bill (it has happened, §7.3); scanned/photographed bills fail |
 | **B. Guided manual entry** | A form mirroring the account-detail section (kWh, days, each rider rate) | Layout-proof; works for any bill | Tedious for 24 bills; typo risk |
-| **C. CSV/JSON import** | Documented schema (§4), spreadsheet template | Power users, bulk | Not "average person" |
+| **C. CSV/JSON import** (removed, #63) | Documented schema (§4), spreadsheet template | Power users, bulk | Not "average person" |
 
-**Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free; C is the export/import of the internal model. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
+**Decision (Q1):** A is the primary path, with **every parsed bill shown in a review card the user confirms** (values pre-filled, editable). B is the fallback the review card already gives for free. C was the export and re-import of the internal model and was removed (#63): bills come in only as PDFs, the user's PDFs are the copy, and adding them again goes through the review card. A file that isn't a PDF is named and turned away. OCR (Tesseract.js) is out of scope for v1. Synthetic PDFs are **not** built (Q2): the owner tests the parser against his own bills locally, which are never committed.
 
-_Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history is not parsed yet (page 4 shows the reading type by colour only, and its text layout is unverified).
+_Built in v0.5.0:_ `js/pdf-text.js` (pdf.js on demand, lines rebuilt by position), `js/parser-luma.js` (labels from the profile, every miss a `parse:<field>` warning), and the review page `#/import` (`js/views-import.js`): one editable card per PDF, an adds-up check, Save / Leave out / Cancel. Saving goes through the same intake and fingerprints as any import (§3.3): the account number is handed over once and never stored, a bill already here is skipped and a changed one asks first. The printed 13-month history (`history13`) is read from the page that carries it, using each text item's position: the page holds two charts (kWh bars, and cost per kWh under them), each with its own row of month labels; the values come out of the text layer grouped by height, so each is paired with the month label nearest to it on the x axis, within its own chart. Its reading type is `unknown` (shown by colour only). When the page can't be read in full, the months that were read are kept and a `parse:history` warning says so; a PDF without that page (a print that leaves it out) gets the same warning and saves without a history.
 
 **What Add keeps.** The button that stores the checked bills says **Add N bills**, not "Save", so it matches the way the flow starts ("Add your bills") and doesn't suggest the PDF itself is stored; the page title, the validation toasts, the Cancel toast ("Nothing was added.") and the toast afterwards ("Added N bills.") use the same verb. Add / Cancel sit in a bar pinned to the bottom of the review page, with one note directly above the buttons: only the numbers shown on the page are saved, in this browser; the PDFs are not kept or uploaded. The note is the same with More detail on or off, because it answers a doubt everyone has at the moment of adding. On phones the bar steps aside while a field is being typed in, so the keyboard doesn't hide the field.
 
 ### 3.3 Data hygiene the importer must do
 
-- **Duplicate detection**: every bill gets two fingerprints (`js/fingerprint.js`), both SHA-256:
+- **Duplicate detection**: every bill gets two fingerprints (`js/bill-hash.js`), both SHA-256:
   - **Bill fingerprint** = utility profile + account key + period start + period end. It answers "is this the same bill?".
   - **Content fingerprint** = kWh + this period's charges + reading type. It answers "is it the same version of that bill?".
   - Same bill, same content → **skipped** ("You already added this bill"). Same bill, different content → the utility corrected or reissued it, so the user is **asked once per import** whether to replace it; "no" (or Esc) keeps what is stored. A bill that starts on the same day as a stored one but ends on another day counts as that bill reissued, never as a second bill for the month. Nothing is ever double counted.
   - Amounts stay out of the bill fingerprint on purpose: a corrected bill would otherwise look like a new bill.
 - **Gap detection**: a gap of more than a week between one bill's end and the next bill's start → a flag on Home naming the missing month(s).
 - **Arithmetic check**: Σ line items must equal this period's charges; each line = kWh × rate within $0.01 rounding. Mismatch → warn (this is also how we catch parser errors).
-- **Multiple accounts**: v1 supports **one account** per workspace and turns away bills whose account key differs from the one already there (Q7). A bill with no account number (a re-imported export, the samples) is taken as belonging to that account. Sample bills are never mixed into the user's own.
+- **Multiple accounts**: v1 supports **one account** per workspace and turns away bills whose account key differs from the one already there (Q7). A bill with no account number (none read from its PDF, the samples) is taken as belonging to that account. Sample bills are never mixed into the user's own.
 - **Redaction (Q14, revised Q24)**: nothing that identifies the customer is stored. At intake the customer name, addresses, account number (whole or in part), meter number and source file name are dropped; only a whitelist of account and meter fields survives (`Fingerprint.ACCOUNT_KEEP`, `METER_KEEP`), so a new identifying field can't be stored by accident.
   - **Account key**: the full account number is read in memory, turned into a key with PBKDF2-SHA-256 (200,000 iterations) and a random salt created in this browser, then discarded. The key only tells one account from another.
-  - **It is a pseudonym, not anonymous data.** Someone holding both the key and the salt could still try every possible account number; the slow derivation makes that expensive, not impossible. So the key, the salt and the fingerprints stay in the browser: exports leave them out, and "Clear everything" deletes them.
+  - **It is a pseudonym, not anonymous data.** Someone holding both the key and the salt could still try every possible account number; the slow derivation makes that expensive, not impossible. So the key, the salt and the fingerprints never leave the browser, and "Erase data" deletes them.
   - A partial number (a last-4) is never keyed or stored: it has too few possibilities to protect.
   - Without Web Crypto (a page served over plain http) no key is derived; the number is still discarded and the bill is treated as having no account number.
 - **Reading type** comes from the marker the bill prints next to the current meter reading (the profile defines the letters: actual, estimated, anything else `unknown`). If the printed history encodes reading type only visually (e.g. by colour), history months default to `unknown` unless another uploaded bill supplies that month's marker.
+- **Printed history vs added bills** (`Calc.history`): a month with its own added bill always uses that bill; another bill's printed history only fills months with no bill of their own, and those months carry kWh and cost per kWh only (no charges, reading type or estimate), so pages that need those (Readings, Costs) leave them out. When the printed histories of two or more bills disagree about a month with no bill of its own, the newest bill whose history covers that month wins, month by month: an older bill still fills the months only its history reaches. A printed history that disagrees with a month's own bill, or with a newer history, is listed and said in the Detailed view; nothing is averaged or guessed. The history goes with its bill: deleting the bill, or Erase data, removes it.
 
 ---
 
@@ -117,8 +118,8 @@ One record per billed period. Money in USD, energy in kWh, rates in $/kWh. Field
                                      //   cancelled: { kwh, amount<0 }, rebilled: { kwh, amount, charges }, net }
                                      //   — the rebilled period REPLACES the original bill; never double-count
   balance: { previous: 322.15, payments: -322.15, adjustments: 0, total: 309.92, deposit: 150.00 },  // total owed, shown separately
-  history13: [ { ym: '2025-02', kwh: 1190, type: 'actual', costPerKwh: 0.2275 }, … ],  // printed history: in the samples;
-                                     //   the PDF parser leaves it empty for now (§12.4)
+  history13: [ { ym: '2025-02', kwh: 1190, type: 'actual', costPerKwh: 0.2275 }, … ],  // printed history (§3.2, §3.3): kWh and cost
+                                     //   per kWh for 13 months; type 'unknown' from a PDF (colour only), set in the samples
   comparison: { sameMonthLastYear: { kwh: 1190, rate: 0.2275 }, prevMonth: { … } },  // printed comparison
   warnings: []                       // reconciliation / parse warnings, shown in the UI
 }
@@ -132,7 +133,7 @@ Rider codes are an **open enum** — the parser keeps any rider line it does not
 
 ## 5. The tabs
 
-Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gear icon, and the PDF review page (§3.2). Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
+Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gear menu, and the PDF review page (§3.2). Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
 
 ### 5.1 Home (Overview)
 
@@ -144,13 +145,13 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
   - "⚠ There is a gap in your bills (missing: …)."
   - "ℹ Fuel cost is **X%** of your bill — the single biggest piece."
   - "ℹ Your utility's prices changed in **<month>**: leaving fuel aside, the same kWh now costs ~**N%** more." (shown once a rate-period change exists in the data; only the latest change, since "new rates since <month>" holds until the next one). **N** prices the first new-period bill's kWh twice, with the last old-period bill's rates and with its own: fixed charge + base energy + every rider **except the fuel and purchased-power riders**. Those two move every quarter anyway, and in the samples a fuel drop hides almost the whole change (+0.3% all-in vs +4.8% without them). The Detailed view says that fuel moved too.
-- Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more.
+- Chart: 24-month kWh bars (actual vs estimated hatched, as on the bill) with the all-in $/kWh line on a second axis and a **vertical "rates changed" marker** at each rate-period boundary — so a price jump is never mistaken for using more. Months with no bill of their own that a bill's printed history covers (§3.3) are drawn as lighter bars, **From your bill's history** in the legend and tooltip, with the printed cost per kWh on the line; the title counts bills only. Simple says so in the footnote; Detailed adds a note saying which bill they come from and any month a history disagrees about.
 - A tiny "What is a kWh?" explainer: *one kWh = running a 1,000-watt appliance (a hair dryer) for one hour.*
 
 ### 5.2 Consumption
 
 - KPIs: average kWh/month, average kWh/day (days-normalised — bills are 29–32 days), highest and lowest month, 12-month trend (linear slope in kWh/month, shown as "rising / flat / falling"). Highest and lowest are by kWh/day and **leave out estimate → catch-up pairs**, which don't show a normal month.
-- kWh a day by bill: one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most (a missing bill keeps an empty slot for each month it leaves out; two bills that end in the same month both get a bar). When older bills are left out, the chart says so (the footnote in Simple, a note in Detailed). Puerto Rico summers are the AC peak, so each AC season (Jun–Oct) shown is shaded. An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high. The bar for the Highest bill is highlighted.
+- kWh a day by bill: one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most (a missing bill keeps an empty slot for each month it leaves out; two bills that end in the same month both get a bar). When older bills are left out, the chart says so (the footnote in Simple, a note in Detailed). Puerto Rico summers are the AC peak, so each AC season (Jun–Oct) shown is shaded. An **estimated bill and its catch-up both count as their combined kWh ÷ combined days**, so one guess doesn't make one month look too low and the next too high. The bar for the Highest bill is highlighted. Months known only from a bill's printed history (§3.3) fill the empty slots and the months before the first bill, as lighter bars at the printed kWh ÷ the calendar month's days (a printed month has no reading dates); they never enter the KPIs, the trend or the year-over-year table.
 - Year-over-year table: each month vs the same month a year earlier.
 - **Tier split (required when the bill prints tiers):** base energy up to the tier threshold vs above it. Show for each bill and as averages **per rate period** (mixing periods would average two different prices):
   - avg kWh in tier 1, avg kWh in tier 2, avg total;
@@ -175,9 +176,9 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 
 Opened from the gear icon, not a tab. Sections, in order:
 
-- **Language**: English or Español, the only place to change it (a first visit follows the browser).
-- **More detail**: on = Detailed, the same setting as the header switch.
-- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills (PDF or .json)** (a PDF is reviewed before it is added; a .json is an EnergíaPR export); **Export** a JSON file (without the account key, salt or fingerprints, §3.3); **Clear everything**, after a confirmation.
+- **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
+- **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
+- **Your data**: what is loaded (example bills or the user's own, with the count); load the example bills; **Add bills** (PDFs only, each reviewed before it is added; any other file is named and turned away, #63); **Erase data**, after a confirmation.
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
 
@@ -203,7 +204,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 
 ## 7. "Why are they allowed to charge riders?" (explainer content)
 
-The structure is generic; the names, laws and contacts come from the profile. Today it reaches the user in two places: the definitions panel (regulator, rider, fuel and purchased-power charges, consumer advocate) and Readings' help card (how to send a reading, and how to object to a bill before its due date). The full explainer belongs to the Costs page (§12.1).
+The structure is generic; the names, laws and contacts come from the profile. Today it reaches the user in two places: the Word guide (regulator, rider, fuel and purchased-power charges, consumer advocate) and Readings' help card (how to send a reading, and how to object to a bill before its due date). The full explainer belongs to the Costs page (§12.1).
 
 1. **Who sets the rates.** Which company operates the grid, which runs generation, who owns the assets, and which **regulator** approves every rate. The utility cannot invent a charge.
 2. **Base rate vs. riders.** The base tariff (fixed charge + energy charges) changes only through a rate case. Costs that move month to month — fuel, purchased power — are recovered through regulator-approved **riders**. They are *pass-throughs*: the utility is supposed to recover exactly what it spent, reconciled periodically (over-collections are credited back, under-collections added).
@@ -320,6 +321,5 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
   Which market series map to which plants is in the LUMA profile (`docs/BILL-FORMATS.md`, Generation mix).
 - **Fuel lag** (§6 for the others): `argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag})`, shown only with ≥ 12 bills.
 - **Rate history per line item** and the **"Why are they allowed to charge riders?"** explainer (§7) in full, on Costs. Costs shows the line items that *exist in at least one bill*, with "—" where absent, annotated "charge ended" / "charge started".
-- **Printed 13-month history** (`history13`): the PDF parser leaves it empty. It needs each text item's x position to pair values with months, and its reading type can only be `unknown` (page 4 shows it by colour only; `docs/BILL-FORMATS.md`).
-- **Overlap check**: a bill's printed history disagreeing with another bill's itemised figure for the same month → flag, prefer the itemised (actually billed) figure. Waits on `history13`.
+- **Bill Preview's note on the printed history**: the page (#68) still says the history isn't read; the field table marks it as used once that copy is updated.
 - **Settings**: a fuel-data version line (with Fuel Check) and a theme choice (only once a dark palette is designed, Q19).
