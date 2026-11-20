@@ -17,6 +17,13 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      summary: { tag: 'fixed', en: 'The + on Add bills is centred on its words on the welcome card too.', es: 'El + de Añadir facturas queda centrado con sus palabras también en la bienvenida.' },
+      lines: [
+        { tag: 'fixed', en: 'The **+** on **Add your bills** on the welcome card sat a little low. It is now centred on the words, like the one in Settings.', es: 'El **+** de **Añade tus facturas** en la bienvenida quedaba un poco bajo. Ahora queda centrado con las palabras, como el de Ajustes.' }
+      ]
+    },
+    {
       version: '0.11.1', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'The + on Add bills lines up with its words.', es: 'El + de Añadir facturas queda alineado con sus palabras.' },
       lines: [

@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-20
+
+### Welcome card and Settings
+- **The plus on Add bills is centred on its label on both buttons** (`index.html`, `.btn.primary .ico`; #175): after #169 the plus on the welcome card's **Add your bills** still sat about half a pixel low, while Settings' **Add bills** was centred. The plus and the text each snap to whole pixels, and where they land depends on each button's own sub-pixel position, so one fixed nudge can't suit every position exactly. The plus is now raised 1.5 px (was 1 px), the middle of the range that centres both buttons: its ink is within about 0.3 px of the capitals' centre on both, at 100 %, 125 %, 150 % and 200 % zoom.
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_plus_centred`): measures the rendered pixels instead of the layout boxes, which missed this (#169's check compared the plus with the line of text, not the letters). A small PNG decoder (`png_pixels`, standard library only) reads the button's screenshot; the plus's ink centre must be within 0.5 device px of the first capital's, counting anti-aliased edge rows by how much ink they hold. On `master` it reports +0.7 px on the welcome card.
+
+---
+
 ## [0.11.1] — 2026-11-20
 
 ### Welcome card and Settings

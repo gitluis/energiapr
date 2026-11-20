@@ -1918,16 +1918,68 @@ def check_bar_labels(got, tag, fails, all_shown=True):
         fails.append(f"{tag} every bar labelled: expected some left out")
 
 
-# the plus on a full-size Add bills: its centre against the label's line box, in px (#169; was ≈ +1.9, the plus sat low)
-PLUS_OFFSET = """s => { const b = document.querySelector(s), i = b.querySelector('.ico').getBoundingClientRect();
-    const r = document.createRange(); r.selectNodeContents(b.lastChild); const t = r.getBoundingClientRect();
-    return (i.top + i.height / 2) - (t.top + t.height / 2); }"""
+def png_pixels(data):
+    """Decodes an 8-bit RGB or RGBA PNG (what Playwright's screenshots are) into (width, height, rows of (r, g, b))."""
+    import struct
+    import zlib
+    pos, idat = 8, b""
+    while pos < len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, colour = struct.unpack(">IIBB", chunk[:10])
+        elif kind == b"IDAT":
+            idat += chunk
+        pos += 12 + n
+    assert depth == 8 and colour in (2, 6), f"unexpected PNG: depth {depth}, colour type {colour}"
+    bpp = 3 if colour == 2 else 4
+    raw, stride, rows, prev = zlib.decompress(idat), w * bpp, [], bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], prev[i - bpp] if i >= bpp else 0
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append([tuple(line[x * bpp:x * bpp + 3]) for x in range(w)])
+        prev = line
+    return w, h, rows
+
+
+def plus_offset(page, sel):
+    """The plus's ink centre minus the first capital's ink centre, in device pixels (+ is low; #169, #175).
+    Measured on the rendered pixels: the white ink inside the blue button, split into runs of columns,
+    the first run being the plus and the second the label's first letter (A in both languages). Each run's
+    top and bottom edges count anti-aliased rows by how much ink they hold, so the result is sub-pixel."""
+    w, h, px = png_pixels(page.locator(sel).screenshot())
+    x0, x1, y0, y1 = h // 4, w - h // 4, int(h * .15), int(h * .85)   # keep clear of the rounded ends
+    bg = px[y0][x0][1]                                                 # the button's blue, green channel
+    cover = lambda x, y: max(0.0, min(1.0, (px[y][x][1] - bg) / (255 - bg)))
+    cols = [x for x in range(x0, x1) if any(cover(x, y) > .1 for y in range(y0, y1))]
+    runs, start = [], cols[0]
+    for a, b in zip(cols, cols[1:] + [None]):
+        if b is None or b > a + 1:
+            runs.append((start, a))
+            start = b
+    def centre(run):
+        row = [max(cover(x, y) for x in range(run[0], run[1] + 1)) for y in range(y0, y1)]
+        ys = [i for i, c in enumerate(row) if c > .1]
+        top, bottom = ys[0] + 1 - row[ys[0]], ys[-1] + row[ys[-1]]
+        return (top + bottom) / 2
+    return centre(runs[0]) - centre(runs[1])
 
 
 def check_plus_centred(page, sel, tag, fails):
-    off = page.evaluate(PLUS_OFFSET, sel)
-    if abs(off) > 0.75:
-        fails.append(f"{tag} the plus on Add bills sits {off:+.1f} px off its label's centre (#169)")
+    off = plus_offset(page, sel)
+    if abs(off) > 0.5:
+        fails.append(f"{tag} the plus on Add bills sits {off:+.1f} device px off the centre of its label's capitals (#175)")
 
 
 def main():
