@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.7] — 2026-11-20
 
 ### Readings
 - **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
