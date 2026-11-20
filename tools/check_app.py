@@ -1685,6 +1685,18 @@ def check_bar_labels(got, tag, fails, all_shown=True):
         fails.append(f"{tag} every bar labelled: expected some left out")
 
 
+# the plus on a full-size Add bills: its centre against the label's line box, in px (#169; was ≈ +1.9, the plus sat low)
+PLUS_OFFSET = """s => { const b = document.querySelector(s), i = b.querySelector('.ico').getBoundingClientRect();
+    const r = document.createRange(); r.selectNodeContents(b.lastChild); const t = r.getBoundingClientRect();
+    return (i.top + i.height / 2) - (t.top + t.height / 2); }"""
+
+
+def check_plus_centred(page, sel, tag, fails):
+    off = page.evaluate(PLUS_OFFSET, sel)
+    if abs(off) > 0.75:
+        fails.append(f"{tag} the plus on Add bills sits {off:+.1f} px off its label's centre (#169)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -1982,6 +1994,7 @@ def main():
                 row = page.evaluate("[...document.querySelectorAll('.set-card .btn-row .btn')].map(b => [b.dataset.action, b.classList.contains('primary')])")
                 if row[:2] != [["import", True], ["samples", False]]:
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Load example bills")
+                check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
@@ -2008,6 +2021,7 @@ def main():
             first = page.evaluate("[...document.querySelectorAll('main .empty .btn-row .btn')].map(b => [b.dataset.action, b.classList.contains('primary')])")
             if first != [["import", True], ["samples", False]]:
                 fails.append(f"[{size}] welcome card buttons are {first}, expected Add bills (blue) then Try with example bills")
+            check_plus_centred(page, "main .empty [data-action=import]", f"[{size} welcome]", fails)
             if page.locator("#level-btn").count():
                 fails.append(f"[{size}] empty header shows Explain with nothing to explain")
             if size == "phone":   # no tag, so the wordmark stays even on a small phone
