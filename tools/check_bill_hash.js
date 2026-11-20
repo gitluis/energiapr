@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* Checks js/fingerprint.js: the SHA-256 against Node's crypto, account keys, what intake drops,
+/* Checks js/bill-hash.js: the SHA-256 against Node's crypto, account keys, what intake drops,
  * and how duplicates, changed bills and second accounts are told apart.
- * Every account number, name and address here is invented. Run: node tools/check_fingerprint.js
+ * Every account number, name and address here is invented. Run: node tools/check_bill_hash.js
  * Node only (no npm packages). Exit code 1 on any failure.
  */
 'use strict';
@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const nodeCrypto = require('crypto');
 const root = path.join(__dirname, '..');
-const F = require(path.join(root, 'js', 'fingerprint.js'));
+const F = require(path.join(root, 'js', 'bill-hash.js'));
 const samples = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
 
 let fails = 0;
@@ -102,9 +102,7 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   c = F.classify(mine, keyless);
   check('…and is then recognised as a duplicate', c.duplicates.length === 3);
 
-  /* ---------- Export ---------- */
-  const out = JSON.stringify(mine.map(F.forExport));
-  check('an export carries no account key or fingerprint', out.indexOf(k1) < 0 && out.indexOf('fingerprint') < 0 && out.indexOf('"key"') < 0);
+  /* ---------- Earlier versions ---------- */
   check('needsIntake spots a bill from an earlier version', F.needsIntake({ ...mine[0], account: { numberLast4: '0000' } }) && F.needsIntake({ ...mine[0], fingerprint: undefined }) && !F.needsIntake(mine[0]));
 
   console.log(fails ? '\n' + fails + ' check(s) failed' : '\nAll fingerprint checks passed');

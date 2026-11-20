@@ -37,7 +37,7 @@ The user never sees the words "Simple" or "Detailed": the default view has no na
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The control is the **Explain** button in the header (§4), a toggle with `aria-pressed`: off is Simple, on is Detailed. It has the size, shape and bold type of **Add bills**, white with a grey outline (`--axis`) when off and the data tag's grey (`--surface-2`) when on, and a light bulb before the label (a flat-shoulder bulb with a filament, 17 px): a grey outline when off; when on, filled bright yellow (`--bulb-lit`) with an orange outline and filament (`--est-line`) and yellow rays (`--sun`). The label stays "Explain" in both states; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same button as a plain action, labelled **Turn on** / **Turn off** (the card is already titled Explain), its bulb lit for Turn on and dark for Turn off (what the click gives, not the current state), with a two-line description of each state (`docs/DESIGN.md` §5.4).
+- The control is the **Explain** button in the header (§4), a toggle with `aria-pressed`: off is Simple, on is Detailed. It has the size, shape and bold type of **Add bills**, white with a grey outline (`--axis`) when off and the data tag's grey (`--surface-2`) when on, and a light bulb before the label (a flat-shoulder bulb with a filament, 17 px): a grey outline when off; when on, filled bright yellow (`--bulb-lit`) with an orange outline and filament (`--est-line`) and yellow rays (`--sun`). The label stays "Explain" in both states; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Erase data. Settings shows the same button as a plain action, labelled **Turn on** / **Turn off** (the card is already titled Explain), its bulb lit for Turn on and dark for Turn off (what the click gives, not the current state), with a two-line description of each state (`docs/DESIGN.md` §5.4).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
@@ -90,7 +90,7 @@ The language is set in the gear menu or in Settings, which are one setting; a fi
 
 **Phones** (760 px and narrower): the header shows the logo, the data tag and a menu button (three lines, × when open), on one line down to 320 px wide. The tag stays beside the menu button so the screen always says whose data it is, with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*), dot, tooltip and screen-reader text; its tooltip lines up with the header's right edge so it never runs off the screen. The menu doesn't repeat the tag. At 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits; with no bills loaded there is no tag, and the wordmark stays. The menu opens the tabs as a list, then **Add bills** and **Explain** on one row (Add bills takes the room it needs, so no label wraps in either language), then the gear menu's rows (Language, Word guide, Settings) as plain rows; the gear itself is not shown. It closes on anything that leaves it: another page, the tab already open, the logo, **Add bills**, **Word guide** or Esc, and keyboard focus goes to the menu button (to the Word guide when that opened).
 
-**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed. Cards have 22 × 26 px padding.
+**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
 ---
 
@@ -123,6 +123,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--est-fill-hover` | `#EBC289` | Estimated, hovered: hatch background (`--est-line` at 30% over `--est-fill`) |
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
+| `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn) |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
 | `--ok-bg` / `--ok-ink` | `#E5F4EA` / `#1D5E33` | Good-news chips ("Nothing carried over", "Actual", credits) |
@@ -131,7 +132,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--sun` | `#F2B53A` | Logo arc only |
 | `--c-base` / `--c-fuel` / `--c-purchased` / `--c-other` / `--c-fixed` | `#2F6DB0` / `#D9542B` / `#16967A` / `#E3A31A` / `#B04A8E` | Charge groups: base energy, fuel rider, purchased-power rider, subsidies and other riders, fixed charge. One colour per piece of the bill on every chart that splits a bill |
 
-Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
+Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
 The charge-group colours are a categorical set, used in the order listed (the bottom of a stacked bar first). That order passed a colour-blindness check of every neighbouring pair (worst: purchased power next to fuel, ΔE 11.5 for deutan vision, against a target of 8) with every colour inside the lightness band; the fixed charge's magenta sits next to base energy's blue only where a doughnut wraps round, and there a 2 px white gap and labelled amounts separate them. `--c-other` (yellow) is under 3:1 on white, so its amounts are always printed next to it. The fuel colour is a red-orange kept clear of the estimated amber (`--est-line`).
 
@@ -228,7 +229,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 |---|---|---|
 | 1 | Eyebrow with the date range and a trend chip ("Rising · last 12 months"). | The average and trend sentences, and the kWh-a-day note. |
 | 2 | **4 stat tiles**: average a month, average a day, highest, lowest (kWh a day, leaving out estimate/catch-up pairs). | 5 tiles (adds the trend), plus a note on the exclusion. |
-| 3 | **Chart card** "kWh a day, by month", footnote "One bar per bill, oldest to newest · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, the smoothing note, and a note when older bills are left out. |
+| 3 | **Chart card** "kWh a day, by month", footnote "One bar per bill, oldest to newest · estimates spread evenly · benchmark" ("One bar per month" when months from a printed history are among the bars, #104). | Subtitle naming the peak and the low, the smoothing note, and a note when older bills are left out. |
 | 4 | **Tier card**: one stacked bar per rate period, each with its chip. | Two comparison cards, one per rate period: stacked bar, a table (kWh, cost, price each) and the premium sentence, then a note that base energy is only part of the price. |
 | 5 | Expander **"Show year over year"**: month, this year, year before, change, note chip. | Adds kWh a day for both years and longer notes. |
 

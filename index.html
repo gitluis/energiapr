@@ -43,6 +43,9 @@
   --est-text: #9A5A06;
   --warn-bg: #FFF3DC;
   --warn-ink: #6B3E00;
+  --danger-ink: #B5474B;  /* Erase data: text */
+  --danger-line: #CF7376; /* Erase data: border */
+  --danger-bg: #FDF2F2;   /* Erase data: hover background */
   --info-bg: #E7F0F9;
   --info-ink: #173F66;
   --ok-bg: #E5F4EA;
@@ -387,8 +390,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .set-card:not(.stack) > div:first-child { flex: 1 1 320px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
-.btn.danger-outline { color: var(--warn-ink); border-color: var(--warn-ink); }
-.btn.danger-outline:hover { background: var(--warn-bg); color: var(--warn-ink); }
+.btn.danger-outline { color: var(--danger-ink); border-color: var(--danger-line); }
+.btn.danger-outline:hover { background: var(--danger-bg); color: var(--danger-ink); }
 .btn.danger { background: var(--warn-ink); border-color: var(--warn-ink); color: var(--on-dark); }
 .btn.danger:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
 .confirm { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--warn-bg); color: var(--warn-ink); }
@@ -637,7 +640,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
 <script src="js/calc.js"></script>
-<script src="js/fingerprint.js"></script>
+<script src="js/bill-hash.js"></script>
 <script src="js/pdf-text.js"></script>
 <script src="js/parser-luma.js"></script>
 <script src="js/db.js"></script>
