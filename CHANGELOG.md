@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-20
+## [0.11.3] — 2026-11-20
 
 ### Welcome card and Settings
 - **The plus on Add bills is centred on its label on both buttons, at every zoom** (`index.html`, `.btn.primary .ico`; #175): after #169 the plus on the welcome card's **Add your bills** still sat about half a pixel low, and from 175 % zoom up it sat over a pixel high on both buttons. Up to 150 % the plus and the text each snap to whole pixels, which pulls the plus about a pixel low; from 175 % up that fades and the font's own geometry rules. So the plus is raised 1.5 px up to 150 % (was 1 px) and 0.375 px from 175 % up, through a `resolution` media query, which browser zoom changes. Measured in Chromium, its ink is within about 0.3 px of the capitals' centre on both buttons at 100 % and from 175 % to 500 %; 125 % and 150 % keep −1.5 px, checked by eye on Windows (Chromium on Linux renders them up to about a pixel off on one button).
