@@ -2,7 +2,7 @@
  *
  * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
  * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
- * before merging, with the CHANGELOG. The page shows the newest 10 versions; the unversioned entry shows as
+ * before merging, with the CHANGELOG. The page shows the newest 15 versions; the unversioned entry shows as
  * "Preview of PR #N" on a pull request's branch and must not reach master (tools/check_app.py).
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), summary (one line for the tip card, with
@@ -13,13 +13,13 @@
 'use strict';
 
 const WhatsNew = {
-  SHOW: 10,
+  SHOW: 15,
   entries: [
     {
       version: null, date: null,
       summary: { tag: 'new', en: "A What's new page: see what changed in each version.", es: 'Una página Qué es nuevo: mira lo que cambió en cada versión.' },
       lines: [
-        { tag: 'new', en: "A **What's new** page, opened from the footer next to the version. It lists what changed in the last 10 versions.", es: 'Una página **Qué es nuevo**, que abres desde el pie de página al lado de la versión. Muestra lo que cambió en las últimas 10 versiones.' },
+        { tag: 'new', en: "A **What's new** page, opened from the footer next to the version. It lists what changed in the last 15 versions.", es: 'Una página **Qué es nuevo**, que abres desde el pie de página al lado de la versión. Muestra lo que cambió en las últimas 15 versiones.' },
         { tag: 'new', en: 'After each update, a blue dot and a short note point you to it once.', es: 'Después de cada actualización, un punto azul y una nota corta te llevan a ella una sola vez.' }
       ]
     },

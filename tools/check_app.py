@@ -1497,7 +1497,7 @@ def check_whats_new(page, base, size, fails):
     version = page.evaluate("appVersion()")
     samples = page.evaluate("State.bills")   # put back at the end (the page reloads meanwhile)
     entries = page.evaluate("WhatsNew.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length, s: !!e.summary, tag: e.summary && e.summary.tag }))")
-    shown = [e for e in entries if e["v"]][:10]
+    shown = [e for e in entries if e["v"]][:15]
     # the data: newest versioned entry is the version in use (the unversioned one is this branch's preview); dates ISO; tags known
     if not entries:
         bad("no entries")
@@ -1536,8 +1536,8 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the footer link did not open the page")
         text = page.inner_text("main")
         rels = page.locator(".wn-rel:not(.wn-preview)").count()
-        if rels != min(10, len(shown)):
-            bad(f"[{lang}] {rels} versions listed, expected {min(10, len(shown))}")
+        if rels != min(15, len(shown)):
+            bad(f"[{lang}] {rels} versions listed, expected {min(15, len(shown))}")
         for e in shown[:rels]:
             if f"v{e['v']}" not in text:
                 bad(f"[{lang}] v{e['v']} missing from the page")
@@ -1550,8 +1550,8 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
             bad(f"[{lang}] a Current version tag with the version still X.Y.Z")
-        want = {"en": ("Current version", "Showing the last 10 versions only.", "Behind-the-scenes work."),
-                "es": ("Versión actual", "Se muestran solo las últimas 10 versiones.", "Mejoras internas.")}[lang]
+        want = {"en": ("Current version", "Showing the last 15 versions only.", "Behind-the-scenes work."),
+                "es": ("Versión actual", "Se muestran solo las últimas 15 versiones.", "Mejoras internas.")}[lang]
         for w in want:
             quiet = w.startswith(("Behind", "Mejoras")) and all(e["n"] for e in shown[:rels])
             current = w in ("Current version", "Versión actual") and not real
@@ -1681,8 +1681,8 @@ def check_whats_new(page, base, size, fails):
                 bad(f"preview card title ({lang}) is {got!r}, not 'Preview of PR #77' (same in both languages)")
         page.evaluate("setLang('en')")
         page.wait_for_timeout(150)
-    if page.locator(".wn-rel:not(.wn-preview)").count() != min(10, len(shown)):
-        bad("the preview card counts toward the 10")
+    if page.locator(".wn-rel:not(.wn-preview)").count() != min(15, len(shown)):
+        bad("the preview card counts toward the 15")
     if has_preview and page.evaluate("parseFloat(getComputedStyle(document.querySelector('.wn-preview')).paddingLeft)") < 8:
         bad(f"preview card has no side padding at {size}")
     page.evaluate("document.documentElement.setAttribute('data-pr', ''); lsSet('whatsNewSeen', appVersion())")

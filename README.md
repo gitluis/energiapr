@@ -16,7 +16,7 @@ Your bills never leave your browser. There's no server, no account and nothing i
 
 ## Status
 
-In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings**, **Settings** and **What's new** (what changed in the last 10 versions, linked from the footer), plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
+In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings**, **Settings** and **What's new** (what changed in the last 15 versions, linked from the footer), plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
 
 The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign-in for now (below). It also runs by opening `index.html` in a browser; either way, choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
 
