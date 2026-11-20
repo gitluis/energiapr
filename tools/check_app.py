@@ -400,7 +400,7 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             fails.append(f"{tag} review field {f} = {got.get(f)!r}, expected {want!r}")
     # The page reads in both languages and levels without missing keys
     stored_note = {"en": "Only the numbers shown on this page are saved in this browser. PDFs were discarded.",
-                   "es": "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF se descartaron."}
+                   "es": "Solo los números que se muestran en esta página se almacenan en este navegador. Los PDF se descartaron."}
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")

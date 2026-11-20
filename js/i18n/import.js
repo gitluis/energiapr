@@ -152,7 +152,7 @@ I18N.add({
     'import.save.one': 'Añadir 1 factura',
     'import.save.other': 'Añadir {n} facturas',
     'import.cancel': 'Cancelar',
-    'import.storedNote': 'Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF se descartaron.',
+    'import.storedNote': 'Solo los números que se muestran en esta página se almacenan en este navegador. Los PDF se descartaron.',
     'import.already': 'Ya habías añadido esta factura. Se va a saltar.',
     'import.differs': 'No es igual a la factura que ya tienes de este período. Se te va a preguntar antes de reemplazarla.',
     'import.needDates': 'Completa el inicio y el fin del período de cada factura antes de añadirlas.',
