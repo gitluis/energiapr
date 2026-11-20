@@ -1875,14 +1875,18 @@ def main():
             ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
             try:
                 load_samples(page, base)
-                page.evaluate("UI.setBills([State.bills[0]], 'sample')")
-                page.wait_for_function("State.bills.length === 1")
-                for lang, want in (("en", "Your only bill"), ("es", "Tu única factura")):
-                    page.evaluate(f"setLang('{lang}'); setDetailLevel('detailed'); UI.go('readings')")
-                    page.wait_for_selector(".read-head .lead")
-                    text = page.inner_text("main") + " " + (page.get_attribute(".tl-row", "aria-label") or "")
-                    if want not in text or re.search(r"\b1 (bills|facturas)\b", text):
-                        fails.append(f"[one bill {lang}] Readings reads {page.inner_text('.read-head .lead')[:80]!r}")
+                page.evaluate("window._allBills = State.bills.slice()")
+                # an actual and an estimated bill, so both one-bill sentences are rendered
+                for kind, wants in (("actual", (("en", "Your only bill was not estimated"), ("es", "Tu única factura no fue estimada"))),
+                                    ("estimated", (("en", "Your only bill was estimated"), ("es", "Tu única factura fue estimada")))):
+                    page.evaluate(f"UI.setBills([_allBills.find(b => b.meter.readingType === '{kind}')], 'sample')")
+                    page.wait_for_function("State.bills.length === 1")
+                    for lang, want in wants:
+                        page.evaluate(f"setLang('{lang}'); setDetailLevel('detailed'); UI.go('readings')")
+                        page.wait_for_selector(".read-head .lead")
+                        text = page.inner_text("main") + " " + (page.get_attribute(".tl-row", "aria-label") or "")
+                        if want not in text or re.search(r"\b1 (bills|facturas)\b", text):
+                            fails.append(f"[one {kind} bill {lang}] Readings reads {page.inner_text('.read-head .lead')[:80]!r}")
             except PlaywrightError as e:
                 fails.append(f"[one bill] Readings could not be checked ({first_line(e)})")
             fails += [f"[one bill] {e}" for e in errors]
