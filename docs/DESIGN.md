@@ -182,6 +182,15 @@ Opened from the gear icon, not a tab. Sections, in order:
 - **Privacy**: "your bills never leave this browser", and what is and isn't stored.
 - **About**: the version and the not-affiliated note.
 
+### 5.5 What's new
+
+Opened from the **What's new** link in the footer, right after the version (`EnergíaPR vX.Y.Z · What's new`), not a tab. It needs no bills and reads the same with Explain on or off, so the header shows no Explain button on it (the setting is untouched and the button returns on the next page). Spanish: **Qué es nuevo**.
+
+- **The list**: the newest 15 app versions, newest first, each with its number, date ("Nov 19, 2026", the same order in Spanish: "Ene 5, 2026") and what the person notices, every line tagged **New**, **Improved**, **Fixed** or **Removed** (icon and label, so colour is never the only signal). The version in use carries a **Current version** tag. A version with nothing visible still counts and shows one line on what the behind-the-scenes work was, e.g. "Behind-the-scenes work: unused code was removed. Nothing changes on screen."; changes with no version (docs, workflows, tools) never appear. A note closes the list: "Showing the last 15 versions only."
+- **Entries** live in `js/whats-new.js`, one per version, in both languages, with a one-line summary for the tip card. Every pull request that changes the app adds its entry at the top, unversioned; the version commit before merging sets its version and date (`CONTRIBUTING.md` §4 and §7). On a pull request's branch the unversioned entry shows above the list as **Preview of PR #N · Not released yet** (the title is the same in Spanish), outside the 15; `tools/check_app.py` fails when the newest versioned entry doesn't match `index.html`.
+- **After a release**: a blue dot after the footer link, and a one-time tip card that points at it, shown once the footer is in view, with the icon of the release's main change, its one-line summary, **See what's new** and ×. Opening the page or closing the card clears both until the next release. The card isn't shown on What's new itself nor on the review page (its Save bar is pinned). Only with the person's own bills loaded: with example bills there is nothing to catch up on. The version someone adds their first bills on counts as seen, so it isn't announced to them then or on later visits; the next release is. Someone whose bills were saved before What's new existed sees it once.
+- **Saved**: one value, the last version seen (`whatsNewSeen`; on a branch, the pull request's number), written with the first own bills, when the page is opened or the card closed, in the browser only, removed by Erase data.
+
 ---
 
 ## 6. Calculations reference
