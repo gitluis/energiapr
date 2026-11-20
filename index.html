@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.10.4" data-pr="">
+<html lang="en" data-version="0.10.5" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -134,19 +134,27 @@ button { font: inherit; color: inherit; }
 .btn.compact .ico, .btn.compact.primary .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .actions { display: inline-flex; align-items: center; gap: 6px; }
-/* Explain: same size and font as Add bills; white with a grey outline when off, the data tag's grey when on. The bulb is an outline when off and lit when on. */
+/* Explain: same size as Add bills; white with a grey outline whether off or on. The bulb is an outline when off and lit when on. */
 .btn.explain { background: var(--bg); color: var(--ink-2); border-color: var(--axis); gap: 5px; padding: 0 14px 0 10px; }
 .btn.explain:hover { background: var(--surface-2); color: var(--ink); }
 .btn.explain .ico { width: 17px; height: 17px; stroke-width: 1.8; top: 0; stroke: var(--muted); }
 .btn.explain .ico .glass { fill: var(--bg); }
 .btn.explain .ico .fil { stroke: var(--axis); stroke-width: 1.3; }
 .btn.explain .ico .ray { stroke: transparent; }
-.btn.explain[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
-.btn.explain[aria-pressed="true"]:hover { background: var(--line-soft); }
+.btn.explain[aria-pressed="true"] { color: var(--ink); }   /* white in both states (#155): only the bulb says on */
+.btn.explain[aria-pressed="true"]:hover { background: var(--surface-2); }
 /* data-lit: the header lights it while on; Settings' Turn on / Turn off lights it to show what the click gives */
 .btn.explain[data-lit="true"] .ico .glass { fill: var(--bulb-lit); stroke: var(--est-line); }
 .btn.explain[data-lit="true"] .ico .fil { stroke: var(--est-line); }
 .btn.explain[data-lit="true"] .ico .ray { stroke: var(--sun); }
+/* Round icon buttons in the header (#155): Explain (bulb) and Add bills (plus), as wide as they are tall; the name shows in a tooltip on hover and keyboard focus (phones: in the label only) */
+.btn.round { position: relative; width: var(--ctl); min-width: var(--ctl); padding: 0; justify-content: center; gap: 0; }
+.btn.compact.round .ico {   /* beats .btn.compact.primary .ico (Add bills is primary, #154) */ width: 18px; height: 18px; stroke-width: 2.6; top: 0; }
+.btn.explain.round .ico { width: 20px; height: 20px; stroke-width: 1.8; }
+.btn.round .tag-tip { left: 50%; transform: translateX(-50%); }
+@media (hover: hover) { .btn.round:hover .tag-tip { display: block; } }
+.btn.round:focus-visible .tag-tip { display: block; }
+.btn.round.is-shut .tag-tip { display: none; }   /* hidden with Esc until the button is left (js/init.js) */
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);
   border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
@@ -205,9 +213,10 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   .header.is-open .tab.is-active .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
   .header.is-open .controls { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
   .nav-sep { display: none; }
-  /* Add bills and Explain share one row (Add bills takes the room it needs); the gear's rows follow as plain rows */
-  .header.is-open .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px 0 10px; }
-  .header.is-open .actions .btn { justify-content: center; }
+  /* Explain and Add bills sit on the right of one row, 44 px round buttons (#155); the gear's rows follow as plain rows */
+  .header.is-open .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 0 10px; }
+  .header.is-open .actions .btn.round { width: 44px; min-width: 44px; min-height: 44px; }
+  .header.is-open .actions .tag-tip { display: none; }   /* no hover on phones; the names are in the labels */
   .header.is-open .gear-btn { display: none; }
   .header.is-open .gear-wrap { display: block; border-top: 1px solid var(--line-soft); padding-top: 6px; }
   .header.is-open .gear-menu { display: block !important; position: static; width: auto; padding: 0; border: 0; box-shadow: none; }
