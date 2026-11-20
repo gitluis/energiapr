@@ -1,36 +1,47 @@
-<!-- Title: vX.Y.Z: Short title. Rules: CLAUDE.md §0, PR layout. Delete any part that doesn't apply.
-     New PRs are drafts unless @gitluis says otherwise. A draft's title is the short title alone, with no version; its Suggested version stays vX.Y.Z, literally, until ready for review (CLAUDE.md §0, Draft PRs). -->
+<!-- Title: vX.Y.Z: Short title, naming the change. A draft's title is the short title alone, with no version. No issue number in the title.
+     Rules: CONTRIBUTING.md. Delete any part that doesn't apply and every comment. -->
 
 **Merge order:** #NN → **#MM (this PR)** → #KK
-<!-- Only when the order matters; otherwise omit -->
+<!-- Required while a Blocked by issue's PR is still open, or when the order matters for another reason; otherwise omit -->
 
 > **Stacked on #NN**
-<!-- Only when stacked; otherwise omit -->
+<!-- Only for a stack @gitluis approved; otherwise omit -->
 
 ## Summary
-What the PR does, in a few lines.
-<!-- Add "Closes #N" when the PR resolves an issue -->
+What the change is, in a few lines. The problem is described in the issue.
 
-**Suggested version:** vX.Y.Z
+**Suggested version:** vX.Y.Z (patch, Z)
+<!-- Keep X.Y.Z until the version is set before merging; name the bump: (patch, Z), (minor, Y) or (major, X). No app files changed: None (no app change) -->
+
+## Issues
+- Closes #N
+- Blocked by #N (open / closed)
+- Related to #N: why it's left out
+<!-- Every related issue, with what this PR does about it. A PR closes an issue fully or not at all. One "Closes" line per issue so GitHub closes each one. -->
 
 ## Root cause
-<!-- Bug fixes only -->
+<!-- Bugs only. One line per issue when this PR closes several. -->
 
 ## What changed
 
 ### Files
 Files touched and what changed in each.
 
+### Design
+The design agreed on a canvas: its link, one line on what was chosen, and the chosen boards.
+<!-- Only when a design was made or agreed for this work; otherwise delete. Desktop and phone, EN and ES where the canvas has them. Fold tall or many images into <details> blocks. Images live on the design-images branch, linked to their commit (CONTRIBUTING.md §4, Images) -->
+
 ### Behavior
-What the user sees or what the app does differently.
-<!-- UI PRs: before/after screenshots, Simple + Detailed, EN + ES -->
+What the user sees or what the app does differently, and where the build differs from the Design above.
+<!-- UI PRs: screenshots of the build, before/after, Explain off + on, EN + ES, from the design-images branch (CONTRIBUTING.md §4, Images) -->
 <!-- Storage changes: what happens to data already saved (kept, migrated, cleared) -->
 
 ### Trade-offs
 Choices made and what they cost.
 
-### Found issues, not fixed yet
-Related problems noticed but left for a later PR.
+### New issues found
+Links to issues filed with a contributor's go, or "None".
+<!-- Proposals wait for that go in one PR comment (or in chat) and are linked here once filed -->
 
 ## Testing
 
@@ -39,30 +50,27 @@ Related problems noticed but left for a later PR.
 
 | Check | Result | Notes |
 |---|---|---|
-| Version matches CHANGELOG, CLAUDE.md and is next after master | ✅ Pass | |
+| Version matches CHANGELOG, index.html, README and CLAUDE.md, and is next after master | ✅ Pass | |
 | ... | | |
+<!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Until the version is set before merging, mark the version check ⏭️ Skipped: "No version yet" ("No app change" when it needs none). -->
 
 ### Not verified
 What the tests couldn't cover (real devices or browsers, real data, external services).
 
-### How to reproduce the bug
-<!-- Bug fixes only -->
-1. One action per step, from a known state on master (or the affected PR/version)
-2. ...
-
-**What goes wrong:** ...
-**What should happen:** ...
-
 ### Manual QA steps
 **Setup:** check out `<branch>`, run `python3 -m http.server 8000` in the repo folder, open http://localhost:8000 in a private window, load `<sample>`.
 
-1. Click **<label>** → you should see ...
-2. ...
-<!-- Main change first, then persistence (reload, Clear everything), then regressions.
-     Cover Simple/Detailed, EN/ES and phone width where touched.
-     Bug fixes: repeat the reproduction steps and show the result is now correct.
+1. Follow the steps in #N on this branch → you should see *What should happen* from #N.
+2. Click **<label>** → you should see ...
+<!-- Bugs first: one step per closed bug, repeating its issue's steps.
+     Then the main change, persistence (reload, Erase data), and regressions.
+     Cover Explain off/on (shown only with bills loaded), EN/ES and phone width where touched.
      Docs-only: list what to read and what to check. -->
 
 ## Checklist before merge
+- [ ] #N: *Done when* is met
 - [ ] Decisions for @gitluis
-<!-- Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked (CLAUDE.md §0, Approval before merging) -->
+<!-- One "Done when" item per closed issue. Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked -->
+
+Session: <link>
+<!-- Claude sessions only (CLAUDE.md §0); otherwise delete -->

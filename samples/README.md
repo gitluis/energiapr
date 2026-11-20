@@ -4,7 +4,7 @@ Synthetic residential bills for developing and testing EnergíaPR without real b
 
 | File | What it holds |
 |---|---|
-| `bills.json` | All 24 bills in one array (what the app's "Try with example bills" button reads, and the answer key for every check) |
+| `bills.json` | All 24 bills in one array (what the app's **Try with example bills** and Settings → **Load example bills** buttons read, and the answer key for every check) |
 | `bills/YYYY-MM.json` | One bill per file, named by the month the period **ends** (as the utility labels bills: the "February bill" covers Jan 11 – Feb 11, from one reading date to the next) |
 | `pdf/YYYY-MM.pdf` | The same bill as an **example PDF**, for trying **Add bills** and the review page without a bill of your own. Every page says "EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO" across the top and carries a large diagonal mark |
 
