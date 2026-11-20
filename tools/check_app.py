@@ -85,7 +85,7 @@ from playwright.sync_api import Error as PlaywrightError, TimeoutError as Playwr
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
 CDN_PDF = re.compile(r"https://cdn\.jsdelivr\.net/npm/pdfjs-dist@[^/]+/build/(pdf(?:\.worker)?\.min\.js)")
-VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "settings", "import"]
+VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "whatsnew", "settings", "import"]   # the header checks after the page loop expect Explain, which What's new hides, so it is not last
 
 BILLS = json.loads((ROOT / "samples" / "bills.json").read_text(encoding="utf-8"))
 LATEST = sorted(BILLS, key=lambda b: b["period"]["start"])[-1]
@@ -442,6 +442,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         if got.get(f) != want:
             fails.append(f"{tag} review field {f} = {got.get(f)!r}, expected {want!r}")
     # The page reads in both languages and levels without missing keys
+    stored_note = {"en": "Only the numbers shown on this page are saved in this browser. PDFs were discarded.",
+                   "es": "Solo los números que se muestran en esta página se almacenan en este navegador. Los PDF se descartaron."}
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
@@ -449,9 +451,24 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             t = page.inner_text("main")
             for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b", t):
                 fails.append(f"{tag} review page ({lang} {level}) shows {bad!r}")
+            # What Add keeps (#78): one note, the same at both levels, in the bar with Add
+            note = page.locator(".imp-actions .imp-stored")
+            if note.count() != 1 or note.inner_text().strip() != stored_note[lang]:
+                fails.append(f"{tag} review page ({lang} {level}) storage note is {note.inner_text() if note.count() else None!r}")
+            elif not page.locator(".imp-actions [data-action=save]").count():
+                fails.append(f"{tag} review page ({lang} {level}) storage note is not in the bar with Add")
+            elif "desktop" in tag and note.evaluate("e => { const s = e.querySelector('span'); return s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5; }"):
+                fails.append(f"{tag} review page ({lang} {level}) storage note wraps on desktop")
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # The bar stays in view at the bottom while the page is scrolled to its top
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(100)
+    box, vh = page.locator(".imp-actions").bounding_box(), page.viewport_size["height"]
+    tall = page.evaluate("document.documentElement.scrollHeight") > vh + 50
+    if tall and (not box or box["y"] < 0 or box["y"] + box["height"] > vh + 1 or box["y"] + box["height"] < vh - 2):
+        fails.append(f"{tag} the Add bar is not pinned to the bottom of the screen at the top of the page ({box}, viewport {vh})")
     # An edit is reflected: change the fixed charge and the bill stops adding up; change it back
     page.fill("[data-f='charges.customer.amount']", "5.00")
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
@@ -464,8 +481,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.dblclick("[data-action=save]")   # a double click saves once (ImportView._saving) and says so
     page.wait_for_function("State.source === 'user' && State.bills.length === 1", timeout=5000)
     page.wait_for_timeout(300)
-    if "Loaded 1 bill" not in page.inner_text("#toast"):
-        fails.append(f"{tag} a double click on Save ends on {page.inner_text('#toast')!r}, not \"Loaded 1 bill\"")
+    if "Added 1 bill" not in page.inner_text("#toast"):
+        fails.append(f"{tag} a double click on Add ends on {page.inner_text('#toast')!r}, not \"Added 1 bill\"")
     saved = page.evaluate("State.bills[0]")
     if saved["id"] != PDF_BILL["id"] or saved["charges"]["current"] != PDF_BILL["charges"]["current"] or saved.get("warnings"):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
@@ -511,6 +528,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.wait_for_timeout(200)
     if "Nothing to check" not in page.inner_text("main"):
         fails.append(f"{tag} empty review page missing its message")
+    if page.locator(".imp-actions, .imp-stored").count():
+        fails.append(f"{tag} the empty review page shows the Add bar or its note")
     junk = pathlib.Path(pdf_path).with_name("junk.pdf")
     junk.write_bytes(text_pdf([["Hello", "Total a pagar $12.00"]]))
     with page.expect_file_chooser() as fc:
@@ -1083,13 +1102,13 @@ def check_import(page, base, fails):
     # Own bills replace the samples; the same file again adds nothing.
     mine = [own(b) for b in BILLS[:6]]
     toast = imp(mine)
-    if count() != 6 or page.evaluate("State.source") != "user" or "Loaded 6 bills" not in toast:
+    if count() != 6 or page.evaluate("State.source") != "user" or "Added 6 bills" not in toast:
         bad(f"own bills: {count()} bills, source {page.evaluate('State.source')}, toast {toast!r}")
     toast = imp(mine)
     if count() != 6 or "already added these 6 bills" not in toast:
         bad(f"same file twice: {count()} bills, toast {toast!r}")
     toast = imp([own(b) for b in BILLS[4:9]])
-    if count() != 9 or "Loaded 3 bills" not in toast or "2 were already here" not in toast:
+    if count() != 9 or "Added 3 bills" not in toast or "2 were already here" not in toast:
         bad(f"overlapping file: {count()} bills, toast {toast!r}")
 
     # Nothing identifying is stored, in either store.
@@ -1147,7 +1166,7 @@ def check_import(page, base, fails):
         "JSON.stringify(State.bills.slice(0, 2).map(b => { const o = Object.assign({}, b); delete o.fingerprint;"
         " o.account = Object.assign({}, b.account); delete o.account.key; return o; }))"))
     toast = imp(no_number + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
-    if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
+    if count() != 10 or "Added 1 bill" not in toast or "2 were already here" not in toast:
         bad(f"bills with no account number: {count()} bills, toast {toast!r}")
 
     # Reload: bills, account key and salt survive, and the same file is still recognised.
@@ -1656,6 +1675,220 @@ TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelec
   return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
 
 
+def check_whats_new(page, base, size, fails):
+    """The What's new page, the footer link, the dot and the tip card (#153), in both languages. Leaves the sample bills loaded."""
+    def bad(msg):
+        fails.append(f"[{size} whats-new] {msg}")
+
+    version = page.evaluate("appVersion()")
+    samples = page.evaluate("State.bills")   # put back at the end (the page reloads meanwhile)
+    entries = page.evaluate("WhatsNew.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length, s: !!e.summary, tag: e.summary && e.summary.tag }))")
+    shown = [e for e in entries if e["v"]][:15]
+    # the data: newest versioned entry is the version in use (the unversioned one is this branch's preview); dates ISO; tags known
+    if not entries:
+        bad("no entries")
+        return
+    real = re.fullmatch(r"\d+\.\d+\.\d+", version) is not None   # a draft still says X.Y.Z (CONTRIBUTING.md §4)
+    if real and shown[0]["v"] != version:
+        bad(f"the newest entry is v{shown[0]['v']}, but the app is v{version}")
+    # an unversioned entry left on master shows up above: the version commit bumps index.html, so the newest versioned entry no longer matches
+    if any(not e["v"] for e in entries[1:]):
+        bad("an unversioned entry that isn't the newest")
+    tags = page.evaluate("[...new Set(WhatsNew.entries.flatMap(e => e.lines.map(l => l.tag).concat(e.summary ? [e.summary.tag] : [])))]")
+    if any(t not in ("new", "improved", "fixed", "removed") for t in tags):
+        bad(f"unknown tags {tags}")
+    if page.evaluate("WhatsNew.entries.filter(e => e.version).some(e => !/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date || ''))"):
+        bad("a versioned entry without an ISO date")
+    if page.evaluate("WhatsNew.entries.some(e => !e.lines.length && !(e.quiet && e.quiet.en && e.quiet.es))"):
+        bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
+    if page.evaluate("WhatsNew.entries.some(e => e.lines.some(l => !l.en || !l.es) || (e.summary && (!e.summary.en || !e.summary.es)))"):
+        bad("a line without both languages")
+
+    page.evaluate("document.documentElement.setAttribute('data-pr', '')")
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        link_text = {"en": "What's new", "es": "Qué es nuevo"}[lang]
+        page.goto(f"{base}#/home")
+        page.wait_for_timeout(200)
+        # footer: label alone in the first span (#144), then the link, then the privacy line
+        label = page.inner_text("#footer span:first-child").strip()
+        if label != f"EnergíaPR v{version}":
+            bad(f"[{lang}] footer label reads {label!r}")
+        if page.inner_text("#footer .footer-link").strip() != link_text:
+            bad(f"[{lang}] footer link reads {page.inner_text('#footer .footer-link').strip()!r}")
+        if page.get_attribute("#footer .footer-link", "href") != "#/whatsnew":
+            bad(f"[{lang}] footer link goes to {page.get_attribute('#footer .footer-link', 'href')!r}")
+        page.click("#footer .footer-link")
+        page.wait_for_timeout(300)
+        if page.evaluate("State.view") != "whatsnew":
+            bad(f"[{lang}] the footer link did not open the page")
+        text = page.inner_text("main")
+        rels = page.locator(".wn-rel:not(.wn-preview)").count()
+        if rels != min(15, len(shown)):
+            bad(f"[{lang}] {rels} versions listed, expected {min(15, len(shown))}")
+        for e in shown[:rels]:
+            if f"v{e['v']}" not in text:
+                bad(f"[{lang}] v{e['v']} missing from the page")
+        dates = page.locator(".wn-rel:not(.wn-preview) .wn-date").all_inner_texts()
+        odd = [d for d in dates if not re.fullmatch(r"[A-Z][a-z]{2} \d{1,2}, \d{4}", d.strip())]
+        if odd:
+            bad(f"[{lang}] version dates not written MMM D, YYYY: {odd[:3]}")
+        cur = page.locator(".wn-rel:has(.wn-current) .wn-ver")
+        if real and (cur.count() != 1 or cur.inner_text().strip() != f"v{version}"):
+            bad(f"[{lang}] the Current version tag is not on v{version} alone")
+        if not real and cur.count():
+            bad(f"[{lang}] a Current version tag with the version still X.Y.Z")
+        want = {"en": ("Current version", "Showing the last 15 versions only.", "Behind-the-scenes work:"),
+                "es": ("Versión actual", "Se muestran solo las últimas 15 versiones.", "Mejoras internas:")}[lang]
+        for w in want:
+            quiet = w.startswith(("Behind", "Mejoras")) and all(e["n"] for e in shown[:rels])
+            current = w in ("Current version", "Versión actual") and not real
+            if w not in text and not quiet and not current:
+                bad(f"[{lang}] page is missing {w!r}")
+        if page.locator(".wn-preview").count():
+            bad(f"[{lang}] the preview card shows on master")
+        if page.locator("#level-btn").count():
+            bad(f"[{lang}] Explain shows on the page")
+        if page.locator("#wn-tip").count():
+            bad(f"[{lang}] the tip card shows on the page itself")
+        if page.get_attribute("#footer .footer-link", "aria-current") != "page":
+            bad(f"[{lang}] the footer link is not marked current on the page")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            bad(f"[{lang}] page scrolls sideways")
+        # every tag chip carries an icon and a label
+        if page.evaluate("[...document.querySelectorAll('.wn-item .chip')].some(c => !c.querySelector('svg') || !c.textContent.trim())"):
+            bad(f"[{lang}] a tag chip lacks its icon or label")
+        # Explain comes back on the next page, as it was
+        page.evaluate("setDetailLevel('detailed')")
+        page.goto(f"{base}#/home")
+        page.wait_for_timeout(200)
+        if page.get_attribute("#level-btn", "aria-pressed") != "true":
+            bad(f"[{lang}] Explain did not come back on, as it was")
+        page.evaluate("setDetailLevel('simple')")
+        # Back returns to the page the link was on
+        page.goto(f"{base}#/readings")
+        page.wait_for_timeout(200)
+        page.click("#footer .footer-link")
+        page.wait_for_timeout(200)
+        page.click("[data-action=wn-back]")
+        page.wait_for_timeout(300)
+        if page.evaluate("State.view") != "readings":
+            bad(f"[{lang}] Back went to {page.evaluate('State.view')!r}, not readings")
+
+    # the dot and the card: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    page.evaluate("localStorage.removeItem('utility-bills.whatsNewSeen'); UI.renderFooter()")
+    if page.locator("#footer .new-dot").count() or page.locator("#wn-tip").count():
+        bad("a first-time visitor (example bills) gets the dot or the card")
+    if page.evaluate("lsGet('whatsNewSeen', null)") is not None:
+        bad("a first-time visitor's seen version is written (Erase data would never leave storage empty)")
+    # first bills added this session: still nothing to catch up on
+    page.evaluate("() => UI.setBills(State.bills.slice(-3), 'user')")
+    page.wait_for_selector(".data-tag.is-yours", state="attached")
+    page.evaluate("UI.renderFooter()")
+    if page.locator("#footer .new-dot").count() or page.locator("#wn-tip").count():
+        bad("someone who added their first bills this session gets the dot or the card")
+    # their next visit, same version: still nothing, since the version they started on counts as seen (#168)
+    if page.evaluate("lsGet('whatsNewSeen', null)") != page.evaluate("UI.whatsNewKey()"):
+        bad("first bills this session don't save the version as seen")
+    page.reload()
+    page.wait_for_function("State.loaded && State.bills.length === 3")
+    page.wait_for_timeout(200)
+    if page.locator("#footer .new-dot").count() or page.locator("#wn-tip").count():
+        bad("someone who added their first bills on this version gets the dot or the card on their next visit")
+    # bills already saved when the app opens, nothing seen yet (from before this feature): once
+    page.evaluate("localStorage.removeItem('utility-bills.whatsNewSeen')")
+    page.reload()
+    page.wait_for_function("State.loaded && State.bills.length === 3")
+    page.wait_for_timeout(200)
+    if not page.locator("#footer .new-dot").count() or not page.locator("#wn-tip").count():
+        bad("someone with bills saved from before this feature gets no dot or card")
+    page.evaluate("lsSet('whatsNewSeen', '0.0.1'); UI.renderFooter()")
+    if not page.locator("#footer .new-dot").count():
+        bad("no dot for a returning visitor with an older seen version")
+    if not page.locator("#wn-tip").count():
+        bad("no tip card for a returning visitor")
+    else:
+        if page.is_visible("#wn-tip") and page.evaluate("document.getElementById('footer').getBoundingClientRect().top > window.innerHeight"):
+            bad("the tip card shows before the footer is in view")
+        page.evaluate("document.getElementById('footer').scrollIntoView()")
+        page.wait_for_timeout(400)
+        if not page.is_visible("#wn-tip"):
+            bad("the tip card stays hidden with the footer in view")
+        else:
+            tip = page.inner_text("#wn-tip")
+            summary = page.evaluate("(WhatsNew.announced() || {}).summary")
+            if summary:
+                if summary["en"].replace("**", "") not in tip:
+                    bad(f"the tip card does not carry the release's summary: {tip!r}")
+                icons = {"new": "star", "improved": "up", "fixed": "check", "removed": "minus"}
+                have = page.evaluate("[...document.querySelectorAll('#wn-tip .wn-tip-title svg path')].map(p => p.getAttribute('d')).join('|')")
+                want = page.evaluate(f"(() => {{ const d = document.createElement('div'); d.innerHTML = UI.icon('{icons[summary['tag']]}'); return [...d.querySelectorAll('path')].map(p => p.getAttribute('d')).join('|'); }})()")
+                if have != want:
+                    bad(f"the tip card's icon is not the {summary['tag']} icon")
+            elif tip:
+                bad("a tip card for a release with no summary")
+            # the card points at the link
+            ax = page.evaluate("parseFloat(getComputedStyle(document.getElementById('wn-tip')).getPropertyValue('--ax')) + document.getElementById('wn-tip').getBoundingClientRect().left")
+            mid = page.evaluate("(r => r.left + r.width / 2)(document.querySelector('#footer .footer-link').getBoundingClientRect())")
+            if abs(ax - mid) > 2:
+                bad(f"the tip card's arrow is {ax - mid:.0f} px off the link")
+            if not page.evaluate("(r => r.right <= window.innerWidth && r.left >= 0)(document.getElementById('wn-tip').getBoundingClientRect())"):
+                bad("the tip card runs off the screen")
+            page.click("#wn-tip [data-action=wn-tip-close]")
+            page.wait_for_timeout(200)
+            if page.locator("#wn-tip").count() or page.locator("#footer .new-dot").count():
+                bad("closing the card leaves the card or the dot")
+            if page.evaluate("lsGet('whatsNewSeen', null) === UI.whatsNewKey()") is not True:
+                bad("closing the card did not mark the version seen")
+    # opening the page clears them too
+    page.evaluate("lsSet('whatsNewSeen', '0.0.1'); UI.renderFooter()")
+    page.click("#footer .footer-link")
+    page.wait_for_timeout(300)
+    # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
+    if page.evaluate("lsGet('whatsNewSeen', null) === UI.whatsNewKey()") is not True or page.locator("#footer .new-dot").count():
+        bad("opening the page did not clear the dot")
+    # the review page never shows the card
+    page.evaluate("lsSet('whatsNewSeen', '0.0.1')")
+    page.goto(f"{base}#/import")
+    page.wait_for_timeout(200)
+    if page.locator("#wn-tip").count():
+        bad("the tip card shows on the review page")
+    # a pull request's branch: "Preview · PR #N · What's new", the preview card, and the dot keyed to the PR
+    page.evaluate("document.documentElement.setAttribute('data-pr', '77'); lsSet('whatsNewSeen', appVersion())")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    if page.inner_text("#footer span:first-child").strip() != "Preview · PR #77":
+        bad("branch footer label is not 'Preview · PR #77'")
+    has_preview = any(not e["v"] for e in entries)
+    if has_preview and not page.locator("#footer .new-dot").count():
+        bad("on a branch with its own entry, the dot does not show for a tester who saw the master version")
+    page.goto(f"{base}#/whatsnew")
+    page.wait_for_timeout(200)
+    if bool(page.locator(".wn-preview").count()) != has_preview:
+        bad(f"preview card on a branch: shown={bool(page.locator('.wn-preview').count())}, entry={has_preview}")
+    if has_preview:
+        for lang in ("en", "es"):
+            page.evaluate("l => setLang(l)", lang)
+            page.wait_for_timeout(150)
+            got = page.inner_text(".wn-preview .wn-ver").strip()
+            if got != "Preview of PR #77":
+                bad(f"preview card title ({lang}) is {got!r}, not 'Preview of PR #77' (same in both languages)")
+        page.evaluate("setLang('en')")
+        page.wait_for_timeout(150)
+    if page.locator(".wn-rel:not(.wn-preview)").count() != min(15, len(shown)):
+        bad("the preview card counts toward the 15")
+    if has_preview and page.evaluate("parseFloat(getComputedStyle(document.querySelector('.wn-preview')).paddingLeft)") < 8:
+        bad(f"preview card has no side padding at {size}")
+    page.evaluate("document.documentElement.setAttribute('data-pr', ''); lsSet('whatsNewSeen', appVersion())")
+    page.evaluate("b => UI.setBills(b, 'sample')", samples)
+    page.wait_for_function("n => State.bills.length === n", arg=len(BILLS))
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+
+
 def check_tag_tip(page, tag, fails, touch=False):
     """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
     and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
@@ -1764,8 +1997,8 @@ def main():
                         text = page.inner_text("main")
                         if not text.strip():
                             fails.append(f"{tag} empty page")
-                        # every page with Detailed content follows the level; only Settings (oneLevel) keeps Simple (#128)
-                        if view != "settings" and f"level-{level}" not in (page.get_attribute("#main", "class") or "").split():
+                        # every page with Detailed content follows the level; Settings and What's new (oneLevel) keep Simple (#128, #153)
+                        if view not in ("settings", "whatsnew") and f"level-{level}" not in (page.get_attribute("#main", "class") or "").split():
                             fails.append(f"{tag} the page does not use the {level} layout")
                         for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b|Infinity", text):
                             fails.append(f"{tag} shows {bad!r}")
@@ -2012,6 +2245,8 @@ def main():
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
+            if "whatsnew" in registered:
+                check_whats_new(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             if charts:
