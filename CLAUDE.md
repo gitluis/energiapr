@@ -123,7 +123,7 @@ energiapr/
     ├── profile-luma.js   ← Facts from the LUMA profile: markers, regulator, channels, printed labels, format dates (no rates)
     ├── pdf-text.js       ← Loads pdf.js on demand (pinned + SRI) and turns a PDF into lines of text per page, plus positioned items
     ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
-    ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months
+    ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months, what-if
     ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers

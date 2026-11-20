@@ -1489,6 +1489,54 @@ TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelec
   return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
 
 
+WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less", "How this is worked out"),
+           "es": ("¿Y si usaras más o menos luz?", "Igual que tu factura", "menos", "Cómo se calcula")}
+
+
+def check_what_if(page, base, size, fails):
+    """Home's What if card (#163): starts at the latest bill, moving the slider reprices it with Calc.whatIf,
+    Back to my bill resets it, Explain adds the how-it's-worked-out note, and nothing is saved."""
+    for lang in ["en", "es"]:
+        for level in ["simple", "detailed"]:
+            tag = f"[{size} {lang} {level} what if]"
+            title, same, less, how = WHAT_IF[lang]
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            page.goto(f"{base}#/home")
+            page.wait_for_timeout(300)
+            if not page.is_visible("#whatif-kwh"):
+                fails.append(f"{tag} the card is not on Home")
+                continue
+            card = page.inner_text(".whatif-card")
+            if title not in card:
+                fails.append(f"{tag} title is not {title!r}")
+            if int(page.input_value("#whatif-kwh")) != LATEST["kwh"]:
+                fails.append(f"{tag} the slider does not start at the latest bill's kWh")
+            if same not in page.inner_text("#whatif-diff") or page.is_visible("#whatif-reset"):
+                fails.append(f"{tag} at the bill's kWh it should say {same!r} with no reset button")
+            if (how in card) != (level == "detailed"):
+                fails.append(f"{tag} the how-it's-worked-out note {'is missing' if level == 'detailed' else 'shows without Explain'}")
+            stored = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))")
+            k = LATEST["kwh"] - 100
+            page.evaluate("k => { const r = document.querySelector('#whatif-kwh'); r.value = k; r.dispatchEvent(new Event('input')); }", k)
+            want = page.evaluate("k => { const w = Calc.whatIf(Calc.analyze(State.bills), k); return [Fmt.money(w.total), Fmt.money(-w.diff)]; }", k)
+            if page.text_content("#whatif-sim-amt").strip() != want[0]:
+                fails.append(f"{tag} what-if total is {page.text_content('#whatif-sim-amt').strip()!r}, not {want[0]!r}")
+            diff = page.inner_text("#whatif-diff")
+            if want[1] not in diff or less not in diff:
+                fails.append(f"{tag} the difference reads {diff!r}, not {want[1]} {less}")
+            if f"{k:,}" not in page.text_content("#whatif-kwh-out"):
+                fails.append(f"{tag} the kWh shown did not follow the slider")
+            if not page.is_visible("#whatif-reset"):
+                fails.append(f"{tag} no Back to my bill button after moving the slider")
+            else:
+                page.click("#whatif-reset")
+                if int(page.input_value("#whatif-kwh")) != LATEST["kwh"] or same not in page.inner_text("#whatif-diff"):
+                    fails.append(f"{tag} Back to my bill did not reset the slider")
+            if page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))") != stored:
+                fails.append(f"{tag} moving the slider wrote to storage")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+
 def check_tag_tip(page, tag, fails, touch=False):
     """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
     and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
@@ -1809,6 +1857,8 @@ def main():
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
+            # What if on Home (#163)
+            check_what_if(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             if charts:

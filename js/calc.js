@@ -224,6 +224,26 @@ const Calc = {
     return out;
   },
 
+  /**
+   * The latest bill priced at another kWh with its own printed rates (#163): the fixed charge stays,
+   * every per-kWh line scales, kWh past the threshold take the tier-2 rate. Built as the bill's own total
+   * plus the change, so at the bill's kWh it is the bill to the cent, and a line with no rate stays as billed.
+   */
+  whatIf(A, kwh) {
+    const r = A.latest;
+    const rates = Calc.ratesOf(r, A.periods);
+    rates.clauses = rates.clauses.filter(c => c.rate != null);
+    const change = Calc.priceAt(rates, kwh, A.threshold) - Calc.priceAt(rates, r.kwh, A.threshold);
+    const total = Calc.round2(r.current + change);
+    return { kwh, billKwh: r.kwh, real: r.current, total, diff: Calc.round2(total - r.current) };
+  },
+  /** Whether the latest bill can be repriced: it has kWh and charges, and its lines add up (CLAUDE.md §4). */
+  whatIfOk(A) {
+    const r = A && A.latest;
+    return !!(r && r.charges && r.charges.customer && r.charges.consumption && r.kwh > 0 &&
+      r.current != null && !Calc.failsReconcile(r.warnings));
+  },
+
   /* ---------- Estimated readings ---------- */
   /**
    * Every estimated bill followed by an actual one is a pair (no threshold, DESIGN.md §5.3).

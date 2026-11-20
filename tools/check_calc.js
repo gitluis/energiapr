@@ -32,6 +32,23 @@ check('corrected bill lists what changed', jan.corrected.changed.length === 1 &&
 const mism = A.rows.filter(r => Calc.priceAt(Calc.ratesOf(r, A.periods), r.kwh, A.threshold) !== r.current);
 check('priceAt(own rates, own kWh) = charges for every bill', mism.length === 0, mism.map(r => r.id).join(', '));
 
+// What if (#163): the latest bill repriced with its own rates.
+{
+  const r = A.latest, at = k => Calc.whatIf(A, k);
+  check('whatIf: at the bill\'s own kWh = the bill\'s charges, diff 0', at(r.kwh).total === r.current && at(r.kwh).diff === 0, at(r.kwh).total + ' vs ' + r.current);
+  const own = A.rows.filter(x => { const B = Object.assign({}, A, { latest: x }); return Calc.whatIf(B, x.kwh).total !== x.current; });
+  check('whatIf: every sample bill, at its own kWh, = its charges', own.length === 0, own.map(x => x.id).join(', '));
+  const rates = Calc.ratesOf(r, A.periods);
+  check('whatIf: 0 kWh leaves only the fixed charge', at(0).total === Calc.round2(r.current - Calc.priceAt(rates, r.kwh, A.threshold) + rates.customer), String(at(0).total));
+  const perKwhAll = rates.t2 + Calc.sum(rates.clauses.map(c => c.rate));
+  check('whatIf: 100 kWh less above the threshold saves 100 × (tier-2 rate + riders), to the cent',
+    r.kwh - 100 >= A.threshold && near(-at(r.kwh - 100).diff, 100 * perKwhAll, 0.01 * (rates.clauses.length + 2)), at(r.kwh - 100).diff + ' vs ' + (-100 * perKwhAll).toFixed(2));
+  const t = A.threshold, perKwh1 = rates.t1 + Calc.sum(rates.clauses.map(c => c.rate));
+  check('whatIf: below the threshold each kWh costs the tier-1 rate + riders', near(at(t).diff - at(t - 100).diff, 100 * perKwh1, 0.01 * (rates.clauses.length + 2)));
+  check('whatIfOk: true on the samples, false when the bill doesn\'t add up or has no kWh',
+    Calc.whatIfOk(A) && !Calc.whatIfOk(Object.assign({}, A, { latest: Object.assign({}, r, { warnings: ['total'] }) })) && !Calc.whatIfOk(Object.assign({}, A, { latest: Object.assign({}, r, { kwh: 0 }) })));
+}
+
 check('threshold read from the bills = 425', A.threshold === 425, String(A.threshold));
 check('two rate periods (F1 → F2)', A.periods.length === 2 && A.periods[0].label === 'F1' && A.periods[1].label === 'F2',
   A.periods.map(p => p.label + ' ' + p.from + '–' + p.to).join(', '));

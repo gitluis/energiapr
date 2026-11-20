@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-20
+
+### Home
+- **What if you used more or less?** (#163; `js/views-home.js`, `js/i18n/home.js`): a new card under the **Last 24 bills** chart. One slider starts at the latest bill's kWh; moving it shows that bill again with more or less electricity, next to the real one as two bars, with the difference as a chip ("$38 less" in green, "$38 more" in amber, "Same as your bill"). **Back to my bill** resets it. With Explain on, a note says how it's worked out: the rates printed on that bill, the fixed charge unchanged, every other charge going up or down with the kWh, kWh past the tier threshold at the higher rate, and that fuel and purchased-power rates change from bill to bill, so it isn't a forecast. Spanish: "¿Y si usaras más o menos luz?", "Volver a mi factura". Works on example bills too. The card isn't shown when the latest bill doesn't add up (its total would start from a wrong figure) or has no kWh. Nothing is saved: the slider starts at the bill's kWh on every visit, so Erase data needs no change.
+- **Styles** (`index.html`, Home's slot): the slider (44 px tall for touch, `--accent`), the two bars (`--bar-light` for the bill, `--bar` for the what-if); on phones each bar sits under its label and amount.
+
+### Technical
+- **`Calc.whatIf(A, kwh)` and `Calc.whatIfOk(A)`** (`js/calc.js`): the latest bill repriced with its own rates through `Calc.ratesOf` and `Calc.priceAt`. It's built as the bill's total plus the change, so at the bill's own kWh it is the bill to the cent, and a line with no per-kWh rate stays as billed. No rates in code (`CLAUDE.md` §4).
+- **Checks:** `tools/check_calc.js` checks that every sample bill reprices to its own charges at its own kWh, that 0 kWh leaves only the fixed charge, that kWh above and below the threshold cost the tier-2 and tier-1 rate plus the riders, and when the card is shown. `tools/check_app.py` checks the card on Home in both languages, with Explain on and off, at desktop and phone width: it starts at the bill, the slider updates the total and the difference as `Calc.whatIf` prices them, Back to my bill resets it, and nothing is written to storage.
+
+### Docs
+- `docs/DESIGN.md` §5.1 and `docs/VISUAL-DESIGN.md` §8.1 describe the card; `CLAUDE.md` §3 lists what-if among `calc.js`'s calculations.
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings
