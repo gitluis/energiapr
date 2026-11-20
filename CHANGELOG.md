@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.9] — 2026-11-20
 
 ### Importing bills
 - **"Add N bills" instead of "Save N bills"** (`js/i18n/import.js`, `js/i18n/core.js`): the review page's button, title ("Check these N bills before adding them"), intro ("…then add them."), empty page, validation toasts and Cancel toast ("Nothing was added.") now say add, as does the Add bills note in Settings ("…before it is added." / "…antes de añadirla.", `js/i18n/settings.js`), matching "Add your bills" where the flow starts, and the toast afterwards says "Added N bills." instead of "Loaded N bills." (ES: Añadir N facturas, "antes de añadirlas", "No se añadió nada.", "Se añadieron N facturas."). "Save" could read as storing the PDF; "Load" sounds technical, and "cargar" also means to upload.
