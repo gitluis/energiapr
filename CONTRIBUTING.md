@@ -78,7 +78,7 @@ Priority and milestone go on the issue only, never on its pull request.
 ### Images: designs and screenshots
 
 - **Designs come first.** A screen is sketched on a design canvas, and the issue and pull request follow once a design is agreed. The agreed boards go in the pull request's **Design** heading, under **What changed**, never in the issue.
-- **Screenshots of the build** go under **Behavior**: before and after, Simple and More detail, English and Spanish, desktop and phone where the change shows.
+- **Screenshots of the build** go under **Behavior**: before and after, Explain off and on, English and Spanish, desktop and phone where the change shows.
 - **Where the images live:** on the `design-images` branch (§3), one folder per issue: `<issue number>/<board>.png` for the design, `<issue number>/screens/<name>.png` for screenshots. Nothing goes on `master`, so the repository and the Pages site don't grow.
 - **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). Only people who can see the repository can see them.
 - **Only the boards that were agreed,** compressed before they're committed. Synthetic data only (`CLAUDE.md` §7): git keeps every image for good, so check each one before committing it.
@@ -89,7 +89,7 @@ Priority and milestone go on the issue only, never on its pull request.
 - **Every new pull request is opened as a draft** unless @gitluis or a collaborator (someone with write access to the repository) says to open it ready for review. A request to "create a PR" means a draft.
 - **A draft has no version.** Its title is the short title alone. Its **Suggested version** is `vX.Y.Z`, written literally, followed by the bump it expects (§7): `vX.Y.Z (patch, Z)`, `vX.Y.Z (minor, Y)` or `vX.Y.Z (major, X)`. Change the bump if the work grows. On its branch, the `CHANGELOG.md` heading is `## [X.Y.Z] — YYYY-MM-DD` and the version in `index.html` is `X.Y.Z`; the version in `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s.
 - **A pull request that changes no app files** (§7, No version) has no version at all. Its **Suggested version** is `None (no app change)`, its `CHANGELOG.md` heading is `## YYYY-MM-DD · #N`, and every version spot stays at `master`'s.
-- **Its own number in the app** (#121): a draft that changes app files gets one more commit right after it's opened, setting `data-pr="N"` on the `<html>` tag in `index.html` to its own pull request number. While its branch is tested, the footer and Settings → About read "EnergíaPR vX.Y.Z · PR #N". A pull request with no app change doesn't set it, since that would change an app file. On `master`, `data-pr` is always empty.
+- **Its own number in the app** (#121): a draft that changes app files gets one more commit right after it's opened, setting `data-pr="N"` on the `<html>` tag in `index.html` to its own pull request number. While its branch is tested, the footer and Settings → About read "Preview · PR #N" (the same in English and Spanish), with no version. A pull request with no app change doesn't set it, since that would change an app file. On `master`, `data-pr` is always empty.
 - **When @gitluis or a collaborator marks it ready for review,** it keeps its `X.Y.Z` placeholders and its short title. It gets its number just before merging (below).
 - Until its version is set, a pull request's automated checks mark the version check ⏭️ Skipped, with "No version yet" ("No app change" when it needs none).
 
@@ -149,7 +149,7 @@ Only @gitluis changes repository settings; any change to a ruleset is recorded h
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-**App files:** what the app loads: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too.
+**App files:** what the app loads: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too. `.github/workflows/deploy-pages.yml` publishes exactly these to GitHub Pages, so a new file or folder the app loads is added to both lists.
 
 **No version:** a pull request that changes no app files, such as docs, `CONTRIBUTING.md`, `CLAUDE.md`, `README.md`, skills, `.github/` (templates and workflows), `tools/` or samples the app doesn't load, gets no version and no tag. Its entry is headed with the merge date and its number instead, with no square brackets, so it's never read as a version:
 

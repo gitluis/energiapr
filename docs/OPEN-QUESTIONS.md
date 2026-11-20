@@ -6,7 +6,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. |
+| Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. _Owner, 2026-11-09 (#63): PDFs only. The `.json` import and Export (.json) are removed; a file that isn't a PDF is named and turned away._ |
 | Q2 | Synthetic sample PDFs? | **No.** Owner tests the parser locally against his own bills (never committed). JSON samples only. |
 | Q3 | Fuel-check framing | **Keep "Fuel Check"** with explicit "what this can / cannot prove" copy. |
 | Q4 | Market series | No preference, so the recommendation applies: **Brent, WTI, No. 6 residual, No. 2 diesel, Henry Hub**, plus **coal (off by default)**. EIA monthly, ~36 months, committed with provenance. |
@@ -14,7 +14,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | Q6 | Reference numbers | **Island-average defaults**, each row cited, user-adjustable hours/day. |
 | Q7 | Accounts per workspace | **One**, with a warning if a second account number appears. |
 | Q8 | Post-July-2026 format | **Verified** on real bills issued after the change. See `docs/BILL-FORMATS.md` (F2). |
-| Q9 | Hosting | No preference, so the recommendation applies: **GitHub Pages from `master` + local `index.html` fallback.** |
+| Q9 | Hosting | No preference, so the recommendation applies: **GitHub Pages from `master` + local `index.html` fallback.** Owner (#116), recorded 2026-11-17: at its **own domain**, so the app has its own origin; owner, 2026-11-18: **mienergiapr.com** is the address, and **mienergiapr.app** (also registered) redirects to it from Cloudflare, since a Pages site takes one custom domain; owner, 2026-11-18: the site sits behind **Cloudflare Access** (email one-time code, allowed emails only) until it is opened to everyone, a gate rather than secrecy since GitHub's servers can be reached directly; published by `.github/workflows/deploy-pages.yml` on every merge, **app files only** (no docs, tools or per-month samples). Switched on 2026-11-19: live at mienergiapr.com behind the sign-in, deployed on every merge while `DEPLOY_PAGES` is `true` (`README.md`, Hosting). |
 | Q10 | Workflow / protection | **Branch-and-PR workflow; protect `master` now.** Done 2026-11-02 by the owner with the ruleset `Block force-push to master` — PR required (0 approvals), conversation resolution required, no force-push, no deletion, no bypass. The repository is **private** on GitHub Pro, which enforces the ruleset on a private repository (since 2026-11-06; see **Decided — 2026-11-06**). |
 | Q11 | Name & versions | **EnergíaPR**, hosted at `github.com/gitluis/energiapr`; 0.x until the first usable release, then 1.0.0. Owner 2026-11-05: until then, a major change bumps the minor version (`CONTRIBUTING.md` §7). Owner 2026-11-16: what 1.0.0 needs is listed in `CONTRIBUTING.md` §7. |
 | Q12 | AI tab | **Never.** |
@@ -37,13 +37,13 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | # | Question | Decision |
 |---|---|---|
 | Q22 | Header, width and chart room | **Revises Q17 and Q18; the level control, the definitions button and the data tag's marker revised again 2026-11-17 (below).** Page 1400 px wide. Compact header: active-tab pill as tall as the logo; the level control is an on/off switch labelled **More detail** ("Más detalle"), so the default view has no name and Detailed is an extra; the definitions button is a book icon beside Settings; the sample banner is gone: the header carries a data tag (**Example bills**, amber dot / **Your bills**, green dot; the count on hover) and an **Add bills** button that becomes **Add more bills** once the user's own bills are loaded; the samples are called "example bills" in all visible text; a menu button on phones; tabs are icon + name, the active one collapsing to its icon; the highest month on Consumption is amber. Charts on Home, Consumption and Readings get more room, and the "New rates" legend swatch is redrawn. Recorded in `docs/VISUAL-DESIGN.md` §4 and §7. |
-| Q23 | Where is the language set, and what is the default? | **In the header's gear menu and in Settings** (revised 2026-11-17, below; was "In Settings only, no header toggle"). **A first visit follows the browser**: Spanish when its first language is Spanish, English otherwise. A saved choice wins afterwards; Clear everything goes back to the browser's language. |
+| Q23 | Where is the language set, and what is the default? | **In the header's gear menu and in Settings** (revised 2026-11-17, below; was "In Settings only, no header toggle"). **A first visit follows the browser**: Spanish when its first language is Spanish, English otherwise. A saved choice wins afterwards; Erase data goes back to the browser's language. |
 
 ## Decided — 2026-11-06 (owner, in chat)
 
 | # | Question | Decision |
 |---|---|---|
-| — | Repository visibility (updates Q9, Q10) | **Private repository on GitHub Pro.** Pro enforces the `master` ruleset on a private repository and allows GitHub Pages from it. Pages isn't switched on yet; once it is, the site will be public and serve every file on `master`, and bills never reach it. Q9 (Pages from `master`) and Q10 (protected `master`) stand. |
+| — | Repository visibility (updates Q9, Q10) | **Private repository on GitHub Pro.** Pro enforces the `master` ruleset on a private repository and allows GitHub Pages from it. Pages is on since 2026-11-19: the site is public and serves the app files on `master` (Q9, updated 2026-11-17; behind a Cloudflare Access sign-in for now, Q9 2026-11-18), and bills never reach it. Q9 (Pages from `master`) and Q10 (protected `master`) stand. |
 | Q24 | Duplicates and what identifies a bill | **Fingerprints, and nothing identifying stored.** A bill fingerprint (utility profile + account key + period start + period end) recognises a bill already added; a content fingerprint (kWh, this period's charges, reading type) tells a corrected or reissued bill from a plain duplicate, and the user is asked before a changed bill replaces the stored one. The account key is derived from the **full account number** (owner's choice over the last 4 digits) with a per-browser salt; the number is discarded. This **replaces Q14**: no last-4, no address hash, no meter number, no file name. The key is a pseudonym, not anonymous, so it never leaves the browser. See `docs/DESIGN.md` §3.3. |
 
 ## Decided — 2026-11-10 (owner, in chat)
