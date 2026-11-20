@@ -26,7 +26,6 @@ I18N.add({
     'shell.yoursTip.one': '1 bill, saved only in this browser',
     'shell.yoursTip.other': '{n} bills, saved only in this browser',
     'shell.add': 'Add bills',
-    'shell.addMore': 'Add more bills',
     'shell.privacy': 'Your bills never leave this browser.',
     'shell.whatsNewDot': 'new since your last visit',
     'shell.tip.title': 'New in EnergíaPR',
@@ -44,7 +43,7 @@ I18N.add({
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
     'toast.samplesFailed': "Couldn't load the example bills. Try reloading the page.",
-    'toast.samplesFile': 'Opened from a file, the browser blocks loading the example bills. Open EnergíaPR from its web address instead.',
+    'toast.samplesFile': 'Opened from a file, the browser blocks loading the example bills. Use "Add your bills" and pick the example PDFs in the samples/pdf folder.',
     'toast.imported.one': 'Loaded 1 bill.',
     'toast.imported.other': 'Loaded {n} bills.',
     'toast.importWarn.one': "1 doesn't add up to the cent and is flagged.",
@@ -156,7 +155,6 @@ I18N.add({
     'shell.yoursTip.one': '1 factura, guardada solo en este navegador',
     'shell.yoursTip.other': '{n} facturas, guardadas solo en este navegador',
     'shell.add': 'Añadir facturas',
-    'shell.addMore': 'Añadir más facturas',
     'shell.privacy': 'Tus facturas nunca salen de este navegador.',
     'shell.whatsNewDot': 'nuevo desde tu última visita',
     'shell.tip.title': 'Nuevo en EnergíaPR',
@@ -174,7 +172,7 @@ I18N.add({
 
     'toast.samplesLoaded': 'Se cargaron {n} facturas de ejemplo. Son inventadas.',
     'toast.samplesFailed': 'No se pudieron cargar las facturas de ejemplo. Intenta recargar la página.',
-    'toast.samplesFile': 'Abierto desde un archivo, el navegador no deja cargar las facturas de ejemplo. Abre EnergíaPR desde su dirección web.',
+    'toast.samplesFile': 'Abierto desde un archivo, el navegador no deja cargar las facturas de ejemplo. Usa «Añade tus facturas» y escoge los PDF de ejemplo en la carpeta samples/pdf.',
     'toast.imported.one': 'Se cargó 1 factura.',
     'toast.imported.other': 'Se cargaron {n} facturas.',
     'toast.importWarn.one': '1 no cuadra al centavo y quedó marcada.',

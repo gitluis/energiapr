@@ -19,6 +19,77 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks** (`tools/check_app.py`): the page in both languages at desktop and phone width (up to 15 versions, every version named, the Current version tag on the version in use, the note, every tag chip with icon and label, no sideways scroll, Explain hidden here and back as it was on the next page, Back to the previous page); the footer link after the label (the label still alone in the first span, #144); the data (newest versioned entry matches `index.html`, ISO dates, known tags, both languages); the dot and card rules (first-time visitor and example bills: nothing written, nothing shown; first bills: nothing, then or on the next visit, with the version saved as seen (#168); bills saved before: once; every version with nothing visible has its note in both languages; the card's text and icon, pointing at the link and inside the screen; closing it or opening the page clears both; never on the review page); on a branch, "Preview · PR #N", the dot keyed to the pull request and the preview card outside the 15. What's new sits before Settings in the page loop, since the header checks after it expect Explain.
 
+## [0.10.8] — 2026-11-20
+
+### Example bills
+- **Example bills as PDFs** (`samples/pdf/2024-11.pdf` … `2026-10.pdf`, new; #64): the 24 example bills also come as synthetic PDFs, so anyone can try **Add your bills** and the review page without a bill of their own. Each is a plain text PDF on US Letter with no logo or utility styling, an invented name, account and meter, **"EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL"** across the top of every page, a large diagonal **EXAMPLE · EJEMPLO** mark and an "Example 1 / 4 · Ejemplo 1 / 4" footer. Each reads back to its sample, adding up to the cent. Page 4 draws the 13-month history where the parser reads it (#141), so every example bill adds its 13 history months like a real bill. "Try with example bills" still loads `samples/bills.json`: instant and offline.
+- **Opened from a file** (`toast.samplesFile`): the message now says to pick the example PDFs in the `samples/pdf` folder (was `samples/bills.json`).
+- **Every example bill prints 13 history months** (`tools/make_samples.py`, `samples/bills.json`, `samples/bills/*.json`; #141): the 12 months before the first period (Nov 2023 → Oct 2024) are invented for the page-4 history only, from their own random stream, so the bills from Nov 2024 to Oct 2025 print 13 months and a full page-1 comparison, as a real bill does. The bills' own figures are unchanged. With all 24 example bills loaded, Home and Consumption show those 12 earlier months as history months.
+
+### Docs
+- **Q2 revised** (`docs/OPEN-QUESTIONS.md`): example PDFs now exist; the owner still tests the parser against his own bills locally. `docs/DESIGN.md` §3.2 and §10, `samples/README.md`, `README.md`, and `CLAUDE.md` §3 (tree), §7 (the `samples/` exception to the `*.pdf` safety net) and §8. `docs/DESIGN.md` §12.4 drops the Bill Preview line (#141).
+
+### Technical
+- **`tools/samplepdf.py`** (new): writes an example PDF from the text `node tools/check_parser.js --print` renders for a bill, with page 4's history drawn at the positions `--items` gives. Deterministic: the same bill always gives the same bytes. `tools/make_samples.py` writes the 24 PDFs after the JSON (the JSON is unchanged).
+- **Checks**: `tools/check_parser.js` prints the page-1 comparison's $/kWh to four decimals, as the bill does, and builds its short-history case from a cut-down bill; `tools/check_calc.js` expects the 12 history months before the first bill. `tools/check_samples.py` fails on any file in `samples/pdf/` that isn't byte for byte one the generator writes, so a real bill can't sit there unnoticed. `tools/check_app.py` reads every example PDF in the browser with pdf.js and the parser, with the positioned items as the app passes them: the text must match what it was made from (watermark lines aside), with no warnings, and the bill's id, period, kWh, reading type, current charges, total, clauses, corrected periods and 13-month history must match its sample.
+
+---
+
+## [0.10.7] — 2026-11-20
+
+### Readings
+- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
+
+### Technical
+- **Unused `--bar-strong` removed** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1, `js/ui.js` comment) — its last user, the Consumption peak bar, moved to `--peak` in v0.7.1, so the token and its `.sw-strong` legend swatch were dead. The swatch-rule test in `tools/check_app.py` uses `--warn-ink` as its dark colour with a hue instead.
+- **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
+- `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
+
+## [0.10.6] — 2026-11-20
+
+### Settings
+- **Erase data keeps the language on screen** (`SettingsView.showCleared` in `js/views-settings.js`, Q23 revised 2026-11-20): Erase data switched the page back to the browser's language and built the message after that, so someone using the app in Spanish got it in English. Now the page and the message stay in the language in use: "Se borraron tus datos de este navegador." It's kept in memory only; the saved language is still deleted, so the next visit opens in the browser's language. Explain still goes back to off. The same holds for a second tab.
+- **A delete that fails puts localStorage back** (`SettingsView.restoreLocal`): Erase data empties localStorage before it deletes the database. When that delete failed, the bills stayed in IndexedDB but the language, level and the localStorage copy of the bills were gone, so a reload came back in English, Simple. Now this page's bills, source and salt are written back, and the language and level if they had been saved, so a reload shows the page as it was.
+- **Tabs without a database connection hear about Erase data** (`js/init.js`): a tab where IndexedDB is blocked keeps its bills only in localStorage and never gets the database's delete notice, so it kept showing the old bills and could save them back. It now listens for another tab removing the stored bills (`storage` event) and shows the cleared state, like any other tab. A tab that gets both signals shows it once (`SettingsView.clearedElsewhere`), whatever the browser's language.
+- No change to what is stored.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message and the page stays Spanish until a reload; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+
+## [0.10.5] — 2026-11-20
+
+### Header
+- **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's, and Esc hides it until the button is left (`js/init.js`); Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
+- **Explain stays white when on**: only the bulb lights up, so switching Explain changes nothing else in the header (it used to take the data tag's grey).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §2 and §4: the round buttons, their order, the tooltip and the phone row.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks the order (Explain, then Add bills), the labels and tooltips in both languages, that both are equal circles, that Explain is white in both states, that switching Explain moves nothing in the header, that Esc hides a tooltip (and still closes the phone menu), and reads Add bills' name from its label.
+
+## [0.10.4] — 2026-11-20
+
+### Header, Home, Settings
+- **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: one rule for Add bills.
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-19 decision (Add bills always blue, revises Q22).
+
+### Technical
+- **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
+
+## [0.10.3] — 2026-11-20
+
+### Technical
+- **Samples follow LUMA's period convention** (`tools/make_samples.py`, `samples/`): each period now starts on the previous bill's reading date, so consecutive bills share a date, and `days` counts the days between the two dates, as the owner's real bills do (`docs/BILL-FORMATS.md`, Layout differences recorded). Every start date and bill id moves one day earlier (`bill_2025-12-13` → `bill_2025-12-12`, …); no kWh, rate, amount, day count or other figure changes, because the old inclusive count equals the new one. `parserVersion` is now `sample-1.4`.
+- **Calculations** (`js/calc.js`): a corrected period with no original bill stands in with the days between its dates, not one more; the missing days between two bills are the days between one's end and the next's start (0 when they share a date). Gaps are still flagged after more than a week.
+- **Checks**: `tools/check_calc.js` uses the new ids and checks a stand-in's days; `tools/check_parser.js` renders the samples' own start in the LUMA layout.
+
+### Docs
+- `docs/DESIGN.md` §4 (example id and start) and §10, `samples/README.md` (coverage Oct 11 2024 → Oct 11 2026), `docs/BILL-FORMATS.md` (the differences table now lists the samples and `js/calc.js` as done).
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings
