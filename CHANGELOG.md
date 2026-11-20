@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.4] — 2026-11-20
 
 ### Header, Home, Settings
 - **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
