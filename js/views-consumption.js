@@ -24,7 +24,7 @@ const ConsumptionView = {
     if (ConsumptionView._dataOf === A) return ConsumptionView._data;
     const trend = Calc.trend(A.rows, A.pairs);
     const kpis = Calc.kpis(A.rows, A.pairs);
-    const line = Calc.timeline(A.rows, A.pairs, ConsumptionView.MAX_MONTHS);
+    const line = Calc.timeline(A.rows, A.pairs, ConsumptionView.MAX_MONTHS, A.history);   // printed-history months fill the gaps (#104)
     // The amber bar is the Highest tile's bill, so the tile and the chart always agree
     // (-1 when it isn't on the chart: older than the latest months, or no Highest at all).
     const peakIdx = kpis.highest ? line.findIndex(s => s.row === kpis.highest) : -1;
@@ -112,10 +112,12 @@ const ConsumptionView = {
   /* ---------- 3. kWh a day, by month ---------- */
   seasonCard(A, d) {
     const legend = [{ label: t('unit.kwhDay'), kind: 'bar' }];
+    const hist = d.line.filter(s => s.history);
+    if (hist.length) legend.push({ label: t('status.history'), kind: 'light' });
     if (d.peakIdx >= 0) legend.push({ label: t('cons.legend.peak'), kind: 'peak' });
     if (d.runs.length) legend.push({ label: t('cons.legend.season'), kind: 'season' });
     if (d.bench) legend.push({ label: t('cons.legend.bench'), kind: 'dash' });
-    const foot = [t('cons.foot.perBill'), d.clipped ? t('cons.foot.latest', { n: ConsumptionView.MAX_MONTHS }) : null,
+    const foot = [t(hist.length ? 'cons.foot.perMonth' : 'cons.foot.perBill'), hist.length ? t('history.foot', { n: hist.length }) : null, d.clipped ? t('cons.foot.latest', { n: ConsumptionView.MAX_MONTHS }) : null,
       A.pairs.length ? t('cons.foot.spread') : null,
       d.bench ? t('cons.foot.bench', { kwh: Fmt.num(d.bench.row.kwhPerMonth), years: ConsumptionView.benchYears(d.bench) }) : null].filter(Boolean).join(' · ');
     let notes = '';
@@ -126,6 +128,7 @@ const ConsumptionView = {
         notes += `<div class="note"><h3>${escapeHtml(t('cons.note.latest.title', { n }))}</h3><p>${escapeHtml(t('cons.note.latest.text', { n }))}</p></div>`;
       }
       if (A.pairs.length) notes += `<div class="note"><h3>${escapeHtml(t('cons.note.spread.title'))}</h3><p>${escapeHtml(t('cons.note.spread.text'))}</p></div>`;
+      if (hist.length) notes += UI.historyNote(A, hist.map(s => s.history), t('cons.note.history.days'));
       if (d.bench) {
         notes += `<div class="note"><h3>${escapeHtml(t('cons.note.bench.title'))}</h3><p>${escapeHtml(t('cons.note.bench.text', { kwh: Fmt.num(d.bench.row.kwhPerMonth), day: Fmt.num(d.bench.perDay, 1) }))}
           <a href="${escapeAttr(d.bench.row.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('cons.note.bench.source', { years: ConsumptionView.benchYears(d.bench) }))}</a>${d.bench.row.url2
@@ -140,7 +143,7 @@ const ConsumptionView = {
       title: t('cons.season.title'),
       subtitle: isDetailed() && pl ? escapeHtml(t('cons.season.sub', pl)) : '',
       legend,
-      bodyHtml: UI.chartBox('cons-season', pl ? t('cons.season.aria', pl) : t('cons.season.title'), 380,
+      bodyHtml: UI.chartBox('cons-season', pl ? t(hist.length ? 'cons.season.ariaMonths' : 'cons.season.aria', pl) : t('cons.season.title'), 380,
         d.line.length * ConsumptionView.SLOT_PX + ConsumptionView.AXIS_PX),
       footnote: isDetailed() ? '' : escapeHtml(foot),
       notesHtml: notes
@@ -162,7 +165,7 @@ const ConsumptionView = {
         labels: yms.map(ym => Fmt.monthYear(ym)),
         datasets: [{
           data: vals,
-          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--peak') : ChartKit.css('--bar'))),
+          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--peak') : (line[i].history ? ChartKit.css('--bar-light') : ChartKit.css('--bar')))),
           borderRadius: 5, maxBarThickness: 64
         }]
       },
@@ -177,7 +180,7 @@ const ConsumptionView = {
         plugins: {
           tooltip: { filter: item => item.raw != null, callbacks: {
             title: items => Fmt.monthYear(yms[items[0].dataIndex]),
-            label: item => ' ' + Fmt.num(item.raw, 1) + ' ' + t('unit.kwhDay') } },
+            label: item => ' ' + Fmt.num(item.raw, 1) + ' ' + t('unit.kwhDay') + (line[item.dataIndex].history ? ' · ' + t('status.history') : '') } },
           epBands: { bands },
           epBarValues: { datasetIndex: 0, format: v => Fmt.num(v, 1), first: peakIdx },
           epHLine: d.bench ? { value: d.bench.perDay, label: t('cons.benchLabel', { v: Fmt.num(d.bench.perDay, 1) }) } : {}

@@ -83,7 +83,7 @@ Reply on every thread this review posted, then resolve it, because the ruleset b
 
 Don't resolve threads someone else started, or an earlier review's. If any is still open, it blocks the merge: list it in the report.
 
-One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/fingerprint.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
+One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/bill-hash.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
 
 ## 3. Update the PR description in place
 
@@ -102,7 +102,7 @@ Update the PR's `CHANGELOG.md` entry if the fixes changed what it describes.
 
 1. Run the app as the Manual QA **Setup** line says, in a fresh browser profile. If the sandbox blocks the CDN, serve Chart.js and pdf.js locally (`tools/check_app.py --chartjs`, `--pdfjs`) and say so under Environment.
 2. Load sample bills only. Never load @gitluis's own bills, and never post anything that shows them.
-3. Follow every Manual QA step exactly as written. Cover More detail off and on, English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
+3. Follow every Manual QA step exactly as written. Cover Explain off and on (the button shows only once bills are loaded), English and Spanish, and phone width wherever the PR touches them. Check each result against what the step says you should see.
 4. Some steps you may not carry out: one that starts a skill (`/new-issue`, `/draft-pr` or `/review-qa`, which would file an issue, open a pull request or merge one), or one that needs @gitluis's own bills, a real device or his judgement. Don't skip them silently. Desk-check each against the files it depends on (a skill's `SKILL.md`, `CONTRIBUTING.md`, `CLAUDE.md`) and the facts you can look up (whether that issue or PR exists, whether it's a draft), mark it ⏭️ Skipped, and say in Notes why and what you checked. If the desk check shows the step can't give what it says you should see, mark it ❌ Fail instead and describe why.
 5. Take a screenshot of every failure. Screenshots stay in this Claude Code session: show each one in your report, and never commit or upload them.
 6. Post one PR comment:

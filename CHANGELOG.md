@@ -52,6 +52,100 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`docs/VISUAL-DESIGN.md`**: §8.4 Costs, four Costs charts in §7, the charge-group colours in §5.1.
 - **`docs/OPEN-QUESTIONS.md` Q20**: Costs, Fuel Check and Big Consumers are built from the existing system and approved in their PRs; the Costs design is locked (2026-11-09).
 
+## [0.10.2] — 2026-11-19
+
+### Settings
+- **"Clear everything" is now "Erase data"** (#148; `js/i18n/settings.js`): the button in **Your data** names what it removes. Spanish **Borrar todo** is now **Borrar datos**. The words around it follow: the confirm reads "This erases all bill data and settings saved in this browser. It can't be undone." (ES "Esto borra todos los datos de facturas y la configuración guardados en este navegador. No se puede deshacer.") and its button is **Erase data** (was "Delete everything"); the toasts say "Your data was erased from this browser." (ES "Se borraron tus datos de este navegador."), also when it was done in another tab; the "close your other tabs" and "could not be" messages say erasing/erased; Settings → Privacy says "Erase data" removes your bills. What the button erases is unchanged.
+- **The Erase data button is a soft red** (`index.html`, new tokens `--danger-ink` `#B5474B`, `--danger-line` `#CF7376`, `--danger-bg` `#FDF2F2`): text and border in red, a pale red background on hover, instead of the amber used for warnings. Text contrast 5.3:1 on white, 4.8:1 hovered; the border 3.3:1. The confirm under it stays amber.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 lists the three new colours.
+- `CLAUDE.md` §4 and §7, `docs/DESIGN.md`, `docs/VISUAL-DESIGN.md`, `docs/OPEN-QUESTIONS.md` (Q23), the pull request template and code comments use the new name. Code names such as `DB.clearAll()` stay. Older entries in this changelog keep the name they shipped with.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks that the button and its confirm read **Erase data** / **Borrar datos**; its messages use the new name.
+
+## [0.10.1] — 2026-11-19
+
+### Fixed
+- **The app opens with an ad blocker on** (#146): ad-block lists block any file named `fingerprint.js`, because the name usually means a browser-fingerprinting tracker. Ours only hashes each bill to catch duplicates, but without it the boot stopped and the page stayed blank: no Home, no Add bills, no Explain. The file is now `js/bill-hash.js`. Its object keeps the name `Fingerprint`, since blockers match file names, not code, and saved bills keep their `fingerprint` field, so nothing stored changes.
+- **A file that doesn't load says so** (`js/init.js`, `shell.blocked` in `js/i18n/core.js`): when one of the app's files is missing at start (an ad blocker, a dropped connection), the page shows "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page." instead of staying blank. In Spanish when the visitor's language is Spanish; in both languages when the translations are what's missing. Chart.js alone missing doesn't stop the app: it opens as before, without the charts.
+
+### Docs
+- `CLAUDE.md` §3, §7 and §8, `docs/DESIGN.md` §3.3 and `.claude/skills/review-qa/SKILL.md`: the new file names, and the rule that no file the site serves may be named like a tracker.
+
+### Technical
+- **Checks**: `tools/check_fingerprint.js` is now `tools/check_bill_hash.js`. `tools/check_app.py` blocks a file the way an ad blocker does (`bill-hash.js`, `ui.js`, `views-import.js`, the shell's translations, `core.js`) and expects the notice, in the right language, instead of a blank page, and with only Chart.js blocked expects the app to open; and it fails when a file the site serves has a name ad-block lists match (fingerprint, analytics, track, beacon, telemetry, advert, ad or ads).
+
+## [0.10.0] — 2026-11-19
+
+### Import
+- **The 13-month history printed on each bill is read** (#104, `ParserLuma.history` in `js/parser-luma.js`, `PdfText.itemsOf` in `js/pdf-text.js`, `UI.openImport` in `js/ui.js`): page 4's two charts (kWh bars, and cost per kWh under them) are read from the text layer by position, each value paired with the nearest month label of its own chart, for both bill formats (layout verified on real bills of both formats, without committing or quoting them). `history13` now holds 13 months (`ym`, `kwh`, `costPerKwh`, type `unknown`: the colour that marks the reading type doesn't reach the text). When the page can't be read in full, the months read are kept and the review page says so (`import.warn.parse:history`); a PDF without page 4 gets the same warning and saves without a history. Bills saved before this change carry no history; re-adding the PDF adds it to the bill already saved (`UI._addNow`: the content fingerprint doesn't cover the history, so the bill counts as already here and only its history is filled in, with a toast saying so, `toast.historyAdded`).
+
+### Home, Consumption
+- **Months from a printed history** (`Calc.history`, `Calc.historyRow`, `Calc.timeline` in `js/calc.js`; `UI.historyNote` in `js/ui.js`; `js/views-home.js`, `js/views-consumption.js`; `status.history`, `history.*` in `js/i18n/core.js`, `cons.note.history.days` in `js/i18n/consumption.js`): with one bill added, the 12 months before it appear on Home's chart and Consumption's **kWh a day, by month** as lighter bars (`--bar-light`), **From your bill's history** / **Del historial de tu factura** in the legend and tooltip. Home's title and the price line count only bills; Consumption draws a printed month at its kWh ÷ the calendar month's days and keeps it out of the KPIs, trend and year-over-year table. With printed months among its bars, Consumption's footnote says "One bar per month" and its chart label "for each month" (`cons.foot.perMonth`, `cons.season.ariaMonths`). Simple says so in the footnote; with Explain on, a note names the bill the months come from. A month with its own bill always uses the bill; among printed histories, the newest bill's wins, month by month; a disagreement either way is listed in that note. Readings and Costs leave history months out. The history goes with its bill: deleting it, or Clear everything, removes the months.
+
+### Docs
+- `docs/DESIGN.md` §3.2, §3.3, §4, §5.1, §5.2 and §12.4; `docs/BILL-FORMATS.md` (page 4: how the values are paired, and what's assumed rather than verified); `CLAUDE.md` §3, §4 and §8.
+
+### Technical
+- **Checks**: `tools/check_parser.js` renders page 4 as positioned items (labels on one row, the year on the first and last, values listed by bar height, cents or dollars, a decoy figure above the heading and y-axis ticks left of the bars) and round-trips every sample with a 13-month history; `tools/check_calc.js` covers the newest-wins and bill-wins rules, the timeline fill and the month lengths; `tools/check_app.py` pushes a test PDF with that page through pdf.js and the review page (and one without page 4, which warns and still saves), then checks Home and Consumption with one bill, two bills a year apart, a disagreeing history, deletion and Clear everything, in both languages and levels, desktop and phone. New `tools/check_history_local.js` for the owner's real bills: pass/fail per file and whether overlapping months agree across bills, never a figure.
+
+## [0.9.0] — 2026-11-19
+
+### Adding bills
+- **PDFs only** (`UI.openImport`, `UI.importFiles` in `js/ui.js`; #63): bills come in only as the PDF the utility sends. The file picker offers PDFs only, and the `.json` way in (`UI.importText`, a bill list or an app export) is removed. "Add your bills (PDF or .json)" is now "Add your bills" on the first screen and in Settings.
+- **A file that isn't a PDF is named and turned away** (`js/i18n/import.js`, `js/views-import.js`): chosen or dropped on its own, a message says "“notes.json” isn't a PDF. Only bills in PDF format can be added." (or "None of these 2 files is a PDF…"). Chosen together with PDFs, the PDFs are read as usual and the other file gets its own card on the review page saying it was skipped, with a **Remove** button (`import.removeFile`; ES **Eliminar**). Before, a `.json` file was imported and any other file was ignored with "No PDF or .json file was chosen."
+
+### Settings
+- **Export (.json) removed** (`js/views-settings.js`, `Fingerprint.forExport` in `js/fingerprint.js`; #63): export existed only to be re-imported, and the bill PDFs already do that job, through the review page. The Data note and the Clear everything warning drop their export wording; the warning ends at "It cannot be undone.", since the app never keeps the PDFs. Bills already saved in a browser are kept as they are.
+- **Opened from a file** (`toast.samplesFile`): the message no longer suggests adding `samples/bills.json`; it says to open EnergíaPR from its web address.
+
+### Docs
+- `docs/DESIGN.md` §3.2 (option C removed), §3.3 and Settings; `docs/OPEN-QUESTIONS.md` Q1; `CLAUDE.md` §4, §6 (no export file names) and §8.
+
+### Technical
+- **Checks**: `tools/check_app.py` adds bills through `UI.addBills` instead of `UI.importText`; new checks that the picker accepts PDFs only, that a `.json` file alone (English) and two non-PDF files (Spanish) are named and turned away without opening the review page, and that a `.json` chosen with a PDF gets a skipped card. The export checks there and in `tools/check_fingerprint.js` are retired; the bills-with-no-account-number check now builds them directly.
+
+---
+
+## [0.8.3] — 2026-11-19
+
+### Settings
+- **"Preview · PR #N" on a pull request's branch** (#144, `appLabel()` in `js/core.js`, `shell.preview` in `js/i18n/core.js`, replacing `shell.pr`): while `data-pr` holds a number, the footer and Settings → About read only `Preview · PR #N`, with no app name and no version, the same in English and Spanish. A branch's version is set only just before merging, so the version it showed was `master`'s and could mislead testers. On `master` both still read "EnergíaPR vX.Y.Z". How `data-pr` is set and cleared is unchanged.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts): a branch's footer and Settings → About read "Preview · PR #N" (the same in English and Spanish), with no version.
+- **The app is live** (#129 follow-up): `README.md` (Status links mienergiapr.com; Hosting says the steps were done on 2026-11-19 and how to let someone in), `CLAUDE.md` §2, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9, repository-visibility row) and the comment at the top of `.github/workflows/deploy-pages.yml` no longer say hosting is off.
+- `README.md`: the version line drops "(in development)"; 0.x versions are official releases too (`CONTRIBUTING.md` §7).
+
+### Technical
+- **Checks** (`tools/check_app.py`): with `data-pr` set, the footer label and a line of Settings → About read exactly `Preview · PR #N`, with no version, in both languages and levels, at desktop and phone width; without it they read "EnergíaPR vX.Y.Z" and contain no "PR #".
+
+## 2026-11-19 · #129
+
+### Technical
+- **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder or a pull request number (`data-pr`). The custom domain is set in Settings → Pages, so the workflow doesn't name it. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
+
+### Docs
+- `README.md` (new **Hosting** section with the owner's one-time steps, the Access bypass that lets certificate renewals through, and what to do if GitHub still can't renew behind the proxy), `CONTRIBUTING.md` §7 (the app files are also the deploy list), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published. Q9 records the owner's choices: mienergiapr.com, with mienergiapr.app redirecting to it, and a Cloudflare Access sign-in in front of the site for now (README's Hosting steps say how and in what order).
+
+## [0.8.2] — 2026-11-18
+
+### Settings
+- **Settings no longer moves when Explain is switched** (#128, `js/ui.js`, `js/views-settings.js`): turning Explain on raised the space between page sections from 24 to 28 px on every page, so the Settings cards dropped 4 px with nothing new to show. A page can now say it reads the same at both levels (`oneLevel` in `registerView`); Settings does, so it keeps the Simple spacing. Pages with Detailed content are unchanged.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: a page with no Detailed content keeps the 24 px gap.
+
+### Technical
+- **Checks** (`tools/check_app.py`): at desktop and phone width, the first Settings card stays put on the page when Explain is switched, and every other page still follows the level (`level-simple` or `level-detailed` on `#main`). The comment on `registerView` says `oneLevel` sets the layout only, so a `oneLevel` page must not use `isDetailed()` or `tl()`.
+
+## 2026-11-18 · #143
+
+### Workflow
+- **Explain, not More detail, in the workflow docs** (`.github/pull_request_template.md`, `CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`): screenshots, issue forms and QA now ask for Explain off and on, the button that replaced the More detail switch in #140 (#142). The QA hints note that the button shows only once bills are loaded, and the bug form also names its Spanish label, *Explicar*.
+
 ## [0.8.1] — 2026-11-18
 
 ### Settings

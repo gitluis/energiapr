@@ -1,13 +1,24 @@
 /* EnergíaPR — init.js: boot. Loaded last. */
 (function boot() {
   'use strict';
+  // A file of the app that didn't load (an ad blocker, a dropped connection) would leave a blank page: say so instead (#146).
+  // Read each name inside try, not with window[name]: the app's globals are const, which aren't properties of
+  // window, and a file that threw before its const ran (views-settings.js without ui.js) leaves the name unreadable.
+  // Not Chart: without Chart.js the app still opens, with the charts left out (ChartKit.make). Not the page views
+  // either: a page that didn't register is left out of the tabs. ImportView and SettingsView are called directly.
+  const parts = [() => State, () => I18N, () => Profile, () => Calc, () => Fingerprint, () => PdfText,
+    () => ParserLuma, () => DB, () => UI, () => ChartKit, () => ImportView, () => SettingsView];
+  const loaded = get => { try { return get() !== undefined; } catch (e) { return false; } };
+  const shellText = () => typeof I18N !== 'undefined' && !!(I18N.dict.en || {})['shell.blocked'];   // js/i18n/core.js
+  if (!parts.every(loaded) || !shellText()) { showBlocked(); return; }
+
   State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
   State.detailLevel = lsGet('detailLevel', 'simple') === 'detailed' ? 'detailed' : 'simple';
   document.documentElement.lang = State.lang;
   ChartKit.applyDefaults();
 
   Bus.on('settings', () => UI.render());
-  // Clear everything in another tab: show the cleared state here, so this tab can't save the old bills back.
+  // Erase data in another tab: show the cleared state here, so this tab can't save the old bills back.
   Bus.on('db-deleted', () => SettingsView.showCleared('set.data.clearedElsewhere', 'info'));
   window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
   document.addEventListener('keydown', e => {
@@ -47,7 +58,7 @@
   };
   document.addEventListener('focusout', unshut);
   document.addEventListener('mouseout', unshut);
-  // A PDF or .json dropped anywhere on the page is added, instead of the browser opening it.
+  // A file dropped anywhere on the page is added, instead of the browser opening it.
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', e => {
     if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
@@ -72,4 +83,24 @@
       if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt);
     });
   });
+
+  /** The "part of the app didn't load" notice, in the visitor's language. Without core.js or the shell's
+   *  translations (the files that may be missing), both languages. */
+  function showBlocked() {
+    // Copy of 'shell.blocked' in js/i18n/core.js, for when the translations didn't load. Keep the two the same.
+    const BLOCKED = {
+      en: "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
+      es: 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.'
+    };
+    const main = document.querySelector('#main');   // core.js's $() may be what's missing
+    let html;
+    if (typeof t === 'function' && typeof lsGet === 'function' && shellText()) {
+      State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
+      document.documentElement.lang = State.lang;
+      html = `<p>${escapeHtml(t('shell.blocked'))}</p>`;
+    } else {
+      html = ['en', 'es'].map(l => `<p lang="${l}">${BLOCKED[l]}</p>`).join('');
+    }
+    main.innerHTML = `<div class="flag tone-warn boot-blocked" role="alert"><span>${html}</span></div>`;
+  }
 })();

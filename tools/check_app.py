@@ -39,22 +39,28 @@ that breaks every later chart is caught. Both test charts must be on screen and
 checked, so this can't pass without testing anything. They're built with new Chart, not UI.chart, so no
 page render can destroy them while they're checked.
 
-Clear everything (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
+Erase data (Settings): deletes utility_bills_db and every utility-bills.* localStorage key,
 and a reload starts again with 0 bills, both alone and with a second tab open (which must let go
 of the database and show the cleared state). When a tab won't let go (an older EnergíaPR), it must
 say to close the other tabs instead of reporting success, lock Load sample bills, Import and
-Clear everything so nothing is saved meanwhile, and finish once that tab closes.
+Erase data so nothing is saved meanwhile, and finish once that tab closes.
 
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
 
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
-identifying in storage or exports, bills saved by an earlier version (and a migration that fails),
+identifying in storage, bills saved by an earlier version (and a migration that fails),
 the question dialog with a question already open or without showModal (the confirm box), two imports at
 once (one after the other, both kept; also bills saved from the PDF review page, and the example bills,
-behind an open question), and Clear everything.
+behind an open question), and Erase data.
 Every account number, name and address used is invented.
+
+Blocked files (#146): with an app file blocked the way an ad blocker does it (bill-hash.js, ui.js,
+views-import.js, the shell's translations, core.js), the page shows the "didn't load" notice instead of
+staying blank, in the visitor's language, or in both when the translations are what's missing. With
+only Chart.js blocked, the app still opens, without the charts. And no file the site serves has a
+name ad-block lists match (fingerprint, analytics, track, beacon, ads…).
 
 Needs Python Playwright and a Chromium/Chrome (maintainer tool, not a repo dependency):
     pip install playwright && playwright install chromium
@@ -284,8 +290,9 @@ def serve():
     return httpd
 
 
-def text_pdf(pages):
-    """A minimal text-only PDF (Helvetica, WinAnsi), one line per text row. Enough for pdf.js."""
+def text_pdf(pages, items=None):
+    """A minimal text-only PDF (Helvetica, WinAnsi), one line per text row. Enough for pdf.js.
+    items: {page index: [{s, x, y}, …]} draws those strings at their positions instead (page 4's printed history, #104)."""
     objs = []
 
     def add(body):
@@ -295,12 +302,20 @@ def text_pdf(pages):
     font = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
     page_ids = []
     kids_placeholder = add(b"")   # pages tree, filled below
-    for lines in pages:
-        ops = [b"BT /F1 9 Tf 40 800 Td 12 TL"]
-        for line in lines:
-            esc = line.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
-            ops.append(b"(" + esc + b") Tj T*")
-        ops.append(b"ET")
+    def esc(s):
+        return s.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+    for n, lines in enumerate(pages):
+        if items and n in items:
+            ops = [b"BT /F1 9 Tf"]
+            for it in items[n]:
+                ops.append(b"1 0 0 1 %d %d Tm (" % (it["x"], it["y"]) + esc(it["s"]) + b") Tj")
+            ops.append(b"ET")
+        else:
+            ops = [b"BT /F1 9 Tf 40 800 Td 12 TL"]
+            for line in lines:
+                ops.append(b"(" + esc(line) + b") Tj T*")
+            ops.append(b"ET")
         stream = b"\n".join(ops)
         content = add(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
         page_ids.append(add(b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>" % (kids_placeholder, font, content)))
@@ -323,9 +338,49 @@ def make_test_pdf(tmpdir):
     text = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", PDF_SAMPLE],
                           check=True, capture_output=True, text=True, encoding="utf-8").stdout
     pages = [p.strip("\n").split("\n") for p in text.split("\f")]
+    items = json.loads(subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--items", PDF_SAMPLE],
+                                      check=True, capture_output=True, text=True, encoding="utf-8").stdout)
     path = pathlib.Path(tmpdir) / "test-bill.pdf"
+    path.write_bytes(text_pdf(pages, {3: items} if items else None))
+    return path
+
+
+def make_no_page4_pdf(tmpdir):
+    """A print of a bill without its page 4 (#104): pages 1-3 only, so no printed history."""
+    text = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", "2026-10"],
+                          check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    pages = [p.strip("\n").split("\n") for p in text.split("\f")][:3]
+    path = pathlib.Path(tmpdir) / "test-bill-no-page4.pdf"
     path.write_bytes(text_pdf(pages))
     return path
+
+
+def check_pdf_no_history(page, base, fails, pdf_path):
+    """A PDF without page 4: the review page says the history couldn't be read, and Save still works (#104)."""
+    tag = "[desktop pdf no page 4]"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files(str(pdf_path))
+    try:
+        page.wait_for_selector(".imp-card", timeout=20000)
+    except Exception:
+        fails.append(f"{tag} review page did not appear")
+        return
+    warns = page.inner_text(".imp-warns") if page.locator(".imp-warns").count() else ""
+    if "13-month history printed on page 4" not in warns:
+        fails.append(f"{tag} no history warning under Please check: {warns!r}")
+    page.click("[data-action=save]")
+    try:
+        page.wait_for_function("State.bills.length === 1 && (State.bills[0].history13 || []).length === 0", timeout=6000)
+    except PlaywrightError:
+        fails.append(f"{tag} Save did not keep the bill without a history")
 
 
 def check_pdf_import(page, base, fails, tag, pdf_path, shots):
@@ -383,6 +438,12 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         fails.append(f"{tag} saved bill differs from the sample: id={saved['id']} current={saved['charges']['current']} warnings={saved.get('warnings')}")
     if not saved["adjustments"] or saved["adjustments"][0]["replacesBillId"] != PDF_BILL["adjustments"][0]["replacesBillId"]:
         fails.append(f"{tag} saved bill lost its corrected-period section")
+    # The printed 13-month history (#104), read from page 4 through pdf.js and paired with its months by position.
+    want = [{"ym": h["ym"], "kwh": h["kwh"], "type": "unknown", "costPerKwh": round(h["costPerKwh"], 2)} for h in PDF_BILL["history13"]]   # the page prints 2 decimals
+    if saved.get("history13") != want:
+        fails.append(f"{tag} saved bill's printed history: {str(saved.get('history13'))[:160]}")
+    if f"{PDF_BILL['history13'][0]['kwh']:,}" not in page.inner_text("main") or "From your bill's history" not in page.inner_text("main"):
+        fails.append(f"{tag} Home does not show the months from the bill's printed history")
     if "#/home" not in page.url:
         fails.append(f"{tag} did not return to Home after saving ({page.url})")
     if f"{PDF_BILL['kwh']}" not in page.inner_text("main"):
@@ -428,6 +489,42 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     if not page.locator("[data-action=save]").is_disabled():
         fails.append(f"{tag} Save is enabled with nothing to save")
     page.click("[data-action=cancel]")
+    # Only PDFs are taken (#63): the picker offers PDFs only; a file that isn't one is named and turned away,
+    # alone with a message, or as a card next to the PDFs chosen with it.
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    accept = fc.value.element.get_attribute("accept")
+    if accept != ".pdf,application/pdf":
+        fails.append(f"{tag} the file picker accepts {accept!r}, not PDFs only")
+    notes = pathlib.Path(pdf_path).with_name("notes.json")
+    notes.write_text("[]", encoding="utf-8")
+    fc.value.set_files(str(notes))
+    page.wait_for_timeout(300)
+    toast = page.inner_text("#toast")
+    if toast != "\u201cnotes.json\u201d isn't a PDF. Only bills in PDF format can be added." or "#/settings" not in page.url:
+        fails.append(f"{tag} a .json file alone: toast {toast!r}, page {page.url}")
+    page.evaluate("setLang('es')")
+    page.evaluate("f => UI.importFiles([new File(['x'], 'a.txt'), new File(['y'], 'b.json')])", None)
+    page.wait_for_timeout(200)
+    toast = page.inner_text("#toast")
+    if "Ninguno de estos 2 archivos es un PDF" not in toast:
+        fails.append(f"{tag} two non-PDF files (Spanish): toast {toast!r}")
+    page.evaluate("setLang('en')")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files([str(junk), str(notes)])
+    page.wait_for_function("document.querySelectorAll('.imp-card').length === 2", timeout=20000)
+    text = page.inner_text("main")
+    if "isn't a PDF, so it was skipped" not in text or "notes.json" not in text or "doesn't look like" not in text:
+        fails.append(f"{tag} a PDF and a .json together: the .json has no skipped card ({text[:300]!r})")
+    buttons = page.eval_on_selector_all(".imp-card [data-remove]", "bs => bs.map(b => b.textContent.trim())")
+    if buttons != ["Leave this bill out", "Remove"]:
+        fails.append(f"{tag} the skipped card's button: {buttons!r}, expected Remove (a PDF's card keeps Leave this bill out)")
+    page.click(".imp-card:last-of-type [data-remove]")
+    page.wait_for_function("document.querySelectorAll('.imp-card').length === 1", timeout=5000)
+    page.click("[data-action=cancel]")
 
 
 def watch(page, errors):
@@ -453,7 +550,7 @@ def open_page(browser, args, errors, **ctx_opts):
     return ctx, watch(ctx.new_page(), errors)
 
 
-# Clear everything (Settings): what's left in this browser. The database is listed while it exists; every
+# Erase data (Settings): what's left in this browser. The database is listed while it exists; every
 # utility-bills.* localStorage key counts.
 STORED_JS = """() => indexedDB.databases().then(dbs => ({
   db: dbs.some(d => d.name === 'utility_bills_db'),
@@ -461,7 +558,7 @@ STORED_JS = """() => indexedDB.databases().then(dbs => ({
 }))"""
 
 # A connection that ignores another tab's request to delete the database, like a tab still running an
-# EnergíaPR from before v0.4.7: Clear everything is blocked until it closes.
+# EnergíaPR from before v0.4.7: Erase data is blocked until it closes.
 HOLD_DB_JS = """() => new Promise((resolve, reject) => {
   const req = indexedDB.open('utility_bills_db');
   req.onsuccess = () => { window.__heldDb = req.result; resolve(true); };
@@ -478,7 +575,7 @@ def load_samples(page, base, timeout=10000):
 
 
 def clear_everything(page, base):
-    """Clicks Clear everything, then Delete everything, on the page's Settings."""
+    """Clicks Erase data, then the confirm's Erase data, on the page's Settings."""
     if "#/settings" not in page.url:
         page.goto(f"{base}#/settings")
     page.click("[data-action=clear]", timeout=5000)
@@ -491,7 +588,7 @@ def wait_toast(page, key, timeout=5000):
 
 
 def check_reload_empty(page, tag, fails):
-    """After Clear everything, a reload must finish loading with no bills and an empty database again."""
+    """After Erase data, a reload must finish loading with no bills and an empty database again."""
     page.reload()
     try:
         page.wait_for_function("State.loaded === true", timeout=5000)
@@ -505,7 +602,7 @@ def check_reload_empty(page, tag, fails):
 
 
 def check_clear_everything(browser, args, base, fails):
-    """Clear everything deletes the database and every utility-bills.* key, in one tab and with a second one open.
+    """Erase data deletes the database and every utility-bills.* key, in one tab and with a second one open.
 
     One tab: deleted, and a reload recreates an empty database with 0 bills. Two tabs: the second tab lets go
     of the database so the delete isn't blocked, and shows the cleared state, so it can't write the old bills
@@ -515,26 +612,42 @@ def check_clear_everything(browser, args, base, fails):
     errors = []
     ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900})
     try:
-        tag = "[clear everything, one tab]"
+        tag = "[erase data, one tab]"
         page.goto(base)
         page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
         load_samples(page, base)
         page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
+        # The button and its confirm say Erase data / Borrar datos (#148).
+        page.goto(f"{base}#/settings")
+        for lang, want in (("en", "Erase data"), ("es", "Borrar datos")):
+            page.evaluate(f"setLang('{lang}')")
+            page.click("[data-action=clear]", timeout=5000)
+            got = page.evaluate("[$('[data-action=clear]').textContent.trim(), $('[data-action=clear-yes]').textContent.trim()]")
+            if got != [want, want]:
+                fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {want!r}")
+            # Soft red, not the amber of warnings: text --danger-ink, border --danger-line.
+            red = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-line')]; probe.remove(); return r; }""")
+            if red != [True, True]:
+                fails.append(f"{tag} {lang}: the Erase data button isn't --danger-ink text with a --danger-line border ({red})")
+            page.click("[data-action=clear-no]", timeout=5000)
+        page.evaluate("setLang('es')")
         clear_everything(page, base)
         try:
             wait_toast(page, "set.data.cleared")
         except PlaywrightError:
-            fails.append(f"{tag} no 'Everything was deleted' toast")
+            fails.append(f"{tag} no 'Your data was erased' toast")
         left = page.evaluate(STORED_JS)
         if left["db"]:
-            fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
+            fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         if left["keys"]:
             fails.append(f"{tag} localStorage keys left: {', '.join(left['keys'])}")
         if page.evaluate("State.bills.length || State.lang !== 'en' || State.detailLevel !== 'simple'"):
             fails.append(f"{tag} the page doesn't show the cleared state (bills, language or level kept)")
         check_reload_empty(page, tag, fails)
 
-        tag = "[clear everything, second tab open]"
+        tag = "[erase data, second tab open]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
@@ -543,47 +656,47 @@ def check_clear_everything(browser, args, base, fails):
         try:
             wait_toast(page, "set.data.cleared")
         except PlaywrightError:
-            fails.append(f"{tag} no 'Everything was deleted' toast (the delete is blocked by the other tab)")
+            fails.append(f"{tag} no 'Your data was erased' toast (the delete is blocked by the other tab)")
         if page.evaluate(STORED_JS)["db"]:
-            fails.append(f"{tag} utility_bills_db is still listed after Clear everything")
+            fails.append(f"{tag} utility_bills_db is still listed after Erase data")
         try:
             other.wait_for_function("State.bills.length === 0", timeout=5000)
             if not other.evaluate("!$('#toast').hidden && $('#toast').textContent === t('set.data.clearedElsewhere')"):
-                fails.append(f"{tag} the other tab doesn't say everything was deleted in another tab")
+                fails.append(f"{tag} the other tab doesn't say the data was erased in another tab")
         except PlaywrightError:
             fails.append(f"{tag} the other tab still shows {other.evaluate('State.bills.length')} bills")
         check_reload_empty(page, tag, fails)
         other.close()
 
         # An import waiting on its question in the other tab must not save the old bills back once it is answered.
-        tag = "[clear everything, question open in another tab]"
+        tag = "[erase data, question open in another tab]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
         other.wait_for_function("n => State.loaded && State.bills.length === n", arg=len(BILLS), timeout=10000)
         changed = json.loads(json.dumps(BILLS[-1]))
         changed["meter"]["readingType"] = "estimated" if changed["meter"]["readingType"] == "actual" else "actual"
-        other.evaluate("b => { window.__imp = UI.importText(JSON.stringify([b])); }", changed)
+        other.evaluate("b => { window.__imp = UI.addBills([b]); }", changed)
         other.wait_for_selector("#ask[open]", timeout=5000)
         # A second import queued behind the question must be dropped too, not run on the emptied page.
-        other.evaluate("b => { window.__imp2 = UI.importText(JSON.stringify([b])); }", BILLS[0])
+        other.evaluate("b => { window.__imp2 = UI.addBills([b]); }", BILLS[0])
         clear_everything(page, base)
         wait_toast(page, "set.data.cleared")
         other.wait_for_function("State.bills.length === 0", timeout=5000)
         if other.evaluate("$('#ask').open"):
-            fails.append(f"{tag} the question is still open in the other tab after everything was deleted")
+            fails.append(f"{tag} the question is still open in the other tab after the data was erased")
             other.click("#ask [data-ask=yes]")
         if other.evaluate("window.__imp") is not False:
-            fails.append(f"{tag} the import went ahead after everything was deleted")
+            fails.append(f"{tag} the import went ahead after the data was erased")
         if other.evaluate("window.__imp2") is not False:
-            fails.append(f"{tag} an import queued behind the question ran after everything was deleted")
+            fails.append(f"{tag} an import queued behind the question ran after the data was erased")
         other.wait_for_timeout(300)
         if other.evaluate("State.bills.length"):
             fails.append(f"{tag} the other tab shows {other.evaluate('State.bills.length')} bills again")
         check_reload_empty(page, tag, fails)
         other.close()
 
-        tag = "[clear everything, blocked by a tab that won't close]"
+        tag = "[erase data, blocked by a tab that won't close]"
         load_samples(page, base)
         other = watch(ctx.new_page(), errors)
         other.goto(base)
@@ -598,7 +711,7 @@ def check_clear_everything(browser, args, base, fails):
             fails.append(f"{tag} no toast saying to close the other EnergíaPR tabs")
         page.wait_for_timeout(300)
         if page.evaluate("$('#toast').textContent === t('set.data.cleared')"):
-            fails.append(f"{tag} reports 'Everything was deleted' while the delete is still blocked")
+            fails.append(f"{tag} reports 'Your data was erased' while the delete is still blocked")
         if page.evaluate("State.bills.length") != len(BILLS):
             fails.append(f"{tag} shows the cleared state while the bills are still stored")
         enabled = [a for a in ("samples", "import", "clear") if not page.is_disabled(f"#main [data-action={a}]")]
@@ -622,7 +735,7 @@ def check_clear_everything(browser, args, base, fails):
         check_reload_empty(page, tag, fails)
     except PlaywrightError as e:
         fails.append(f"{tag} could not be checked ({first_line(e)})")
-    fails += [f"[clear everything] {e}" for e in errors]
+    fails += [f"[erase data] {e}" for e in errors]
     ctx.close()
 
 
@@ -827,7 +940,7 @@ STORAGE_JS = """async () => {
 
 
 def check_import(page, base, fails):
-    """Duplicates, changed bills, accounts and what gets stored (js/fingerprint.js, UI.importText, UI.addBills)."""
+    """Duplicates, changed bills, accounts and what gets stored (js/bill-hash.js, UI.addBills)."""
     def bad(msg):
         fails.append(f"[import] {msg}")
 
@@ -840,7 +953,7 @@ def check_import(page, base, fails):
     def imp(bills, answer=None):
         """Imports through the app; answers the question dialog if one opens. Returns the toast."""
         page.evaluate("document.getElementById('toast').textContent = ''")
-        page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", bills)
+        page.evaluate("b => { window.__imp = UI.addBills(b); }", bills)
         if answer:
             page.wait_for_selector("#ask[open]")
             page.click(f"#ask [data-ask={answer}]")
@@ -881,7 +994,7 @@ def check_import(page, base, fails):
     if count() != 9 or "Loaded 3 bills" not in toast or "2 were already here" not in toast:
         bad(f"overlapping file: {count()} bills, toast {toast!r}")
 
-    # Nothing identifying is stored, in either store, and nothing identifying is exported.
+    # Nothing identifying is stored, in either store.
     stored = page.evaluate(STORAGE_JS)
     for secret in [ACCOUNT, ACCOUNT[-4:], NAME, "000111222", ".pdf", "numberLast4", "serviceAddressHash"]:
         if secret in stored:
@@ -889,9 +1002,6 @@ def check_import(page, base, fails):
     key = page.evaluate("Fingerprint.keys(State.bills)")
     if len(key) != 1 or not re.fullmatch(r"[0-9a-f]{64}", key[0]) or not page.evaluate("/^[0-9a-f]{32}$/.test(State.salt)"):
         bad("own bills have no account key or salt")
-    exported = page.evaluate("JSON.stringify(State.bills.map(Fingerprint.forExport))")
-    if key and key[0] in exported or "fingerprint" in exported:
-        bad("the export carries an account key or fingerprint")
 
     # A changed bill asks first: keep, then replace. Esc keeps.
     changed = own(BILLS[2])
@@ -901,7 +1011,7 @@ def check_import(page, base, fails):
     toast = imp([changed], answer="no")
     if count() != 9 or page.evaluate(now) != was or "left as it was" not in toast:
         bad(f"changed bill, keep: {page.evaluate(now)}, toast {toast!r}")
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [changed])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
     page.wait_for_selector("#ask[open]")
     question = page.inner_text("#ask")
     if "has changed since you added it" not in question or re.search(r"\{\w+\}", question):
@@ -914,7 +1024,7 @@ def check_import(page, base, fails):
     if count() != 9 or page.evaluate(now) == was or "was replaced" not in toast:
         bad(f"changed bill, replace: {page.evaluate(now)}, toast {toast!r}")
     page.evaluate("setLang('es')")
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [own(BILLS[2]), own(BILLS[3], kwh=1)])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [own(BILLS[2]), own(BILLS[3], kwh=1)])
     page.wait_for_selector("#ask[open]")
     question = page.inner_text("#ask")
     if "2 facturas cambiaron" not in question or "Reemplazar" not in question:
@@ -934,10 +1044,13 @@ def check_import(page, base, fails):
     toast = imp([own(BILLS[13]), BILLS[14]])
     if count() != 9 or page.evaluate(SAMPLE_STORED) or "example bills" not in toast:
         bad(f"mixed file onto own bills: {count()} bills, toast {toast!r}")
-    # A bill with no account number (an export) belongs to the account already here.
-    toast = imp(json.loads(exported)[:2] + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
+    # A bill with no account number (none read from its PDF) belongs to the account already here.
+    no_number = json.loads(page.evaluate(
+        "JSON.stringify(State.bills.slice(0, 2).map(b => { const o = Object.assign({}, b); delete o.fingerprint;"
+        " o.account = Object.assign({}, b.account); delete o.account.key; return o; }))"))
+    toast = imp(no_number + [dict(own(BILLS[11]), account=BILLS[11]["account"])])
     if count() != 10 or "Loaded 1 bill" not in toast or "2 were already here" not in toast:
-        bad(f"re-importing an export: {count()} bills, toast {toast!r}")
+        bad(f"bills with no account number: {count()} bills, toast {toast!r}")
 
     # Reload: bills, account key and salt survive, and the same file is still recognised.
     salt = page.evaluate("State.salt")
@@ -953,7 +1066,7 @@ def check_import(page, base, fails):
     changed5 = own(BILLS[5])
     changed5["meter"]["readingType"] = "estimated" if BILLS[5]["meter"]["readingType"] == "actual" else "actual"
     rt5 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[5]["id"])
-    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.importText(JSON.stringify(b)); }",
+    page.evaluate("([a, b]) => { window.__a = UI.addBills(a); window.__b = UI.addBills(b); }",
                   [[changed5], [own(BILLS[16])]])
     page.wait_for_selector("#ask[open]")
     page.wait_for_timeout(300)
@@ -968,7 +1081,7 @@ def check_import(page, base, fails):
     changed6 = own(BILLS[6])
     changed6["meter"]["readingType"] = "estimated" if BILLS[6]["meter"]["readingType"] == "actual" else "actual"
     rt6 = "State.bills.find(b => b.id === %s).meter.readingType" % json.dumps(BILLS[6]["id"])
-    page.evaluate("([a, b]) => { window.__a = UI.importText(JSON.stringify(a)); window.__b = UI.addBills(b); }",
+    page.evaluate("([a, b]) => { window.__a = UI.addBills(a); window.__b = UI.addBills(b); }",
                   [[changed6], [own(BILLS[17])]])
     page.wait_for_selector("#ask[open]")
     page.wait_for_timeout(300)
@@ -982,7 +1095,7 @@ def check_import(page, base, fails):
     # Loading the example bills waits for an open question too, then replaces the bills as before.
     changed7 = own(BILLS[7])
     changed7["meter"]["readingType"] = "estimated" if BILLS[7]["meter"]["readingType"] == "actual" else "actual"
-    page.evaluate("b => { window.__a = UI.importText(JSON.stringify(b)); UI.loadSamples(); }", [changed7])
+    page.evaluate("b => { window.__a = UI.addBills(b); UI.loadSamples(); }", [changed7])
     page.wait_for_selector("#ask[open]")
     page.wait_for_timeout(300)
     if count() != 12 or page.evaluate("State.source") != "user":
@@ -994,14 +1107,14 @@ def check_import(page, base, fails):
     except PlaywrightTimeout:
         bad(f"example bills after the question: {count()} bills, source {page.evaluate('State.source')}")
 
-    # Clear everything removes the salt too.
+    # Erase data removes the salt too.
     page.goto(f"{base}#/settings")
     page.click("[data-action=clear]")
     page.click("[data-action=clear-yes]")
     page.wait_for_function("State.bills.length === 0")
     left = json.loads(page.evaluate("JSON.stringify(Object.assign({}, localStorage))"))
     if page.evaluate("State.salt") is not None or left:
-        bad(f"Clear everything left salt or storage behind: {left}")
+        bad(f"Erase data left salt or storage behind: {left}")
 
     # Bills saved by an earlier version lose their identifying fields on the next visit.
     old = []
@@ -1023,12 +1136,25 @@ def check_import(page, base, fails):
     if count() != 4 or "already added this bill" not in toast or len(page.evaluate("Fingerprint.keys(State.bills)")) != 1:
         bad(f"earlier-version bills then the same bill with its account: {count()} bills, toast {toast!r}")
 
+    # A bill saved before its printed history was read (#104): adding its PDF again fills in the history, nothing else.
+    reset()
+    page.evaluate("setLang('en')")
+    full = next(b for b in reversed(BILLS) if len(b.get("history13") or []) == 13)
+    imp([own(full, history13=[])])
+    toast = imp([own(full)])
+    got = page.evaluate("State.bills.map(b => (b.history13 || []).length)")
+    if got != [13] or "history was added" not in toast:
+        bad(f"the same bill again with its printed history: history lengths {got}, toast {toast!r}")
+    toast = imp([own(full)])
+    if count() != 1 or "already added this bill" not in toast:
+        bad(f"the same bill a third time: {count()} bills, toast {toast!r}")
+
     # A migration that fails still shows the bills, leaves storage as it was, and runs again next visit.
     page.evaluate("DB.clearAll()")
     page.evaluate("b => DB.save(b, 'user', null)", old)
-    broken = (ROOT / "js" / "fingerprint.js").read_text(encoding="utf-8") + \
+    broken = (ROOT / "js" / "bill-hash.js").read_text(encoding="utf-8") + \
         "\nFingerprint.stamp = function () { throw new Error('stamp failed (check_app stub)'); };\n"
-    page.context.route("**/js/fingerprint.js", lambda route: route.fulfill(
+    page.context.route("**/js/bill-hash.js", lambda route: route.fulfill(
         status=200, body=broken, headers={"content-type": "application/javascript"}))
     page.reload()
     try:
@@ -1039,7 +1165,7 @@ def check_import(page, base, fails):
             bad("failed migration changed what was stored")
     except PlaywrightTimeout:
         bad("failed migration: the app never finished loading")
-    page.context.unroute("**/js/fingerprint.js")
+    page.context.unroute("**/js/bill-hash.js")
     page.reload()
     page.wait_for_function("State.loaded")
     try:
@@ -1117,6 +1243,102 @@ SEASON_JS = """() => {
 }"""
 
 
+HISTORY_JS = """(id) => {
+  const c = Chart.getChart(id);
+  if (!c) return null;
+  const ds = c.data.datasets[0], light = ChartKit.css('--bar-light'), bar = ChartKit.css('--bar');
+  const card = document.getElementById(id).closest('.card');
+  return {
+    n: c.data.labels.length, values: ds.data,
+    lightAt: ds.backgroundColor.map((col, i) => (col === light ? i : -1)).filter(i => i >= 0),
+    barAt: ds.backgroundColor.map((col, i) => (col === bar || col === ChartKit.css('--peak') ? i : -1)).filter(i => i >= 0),   // a bill's bar: usual, or amber when it's the Highest
+    legend: [...card.querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
+    title: (card.querySelector('h2, h3') || {}).textContent || '',
+    text: card.innerText || '',
+    aria: (card.querySelector('[role=img]') || { getAttribute: () => '' }).getAttribute('aria-label') || ''
+  };
+}"""
+
+
+def check_history_months(page, base, size, fails):
+    """The 13-month history printed on a bill (#104): with one bill added, Home and Consumption show the 12 months
+    before it as lighter bars, marked apart; a month with its own bill always uses the bill; the printed history
+    goes with its bill (deleting it, or Erase data, removes the months). Both languages and levels."""
+    tag = f"[{size} history]"
+    words = {"en": ("From your bill's history", "Months from a printed history", "Lighter bars: 12 months", "Your bill"),
+             "es": ("Del historial de tu factura", "Meses del historial impreso", "Barras más claras: 12 meses", "Tu factura")}
+    per_month = {"en": ("One bar per month", "kWh a day for each month"), "es": ("Una barra por mes", "al día de cada mes")}
+    page.evaluate("UI.setBills(State.bills.slice(-1), 'user')")   # the newest example bill alone: its history covers 12 earlier months
+    for lang in ["en", "es"]:
+        for level in ["simple", "detailed"]:
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            legend_word, note_title, foot, one_bill = words[lang]
+            for view, cid, n_bars in [("home", "home-chart", 1), ("consumption", "cons-season", 1)]:
+                page.goto(f"{base}#/{view}")
+                page.wait_for_timeout(450)
+                got = page.evaluate(HISTORY_JS, cid)
+                t2 = f"{tag} {lang} {level} {view}"
+                if not got:
+                    fails.append(f"{t2}: no chart")
+                    continue
+                if got["n"] != 13 or got["lightAt"] != list(range(12)) or got["barAt"] != [12] or None in got["values"]:
+                    fails.append(f"{t2}: {got['n']} bars, light at {got['lightAt']}, usual at {got['barAt']}")
+                if legend_word not in got["legend"]:
+                    fails.append(f"{t2}: legend {got['legend']} lacks {legend_word!r}")
+                if level == "detailed" and note_title not in got["text"]:
+                    fails.append(f"{t2}: More detail has no {note_title!r} note")
+                if level == "simple" and foot not in got["text"]:
+                    fails.append(f"{t2}: footnote lacks {foot!r}: {got['text'][-160:]!r}")
+                # Consumption names its bars by month when history months are among them, not by bill
+                if view == "consumption" and level == "simple" and per_month[lang][0] not in got["text"]:
+                    fails.append(f"{t2}: footnote should say {per_month[lang][0]!r}: {got['text'][-200:]!r}")
+                if view == "consumption" and per_month[lang][1] not in got["aria"]:
+                    fails.append(f"{t2}: chart label {got['aria']!r} should say {per_month[lang][1]!r}")
+                if view == "home" and one_bill not in got["title"]:
+                    fails.append(f"{t2}: chart title {got['title']!r} should count the bill only, not the history months")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # Readings leaves history months out: it has nothing to say about a month with no reading.
+    page.goto(f"{base}#/readings")
+    page.wait_for_timeout(450)
+    if "From your bill's history" in page.inner_text("main"):
+        fails.append(f"{tag} Readings mentions history months")
+    # Two bills a year apart: the month both histories cover comes from the newer bill; an added bill always wins its own month.
+    load_samples(page, base)
+    page.evaluate("""() => { const b = State.bills.slice().sort((x, y) => (x.period.end < y.period.end ? -1 : 1)); UI.setBills([b[12], b[23]], 'user'); }""")
+    got = page.evaluate("""() => { const A = UI.analysis(); const h = A.history;
+      return { months: h.months.length, newer: (h.months.find(m => m.ym === '2025-10') || {}).fromYm, older: (h.months.find(m => m.ym === '2025-09') || {}).fromYm,
+               own: h.months.some(m => m.ym === '2025-11' || m.ym === '2026-10'), conflicts: h.conflicts.length }; }""")
+    if got != {"months": 22, "newer": "2026-10", "older": "2025-11", "own": False, "conflicts": 0}:
+        fails.append(f"{tag} two bills a year apart: {got}")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(450)
+    got = page.evaluate(HISTORY_JS, "home-chart")
+    if not got or got["n"] != 24 or len(got["lightAt"]) != 22 or got["barAt"] != [12, 23]:
+        fails.append(f"{tag} two bills on Home: {got and (got['n'], got['lightAt'], got['barAt'])}")
+    # A printed month that disagrees with the month's own bill is flagged in More detail, and the bill is used.
+    page.evaluate("""() => { const b = JSON.parse(JSON.stringify(State.bills)); b[1].history13.find(h => h.ym === '2025-11').kwh += 7; UI.setBills(b, 'user'); setDetailLevel('detailed'); }""")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(450)
+    text = page.inner_text("main")
+    if "the bill is used" not in text or page.evaluate("UI.analysis().rows.find(r => r.ym === '2025-11').kwh") != page.evaluate("State.bills[0].kwh"):
+        fails.append(f"{tag} disagreement with a bill: not flagged, or the bill lost")
+    page.evaluate("setDetailLevel('simple')")
+    # Deleting the bill the history came from removes its months; Erase data removes everything.
+    page.evaluate("UI.setBills(State.bills.slice(0, 1), 'user')")
+    if page.evaluate("UI.analysis().history.months.length") != 12 or page.evaluate("UI.analysis().history.months.some(m => m.fromYm === '2026-10')"):
+        fails.append(f"{tag} the deleted bill's history months are still there")
+    # Nothing identifying in a history month: kWh, cost and the month only.
+    keys = page.evaluate("Array.from(new Set(State.bills.flatMap(b => (b.history13 || []).flatMap(h => Object.keys(h))))).sort()")
+    if keys != ["costPerKwh", "kwh", "type", "ym"]:
+        fails.append(f"{tag} history months carry {keys}")
+    clear_everything(page, base)
+    try:
+        page.wait_for_function("State.bills.length === 0", timeout=5000)
+    except PlaywrightError:
+        fails.append(f"{tag} Erase data left bills")
+    load_samples(page, base)
+
+
 def check_consumption_timeline(page, base, fails):
     """kWh a day, by month (#59): one bar per bill, oldest to newest, with years, one AC band per summer."""
     tag = "[desktop consumption timeline]"
@@ -1161,8 +1383,9 @@ def check_consumption_timeline(page, base, fails):
     page.evaluate("ConsumptionView.MAX_MONTHS = 24; ConsumptionView._dataOf = null; setDetailLevel('simple'); UI.render()")
 
     # Only an estimate and its catch-up: no Highest tile, so no amber bar and no "Highest month" in the legend.
+    # (without the bills' printed histories, which would fill the months around them: check_history_months covers those)
     page.evaluate("""() => { const p = UI.analysis().pairs[0];
-      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id), 'user'); }""")
+      UI.setBills(State.bills.filter(b => b.id === p.est.id || b.id === p.next.id).map(b => Object.assign({}, b, { history13: [] })), 'user'); }""")
     got = read()
     if not got or got["n"] != 2 or got["peakAt"] or "Highest month" in got["legend"]:
         fails.append(f"{tag} estimate + catch-up only: amber at {got and got['peakAt']}, legend {got and got['legend']}")
@@ -1170,7 +1393,7 @@ def check_consumption_timeline(page, base, fails):
 
     # Six bills crossing New Year (the bug): Sep 2025 → Feb 2026, in order, with both years.
     page.evaluate("""() => UI.setBills(State.bills.filter(b => b.period.end.slice(0, 7) >= '2025-09'
-      && b.period.end.slice(0, 7) <= '2026-02'), 'user')""")
+      && b.period.end.slice(0, 7) <= '2026-02').map(b => Object.assign({}, b, { history13: [] })), 'user')""")
     got = read()
     want = ["Sep 2025", "Oct", "Nov", "Dec", "Jan 2026", "Feb"]
     if not got or got["ticks"] != want or None in got["values"]:
@@ -1209,8 +1432,75 @@ def check_consumption_timeline(page, base, fails):
     check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
 
 
+# Words ad-block lists match in a file's URL (#146): an app file named like this is blocked, and the app can't open.
+BLOCKED_NAME = re.compile(r"fingerprint|analytic|track|beacon|telemetry|advert|(?:^|[-_./])ads?(?:[-_./]|$)", re.I)
+BLOCKED_TEXT = {
+    "en": "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
+    "es": "Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.",
+}
+
+
+def check_blocked_names(fails):
+    """No file the site serves (CONTRIBUTING.md §7) has a name ad-block lists match (#146)."""
+    served = [ROOT / "index.html", ROOT / "samples" / "bills.json"]
+    for d in ["js", "fonts", "reference", "fuel-prices"]:
+        served += [f for f in (ROOT / d).rglob("*") if f.is_file()]
+    for f in served:
+        rel = f.relative_to(ROOT).as_posix()
+        if BLOCKED_NAME.search(rel):
+            fails.append(f"[blocked names] {rel}: ad blockers block files named like this (#146)")
+
+
+def check_blocked_boot(browser, args, base, fails):
+    """A blocked file (an ad blocker) shows the "didn't load" notice instead of a blank page (#146):
+    in the visitor's language while the translations load, in both languages when they don't."""
+    cases = [("**/js/bill-hash.js", "en-US", ["en"]), ("**/js/bill-hash.js", "es-PR", ["es"]),
+             ("**/js/ui.js", "en-US", ["en"]), ("**/js/views-import.js", "es-PR", ["es"]),
+             ("**/js/i18n/core.js", "es-PR", ["en", "es"]), ("**/js/core.js", "en-US", ["en", "es"])]
+    for pattern, locale, langs in cases:
+        name = pattern if isinstance(pattern, str) else "Chart.js"
+        tag = f"[blocked {name} {locale}]"
+        ctx, page = open_page(browser, args, [], locale=locale)     # the blocked file's console errors are expected
+        ctx.route(pattern, lambda route: route.abort("blockedbyclient"))
+        try:
+            page.goto(base)
+            page.wait_for_selector(".boot-blocked", timeout=10000)
+        except PlaywrightError as e:
+            fails.append(f"{tag} no notice ({first_line(e)}); main reads {page.inner_text('main')!r}")
+            ctx.close()
+            continue
+        text = page.inner_text(".boot-blocked")
+        for lang in ["en", "es"]:
+            if (BLOCKED_TEXT[lang] in text) != (lang in langs):
+                fails.append(f"{tag} the notice reads {text!r}")
+                break
+        if page.get_attribute(".boot-blocked", "role") != "alert":
+            fails.append(f"{tag} the notice is not announced (role=alert)")
+        ctx.close()
+
+    # Chart.js alone missing: the app opens as usual, with the charts left out (ChartKit.make).
+    tag = "[blocked Chart.js es-PR]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, locale="es-PR")
+    ctx.route(CDN_CHART, lambda route: route.abort("blockedbyclient"))    # the latest route wins over --chartjs
+    try:
+        load_samples(page, base)
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#main .card", timeout=10000)
+        if page.query_selector(".boot-blocked"):
+            fails.append(f"{tag} the notice shows; without Chart.js the app should open, without the charts")
+        if not page.query_selector("#tabs a"):
+            fails.append(f"{tag} no tabs")
+        page_errors = [e for e in errors if e.startswith("pageerror")]
+        if page_errors:
+            fails.append(f"{tag} {page_errors[0]}")
+    except PlaywrightError as e:
+        fails.append(f"{tag} the app didn't open ({first_line(e)})")
+    ctx.close()
+
+
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: version only without data-pr; "· PR #N" with it, in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Preview · PR #N" with it (#144), in both languages and levels."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
@@ -1221,14 +1511,18 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"EnergíaPR v{version}" + (f" · PR #{pr}" if pr else "")
+                want = f"Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
+                label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
                 tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
-                if want not in foot or (not pr and "PR #" in foot):
-                    fails.append(f"{tag} footer reads {foot!r}, not {want!r}")
-                if want not in about or (not pr and "PR #" in about):
-                    fails.append(f"{tag} Settings → About does not read {want!r}")
+                if label != want or (not pr and "PR #" in foot):
+                    fails.append(f"{tag} footer reads {label!r}, not {want!r}")
+                if (pr and ("EnergíaPR v" in foot or f"v{version}" in label)):
+                    fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
+                about_lines = [l.strip() for l in about.splitlines()]
+                if want not in about_lines or (not pr and "PR #" in about) or (pr and any(l.startswith("EnergíaPR v") for l in about_lines)):
+                    fails.append(f"{tag} Settings → About does not read exactly {want!r}")
     page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
@@ -1311,6 +1605,7 @@ def main():
         shots.mkdir(parents=True, exist_ok=True)
     tmpdir = tempfile.mkdtemp(prefix="energiapr-check-")
     pdf_path = make_test_pdf(tmpdir)
+    no_page4_path = make_no_page4_pdf(tmpdir)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
@@ -1347,6 +1642,9 @@ def main():
                         text = page.inner_text("main")
                         if not text.strip():
                             fails.append(f"{tag} empty page")
+                        # every page with Detailed content follows the level; only Settings (oneLevel) keeps Simple (#128)
+                        if view != "settings" and f"level-{level}" not in (page.get_attribute("#main", "class") or "").split():
+                            fails.append(f"{tag} the page does not use the {level} layout")
                         for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b|Infinity", text):
                             fails.append(f"{tag} shows {bad!r}")
                         for want in EXPECT.get(view, {}).get(lang, []):
@@ -1537,7 +1835,10 @@ def main():
                 # its bulb shows what the click gives: lit for Turn on, dark for Turn off
                 if page.get_attribute("#set-level-btn", "data-lit") != ("true" if before == "simple" else "false"):
                     fails.append(f"[{size}] the Settings Explain button's bulb does not match its label")
+                top = page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top + scrollY")   # page position: refocusing the switch may scroll
                 page.click("#set-level-btn")
+                if abs(page.evaluate("document.querySelector('.set-card').getBoundingClientRect().top + scrollY") - top) > 0.5:
+                    fails.append(f"[{size}] Settings moves when Explain is switched (#128)")
                 if page.evaluate("State.detailLevel") == before or page.get_attribute("#level-btn", "aria-pressed") != ("true" if before == "simple" else "false"):
                     fails.append(f"[{size}] the Settings Explain button does not change the header's")
                 if page.text_content("#set-level-btn").strip() in on_off:
@@ -1552,11 +1853,13 @@ def main():
                 # the language control is styled (a pill, not bare browser buttons)
                 if page.evaluate("getComputedStyle(document.querySelector('.seg [aria-pressed=true]')).borderTopLeftRadius") in ("0px", ""):
                     fails.append(f"[{size}] the Settings language control has lost its styles")
-            # pull request number (#121): footer and Settings → About show "· PR #N" only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
+            if charts:
+                check_history_months(page, base, size, fails)
             # the user's own bills: green "Your bills" tag and a quieter "Add more bills"; nothing loaded: no tag
             page.evaluate("setLang('en'); UI.setBills(State.bills.slice(-3), 'user')")
             page.wait_for_selector(".data-tag.is-yours", state="attached")
@@ -1584,6 +1887,8 @@ def main():
                     fails.append(f"[{size} pdf] review page scrolls sideways")
 
             if size == "desktop":
+                if "import" in registered:
+                    check_pdf_no_history(page, base, fails, no_page4_path)
                 check_import(page, base, fails)
 
             missing = page.evaluate("Array.from(I18N.missing)")
@@ -1651,9 +1956,11 @@ def main():
         ctx.close()
 
         check_clear_everything(browser, args, base, fails)
+        check_blocked_boot(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
+    check_blocked_names(fails)
     for f in fails:
         print("FAIL", f)
     print(f"\n{len(fails)} problem(s)" if fails else "All app checks passed")
