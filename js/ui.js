@@ -504,7 +504,8 @@ const UI = {
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
       // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
       bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
-      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },
