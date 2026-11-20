@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-20
+
+### What's new
+- **Versions grouped by the day they came out** (#185; `js/whats-new.js`, `js/views-whatsnew.js`, `js/i18n/whatsnew.js`, `index.html`): one heading per day, newest first, with its date and how many versions came out that day; under it, that day's versions in the same format as before, without their own date line. The page shows the newest 15 versions plus the rest of the 15th's day (`WhatsNew.shown()`, grouped by `WhatsNew.days()`), and the closing note gives the number shown ("Showing the last 18 versions."; singular for one; "only" dropped in both languages).
+- **Dates follow Puerto Rico time**: twelve versions' dates in `js/whats-new.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), which kept a date set before they merged.
+
+### Docs
+- `CONTRIBUTING.md` §4, `/review-qa` and `/draft-pr`: the version or changelog date is the day in Puerto Rico, `TZ=America/Puerto_Rico date +%F`.
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` (What's new day) and `CLAUDE.md`.
+
+### Technical
+- `tools/check_app.py`: days newest first, each over its own versions, with the right count (singular too); no version date left; 15 plus the rest of the last day, also on made-up lists (mid-day, exactly 15, fewer, the 15th as a day's last); the note's number in both languages, and the singular note with one version; the preview card right above the first day.
+
+---
+
 ## 2026-11-20 · #180
 
 ### Technical

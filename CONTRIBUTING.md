@@ -97,6 +97,7 @@ Priority and milestone go on the issue only, never on its pull request.
 ### Before merging: the version or the date
 
 - **One commit sets the version:** the next version after `master`'s for the pull request's bump (§7). Replace every `X.Y.Z`, clear the pull request number (`data-pr=""` in `index.html`), set the `CHANGELOG.md` date to that day, set the version and that day's date on the pull request's What's new entry in `js/whats-new.js` (§7), update every spot listed in §7, put the version at the start of the title and replace the **Suggested version** with it.
+- **"That day" is the day in Puerto Rico** (AST, UTC−4, no daylight saving), whoever runs the commit and wherever: `TZ=America/Puerto_Rico date +%F`. What's new groups versions by this date (#185), so a version set at 9 pm in Puerto Rico must not take the next day's date in UTC.
 - **A pull request with no version gets its date instead:** the same commit replaces `YYYY-MM-DD` with that day and `#N` with the pull request's number. Its title keeps no version. First check it still changes no app files (§7); if it does, it needs a bump.
 - **`/review-qa` adds this commit,** `--no-merge` runs included, so the pull request can then be merged with GitHub's button. Whoever merges without `/review-qa` adds it first.
 - **If `master` takes that number before the merge,** set it again the same way.

@@ -2,7 +2,9 @@
  *
  * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
  * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
- * before merging, with the CHANGELOG. The page shows the newest 15 versions; the unversioned entry shows as
+ * before merging, with the CHANGELOG; `date` is that day in Puerto Rico (AST, UTC−4, no daylight saving).
+ * The page groups the versions by date and shows the newest 15, plus any more from the 15th's day, so the last day
+ * is complete; the unversioned entry shows as
  * "Preview of PR #N" on a pull request's branch and must not reach master (tools/check_app.py).
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), summary (one line for the tip card, with
@@ -16,6 +18,13 @@
 const WhatsNew = {
   SHOW: 15,
   entries: [
+    {
+      version: null, date: null,
+      summary: { tag: 'improved', en: "What's new now groups versions by the day they came out.", es: 'Qué es nuevo ahora agrupa las versiones por el día en que salieron.' },
+      lines: [
+        { tag: 'improved', en: "**What's new** now groups versions by the day they came out: the date first, then every version from that day.", es: '**Qué es nuevo** ahora agrupa las versiones por el día en que salieron: primero la fecha y después todas las versiones de ese día.' }
+      ]
+    },
     {
       version: '0.11.2', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
@@ -177,8 +186,23 @@ const WhatsNew = {
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */
   html(line) { return escapeHtml(line[State.lang] || line.en).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); },
-  /** The entries the page lists: the newest SHOW versions, newest first. The unversioned entry (a branch) is left out. */
-  shown() { return WhatsNew.entries.filter(e => e.version).slice(0, WhatsNew.SHOW); },
+  /** The entries the page lists, newest first: the newest SHOW versions, plus any more from the same day as the
+   *  last of them, so the last day shown is complete (#185). The unversioned entry (a branch) is left out. */
+  shown() {
+    const all = WhatsNew.entries.filter(e => e.version);
+    let n = Math.min(WhatsNew.SHOW, all.length);
+    while (n < all.length && all[n].date === all[n - 1].date) n++;
+    return all.slice(0, n);
+  },
+  /** shown() grouped by date, newest day first: [{ date, entries }]. Entries are newest first, so equal dates sit together. */
+  days() {
+    const out = [];
+    WhatsNew.shown().forEach(e => {
+      const last = out[out.length - 1];
+      if (last && last.date === e.date) last.entries.push(e); else out.push({ date: e.date, entries: [e] });
+    });
+    return out;
+  },
   /** The unversioned entry, if any: this branch's own changes, titled "Preview of PR #N" in both languages. */
   preview() { return WhatsNew.entries.find(e => !e.version) || null; },
   /** The entry for a version, or null. */

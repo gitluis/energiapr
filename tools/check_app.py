@@ -1683,7 +1683,11 @@ def check_whats_new(page, base, size, fails):
     version = page.evaluate("appVersion()")
     samples = page.evaluate("State.bills")   # put back at the end (the page reloads meanwhile)
     entries = page.evaluate("WhatsNew.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length, s: !!e.summary, tag: e.summary && e.summary.tag }))")
-    shown = [e for e in entries if e["v"]][:15]
+    versioned = [e for e in entries if e["v"]]
+    n_shown = min(15, len(versioned))   # the newest 15, plus the rest of the 15th's day (#185)
+    while n_shown < len(versioned) and versioned[n_shown]["d"] == versioned[n_shown - 1]["d"]:
+        n_shown += 1
+    shown = versioned[:n_shown]
     # the data: newest versioned entry is the version in use (the unversioned one is this branch's preview); dates ISO; tags known
     if not entries:
         bad("no entries")
@@ -1703,6 +1707,40 @@ def check_whats_new(page, base, size, fails):
         bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
     if page.evaluate("WhatsNew.entries.some(e => e.lines.some(l => !l.en || !l.es) || (e.summary && (!e.summary.en || !e.summary.es)))"):
         bad("a line without both languages")
+
+    # the rule itself, on made-up entries (#185): 15, plus the rest of the 15th's day; fewer than 15 all show; one version, singular note
+    got = page.evaluate("""() => {
+        const keep = WhatsNew.entries;
+        const mk = (v, d) => ({ version: v, date: d, summary: null, lines: [], quiet: { en: 'x', es: 'x' } });
+        const run = list => { WhatsNew.entries = list; const r = { n: WhatsNew.shown().length, days: WhatsNew.days().map(d => d.entries.length) }; return r; };
+        const many = [];
+        for (let i = 0; i < 20; i++) many.push(mk('0.0.' + (20 - i), i < 13 ? '2026-01-02' : '2026-01-01'));   // 15th falls on the second day, which has 7
+        const out = { many: run(many), few: run(many.slice(0, 8)), exact: run(many.slice(0, 15)),
+                      edge: run(many.slice(0, 13).concat([mk('0.0.7', '2026-01-01'), mk('0.0.6', '2026-01-01'), mk('0.0.5', '2025-12-31')])),
+                      draft: run([{ version: null, date: null, summary: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
+        WhatsNew.entries = keep;
+        return out;
+    }""")
+    if got["many"] != {"n": 20, "days": [13, 7]}:
+        bad(f"15 versions ending mid-day: {got['many']}, expected all 20 (the last day complete)")
+    if got["few"] != {"n": 8, "days": [8]} or got["exact"]["n"] != 15:
+        bad(f"fewer versions than 15: {got['few']}, exactly 15: {got['exact']}")
+    if got["edge"] != {"n": 15, "days": [13, 2]}:
+        bad(f"the 15th is the last of its day: {got['edge']}, expected 15 and nothing from the next day")
+    if got["draft"]["n"] != 3:
+        bad(f"the unversioned entry counts: {got['draft']}")
+    page.evaluate("setLang('en')")
+    page.evaluate("WhatsNew._keep = WhatsNew.entries; WhatsNew.entries = WhatsNew.entries.filter(e => e.version).slice(0, 1)")
+    page.goto(f"{base}#/whatsnew")
+    page.wait_for_timeout(200)
+    for lang, want in (("en", "Showing the last version."), ("es", "Se muestra la última versión.")):
+        page.evaluate("l => setLang(l)", lang)
+        page.wait_for_timeout(150)
+        if page.inner_text(".wn-note").strip() != want or page.inner_text(".wn-day-count").strip() != {"en": "1 version", "es": "1 versión"}[lang]:
+            bad(f"[{lang}] one version: note {page.inner_text('.wn-note').strip()!r}, count {page.inner_text('.wn-day-count').strip()!r}")
+    page.evaluate("WhatsNew.entries = WhatsNew._keep; delete WhatsNew._keep; setLang('en')")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
 
     served_pr = page.get_attribute("html", "data-pr") or ""   # this branch's own number, put back before the dot and card (#178)
     page.evaluate("document.documentElement.setAttribute('data-pr', '')")
@@ -1725,22 +1763,48 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the footer link did not open the page")
         text = page.inner_text("main")
         rels = page.locator(".wn-rel:not(.wn-preview)").count()
-        if rels != min(15, len(shown)):
-            bad(f"[{lang}] {rels} versions listed, expected {min(15, len(shown))}")
+        if rels != len(shown):
+            bad(f"[{lang}] {rels} versions listed, expected {len(shown)} (15 and the rest of the last day)")
         for e in shown[:rels]:
             if f"v{e['v']}" not in text:
                 bad(f"[{lang}] v{e['v']} missing from the page")
-        dates = page.locator(".wn-rel:not(.wn-preview) .wn-date").all_inner_texts()
-        odd = [d for d in dates if not re.fullmatch(r"[A-Z][a-z]{2} \d{1,2}, \d{4}", d.strip())]
+        # grouped by day (#185): one heading per date, newest first, each over that day's versions, with its count
+        days = page.evaluate("""[...document.querySelectorAll('.wn-day')].map(d => ({
+            iso: d.querySelector('.wn-day-head time').getAttribute('datetime'),
+            label: d.querySelector('.wn-day-head time').textContent.trim(),
+            count: d.querySelector('.wn-day-count').textContent.trim(),
+            vers: [...d.querySelectorAll('.wn-rel .wn-ver')].map(v => v.textContent.trim().replace(/^v/, ''))
+        }))""")
+        want_days = []
+        for e in shown:
+            if want_days and want_days[-1][0] == e["d"]:
+                want_days[-1][1].append(e["v"])
+            else:
+                want_days.append((e["d"], [e["v"]]))
+        if [(d["iso"], d["vers"]) for d in days] != want_days:
+            bad(f"[{lang}] days and their versions are {[(d['iso'], d['vers']) for d in days][:3]}…, expected {want_days[:3]}…")
+        odd = [d["label"] for d in days if not re.fullmatch(r"[A-Z][a-z]{2} \d{1,2}, \d{4}", d["label"])]
         if odd:
-            bad(f"[{lang}] version dates not written MMM D, YYYY: {odd[:3]}")
+            bad(f"[{lang}] day headings not written MMM D, YYYY: {odd[:3]}")
+        if page.locator(".wn-date").count():
+            bad(f"[{lang}] a version still shows its own date under the day's")
+        for d in days:
+            n = len(d["vers"])
+            want = {"en": "1 version" if n == 1 else f"{n} versions", "es": "1 versión" if n == 1 else f"{n} versiones"}[lang]
+            if d["count"] != want:
+                bad(f"[{lang}] {d['iso']}: count reads {d['count']!r}, not {want!r}")
+        note = page.inner_text(".wn-note").strip()
+        want_note = {"en": "Showing the last version." if rels == 1 else f"Showing the last {rels} versions.",
+                     "es": "Se muestra la última versión." if rels == 1 else f"Se muestran las últimas {rels} versiones."}[lang]
+        if note != want_note:
+            bad(f"[{lang}] the note reads {note!r}, not {want_note!r}")
         cur = page.locator(".wn-rel:has(.wn-current) .wn-ver")
         if real and (cur.count() != 1 or cur.inner_text().strip() != f"v{version}"):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
             bad(f"[{lang}] a Current version tag with the version still X.Y.Z")
-        want = {"en": ("Current version", "Showing the last 15 versions only.", "Behind-the-scenes work:"),
-                "es": ("Versión actual", "Se muestran solo las últimas 15 versiones.", "Mejoras internas:")}[lang]
+        want = {"en": ("Current version", "Behind-the-scenes work:"),
+                "es": ("Versión actual", "Mejoras internas:")}[lang]
         for w in want:
             quiet = w.startswith(("Behind", "Mejoras")) and all(e["n"] for e in shown[:rels])
             current = w in ("Current version", "Versión actual") and not real
@@ -1882,8 +1946,10 @@ def check_whats_new(page, base, size, fails):
                 bad(f"preview card title ({lang}) is {got!r}, not 'Preview of PR #77' (same in both languages)")
         page.evaluate("setLang('en')")
         page.wait_for_timeout(150)
-    if page.locator(".wn-rel:not(.wn-preview)").count() != min(15, len(shown)):
+    if page.locator(".wn-rel:not(.wn-preview)").count() != len(shown):
         bad("the preview card counts toward the 15")
+    if has_preview and page.evaluate("(p => p && p.nextElementSibling && p.nextElementSibling.classList.contains('wn-day'))(document.querySelector('.wn-preview'))") is not True:
+        bad("the preview card is not right above the first day")
     if has_preview and page.evaluate("parseFloat(getComputedStyle(document.querySelector('.wn-preview')).paddingLeft)") < 8:
         bad(f"preview card has no side padding at {size}")
     page.evaluate("document.documentElement.setAttribute('data-pr', ''); lsSet('whatsNewSeen', appVersion())")

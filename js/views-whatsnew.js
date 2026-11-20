@@ -1,6 +1,8 @@
 /* EnergíaPR — views-whatsnew.js: What's new (DESIGN.md §5.5, #153). Opened from the footer link, not a tab.
- * Lists the newest WhatsNew.SHOW versions from js/whats-new.js, newest first, each with its lines tagged
- * New / Improved / Fixed / Removed; the version in use carries a "Current version" tag. On a pull request's
+ * Lists the versions from js/whats-new.js grouped by the day they came out, newest day first (#185): the newest
+ * WhatsNew.SHOW versions, plus the rest of the last day (WhatsNew.shown). Each day's heading has its date and how
+ * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed;
+ * the version in use carries a "Current version" tag. On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
  * version as seen (UI.whatsNewSeen), which clears the footer's dot and the tip card.
  */
@@ -14,13 +16,14 @@ registerView('whatsnew', {
   render() {
     const W = WhatsNewView;
     const preview = appPr() ? WhatsNew.preview() : null;
+    const n = WhatsNew.shown().length;
     return `<div class="wn">
       <button type="button" class="wn-back" data-action="wn-back">${UI.icon('back')}${escapeHtml(t('wn.back'))}</button>
       <h2 class="wn-title">${escapeHtml(t('tab.whatsnew'))}</h2>
       <p class="wn-sub muted">${escapeHtml(t('wn.sub'))}</p>
       ${preview ? W.preview(preview) : ''}
-      ${WhatsNew.shown().map(W.release).join('')}
-      <div class="wn-note">${UI.flag(escapeHtml(t('wn.note', { n: WhatsNew.SHOW })), 'info')}</div>
+      ${WhatsNew.days().map(W.day).join('')}
+      <div class="wn-note">${UI.flag(escapeHtml(n === 1 ? t('wn.note.one') : t('wn.note', { n })), 'info')}</div>
     </div>`;
   },
   after(A, root) {
@@ -45,12 +48,20 @@ const WhatsNewView = {
     return entry.lines.map(l => `<div class="wn-item">${WhatsNewView.tag(l.tag)}<p>${WhatsNew.html(l)}</p></div>`).join('');
   },
 
+  /** One day: its date and count as a heading, then that day's versions, newest first. */
+  day(d) {
+    const count = d.entries.length === 1 ? t('wn.day.one') : t('wn.day.count', { n: d.entries.length });
+    return `<section class="wn-day" aria-label="${escapeAttr(Fmt.dateMDY(d.date))}">
+      <h3 class="wn-day-head"><time datetime="${escapeAttr(d.date)}">${escapeHtml(Fmt.dateMDY(d.date))}</time><span class="wn-day-count muted">${escapeHtml(count)}</span></h3>
+      ${d.entries.map(WhatsNewView.release).join('')}
+    </section>`;
+  },
+
   release(entry) {
     const current = entry.version === appVersion();
     return `<section class="wn-rel" aria-label="${escapeAttr(t('wn.version', { v: entry.version }))}">
       <div class="wn-head">
         <p class="wn-ver">v${escapeHtml(entry.version)}</p>
-        <p class="wn-date muted">${escapeHtml(Fmt.dateMDY(entry.date))}</p>
         ${current ? `<span class="wn-current"><span class="dot" aria-hidden="true"></span>${escapeHtml(t('wn.current'))}</span>` : ''}
       </div>
       <div class="wn-items">${WhatsNewView.lines(entry)}</div>
