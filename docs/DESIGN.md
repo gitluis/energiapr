@@ -321,5 +321,4 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
   Which market series map to which plants is in the LUMA profile (`docs/BILL-FORMATS.md`, Generation mix).
 - **Fuel lag** (§6 for the others): `argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag})`, shown only with ≥ 12 bills.
 - **Rate history per line item** and the **"Why are they allowed to charge riders?"** explainer (§7) in full, on Costs. Costs shows the line items that *exist in at least one bill*, with "—" where absent, annotated "charge ended" / "charge started".
-- **Bill Preview's note on the printed history**: the page (#68) still says the history isn't read; the field table marks it as used once that copy is updated.
 - **Settings**: a fuel-data version line (with Fuel Check) and a theme choice (only once a dark palette is designed, Q19).

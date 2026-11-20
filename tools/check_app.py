@@ -357,11 +357,14 @@ def check_sample_pdfs(page, base, fails):
         want = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--print", ym],
                               check=True, capture_output=True, text=True, encoding="utf-8").stdout
         want = [[l for l in p.strip("\n").split("\n") if l] for p in want.split("\f")]
-        got = page.evaluate("""ym => fetch('samples/pdf/' + ym + '.pdf').then(r => r.blob()).then(PdfText.extract).then(out => {
-            const r = ParserLuma.parse(out.pages, { file: ym + '.pdf' });
+        drawn = len(b.get("history13") or []) == 13   # page 4 drawn by position (#141): its text is compared through the history below
+        if drawn:
+            want[3] = []
+        got = page.evaluate("""([ym, drawn]) => fetch('samples/pdf/' + ym + '.pdf').then(r => r.blob()).then(PdfText.extract).then(out => {
+            const r = ParserLuma.parse(out.pages, { file: ym + '.pdf', items: out.items });
             const marks = /^(EXAMPLE BILL|Example \\d|EXAMPLE \u00b7 EJEMPLO)/;
-            return { pages: out.pages.map(p => p.filter(l => !marks.test(l))), failed: r.failed, warnings: r.warnings, bill: r.bill };
-        })""", ym)
+            return { pages: out.pages.map((p, i) => i === 3 && drawn ? [] : p.filter(l => !marks.test(l))), failed: r.failed, warnings: r.warnings, bill: r.bill };
+        })""", [ym, drawn])
         if got["pages"] != want:
             diff = next(((i, a, w) for i, (a, w) in enumerate(zip(got["pages"], want)) if a != w), None)
             fails.append(f"{tag} {ym}.pdf reads back differently from the text it was made from (page {diff[0] + 1 if diff else '?'})")
@@ -379,6 +382,12 @@ def check_sample_pdfs(page, base, fails):
                 fails.append(f"{tag} {ym}.pdf: {'.'.join(path)} = {a!r}, expected {w!r}")
         if len(bill.get("charges", {}).get("clauses", [])) != len(b["charges"]["clauses"]) or len(bill.get("adjustments") or []) != len(b.get("adjustments") or []):
             fails.append(f"{tag} {ym}.pdf: clauses or corrected periods differ from the sample")
+        # Page 4's printed history (#141), read by position as the app reads it: 13 months, paired with their months.
+        want_h = [{"ym": h["ym"], "kwh": h["kwh"], "type": "unknown", "costPerKwh": round(h["costPerKwh"], 2)} for h in b["history13"]]
+        if bill.get("history13") != want_h:
+            fails.append(f"{tag} {ym}.pdf: printed history {str(bill.get('history13'))[:120]}")
+
+
 def check_pdf_no_history(page, base, fails, pdf_path):
     """A PDF without page 4: the review page says the history couldn't be read, and Save still works (#104)."""
     tag = "[desktop pdf no page 4]"

@@ -1,13 +1,15 @@
 """Synthetic example-bill PDFs (#64), shared by make_samples.py and check_samples.py.
 
 Each example bill in samples/bills.json is rendered as text by `node tools/check_parser.js --print`
-(the line layout docs/BILL-FORMATS.md records) and written as a plain, text-only PDF that the app's
+(the line layout docs/BILL-FORMATS.md records), with page 4's 13-month history drawn at the positions
+`--items` gives (the two charts the parser reads by position, #141), and written as a plain, text-only PDF that the app's
 PDF import reads like a real bill. Every page says it is an example: a banner across the top and a
 large diagonal "EXAMPLE / EJEMPLO" mark. No logo, no utility styling, invented name and account.
 
 Deterministic: the same bill always gives the same bytes (no dates or ids in the file), so
 check_samples.py can prove every file in samples/pdf/ is one the generator wrote.
 """
+import json
 import subprocess
 from pathlib import Path
 
@@ -27,6 +29,13 @@ def bill_text(ym):
     return [p.strip("\n").split("\n") for p in out.split("\f")]
 
 
+def bill_items(ym):
+    """Page 4's positioned history items [{s, x, y}, ...] for that bill, or [] when it has no 13-month history."""
+    out = subprocess.run(["node", str(ROOT / "tools" / "check_parser.js"), "--items", ym],
+                         check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    return json.loads(out)
+
+
 def _esc(s):
     return s.encode("cp1252", "replace").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
 
@@ -36,8 +45,9 @@ def _width(s, size):
     return len(s) * size * 0.5
 
 
-def pdf_bytes(pages):
-    """A text-only PDF (Helvetica, WinAnsi), one text row per line, with the example marks on every page."""
+def pdf_bytes(pages, items=None):
+    """A text-only PDF (Helvetica, WinAnsi), one text row per line, with the example marks on every page.
+    items: {page index: [{s, x, y}, ...]} draws that page's strings at their positions instead (page 4's history)."""
     objs = []
 
     def add(body):
@@ -58,7 +68,9 @@ def pdf_bytes(pages):
         ops.append(b"BT /F2 10 Tf 1 g %d %d Td (" % (LEFT, PAGE_H - 22) + _esc(BANNER) + b") Tj ET")
         # The bill's rows: 9 pt, or smaller for a row that would run off the page.
         y = TOP
-        for line in lines:
+        for it in (items or {}).get(n - 1, []):
+            ops.append(b"BT /F1 7 Tf 0 g %d %d Td (" % (it["x"], it["y"]) + _esc(it["s"]) + b") Tj ET")
+        for line in ([] if (items or {}).get(n - 1) else lines):
             size = 9
             while size > 6 and _width(line, size) > PAGE_W - 2 * LEFT:
                 size -= 0.5
@@ -93,4 +105,6 @@ def name_of(bill):
 
 
 def build(bill):
-    return pdf_bytes(bill_text(bill["period"]["end"][:7]))
+    ym = bill["period"]["end"][:7]
+    items = bill_items(ym)
+    return pdf_bytes(bill_text(ym), {3: items} if items else None)
