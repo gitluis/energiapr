@@ -18,9 +18,9 @@ const WhatsNew = {
   entries: [
     {
       version: null, date: null,
-      summary: { tag: 'fixed', en: 'The + on Add bills is centred on its words on the welcome card too.', es: 'El + de Añadir facturas queda centrado con sus palabras también en la bienvenida.' },
+      summary: { tag: 'fixed', en: 'The + on Add bills is centred on its words, at any zoom.', es: 'El + de Añadir facturas queda centrado con sus palabras, con cualquier zoom.' },
       lines: [
-        { tag: 'fixed', en: 'The **+** on **Add your bills** on the welcome card sat a little low. It is now centred on the words, like the one in Settings.', es: 'El **+** de **Añade tus facturas** en la bienvenida quedaba un poco bajo. Ahora queda centrado con las palabras, como el de Ajustes.' }
+        { tag: 'fixed', en: 'The **+** on **Add bills** sat a little off its words on the welcome card, and on both buttons when zoomed in. It is now centred, from normal size up to 500 %.', es: 'El **+** de **Añadir facturas** quedaba un poco desalineado con sus palabras en la bienvenida, y en ambos botones al ampliar. Ahora queda centrado, desde el tamaño normal hasta 500 %.' }
       ]
     },
     {

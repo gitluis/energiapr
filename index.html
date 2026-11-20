@@ -267,10 +267,12 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-dark); }
 /* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
-   Raised 1.5px so its ink centres on the label's capitals (#169, #175). The plus and the text each snap to whole pixels,
-   and where they land depends on the button's own sub-pixel position: -1.5px is the middle of the range that centres
-   both the welcome card's and Settings' button (-1px left the welcome card's low, -2px Settings' high) */
+   Raised so its ink centres on the label's capitals (#169, #175). Up to 150 % zoom the plus and the text each snap to
+   whole pixels, which pulls the plus about 1px low: -1.5px makes up for it on both buttons. From 175 % up the snapping
+   fades and the font's own geometry rules, where -1.5px would sit the plus over a pixel high: -0.375px centres it there.
+   Browser zoom changes the resolution, so the media query follows it. */
 .btn.primary .ico { width: 13px; height: 13px; stroke-width: 4; position: relative; top: -1.5px; }
+@media (min-resolution: 1.6dppx) { .btn.primary .ico { top: -0.375px; } }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ===== Cards (VISUAL-DESIGN.md §6) ===== */

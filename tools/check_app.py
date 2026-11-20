@@ -1982,6 +1982,43 @@ def check_plus_centred(page, sel, tag, fails):
         fails.append(f"{tag} the plus on Add bills sits {off:+.1f} device px off the centre of its label's capitals (#175)")
 
 
+PLUS_ZOOMS = (1.75, 2, 2.5, 3, 4, 5)   # browser zoom from 175 % up, where the plus's own rule takes over (#175)
+
+
+def check_plus_zoom(browser, args, base, fails):
+    """The plus on Add bills at high browser zoom (#175), on the welcome card and in Settings. Two steps per zoom:
+    a context at that device scale shows which `top` the resolution media query picks, then a 1x page zoomed with
+    CSS `zoom` (which rounds to screen pixels the way browser zoom does, unlike device-scale emulation) wears that
+    `top` and is measured on its pixels. Within 0.45 CSS px of the capitals' centre."""
+    errors = []
+    for z in PLUS_ZOOMS:
+        ctx, page = open_page(browser, args, errors, viewport={"width": 1280, "height": 900}, device_scale_factor=z)
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("main .empty [data-action=import] .ico")
+        top = page.evaluate("getComputedStyle(document.querySelector('main .empty [data-action=import] .ico')).top")
+        ctx.close()
+        ctx, page = open_page(browser, args, errors, viewport={"width": int(1280 * z), "height": int(900 * z)})
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("main .empty [data-action=import] .ico")
+        set_zoom = f"document.documentElement.style.zoom = '{z}'; document.querySelectorAll('.btn.primary .ico').forEach(i => i.style.top = '{top}')"
+        page.evaluate(set_zoom)
+        page.wait_for_timeout(150)
+        offs = [("welcome", plus_offset(page, "main .empty [data-action=import]") / z)]
+        page.evaluate("document.documentElement.style.zoom = ''")
+        page.click("main .empty [data-action=samples]")
+        page.wait_for_selector(".data-tag", state="attached")
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector(".set-card [data-action=import] .ico")
+        page.evaluate(set_zoom)
+        page.wait_for_timeout(150)
+        offs.append(("settings", plus_offset(page, ".set-card [data-action=import]") / z))
+        ctx.close()
+        for where, off in offs:
+            if abs(off) > 0.45:
+                fails.append(f"[zoom {z:g}× {where}] the plus on Add bills sits {off:+.2f} px off the centre of its label's capitals (top {top}; #175)")
+    fails.extend(f"[plus zoom] {e}" for e in errors)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -2429,6 +2466,7 @@ def main():
 
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
+        check_plus_zoom(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
