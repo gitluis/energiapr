@@ -76,20 +76,20 @@ def clause_rates(fmt, end):
 def money(x):
     return round(x + 1e-9, 2)
 
-# Billing periods: start on the 12th-ish of each month; 24 bills ending Nov 2024 → Oct 2026.
+# Billing periods: from one reading date (the 11th-ish) to the next, as LUMA prints them; 24 bills ending Nov 2024 → Oct 2026.
 periods = []
-start = date(2024, 10, 12)
+start = date(2024, 10, 11)   # the reading date before the first period
 for i in range(24):
     nxt_month = (start.month % 12) + 1
     nxt_year = start.year + (1 if start.month == 12 else 0)
     end = date(nxt_year, nxt_month, 11 + random.choice([0, 0, 1, -1]))
     periods.append((start, end))
-    start = end + timedelta(days=1)
+    start = end   # LUMA: the next period starts on this one's reading date (docs/BILL-FORMATS.md)
 
 # True (actual) consumption per period.
 truth = []
 for s, e in periods:
-    days = (e - s).days + 1
+    days = (e - s).days   # LUMA counts the days between the two reading dates
     base = SEASON[e.month] * days
     kwh = int(round(base * random.uniform(0.9, 1.1) / 10.0) * 10)
     truth.append(kwh)
@@ -137,7 +137,7 @@ history = []  # (ym, kwh, type, cost_per_kwh) for page-4 reconstruction
 prev_total = None
 
 for i, (s, e) in enumerate(periods):
-    days = (e - s).days + 1
+    days = (e - s).days   # LUMA counts the days between the two reading dates
     kwh = billed[i]
     fmt = tariff_for(e)
     charges = compute_charges(kwh, fmt, e, ERROR_FCA_MULT if i == ERROR_BILL else 1.0)
@@ -189,7 +189,7 @@ for i, (s, e) in enumerate(periods):
 
     bill = {
         "id": f"bill_{s.isoformat()}",
-        "source": {"parsedAt": "2026-11-02T00:00:00Z", "parserVersion": "sample-1.3", "billFormat": fmt},
+        "source": {"parsedAt": "2026-11-02T00:00:00Z", "parserVersion": "sample-1.4", "billFormat": fmt},
         "account": {"tariff": "GRS", "tariffLabel": "Servicio Residencial General", "cycle": "09"},
         "period": {"start": s.isoformat(), "end": e.isoformat(), "days": days,
                    "issued": issued.isoformat(), "due": due.isoformat()},
