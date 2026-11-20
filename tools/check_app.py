@@ -399,8 +399,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
         if got.get(f) != want:
             fails.append(f"{tag} review field {f} = {got.get(f)!r}, expected {want!r}")
     # The page reads in both languages and levels without missing keys
-    stored_note = {"en": "Only the numbers shown on this page are saved in this browser. PDFs are not kept or uploaded.",
-                   "es": "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF no se almacenan ni se suben."}
+    stored_note = {"en": "Only the numbers shown on this page are saved in this browser. PDFs were discarded.",
+                   "es": "Solo se almacenan en este navegador los números que se muestran en esta página. Los PDF se descartaron."}
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
@@ -414,6 +414,8 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
                 fails.append(f"{tag} review page ({lang} {level}) storage note is {note.inner_text() if note.count() else None!r}")
             elif not page.locator(".imp-actions [data-action=save]").count():
                 fails.append(f"{tag} review page ({lang} {level}) storage note is not in the bar with Add")
+            elif "desktop" in tag and note.evaluate("e => { const s = e.querySelector('span'); return s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5; }"):
+                fails.append(f"{tag} review page ({lang} {level}) storage note wraps on desktop")
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
