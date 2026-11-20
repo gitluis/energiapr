@@ -89,9 +89,8 @@ const UI = {
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
     // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
     const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
-    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
-    const own = n && !example;
-    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button>` : '';
+    // Adding bills is the main action in every data state: the blue button, always "Add bills" (#154).
+    const add = State.loaded ? `<button type="button" class="btn primary compact" data-action="import">${UI.icon('plus')}${escapeHtml(t('shell.add'))}</button>` : '';
     $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
@@ -199,8 +198,8 @@ const UI = {
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
-        <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
-        <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn primary" data-action="import">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
       <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
     </section>`;

@@ -22,11 +22,16 @@ const A = Calc.analyze(bills);
 check('24 bills → 24 rows (corrected bill replaced, not added)', A.rows.length === 24, A.rows.length + ' rows');
 check('every sample reconciles', bills.every(b => Calc.reconcile(b).length === 0));
 
-// Corrected bill: Jan 2026 (bill_2025-12-13) is rebilled by the Mar 2026 bill.
-const jan = A.rows.find(r => r.id === 'bill_2025-12-13');
+// Corrected bill: Jan 2026 (bill_2025-12-12) is rebilled by the Mar 2026 bill.
+const jan = A.rows.find(r => r.id === 'bill_2025-12-12');
 check('corrected bill uses the rebilled amount', jan.corrected && jan.current === 307.3, jan.current + ' (was ' + (jan.corrected && jan.corrected.oldAmount) + ')');
 check('corrected bill lists what changed', jan.corrected.changed.length === 1 && jan.corrected.changed[0].code === 'FCA',
   JSON.stringify(jan.corrected.changed.map(c => c.code)));
+
+// Without the original bill, the rebilled period stands in for it with the same days (LUMA: between the reading dates).
+const orig = bills.find(b => b.id === 'bill_2025-12-12');
+const standIn = Calc.analyze(bills.filter(b => b.id !== orig.id)).rows.find(r => r.id === orig.id);
+check('stand-in for a corrected period has the original\'s days', standIn && standIn.standIn && standIn.days === orig.period.days, standIn && standIn.days + ' vs ' + orig.period.days);
 
 // Pricing each bill at its own rates reproduces its charges.
 const mism = A.rows.filter(r => Calc.priceAt(Calc.ratesOf(r, A.periods), r.kwh, A.threshold) !== r.current);
@@ -90,7 +95,7 @@ const tl6 = Calc.timeline(A6.rows, A6.pairs, 24);
 check('timeline: six bills across New Year run Sep 2025 → Feb 2026', tl6.map(s => s.ym).join() === '2025-09,2025-10,2025-11,2025-12,2026-01,2026-02',
   tl6.map(s => s.ym).join());
 check('timeline: 12-month cap keeps the latest months', Calc.timeline(A.rows, A.pairs, 12).map(s => s.ym).join() === tl.slice(12).map(s => s.ym).join());
-const tlGap = Calc.timeline(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-12')), [], 24);
+const tlGap = Calc.timeline(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-11')), [], 24);
 check('timeline: a missing bill keeps an empty slot', tlGap.length === 24 && tlGap.filter(s => s.value == null).map(s => s.ym).join() === '2026-03',
   tlGap.filter(s => s.value == null).map(s => s.ym).join());
 check('timeline: no bills → no slots', Calc.timeline([], [], 24).length === 0);
@@ -106,7 +111,7 @@ check('timeline: two bills ending in the same month both keep a bar, no empty sl
 const tr = Calc.trend(A.rows, A.pairs);
 check('trend computed over 12 bills', tr && tr.n === 12, tr && (tr.dir + ' ' + (tr.rel * 100).toFixed(1) + '%'));
 check('no gaps in the samples', A.gaps.length === 0);
-const gapTest = Calc.gaps(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-12')));
+const gapTest = Calc.gaps(Calc.rows(bills.filter(b => b.id !== 'bill_2026-02-11')));
 check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].missing.join() === '2026-03', JSON.stringify(gapTest.map(g => g.missing)));
 
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
