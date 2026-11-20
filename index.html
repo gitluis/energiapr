@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.10.2" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -120,8 +120,9 @@ button { font: inherit; color: inherit; }
 .data-tag .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-sizing: border-box; }
 .data-tag.is-example .dot { border: 2px solid var(--est-line); }
 .data-tag.is-yours .dot { background: var(--ok-dot); }
-/* The count: on hover (mouse), on keyboard focus, or after a tap (.is-open, js/init.js) */
+/* The tag's full name: on hover (mouse), on keyboard focus, or after a tap (.is-open, js/init.js) */
 .data-tag { position: relative; }
+.data-tag .tag-short { display: none; }   /* the short name shows on narrow phones only (below) */
 .tag-tip {
   display: none; position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; width: max-content; max-width: min(280px, calc(100vw - 2 * var(--gutter)));
   padding: 6px 10px; border-radius: var(--r-tile); background: var(--ink); color: var(--on-dark); font-size: 13px; font-weight: 600; white-space: normal;
@@ -214,9 +215,10 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   .header.is-open .gear-menu[hidden] { display: block !important; }
   .header.is-open .menu-row { min-height: 48px; padding: 0 6px; }
 }
-/* Small phones: the logo mark without the wordmark while a tag needs the room beside the menu button; with no bills loaded the name stays */
-@media (max-width: 400px) {
-  .header.has-tag .wordmark { display: none; }
+/* Narrow phones (#156): the tag reads its short name (Examples / Bills) so the wordmark stays at every width; the full name is in the tooltip and for screen readers */
+@media (max-width: 399.98px) {
+  .tag-phone .tag-full { display: none; }
+  .tag-phone .tag-short { display: inline; }
 }
 
 /* ===== Layout ===== */

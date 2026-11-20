@@ -86,9 +86,11 @@ const UI = {
     // Whose data is on screen: example bills (orange ring) or the user's own (green dot). Nothing loaded: no tag.
     const n = State.bills.length;
     const example = State.source === 'sample';
-    const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
-    // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
-    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
+    // The full name at 400 px and wider; a short one on narrower phones (index.html picks by width, #156). The tooltip on hover,
+    // tap or keyboard focus (tapping is wired in js/init.js) and the screen-reader text carry the full name at every width.
+    const tagName = t(example ? 'shell.example' : 'shell.yours');
+    const tagShort = t(example ? 'shell.exampleShort' : 'shell.yoursShort');
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span><span class="tag-text tag-full" aria-hidden="true">${escapeHtml(tagName)}</span><span class="tag-text tag-short" aria-hidden="true">${escapeHtml(tagShort)}</span><span class="sr-only">${escapeHtml(tagName)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagName)}</span></span>` : '';
     // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
     const own = n && !example;
     const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button>` : '';
@@ -112,7 +114,6 @@ const UI = {
     nav.setAttribute('aria-label', t('shell.menu'));
     nav.setAttribute('aria-expanded', String(UI._navOpen));
     $('.header').classList.toggle('is-open', UI._navOpen);
-    $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
   },
 
   /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb before the label: an outline when off, lit when on.

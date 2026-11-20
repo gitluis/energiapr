@@ -1483,22 +1483,22 @@ def check_pr_label(page, base, size, fails):
 
 
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
-VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
+VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; const t = e && [...e.querySelectorAll('.tag-text')].find(x => x.getClientRects().length); return t ? t.textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
   if (!t || !t.getClientRects().length) return null; const b = t.getBoundingClientRect();
   return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
 
 
-def check_tag_tip(page, tag, fails, touch=False):
-    """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
+def check_tag_tip(page, tag, fails, touch=False, name=None):
+    """The data tag's full name shows on hover (or tap, on a touch screen), stays inside the screen,
     and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
     sel = "#tag-phone .data-tag" if page.is_visible("#tag-phone .data-tag") else "#controls .data-tag"
     away = (5, page.viewport_size["height"] - 5)       # the page's side gutter, nothing to click there
     if not touch:
         page.hover(sel)
         box = page.evaluate(TAG_TIP_BOX)
-        if not box or str(len(BILLS)) not in box["text"]:
-            fails.append(f"{tag} hovering the data tag shows {box and box['text']!r}, not the count")
+        if not box or (name and box["text"] != name):
+            fails.append(f"{tag} hovering the data tag shows {box and box['text']!r}, not {name!r}")
         elif box["left"] < 0 or box["right"] > box["vw"]:
             fails.append(f"{tag} the data tag's tooltip runs off the screen ({box['left']:.0f}–{box['right']:.0f} of {box['vw']} px)")
         page.mouse.move(*away)
@@ -1622,12 +1622,14 @@ def main():
                     shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
                     if shown_tags != 1:
                         fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected 1")
-                    # the full label at every width, the count in a tooltip that shows on hover and tap
+                    # the full label at 400 px and wider, the short one below (#156); the full name in a tooltip that shows on hover and tap
+                    full = {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]
+                    brief = {"en": "Examples", "es": "Ejemplos"}[lang]
                     label = page.evaluate(VISIBLE_TAG_LABEL)
-                    if label != {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]:
+                    if label != (full if width >= 400 else brief):
                         fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
                     if level == "simple":
-                        check_tag_tip(page, f"[{size} {lang}]", fails)
+                        check_tag_tip(page, f"[{size} {lang}]", fails, name=full)
                     if page.is_visible("#nav-toggle"):
                         if page.is_visible("#level-btn") or page.is_visible("#defs-btn"):
                             fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
@@ -1641,10 +1643,11 @@ def main():
                             fails.append(f"[{size} {lang} {level}] {shown_open} data tags visible with the phone menu open, expected 1")
                     elif size == "phone":
                         fails.append(f"[{size} {lang} {level}] no menu button")
-                    # data tag: "Example bills" with an orange ring (a border, no fill), the count on hover
+                    # data tag: "Example bills" with an orange ring (a border, no fill); the tooltip and the screen-reader text are the name alone (#156)
                     tip = page.text_content(".data-tag.is-example .tag-tip") or ""
-                    if str(len(BILLS)) not in tip:
-                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    sr = page.text_content(".data-tag.is-example .sr-only") or ""
+                    if tip != full or sr != full:
+                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}, screen-reader text {sr!r}")
                     ring = page.evaluate("""() => { const d = %s.querySelector('.dot'), c = getComputedStyle(d);
                         return { border: c.borderTopWidth, fill: c.backgroundColor }; }""" % VISIBLE_TAG)
                     if ring["border"] == "0px" or ring["fill"] not in ("rgba(0, 0, 0, 0)", "transparent"):
@@ -1759,21 +1762,19 @@ def main():
                         fails.append(f"[{size}] the phone menu stays open after tapping {what}")
                     elif not page.evaluate("document.activeElement && document.activeElement.id === 'nav-toggle'"):
                         fails.append(f"[{size}] focus is not on the menu button after tapping {what}")
-                # Small phones: the full label still fits beside the menu button, with the logo mark alone (no wordmark)
-                page.set_viewport_size({"width": 320, "height": height})
-                for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
-                    page.evaluate(f"setLang('{lang}')")
-                    page.wait_for_timeout(100)
-                    tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
-                    label = page.evaluate(VISIBLE_TAG_LABEL)
-                    if tall > 60 or label != want or page.is_visible(".wordmark"):
-                        fails.append(f"[320 px {lang}] header {tall:.0f} px tall, tag {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
-                    check_tag_tip(page, f"[320 px {lang}]", fails)
+                # Narrow phones (#156): the tag reads its short name, the wordmark stays, the header keeps one line; the tooltip has the full name
+                for w, short in ((320, True), (360, True), (399, True), (400, False), (420, False)):
+                    page.set_viewport_size({"width": w, "height": height})
+                    for lang, full, brief in (("en", "Example bills", "Examples"), ("es", "Facturas de ejemplo", "Ejemplos")):
+                        page.evaluate(f"setLang('{lang}')")
+                        page.wait_for_timeout(100)
+                        tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
+                        label = page.evaluate(VISIBLE_TAG_LABEL)
+                        if tall > 60 or label != (brief if short else full) or not page.is_visible(".wordmark"):
+                            fails.append(f"[{w} px {lang}] header {tall:.0f} px tall, tag {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
+                        if w in (320, 420):
+                            check_tag_tip(page, f"[{w} px {lang}]", fails, name=full)
                 page.evaluate("setLang('en')")
-                page.set_viewport_size({"width": width, "height": height})
-                page.set_viewport_size({"width": 420, "height": height})
-                if not page.is_visible(".wordmark"):
-                    fails.append(f"[{size}] the wordmark is hidden at 420 px (only 400 px and narrower drop it)")
                 page.set_viewport_size({"width": width, "height": height})
             # Settings has the same Explain button, and its Language control follows the gear menu
             if "settings" in registered:
@@ -1819,7 +1820,7 @@ def main():
             tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
             label = page.text_content("#controls [data-action=import]").strip()
             cls = page.get_attribute("#controls [data-action=import]", "class")
-            if "3 bills" not in tip or label != "Add more bills" or "primary" in cls:
+            if tip != "Your bills" or label != "Add more bills" or "primary" in cls:
                 fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
             page.evaluate("UI.setBills([], null)")
             page.wait_for_selector(".data-tag", state="detached")
@@ -1828,10 +1829,20 @@ def main():
                 fails.append(f"[{size}] empty header: button {label!r}")
             if page.locator("#level-btn").count():
                 fails.append(f"[{size}] empty header shows Explain with nothing to explain")
-            if size == "phone":   # no tag, so the wordmark stays even on a small phone
+            if size == "phone":   # the wordmark stays on a small phone: with the person's own bills (short tag "Bills") and with none
                 page.set_viewport_size({"width": 320, "height": height})
                 if not page.is_visible(".wordmark"):
                     fails.append("[320 px] the wordmark is hidden with no bills loaded")
+                page.evaluate("b => UI.setBills(b.slice(-3), 'user')", BILLS)
+                page.wait_for_selector(".data-tag.is-yours", state="attached")
+                for lang, brief in (("en", "Bills"), ("es", "Facturas")):
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_timeout(100)
+                    label = page.evaluate(VISIBLE_TAG_LABEL)
+                    if label != brief or not page.is_visible(".wordmark"):
+                        fails.append(f"[320 px {lang}] own-bills tag reads {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
+                page.evaluate("setLang('en'); UI.setBills([], null)")
+                page.wait_for_selector(".data-tag", state="detached")
                 page.set_viewport_size({"width": width, "height": height})
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             if "import" in registered:

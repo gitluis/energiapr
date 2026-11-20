@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Header (phones)
+- **The site name stays on every phone; the data tag shortens instead** (#156; `UI.renderHeader` in `js/ui.js`, `index.html`, `js/i18n/core.js`): the wordmark "EnergíaPR" is no longer hidden at 400 px and narrower. Narrower than 400 px the tag reads **Examples** / **Bills** (*Ejemplos* / *Facturas*), in the same grey pill with the same orange ring or green dot; from 400 px it keeps **Example bills** / **Your bills**. Same rule in both languages.
+- **The tag's tooltip is its full name** ("Example bills" / "Your bills"), at every width, on hover, tap and keyboard focus; screen readers read the full name. The count and "saved only in this browser" are left to Settings → Your data (#99). Strings `shell.exampleTip` and `shell.yoursTip` removed; `shell.exampleShort` and `shell.yoursShort` added.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: the tag's tooltip and the narrow-phone rule.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks the label at 320, 360, 399, 400 and 420 px in both languages (short below 400, full from 400), that the wordmark shows at every width with example bills, the person's own bills and none, that the header stays one line, and that the tooltip and screen-reader text are the full name.
+
 ## [0.10.2] — 2026-11-19
 
 ### Settings
