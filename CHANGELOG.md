@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-19
+## [0.11.0] — 2026-11-20
 
 ### What's new
 - **A What's new page, linked from the footer** (#153, `js/views-whatsnew.js`, `js/whats-new.js`, `js/i18n/whatsnew.js`, `js/ui.js`, `index.html`): the footer reads "EnergíaPR vX.Y.Z · What's new" (ES "Qué es nuevo"; "Preview · PR #N · What's new" on a branch), and the link opens `#/whatsnew`: the newest 15 app versions, newest first, each with its date (written "Nov 19, 2026" in both languages, new `Fmt.dateMDY`) and what the person notices, every line tagged **New**, **Improved**, **Fixed** or **Removed** with an icon (star, up arrow, check, minus) so colour is never the only signal; the version in use carries a **Current version** tag; a version with nothing visible shows "Behind-the-scenes work. Nothing changes on screen."; a note closes the list: "Showing the last 15 versions only." The page needs no bills, reads the same at both levels and hides the header's Explain button (new `explain: false` option on `registerView`; the setting is untouched). On a pull request's branch its own unversioned entry shows above the list as **Preview of PR #N · Not released yet** (the title is the same in Spanish), with its side padding kept on phones. Back returns to the page the link was on.

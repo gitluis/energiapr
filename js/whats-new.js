@@ -16,7 +16,7 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.11.0', date: '2026-11-20',
       summary: { tag: 'new', en: "A What's new page: see what changed in each version.", es: 'Una página Qué es nuevo: mira lo que cambió en cada versión.' },
       lines: [
         { tag: 'new', en: "A **What's new** page, opened from the footer next to the version. It lists what changed in the last 15 versions.", es: 'Una página **Qué es nuevo**, que abres desde el pie de página al lado de la versión. Muestra lo que cambió en las últimas 15 versiones.' },
