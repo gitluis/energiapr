@@ -80,7 +80,7 @@ const Calc = {
       if (!target) {
         target = Calc._row({
           id: adj.replacesBillId || ('bill_' + adj.periodStart),
-          period: { start: adj.periodStart, end: adj.periodEnd, days: Calc.daysBetween(adj.periodStart, adj.periodEnd) + 1 },
+          period: { start: adj.periodStart, end: adj.periodEnd, days: Calc.daysBetween(adj.periodStart, adj.periodEnd) },   // days between the reading dates, as LUMA counts them
           meter: { readingType: 'unknown' }, kwh: reb.kwh, charges: reb.charges,
           source: {}, balance: null, warnings: []
         });
@@ -421,11 +421,11 @@ const Calc = {
     return { share: amt / row.current, amount: amt, biggest: others.every(a => a <= amt) };
   },
 
-  /** Missing months between consecutive bills (more than a week between one end and the next start). */
+  /** Missing months between consecutive bills (more than a week between one end and the next start; LUMA's next bill starts on the previous end). */
   gaps(rows) {
     const out = [];
     for (let i = 1; i < rows.length; i++) {
-      const gapDays = Calc.daysBetween(rows[i - 1].end, rows[i].start) - 1;
+      const gapDays = Calc.daysBetween(rows[i - 1].end, rows[i].start);   // 0 when the bills share their reading date
       if (gapDays <= 7) continue;
       const missing = [];
       for (let ym = Calc.addMonths(rows[i - 1].ym, 1); ym < rows[i].ym; ym = Calc.addMonths(ym, 1)) missing.push(ym);

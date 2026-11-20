@@ -17,16 +17,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_app.py` checks the order (Explain, then Add bills), the labels and tooltips in both languages, that both are equal circles, that Explain is white in both states, that switching Explain moves nothing in the header, and reads Add bills' name from its label.
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.10.4] — 2026-11-20
 
 ### Header, Home, Settings
 - **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
 
 ### Docs
 - `docs/VISUAL-DESIGN.md` §4: one rule for Add bills.
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-19 decision (Add bills always blue, revises Q22).
 
 ### Technical
 - **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
+
+## [0.10.3] — 2026-11-20
+
+### Technical
+- **Samples follow LUMA's period convention** (`tools/make_samples.py`, `samples/`): each period now starts on the previous bill's reading date, so consecutive bills share a date, and `days` counts the days between the two dates, as the owner's real bills do (`docs/BILL-FORMATS.md`, Layout differences recorded). Every start date and bill id moves one day earlier (`bill_2025-12-13` → `bill_2025-12-12`, …); no kWh, rate, amount, day count or other figure changes, because the old inclusive count equals the new one. `parserVersion` is now `sample-1.4`.
+- **Calculations** (`js/calc.js`): a corrected period with no original bill stands in with the days between its dates, not one more; the missing days between two bills are the days between one's end and the next's start (0 when they share a date). Gaps are still flagged after more than a week.
+- **Checks**: `tools/check_calc.js` uses the new ids and checks a stand-in's days; `tools/check_parser.js` renders the samples' own start in the LUMA layout.
+
+### Docs
+- `docs/DESIGN.md` §4 (example id and start) and §10, `samples/README.md` (coverage Oct 11 2024 → Oct 11 2026), `docs/BILL-FORMATS.md` (the differences table now lists the samples and `js/calc.js` as done).
 
 ## [0.10.2] — 2026-11-19
 
