@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-20
+## [X.Y.Z] — YYYY-MM-DD
 
 ### Added
 - **First-visit tips** (#157; `js/tour.js`, `js/i18n/tour.js`): the first time a page shows bills, a short tour explains the header's controls one at a time: **Add bills**, **Explain** (the light bulb), the **data tag** and the **gear menu**. Each step rings its control in blue and shows a card with "1 of 4", ×, **Skip tips**, **Back** and **Next** (**Done** on the last). On desktop the card hangs under the control; on phones it is a sheet at the bottom of the screen, and the tour opens the phone menu for the person and closes it at the end. In English and Spanish. Not on the PDF review page, and not while a "What's new" tip is showing (#153).
