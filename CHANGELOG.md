@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.10.4] — 2026-11-20
+## [X.Y.Z] — YYYY-MM-DD
 
 ### Importing bills
 - **"Add N bills" instead of "Save N bills"** (`js/i18n/import.js`, `js/i18n/core.js`): the review page's button, title ("Check these N bills before adding them"), intro ("…then add them."), empty page, validation toasts and Cancel toast ("Nothing was added.") now say add, as does the Add bills note in Settings ("…before it is added." / "…antes de añadirla.", `js/i18n/settings.js`), matching "Add your bills" where the flow starts, and the toast afterwards says "Added N bills." instead of "Loaded N bills." (ES: Añadir N facturas, "antes de añadirlas", "No se añadió nada.", "Se añadieron N facturas."). "Save" could read as storing the PDF; "Load" sounds technical, and "cargar" also means to upload.
@@ -17,6 +17,51 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Checks** (`tools/check_app.py`): the import toasts read "Added N bills"; the note shows the same text with Explain on and off in both languages, stays in view at the bottom after scrolling to the top of the page, and the "Nothing to check" page has none.
 
 ---
+
+## [0.10.7] — 2026-11-20
+
+### Readings
+- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
+
+### Technical
+- **Unused `--bar-strong` removed** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1, `js/ui.js` comment) — its last user, the Consumption peak bar, moved to `--peak` in v0.7.1, so the token and its `.sw-strong` legend swatch were dead. The swatch-rule test in `tools/check_app.py` uses `--warn-ink` as its dark colour with a hue instead.
+- **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
+- `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
+
+## [0.10.6] — 2026-11-20
+
+### Settings
+- **Erase data keeps the language on screen** (`SettingsView.showCleared` in `js/views-settings.js`, Q23 revised 2026-11-20): Erase data switched the page back to the browser's language and built the message after that, so someone using the app in Spanish got it in English. Now the page and the message stay in the language in use: "Se borraron tus datos de este navegador." It's kept in memory only; the saved language is still deleted, so the next visit opens in the browser's language. Explain still goes back to off. The same holds for a second tab.
+- **A delete that fails puts localStorage back** (`SettingsView.restoreLocal`): Erase data empties localStorage before it deletes the database. When that delete failed, the bills stayed in IndexedDB but the language, level and the localStorage copy of the bills were gone, so a reload came back in English, Simple. Now this page's bills, source and salt are written back, and the language and level if they had been saved, so a reload shows the page as it was.
+- **Tabs without a database connection hear about Erase data** (`js/init.js`): a tab where IndexedDB is blocked keeps its bills only in localStorage and never gets the database's delete notice, so it kept showing the old bills and could save them back. It now listens for another tab removing the stored bills (`storage` event) and shows the cleared state, like any other tab. A tab that gets both signals shows it once (`SettingsView.clearedElsewhere`), whatever the browser's language.
+- No change to what is stored.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message and the page stays Spanish until a reload; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+
+## [0.10.5] — 2026-11-20
+
+### Header
+- **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's, and Esc hides it until the button is left (`js/init.js`); Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
+- **Explain stays white when on**: only the bulb lights up, so switching Explain changes nothing else in the header (it used to take the data tag's grey).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §2 and §4: the round buttons, their order, the tooltip and the phone row.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks the order (Explain, then Add bills), the labels and tooltips in both languages, that both are equal circles, that Explain is white in both states, that switching Explain moves nothing in the header, that Esc hides a tooltip (and still closes the phone menu), and reads Add bills' name from its label.
+
+## [0.10.4] — 2026-11-20
+
+### Header, Home, Settings
+- **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: one rule for Add bills.
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-19 decision (Add bills always blue, revises Q22).
+
+### Technical
+- **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
 
 ## [0.10.3] — 2026-11-20
 
