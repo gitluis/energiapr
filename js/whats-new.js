@@ -3,7 +3,7 @@
  * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
  * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
  * before merging, with the CHANGELOG. The page shows the newest 10 versions; the unversioned entry shows as
- * "In this preview" on a pull request's branch and must not reach master (tools/check_app.py).
+ * "Preview of PR #N" on a pull request's branch and must not reach master (tools/check_app.py).
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), summary (one line for the tip card, with
  * the tag of the main change, or null when nothing visible changed), lines (what the user notices; empty when
@@ -93,7 +93,7 @@ const WhatsNew = {
   html(line) { return escapeHtml(line[State.lang] || line.en).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); },
   /** The entries the page lists: the newest SHOW versions, newest first. The unversioned entry (a branch) is left out. */
   shown() { return WhatsNew.entries.filter(e => e.version).slice(0, WhatsNew.SHOW); },
-  /** The unversioned entry, if any: this branch's own changes, shown as "In this preview". */
+  /** The unversioned entry, if any: this branch's own changes, titled "Preview of PR #N" in both languages. */
   preview() { return WhatsNew.entries.find(e => !e.version) || null; },
   /** The entry for a version, or null. */
   of(version) { return WhatsNew.entries.find(e => e.version === version) || null; },

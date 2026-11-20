@@ -1668,6 +1668,15 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
     if bool(page.locator(".wn-preview").count()) != has_preview:
         bad(f"preview card on a branch: shown={bool(page.locator('.wn-preview').count())}, entry={has_preview}")
+    if has_preview:
+        for lang in ("en", "es"):
+            page.evaluate("l => setLang(l)", lang)
+            page.wait_for_timeout(150)
+            got = page.inner_text(".wn-preview .wn-ver").strip()
+            if got != "Preview of PR #77":
+                bad(f"preview card title ({lang}) is {got!r}, not 'Preview of PR #77' (same in both languages)")
+        page.evaluate("setLang('en')")
+        page.wait_for_timeout(150)
     if page.locator(".wn-rel:not(.wn-preview)").count() != min(10, len(shown)):
         bad("the preview card counts toward the 10")
     page.evaluate("document.documentElement.setAttribute('data-pr', ''); lsSet('whatsNewSeen', appVersion())")

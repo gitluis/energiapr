@@ -1,7 +1,7 @@
 /* EnergíaPR — views-whatsnew.js: What's new (DESIGN.md §5.5, #153). Opened from the footer link, not a tab.
  * Lists the newest WhatsNew.SHOW versions from js/whats-new.js, newest first, each with its lines tagged
  * New / Improved / Fixed / Removed; the version in use carries a "Current version" tag. On a pull request's
- * branch, the branch's own unversioned entry shows first as "In this preview". Opening the page marks the
+ * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
  * version as seen (UI.whatsNewSeen), which clears the footer's dot and the tip card.
  */
 'use strict';
@@ -56,11 +56,12 @@ const WhatsNewView = {
     </section>`;
   },
 
-  /** The branch's own changes, above the list; never on master (tools/check_app.py). */
+  /** The branch's own changes, above the list, titled "Preview of PR #N" in both languages; never on master (tools/check_app.py). */
   preview(entry) {
-    return `<section class="wn-rel wn-preview" aria-label="${escapeAttr(t('wn.preview.title'))}">
+    const title = t('wn.preview.title', { n: appPr() });
+    return `<section class="wn-rel wn-preview" aria-label="${escapeAttr(title)}">
       <div class="wn-head">
-        <p class="wn-ver">${escapeHtml(t('wn.preview.title'))}</p>
+        <p class="wn-ver">${escapeHtml(title)}</p>
         ${UI.chip(t('wn.preview.badge'), 'est')}
       </div>
       <div class="wn-items">${WhatsNewView.lines(entry)}</div>

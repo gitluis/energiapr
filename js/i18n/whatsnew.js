@@ -11,7 +11,7 @@ I18N.add({
     'wn.tag.improved': 'Improved',
     'wn.tag.fixed': 'Fixed',
     'wn.tag.removed': 'Removed',
-    'wn.preview.title': 'In this preview',
+    'wn.preview.title': 'Preview of PR #{n}',
     'wn.preview.badge': 'Not released yet'
   },
   es: {
@@ -25,7 +25,7 @@ I18N.add({
     'wn.tag.improved': 'Mejorado',
     'wn.tag.fixed': 'Arreglado',
     'wn.tag.removed': 'Eliminado',
-    'wn.preview.title': 'En esta vista previa',
+    'wn.preview.title': 'Preview of PR #{n}',   // same in both languages, like the footer's "Preview · PR #N" (#144)
     'wn.preview.badge': 'Aún no publicado'
   }
 });
