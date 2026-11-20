@@ -116,7 +116,6 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--accent-hover` | `#14406F` | Link hover |
 | `--bar` | `#2F6DB0` | kWh bars (actual) |
 | `--peak` | `#D9841A` | Highest month's bar on the Consumption chart |
-| `--bar-strong` | `#1B4F86` | Highlighted bar (e.g. the peak month) |
 | `--bar-light` | `#9CC0E4` | First tier step |
 | `--cell` | `#DCE8F5` | Actual-reading cells in the timeline |
 | `--est-fill` / `--est-line` | `#FBE3BC` / `#C47612` | Estimated: hatch background / hatch stroke and outline |

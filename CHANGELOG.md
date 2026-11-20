@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.10.7] — 2026-11-20
+## [0.10.8] — 2026-11-20
 
 ### Example bills
 - **Example bills as PDFs** (`samples/pdf/2024-11.pdf` … `2026-10.pdf`, new; #64): the 24 example bills also come as synthetic PDFs, so anyone can try **Add your bills** and the review page without a bill of their own. Each is a plain text PDF on US Letter with no logo or utility styling, an invented name, account and meter, **"EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL"** across the top of every page, a large diagonal **EXAMPLE · EJEMPLO** mark and an "Example 1 / 4 · Ejemplo 1 / 4" footer. Each reads back to its sample, adding up to the cent. Page 4 draws the 13-month history where the parser reads it (#141), so every example bill adds its 13 history months like a real bill. "Try with example bills" still loads `samples/bills.json`: instant and offline.
@@ -20,6 +20,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Checks**: `tools/check_parser.js` prints the page-1 comparison's $/kWh to four decimals, as the bill does, and builds its short-history case from a cut-down bill; `tools/check_calc.js` expects the 12 history months before the first bill. `tools/check_samples.py` fails on any file in `samples/pdf/` that isn't byte for byte one the generator writes, so a real bill can't sit there unnoticed. `tools/check_app.py` reads every example PDF in the browser with pdf.js and the parser, with the positioned items as the app passes them: the text must match what it was made from (watermark lines aside), with no warnings, and the bill's id, period, kWh, reading type, current charges, total, clauses, corrected periods and 13-month history must match its sample.
 
 ---
+
+## [0.10.7] — 2026-11-20
+
+### Readings
+- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
+
+### Technical
+- **Unused `--bar-strong` removed** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1, `js/ui.js` comment) — its last user, the Consumption peak bar, moved to `--peak` in v0.7.1, so the token and its `.sw-strong` legend swatch were dead. The swatch-rule test in `tools/check_app.py` uses `--warn-ink` as its dark colour with a hue instead.
+- **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
+- `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
 
 ## [0.10.6] — 2026-11-20
 
