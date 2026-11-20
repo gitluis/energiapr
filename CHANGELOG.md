@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.11.2] — 2026-11-20
 
 ### Settings
 - **Load example bills only while nothing is saved** (#171; `js/views-settings.js`): **Your data** offered the button even with the person's own bills saved, and one tap replaced them with the 24 example bills without asking. It now shows only when nothing is saved (someone who opened Settings from the welcome screen); with example bills loaded it's hidden too, since they're already there. Adding bills and Erase data are unchanged.
