@@ -1,8 +1,8 @@
 {
-  "id": "bill_2026-02-12",
+  "id": "bill_2026-02-11",
   "source": {
     "parsedAt": "2026-11-02T00:00:00Z",
-    "parserVersion": "sample-1.3",
+    "parserVersion": "sample-1.4",
     "billFormat": "F1"
   },
   "account": {
@@ -11,7 +11,7 @@
     "cycle": "09"
   },
   "period": {
-    "start": "2026-02-12",
+    "start": "2026-02-11",
     "end": "2026-03-11",
     "days": 28,
     "issued": "2026-03-11",
@@ -102,9 +102,9 @@
   },
   "adjustments": [
     {
-      "periodStart": "2025-12-13",
+      "periodStart": "2025-12-12",
       "periodEnd": "2026-01-11",
-      "replacesBillId": "bill_2025-12-13",
+      "replacesBillId": "bill_2025-12-12",
       "reason": "error en calcular la factura",
       "cancelled": {
         "kwh": 1170,
