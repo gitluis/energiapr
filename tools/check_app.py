@@ -2403,6 +2403,71 @@ def main():
                     page.wait_for_timeout(250)   # it fades out
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the Word guide")
+                    # Word guide search (#191): a magnifier by the title opens a field under it; the list filters as you type
+                    # (term or text, ignoring case and accents), matches are marked, × clears, Esc clears then hides, closing resets it
+                    w = f"[{size} {lang} {level}] Word guide search:"
+                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#defs-btn")
+                    all_rows = page.locator("#defs-list .def").count()
+                    if page.is_hidden("#defs-search-btn") or page.is_visible("#defs-q"):
+                        fails.append(f"{w} the magnifier is missing or the field shows before it is clicked")
+                    if page.get_attribute("#defs-search-btn", "aria-label") != {"en": "Search", "es": "Buscar"}[lang]:
+                        fails.append(f"{w} the magnifier is labelled {page.get_attribute('#defs-search-btn', 'aria-label')!r}")
+                    page.click("#defs-search-btn")
+                    if page.is_hidden("#defs-q") or page.get_attribute("#defs-search-btn", "aria-pressed") != "true":
+                        fails.append(f"{w} the field did not open")
+                    if not page.evaluate("document.activeElement && document.activeElement.id === 'defs-q'"):
+                        fails.append(f"{w} the cursor is not in the field")
+                    if page.get_attribute("#defs-q", "placeholder") != {"en": "Search words", "es": "Buscar palabras"}[lang]:
+                        fails.append(f"{w} the field's placeholder is {page.get_attribute('#defs-q', 'placeholder')!r}")
+                    if page.evaluate("document.querySelector('#defs-title').getBoundingClientRect().bottom > document.querySelector('#defs-q').getBoundingClientRect().top"):
+                        fails.append(f"{w} the field is not under the title")
+                    fold = "s => Array.from(s, c => c.normalize('NFD')[0].toLowerCase()).join('')"
+                    for q in ({"en": ["rider", "KWH"], "es": ["clausula", "KWH"]}[lang]):
+                        page.fill("#defs-q", "")
+                        page.type("#defs-q", q)
+                        n = page.locator("#defs-list .def").count()
+                        ok = page.evaluate(f"(q) => {{ const f = {fold}; return [...document.querySelectorAll('#defs-list .def')].every(d => f(d.textContent).includes(f(q))); }}", q)
+                        marks = page.locator("#defs-list mark").count()
+                        count = page.text_content("#defs-list .defs-count") if page.locator("#defs-list .defs-count").count() else ""
+                        if not (0 < n < all_rows) or not ok or not marks or not count.startswith(str(n) + " "):
+                            fails.append(f"{w} typing {q!r} shows {n} of {all_rows} terms, all matching: {ok}, {marks} marks, count {count!r}")
+                    if not page.is_visible("#defs-clear"):
+                        fails.append(f"{w} the field's × did not show with text in it")
+                    page.click("#defs-clear")
+                    if page.input_value("#defs-q") != "" or page.locator("#defs-list .def").count() != all_rows or page.is_hidden("#defs-q"):
+                        fails.append(f"{w} the field's × did not clear the search and keep the field open")
+                    page.type("#defs-q", "xyzq")
+                    none = page.text_content("#defs-list .defs-none-title") if page.locator("#defs-list .defs-none-title").count() else ""
+                    if none != {"en": "No words match “xyzq”", "es": "Ninguna palabra coincide con “xyzq”"}[lang]:
+                        fails.append(f"{w} no matches reads {none!r}")
+                    page.click("#defs-list [data-action=defs-clear]")
+                    if not page.evaluate("UI._panelOpen") or page.input_value("#defs-q") != "" or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} Clear search did not clear the search inside an open Word guide")
+                    page.type("#defs-q", "kwh")
+                    page.keyboard.press("Escape")
+                    if page.input_value("#defs-q") != "" or page.is_hidden("#defs-q") or not page.evaluate("UI._panelOpen"):
+                        fails.append(f"{w} the first Esc did not just clear the text")
+                    page.keyboard.press("Escape")
+                    if page.is_visible("#defs-q") or not page.evaluate("UI._panelOpen") or page.get_attribute("#defs-search-btn", "aria-pressed") != "false":
+                        fails.append(f"{w} the second Esc did not just hide the field")
+                    page.click("#defs-search-btn")
+                    page.type("#defs-q", "kwh")
+                    page.click("#defs-search-btn")
+                    if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} the magnifier did not hide the field and clear the search")
+                    page.click("#defs-search-btn")
+                    page.type("#defs-q", "kwh")
+                    page.keyboard.press("Escape"); page.keyboard.press("Escape"); page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
+                    if not page.is_hidden("#defs-panel"):
+                        fails.append(f"{w} the third Esc did not close the Word guide")
+                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#defs-btn")
+                    if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} reopening the Word guide did not start with no search")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
                     if size == "phone":
                         page.click("#nav-toggle")
 
