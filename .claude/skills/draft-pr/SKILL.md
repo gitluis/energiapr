@@ -34,7 +34,7 @@ Fetch `master`. If the branch is behind it, rebase onto `master` when the branch
 
 First check whether the branch changes any app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
 
-- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date, in the §7 format, and set `data-version="X.Y.Z"` in `index.html`.
+- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date in Puerto Rico (`TZ=America/Puerto_Rico date +%F`; the version commit sets it again before merging), in the §7 format, and set `data-version="X.Y.Z"` in `index.html`. Add its Latest changes entry at the top of `js/latest-changes.js` (§7, Latest changes): `version` and `date` null, the lines the person notices in both languages, and a one-line `summary`; nothing visible changed: `lines: []`, `summary: null` and a one-line `quiet` note in both languages on the behind-the-scenes work.
 - **It doesn't:** it gets no version (§7, No version). Add the entry headed `## YYYY-MM-DD · #N`, written literally, and leave `index.html` alone.
 
 Either way, `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s. Commit these if they're missing.
@@ -66,7 +66,7 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 - **Effect on other open pull requests** goes in this description only (Summary, merge order); never edit theirs. When this one must merge before an existing pull request, set `Blocked by` on that pull request's issue, pointing to this one's issue, as a GitHub issue dependency, and say so in the report (`CONTRIBUTING.md` §4).
 - **Root cause:** bugs only, one line per issue.
 - **Design:** only when a design was agreed: the canvas link, one line on what was chosen, and the agreed boards from step 4, linked by commit. Otherwise delete the heading.
-- **Behavior:** UI changes are described for Simple and More detail, English and Spanish, with the screenshots from step 4 and where the build differs from the Design. Storage changes say what happens to data already saved.
+- **Behavior:** UI changes are described with Explain off and on, English and Spanish, with the screenshots from step 4 and where the build differs from the Design. Storage changes say what happens to data already saved.
 - **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.
 - **Manual QA steps:** for each closed bug, a step that follows its issue's **Steps to reproduce** on this branch and expects its **What should happen**; then the main change, persistence and regressions.
 - **Checklist before merge:** one `#N: *Done when* is met` item per closed issue, then decisions for @gitluis.

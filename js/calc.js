@@ -80,7 +80,7 @@ const Calc = {
       if (!target) {
         target = Calc._row({
           id: adj.replacesBillId || ('bill_' + adj.periodStart),
-          period: { start: adj.periodStart, end: adj.periodEnd, days: Calc.daysBetween(adj.periodStart, adj.periodEnd) + 1 },
+          period: { start: adj.periodStart, end: adj.periodEnd, days: Calc.daysBetween(adj.periodStart, adj.periodEnd) },   // days between the reading dates, as LUMA counts them
           meter: { readingType: 'unknown' }, kwh: reb.kwh, charges: reb.charges,
           source: {}, balance: null, warnings: []
         });
@@ -305,7 +305,7 @@ const Calc = {
    * (value null) for each month it leaves out. Two bills that end in the same month both get
    * a slot, so no bill is dropped and no month looks missing when the reading dates drift.
    */
-  timeline(rows, pairs, max) {
+  timeline(rows, pairs, max, history) {
     if (!rows.length) return [];
     const s = Calc.smoothedKwhDay(rows, pairs);
     const gapBefore = new Map();
@@ -315,8 +315,59 @@ const Calc = {
       (gapBefore.get(r) || []).forEach(ym => { if (ym < r.ym) out.push({ ym, row: null, value: null }); });
       out.push({ ym: r.ym, row: r, value: s[i] });
     });
-    const floor = Calc.addMonths(rows[rows.length - 1].ym, -((max || 24) - 1));
+    // Months known only from a bill's printed history fill the gaps and the months before the first bill,
+    // at the calendar month's days (a printed month has no reading dates). Never a month a bill covers.
+    const latest = rows[rows.length - 1].ym;
+    const have = new Map(out.map(x => [x.ym, x]));
+    ((history && history.months) || []).forEach(m => {
+      if (m.ym > latest) return;
+      const slot = have.get(m.ym);
+      const value = m.kwh / Calc.daysInMonth(m.ym);
+      if (slot) { if (!slot.row) { slot.value = value; slot.history = m; } }
+      else { const x = { ym: m.ym, row: null, value, history: m }; have.set(m.ym, x); out.push(x); }
+    });
+    out.sort((a, b) => (a.ym < b.ym ? -1 : (a.ym > b.ym ? 1 : 0)));   // ties keep Calc.rows' order
+    const floor = Calc.addMonths(latest, -((max || 24) - 1));
     return out.filter(x => x.ym >= floor);
+  },
+
+  /* ---------- The 13-month history printed on each bill (#104) ---------- */
+  daysInMonth(ym) { return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(); },
+  /**
+   * Months known only from a bill's printed history (page 4), as { months, conflicts, differs }:
+   *   months    [{ ym, kwh, costPerKwh, fromYm, fromId, history: true }], oldest first, one per month with no bill
+   *             of its own. When two bills' histories cover the same month, the newest bill wins (it may show a
+   *             corrected month), month by month: an older bill still fills the months only its history reaches.
+   *   conflicts [{ ym, billed, printed, fromYm }]: a month with its own bill whose kWh another bill's history
+   *             disagrees with. The bill always wins; this only says so.
+   *   differs   [{ ym, used, other, fromYm, otherYm }]: a history-only month two histories disagree about.
+   * Rows are Calc.rows (corrections applied); bills are the raw records with history13.
+   */
+  history(rows, bills) {
+    const own = new Map();
+    rows.forEach(r => own.set(r.ym, r));
+    const months = new Map(), conflicts = [], differs = [];
+    const seen = new Set();
+    bills.slice().sort((a, b) => (a.period.end < b.period.end ? 1 : -1)).forEach(b => {
+      const fromYm = b.period.end.slice(0, 7);
+      (b.history13 || []).forEach(h => {
+        if (!h || !h.ym || h.kwh == null) return;
+        const r = own.get(h.ym);
+        if (r) {
+          if (h.ym !== fromYm && r.kwh !== h.kwh && !seen.has(h.ym + '/' + fromYm)) { seen.add(h.ym + '/' + fromYm); conflicts.push({ ym: h.ym, billed: r.kwh, printed: h.kwh, fromYm }); }
+          return;
+        }
+        const m = months.get(h.ym);
+        if (!m) months.set(h.ym, { ym: h.ym, kwh: h.kwh, costPerKwh: h.costPerKwh == null ? null : h.costPerKwh, fromYm, fromId: b.id, history: true });
+        else if (m.kwh !== h.kwh) differs.push({ ym: h.ym, used: m.kwh, other: h.kwh, fromYm: m.fromYm, otherYm: fromYm });
+      });
+    });
+    return { months: Array.from(months.values()).sort((a, b) => (a.ym < b.ym ? -1 : 1)), conflicts, differs };
+  },
+  /** A history month shaped like a chart row (kWh, price, no reading type), for charts that mix the two. */
+  historyRow(m) {
+    return { id: null, ym: m.ym, kwh: m.kwh, allIn: m.costPerKwh, kwhDay: m.kwh / Calc.daysInMonth(m.ym), days: null,
+      readingType: 'unknown', corrected: null, standIn: false, isCatchUp: false, history: true, fromYm: m.fromYm };
   },
 
   /** Each bill vs the bill for the same month a year earlier. Newest first. */
@@ -482,11 +533,11 @@ const Calc = {
     return { share: amt / row.current, amount: amt, biggest: others.every(a => a <= amt) };
   },
 
-  /** Missing months between consecutive bills (more than a week between one end and the next start). */
+  /** Missing months between consecutive bills (more than a week between one end and the next start; LUMA's next bill starts on the previous end). */
   gaps(rows) {
     const out = [];
     for (let i = 1; i < rows.length; i++) {
-      const gapDays = Calc.daysBetween(rows[i - 1].end, rows[i].start) - 1;
+      const gapDays = Calc.daysBetween(rows[i - 1].end, rows[i].start);   // 0 when the bills share their reading date
       if (gapDays <= 7) continue;
       const missing = [];
       for (let ym = Calc.addMonths(rows[i - 1].ym, 1); ym < rows[i].ym; ym = Calc.addMonths(ym, 1)) missing.push(ym);
@@ -605,6 +656,7 @@ const Calc = {
     rows.forEach(r => { r.isCatchUp = catchUpIds.has(r.id); });
     return {
       rows, periods, threshold, pairs,
+      history: Calc.history(rows, bills),
       latest: rows[rows.length - 1],
       rateChanges: Calc.rateChanges(rows, periods, threshold),
       gaps: Calc.gaps(rows),
