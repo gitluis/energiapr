@@ -39,9 +39,6 @@ function lsSet(key, value) {
   try { window.localStorage.setItem(LS_PREFIX + key, JSON.stringify(value)); return true; }
   catch (e) { return false; }
 }
-function lsRemove(key) {
-  try { window.localStorage.removeItem(LS_PREFIX + key); } catch (e) { /* storage blocked: nothing to remove */ }
-}
 function lsRemoveAll() {
   try {
     const keys = [];

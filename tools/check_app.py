@@ -1918,27 +1918,6 @@ def check_whats_new(page, base, size, fails):
     # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
     if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True or page.locator("#footer .new-dot").count():
         bad("opening the page did not clear the dot")
-    # saved under the page's old name (whatsNewSeen, before #185): moved to changesSeen, so a release already seen stays seen
-    page.evaluate("localStorage.removeItem('utility-bills.changesSeen'); lsSet('whatsNewSeen', UI.changesKey()); UI.renderFooter()")
-    moved = page.evaluate("[lsGet('changesSeen', null) === UI.changesKey(), localStorage.getItem('utility-bills.whatsNewSeen') === null]")
-    if page.locator("#footer .new-dot").count() or moved != [True, True]:
-        bad(f"an old whatsNewSeen for this release: dot={bool(page.locator('#footer .new-dot').count())}, moved and removed={moved}")
-    page.evaluate("localStorage.removeItem('utility-bills.changesSeen'); lsSet('whatsNewSeen', '0.0.1'); UI.renderFooter()")
-    if not page.locator("#footer .new-dot").count() or page.evaluate("lsGet('changesSeen', null)") != "0.0.1":
-        bad("an old whatsNewSeen for an older release: no dot, or not moved")
-    # the old address opens the page and shows the new one
-    page.goto(f"{base}#/home")
-    page.wait_for_timeout(200)
-    page.goto(f"{base}#/whatsnew")
-    page.wait_for_timeout(300)
-    if page.evaluate("location.hash") != "#/changes" or not page.locator(".lc-title").count():
-        bad(f"#/whatsnew: address {page.evaluate('location.hash')!r}, page shown={bool(page.locator('.lc-title').count())}")
-    page.go_back()
-    page.wait_for_timeout(200)
-    if page.evaluate("location.hash") != "#/home":
-        bad(f"Back after the old address goes to {page.evaluate('location.hash')!r}, not Home (the redirect added a step)")
-    page.goto(f"{base}#/changes")
-    page.wait_for_timeout(200)
     # the review page never shows the card
     page.evaluate("lsSet('changesSeen', '0.0.1')")
     page.goto(f"{base}#/import")

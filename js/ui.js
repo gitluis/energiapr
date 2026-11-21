@@ -37,14 +37,8 @@ const UI = {
   },
 
   /* ---------- Routing ---------- */
-  /** Old addresses still open their page (#185): What's new became Latest changes. */
-  ALIASES: { whatsnew: 'changes' },
   route() {
-    let id = (window.location.hash || '').replace(/^#\/?/, '');
-    if (UI.ALIASES[id]) {   // show the new address without adding a step to Back
-      id = UI.ALIASES[id];
-      try { window.history.replaceState(null, '', '#/' + id); } catch (e) { /* file:// may refuse: the page still opens */ }
-    }
+    const id = (window.location.hash || '').replace(/^#\/?/, '');
     return Views[id] ? id : (Views.home ? 'home' : Object.keys(Views)[0]);
   },
   go(id) { window.location.hash = '#/' + id; },
@@ -226,7 +220,6 @@ const UI = {
    *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
   changesPending() {
     if (!State.loaded) return false;
-    UI.moveSeenKey();   // only moves a key already saved: nothing new is written without own bills
     const own = !!(State.bills.length && State.source !== 'sample');
     // What was saved when the app opened; with no own bills (none yet, example bills, or just erased) the next own bills are first bills.
     if (UI._lcBoot === undefined || !own) UI._lcBoot = own;
@@ -237,16 +230,8 @@ const UI = {
     if (seen == null && !UI._lcBoot) { lsSet('changesSeen', key); return false; }
     return seen == null || seen !== key;
   },
-  /** Saved under its old name (whatsNewSeen, before #185): move it, so a release already seen stays seen. */
-  moveSeenKey() {
-    const old = lsGet('whatsNewSeen', null);
-    if (old == null) return;
-    if (lsGet('changesSeen', null) == null) lsSet('changesSeen', old);
-    lsRemove('whatsNewSeen');
-  },
   /** The page was read, or the card closed: nothing to point at until the next release. */
   changesSeen() {
-    UI.moveSeenKey();
     if (lsGet('changesSeen', null) === UI.changesKey()) return;
     lsSet('changesSeen', UI.changesKey());
     UI.renderFooter();

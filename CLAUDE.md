@@ -134,8 +134,8 @@ energiapr/
     ├── views-readings.js
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
-    ├── latest-changes.js      ← What changed in each version, EN/ES, for the Latest changes page (grouped by date, Puerto Rico time) and its tip card (every app PR adds its entry; CONTRIBUTING.md §7)
-    ├── views-changes.js ← Latest changes (#/changes, from the footer, not a tab)
+    ├── latest-changes.js ← What changed in each version, EN/ES, for the Latest changes page (grouped by date, Puerto Rico time) and its tip card (every app PR adds its entry; CONTRIBUTING.md §7)
+    ├── views-changes.js  ← Latest changes (#/changes, from the footer, not a tab)
     └── init.js           ← Boot IIFE
 ```
 
