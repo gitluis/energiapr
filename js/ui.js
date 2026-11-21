@@ -114,6 +114,7 @@ const UI = {
     if (explain) UI.wireLevelSwitch($('#level-btn'));
     UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
+    $('.brand').classList.toggle('is-holiday', isHolidaySeason());   // Christmas logo, Dec–Jan (#190); same link and name
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
     const nav = $('#nav-toggle');
     nav.innerHTML = UI.icon(UI._navOpen ? 'close' : 'menu');
