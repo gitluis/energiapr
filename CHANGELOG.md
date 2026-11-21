@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.12.0] — 2026-11-21
+
+### Word guide
+- **Search the Word guide** (#191; `js/ui.js`, `js/i18n/core.js`, `index.html`): the Word guide's × is now a plain icon too (it had a grey circle), with the same grey circle on hover as the magnifier (`.panel-icon`). A plain magnifier right of the title (grey circle and a "Search" tooltip on hover, blue while open, light blue hover then) opens a search field under the title with the cursor in it. The list filters as you type, on each term's name and sentence, ignoring capitals and accents (`UI.foldText`), with the matches marked (`UI.markText`) and a count line; no matches show a message and **Clear search**. The field's × clears the text; the magnifier again clears and hides the field; in the field Esc clears, then hides it, and the next Esc closes the Word guide. Closing the Word guide resets the search, which is never saved, so Erase data is unchanged. The panel's head and list are redrawn in place, and a click on a control the panel just redrew no longer counts as a click outside it (`js/init.js`). New strings in English and Spanish (`defs.search`, `defs.searchField`, `defs.clearSearch`, `defs.count`, `defs.none`, `defs.noneHint`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §3 and `docs/DESIGN.md` §1: the Word guide's search.
+
+### Technical
+- `tools/check_app.py`: the magnifier and its label; the field opens under the title with the cursor in it and its placeholder; typing filters (two words per language, one in capitals, one without its accent in Spanish), every row shown matches, matches are marked and the count is right; the field's ×, no matches and Clear search (the Word guide stays open); Esc clears, then hides the field, then closes the Word guide; the magnifier hides the field and clears the search; reopening the Word guide starts with no search. Desktop and phone, English and Spanish, both levels.
+
+---
+
 ## [0.11.5] — 2026-11-21
 
 ### Header

@@ -519,6 +519,7 @@ const UI = {
 
   togglePanel(force, focusBack) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;
+    if (!UI._panelOpen) { UI._defsSearch = false; UI._defsQ = ''; }   // closing the Word guide resets its search (#191)
     const btn = $('#defs-btn');
     if (btn) btn.setAttribute('aria-expanded', String(UI._panelOpen));
     const p = $('#defs-panel');
@@ -536,25 +537,113 @@ const UI = {
   /** Under the header: its height changes when it wraps or the phone menu is open. */
   placePanel() { $('#defs-panel').style.top = ($('.header').offsetHeight + 6) + 'px'; },
 
-  renderPanel() {
+  /** Word guide search (#191): open or not, and what's typed. Never saved; closing the Word guide resets it. */
+  _defsSearch: false,
+  _defsQ: '',
+
+  /** Lower case with accents dropped, one character for one, so match positions line up with the original text. */
+  foldText(s) { return Array.from(String(s), c => c.normalize('NFD')[0].toLowerCase()).join(''); },
+
+  /** Escaped text with every match of q (folded) wrapped in <mark>. */
+  markText(text, q) {
+    const chars = Array.from(String(text));
+    if (!q) return escapeHtml(text);
+    const hay = Array.from(UI.foldText(text)), needle = Array.from(UI.foldText(q));
+    let out = '', i = 0;
+    for (let j = 0; j <= hay.length - needle.length;) {
+      if (needle.every((c, k) => hay[j + k] === c)) {
+        out += escapeHtml(chars.slice(i, j).join('')) + '<mark>' + escapeHtml(chars.slice(j, j + needle.length).join('')) + '</mark>';
+        j += needle.length; i = j;
+      } else j++;
+    }
+    return out + escapeHtml(chars.slice(i).join(''));
+  },
+
+  /** Every term as [term, text], in the guide's order. */
+  defEntries() {
     const vars = {
       marker: '', regulator: Profile.regulator.short + ' (' + Profile.regulator.name + ')',
       advocate: Profile.advocate.short + ' (' + Profile.advocate.name + ')'
     };
-    const items = UI.DEF_IDS.map(id => {
+    return UI.DEF_IDS.map(id => {
       const v = Object.assign({}, vars, { marker: id === 'actual' ? Profile.markers.actual : (id === 'estimated' ? Profile.markers.estimated : '') });
-      return `<div class="def"><dt>${escapeHtml(t('def.' + id + '.term', v))}</dt><dd>${escapeHtml(t('def.' + id + '.text', v))}</dd></div>`;
-    }).join('');
+      return [t('def.' + id + '.term', v), t('def.' + id + '.text', v)];
+    });
+  },
+
+  /** The list under the head: every term, or the ones matching the search (term or text, ignoring case and accents). */
+  defsList() {
+    const q = UI._defsSearch ? UI._defsQ.trim() : '';
+    const fq = UI.foldText(q);
+    const rows = UI.defEntries().filter(([term, text]) => !q || UI.foldText(term).includes(fq) || UI.foldText(text).includes(fq));
+    if (q && !rows.length) {
+      return `<div class="defs-none"><p class="defs-none-title">${escapeHtml(t('defs.none', { q }))}</p>
+        <p class="defs-none-hint">${escapeHtml(t('defs.noneHint'))}</p>
+        <button type="button" class="btn" data-action="defs-clear">${escapeHtml(t('defs.clearSearch'))}</button></div>`;
+    }
+    const count = q ? `<p class="defs-count">${escapeHtml(t('defs.count', { n: rows.length }))}</p>` : '';
+    return count + '<dl class="defs">' + rows.map(([term, text]) =>
+      `<div class="def"><dt>${UI.markText(term, q)}</dt><dd>${UI.markText(text, q)}</dd></div>`).join('') + '</dl>';
+  },
+
+  renderPanel() {
     const p = $('#defs-panel');
     clearTimeout(UI._panelFade);   // reopened while fading out: don't let the fade hide it
     UI._panelFade = null;
     p.classList.remove('is-closing');
     p.hidden = false;
     UI.placePanel();
-    p.innerHTML = `<div class="panel-head"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
-      <button type="button" class="icon-btn round soft" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">×</button></div>
-      <dl class="defs">${items}</dl>`;
+    const on = UI._defsSearch;
+    p.innerHTML = `<div class="panel-head"><div class="panel-title"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
+        <span class="panel-tools">
+          <button type="button" class="panel-icon" id="defs-search-btn" aria-pressed="${on}" aria-controls="defs-search"
+            aria-label="${escapeAttr(t('defs.search'))}">${UI.icon('search')}<span class="tag-tip" aria-hidden="true">${escapeHtml(t('defs.search'))}</span></button>
+          <button type="button" class="panel-icon" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">${UI.icon('close')}</button>
+        </span></div>
+        <div class="defs-search" id="defs-search"${on ? '' : ' hidden'}>
+          <label class="defs-field">${UI.icon('search')}
+            <input type="search" id="defs-q" value="${escapeAttr(UI._defsQ)}" placeholder="${escapeAttr(t('defs.searchField'))}"
+              aria-label="${escapeAttr(t('defs.searchField'))}" aria-controls="defs-list" autocomplete="off" spellcheck="false" enterkeyhint="search">
+            <button type="button" class="defs-clear" id="defs-clear" aria-label="${escapeAttr(t('defs.clearSearch'))}"${UI._defsQ ? '' : ' hidden'}>${UI.icon('close')}</button>
+          </label></div></div>
+      <div id="defs-list" aria-live="polite">${UI.defsList()}</div>`;
     $('#defs-close').addEventListener('click', () => UI.togglePanel(false));
+    $('#defs-search-btn').addEventListener('click', () => UI.toggleDefsSearch());
+    const q = $('#defs-q');
+    q.addEventListener('input', () => UI.setDefsQuery(q.value));
+    q.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      // Esc clears what's typed, then hides the field; the Word guide itself stays open (js/init.js closes it on the next Esc).
+      e.preventDefault(); e.stopPropagation();
+      if (q.value) UI.setDefsQuery('', true);
+      else UI.toggleDefsSearch(false);
+    });
+    $('#defs-clear').addEventListener('click', () => UI.setDefsQuery('', true));
+    $('#defs-list').addEventListener('click', e => { if (e.target.closest('[data-action="defs-clear"]')) UI.setDefsQuery('', true); });
+  },
+
+  /** Open or hide the search field. Hiding it clears the search; opening it puts the cursor in the field. */
+  toggleDefsSearch(force) {
+    UI._defsSearch = force == null ? !UI._defsSearch : force;
+    if (!UI._defsSearch) UI._defsQ = '';
+    const btn = $('#defs-search-btn'), box = $('#defs-search'), q = $('#defs-q');
+    if (!btn || !box || !q) return;
+    btn.setAttribute('aria-pressed', String(UI._defsSearch));
+    box.hidden = !UI._defsSearch;
+    q.value = UI._defsQ;
+    $('#defs-clear').hidden = true;
+    $('#defs-list').innerHTML = UI.defsList();
+    if (UI._defsSearch) q.focus(); else btn.focus();
+  },
+
+  /** New text in the field: filter the list in place (the field keeps focus). */
+  setDefsQuery(v, focus) {
+    UI._defsQ = v;
+    const q = $('#defs-q');
+    if (q && q.value !== v) q.value = v;
+    $('#defs-clear').hidden = !v;
+    $('#defs-list').innerHTML = UI.defsList();
+    if (focus && q) q.focus();
   },
 
   /* ---------- Toast ---------- */
@@ -582,6 +671,7 @@ const UI = {
       plus: '<path d="M12 3v18M3 12h18"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
+      search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
       // Word guide: a book with "Aa" (words), not the Consumption tab's bulb
       words: '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M8.6 11.5l1.8-5 1.8 5M9.2 9.9h2.4"/><path d="M15.6 11.5V9.3a1.2 1.2 0 1 0-1.2 1.2h1.2"/>',
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
