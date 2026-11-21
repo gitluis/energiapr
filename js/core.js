@@ -189,6 +189,9 @@ function setDetailLevel(level) {
   lsSet('detailLevel', State.detailLevel);
   Bus.emit('settings');
 }
+/** Christmas logo (#190): December and January, by the visitor's own date. */
+function isHolidaySeason(date) { const m = (date || new Date()).getMonth(); return m === 11 || m === 0; }
+
 function appVersion() { return document.documentElement.getAttribute('data-version') || ''; }
 /** The open pull request's number while testing its branch (#121); empty on master. Set by /draft-pr, cleared by the version commit. */
 function appPr() { const n = document.documentElement.getAttribute('data-pr') || ''; return /^\d+$/.test(n) ? n : ''; }

@@ -2060,6 +2060,81 @@ PLUS_ZOOMS = (1, 1.25, 1.5, 1.75, 2, 3, 5)   # browser zoom, 100 % to 500 % (#17
 PLUS_TOLERANCE = 0.7   # CSS px: the plus and the letters each round to a screen pixel, so up to about half of one either way
 
 
+HOLIDAY_DATES = [   # (visitor's local time in Puerto Rico, tree logo expected): the edges of the window (#190)
+    ("2026-11-30T23:59:00-04:00", False),
+    ("2026-12-01T00:01:00-04:00", True),
+    ("2027-01-31T23:59:00-04:00", True),
+    ("2027-02-01T00:01:00-04:00", False),
+]
+
+
+def check_holiday_logo(browser, args, base, fails):
+    """Christmas logo (#190): the header shows the mark with a tree from December 1 to January 31 by the visitor's own
+    date, and the regular mark the rest of the year. Same link, same name for assistive tech; nothing else changes.
+    In the window the phone header still fits on one line at 390 and 320 px, with the example-bills tag's full label."""
+    for when, holiday in HOLIDAY_DATES:
+        for width, height in ((1280, 900), (390, 844)):
+            errors = []
+            tag = f"[holiday logo {when[:10]} {width}px]"
+            ctx = None
+            try:
+                ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": height}, timezone_id="America/Puerto_Rico")
+                page.clock.set_fixed_time(when)
+                page.goto(base)
+                page.wait_for_selector(".brand[aria-label]", state="attached")
+                shown = page.evaluate("""() => ['.brand-mark', '.brand-holiday'].map(s => {
+                    const e = document.querySelector('.brand ' + s); return !!(e && e.getClientRects().length); })""")
+                if shown != [not holiday, holiday]:
+                    fails.append(f"{tag} shows {'the tree logo' if shown[1] else 'the regular logo' if shown[0] else 'no logo'}, expected {'the tree logo' if holiday else 'the regular logo'}")
+                if page.evaluate("isHolidaySeason()") != holiday:
+                    fails.append(f"{tag} isHolidaySeason() is {not holiday}")
+                if holiday:
+                    box = page.evaluate("(() => { const b = document.querySelector('.brand .brand-holiday').getBoundingClientRect(); return [b.width, b.height]; })()")
+                    if abs(box[1] - 30) > 0.5 or not 39 <= box[0] <= 42:
+                        fails.append(f"{tag} the tree logo is {box[0]:.1f}×{box[1]:.1f} px, expected about 40×30")
+                # the logo stays one link with the same name, in both languages
+                for lang in ("en", "es"):
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_timeout(50)
+                    label = page.get_attribute(".brand", "aria-label")
+                    if label != page.evaluate("t('shell.homeLink')") or page.get_attribute(".brand", "href") != "#/home":
+                        fails.append(f"{tag} [{lang}] the logo link reads {label!r}")
+                    if page.locator(".brand svg[aria-hidden=true]").count() != 2:
+                        fails.append(f"{tag} [{lang}] a logo drawing is not hidden from assistive tech")
+                page.evaluate("setLang('en')")
+                if holiday and width == 390:
+                    # phones with the example bills loaded: one line, tag full label; at 320 px the mark alone
+                    page.click("[data-action=samples]", timeout=10000)
+                    page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+                    for w in (390, 320):
+                        page.set_viewport_size({"width": w, "height": height})
+                        for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
+                            page.evaluate(f"setLang('{lang}')")
+                            page.wait_for_timeout(100)
+                            tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
+                            got = page.evaluate(VISIBLE_TAG_LABEL)
+                            if tall > 60 or got != want or not page.is_visible(".brand .brand-holiday"):
+                                fails.append(f"{tag} [{w} px {lang}] header {tall:.0f} px tall, tag {got!r}, tree logo shown: {page.is_visible('.brand .brand-holiday')}")
+                            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                                fails.append(f"{tag} [{w} px {lang}] the page scrolls sideways")
+                    page.evaluate("setLang('en')")
+            except PlaywrightError as e:
+                fails.append(f"{tag} {first_line(e)}")
+            finally:
+                if ctx:
+                    ctx.close()
+            fails += [f"{tag} {e}" for e in errors]
+    # every month: December and January only
+    ctx, page = open_page(browser, args, [], viewport={"width": 1280, "height": 900})
+    try:
+        page.goto(base)
+        got = page.evaluate("[...Array(12).keys()].map(m => isHolidaySeason(new Date(2026, m, 15)))")
+        if got != [m in (0, 11) for m in range(12)]:
+            fails.append(f"[holiday logo] isHolidaySeason by month is {got}, expected January and December only")
+    finally:
+        ctx.close()
+
+
 def check_plus_zoom(browser, args, base, fails):
     """The plus on Add bills, on the welcome card and in Settings, at browser zoom from 100 % to 500 %, in English and
     Spanish, at desktop and phone width (#175): its ink centred on the label's capitals within PLUS_TOLERANCE.
@@ -2556,6 +2631,7 @@ def main():
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
         check_plus_zoom(browser, args, base, fails)
+        check_holiday_logo(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 

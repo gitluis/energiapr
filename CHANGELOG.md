@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Header
+- **Christmas logo in December and January** (`index.html`, `js/core.js`, `js/ui.js`, `js/whats-new.js`; #190): from December 1 to January 31, by the visitor's own date, the header's logo has a small decorated tree standing on its right, as tall as the mark; on February 1 it goes back to the plain mark by itself, so nothing has to be switched on or off by hand and it returns every year. The design is **Tree · Current** from the agreed canvas: the mark unchanged, with a tree (gold star, two garlands, red, gold and white ornaments, a white outline where it overlaps the circle). Both drawings sit in the logo link; `isHolidaySeason(date)` (December or January) sets `.brand.is-holiday` when the header renders, and CSS shows one or the other. The link, its name for assistive technology and the rest of the header are unchanged. The mark is about 40 px wide instead of 30 during the season; the phone header still fits on one line at 390 and 320 px with the example-bills tag's full label. Six colour tokens for the tree, used by the logo only (`docs/VISUAL-DESIGN.md` §4 and §5.1).
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_holiday_logo`): with the browser's clock fixed in Puerto Rico's time zone, the regular logo shows at 23:59 on November 30 and from 00:01 on February 1, the tree logo at 00:01 on December 1 and at 23:59 on January 31, at desktop and phone width; the tree logo is 30 px tall and about 40 px wide; the logo link keeps its address and name in English and Spanish with both drawings hidden from assistive tech; in the season the phone header stays on one line at 390 and 320 px in both languages with the tag's full label and no sideways scroll; and `isHolidaySeason` is true for January and December only. Without the switch in `js/ui.js` it fails 16 ways.
+
+---
+
 ## [0.11.3] — 2026-11-20
 
 ### Welcome card and Settings
