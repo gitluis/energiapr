@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.12.0', date: '2026-11-21',
       summary: { tag: 'new', en: 'Search the Word guide: tap the magnifier by its title and type.', es: 'Busca en la Guía de palabras: toca la lupa junto al título y escribe.' },
       lines: [
         { tag: 'new', en: 'The **Word guide** can be searched: tap the magnifier next to its title and type a few letters. The list shows only the words that match, with the letters you typed highlighted. Capitals and accents don’t matter.', es: 'Ahora puedes buscar en la **Guía de palabras**: toca la lupa junto al título y escribe unas letras. La lista muestra solo las palabras que coinciden, con las letras que escribiste resaltadas. No importan las mayúsculas ni los acentos.' }
