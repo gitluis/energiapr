@@ -33,7 +33,6 @@
   --accent: #1F5C9E;
   --accent-hover: #14406F;
   --bar: #2F6DB0;
-  --bar-strong: #1B4F86;
   --peak: #D9841A;        /* highest month's bar on the Consumption chart */
   --bar-light: #9CC0E4;
   --cell: #DCE8F5;
@@ -43,6 +42,9 @@
   --est-text: #9A5A06;
   --warn-bg: #FFF3DC;
   --warn-ink: #6B3E00;
+  --danger-ink: #B5474B;  /* Erase data: text */
+  --danger-line: #CF7376; /* Erase data: border */
+  --danger-bg: #FDF2F2;   /* Erase data: hover background */
   --info-bg: #E7F0F9;
   --info-ink: #173F66;
   --ok-bg: #E5F4EA;
@@ -129,24 +131,32 @@ button { font: inherit; color: inherit; }
 .data-tag.is-shut .tag-tip { display: none; }   /* hidden with Esc until the tag is left (js/init.js) */
 .btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 5px; }
 /* The plus fills its box, is as heavy as the bold label, and sits 1 px low to line up with the lowercase letters. */
-.btn.compact .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
+.btn.compact .ico, .btn.compact.primary .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .actions { display: inline-flex; align-items: center; gap: 6px; }
-/* Explain: same size and font as Add bills; white with a grey outline when off, the data tag's grey when on. The bulb is an outline when off and lit when on. */
+/* Explain: same size as Add bills; white with a grey outline whether off or on. The bulb is an outline when off and lit when on. */
 .btn.explain { background: var(--bg); color: var(--ink-2); border-color: var(--axis); gap: 5px; padding: 0 14px 0 10px; }
 .btn.explain:hover { background: var(--surface-2); color: var(--ink); }
 .btn.explain .ico { width: 17px; height: 17px; stroke-width: 1.8; top: 0; stroke: var(--muted); }
 .btn.explain .ico .glass { fill: var(--bg); }
 .btn.explain .ico .fil { stroke: var(--axis); stroke-width: 1.3; }
 .btn.explain .ico .ray { stroke: transparent; }
-.btn.explain[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
-.btn.explain[aria-pressed="true"]:hover { background: var(--line-soft); }
+.btn.explain[aria-pressed="true"] { color: var(--ink); }   /* white in both states (#155): only the bulb says on */
+.btn.explain[aria-pressed="true"]:hover { background: var(--surface-2); }
 /* locked on the privacy pages (always Detailed): on and lit, no hover change */
-.btn.explain[aria-disabled="true"], .btn.explain[aria-disabled="true"]:hover { background: var(--surface-2); cursor: default; }
+.btn.explain[aria-disabled="true"], .btn.explain[aria-disabled="true"]:hover { background: var(--bg); cursor: default; }
 /* data-lit: the header lights it while on; Settings' Turn on / Turn off lights it to show what the click gives */
 .btn.explain[data-lit="true"] .ico .glass { fill: var(--bulb-lit); stroke: var(--est-line); }
 .btn.explain[data-lit="true"] .ico .fil { stroke: var(--est-line); }
 .btn.explain[data-lit="true"] .ico .ray { stroke: var(--sun); }
+/* Round icon buttons in the header (#155): Explain (bulb) and Add bills (plus), as wide as they are tall; the name shows in a tooltip on hover and keyboard focus (phones: in the label only) */
+.btn.round { position: relative; width: var(--ctl); min-width: var(--ctl); padding: 0; justify-content: center; gap: 0; }
+.btn.compact.round .ico {   /* beats .btn.compact.primary .ico (Add bills is primary, #154) */ width: 18px; height: 18px; stroke-width: 2.6; top: 0; }
+.btn.explain.round .ico { width: 20px; height: 20px; stroke-width: 1.8; }
+.btn.round .tag-tip { left: 50%; transform: translateX(-50%); }
+@media (hover: hover) { .btn.round:hover .tag-tip { display: block; } }
+.btn.round:focus-visible .tag-tip { display: block; }
+.btn.round.is-shut .tag-tip { display: none; }   /* hidden with Esc until the button is left (js/init.js) */
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl);
   border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
@@ -205,9 +215,10 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   .header.is-open .tab.is-active .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
   .header.is-open .controls { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
   .nav-sep { display: none; }
-  /* Add bills and Explain share one row (Add bills takes the room it needs); the gear's rows follow as plain rows */
-  .header.is-open .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px 0 10px; }
-  .header.is-open .actions .btn { justify-content: center; }
+  /* Explain and Add bills sit on the right of one row, 44 px round buttons (#155); the gear's rows follow as plain rows */
+  .header.is-open .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 0 10px; }
+  .header.is-open .actions .btn.round { width: 44px; min-width: 44px; min-height: 44px; }
+  .header.is-open .actions .tag-tip { display: none; }   /* no hover on phones; the names are in the labels */
   .header.is-open .gear-btn { display: none; }
   .header.is-open .gear-wrap { display: block; border-top: 1px solid var(--line-soft); padding-top: 6px; }
   .header.is-open .gear-menu { display: block !important; position: static; width: auto; padding: 0; border: 0; box-shadow: none; }
@@ -225,9 +236,30 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .row > * { flex: 1 1 220px; }
 .keep-link { font-weight: 700; white-space: nowrap; }
 .footer {
-  max-width: var(--page); margin: 0 auto; padding: 20px var(--gutter) 40px; border-top: 1px solid var(--line-soft);
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--muted); font-size: 13px;
+  position: relative; max-width: var(--page); margin: 0 auto; padding: 20px var(--gutter) 40px; border-top: 1px solid var(--line-soft);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
 }
+/* Latest changes link after the version (#153): plain and underlined, bold on hover; the privacy line keeps the right edge */
+.footer-sep { margin: 0 2px; }
+.footer-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.footer-link:hover { color: var(--accent-hover); font-weight: 700; }
+.footer-link[aria-current="page"] { color: var(--ink); font-weight: 700; text-decoration: none; }
+.footer-right { margin-left: auto; }
+/* A release the person hasn't seen: a dot after the link text */
+.new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+/* One-time tip card pointing down at the link, shown once the footer is in view (js/ui.js); closes on × or See the latest changes */
+.lc-tip {
+  position: absolute; left: var(--gutter); bottom: calc(100% - 6px); width: min(340px, calc(100vw - 2 * var(--gutter)));
+  padding: 16px 48px 16px 18px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink-2); font-size: 15px; line-height: 1.45;
+}
+.lc-tip { --ax: 70px; }   /* where the arrow points, from the card's left edge (set by js/ui.js) */
+.lc-tip::before { content: ""; position: absolute; top: 100%; left: calc(var(--ax) - 9px); border: 9px solid transparent; border-top-color: var(--line); }
+.lc-tip::after { content: ""; position: absolute; top: 100%; left: calc(var(--ax) - 8px); border: 8px solid transparent; border-top-color: var(--bg); }
+.lc-tip-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.lc-tip-title .ico { width: 18px; height: 18px; color: var(--accent); }
+.lc-tip-text { margin-bottom: 12px; }
+.lc-tip-close { position: absolute; top: 8px; right: 8px; }
 
 /* ===== Buttons ===== */
 .btn {
@@ -238,6 +270,12 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .btn:hover { background: var(--surface-2); color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-dark); }
+/* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
+   It sits inside the label's own line (.btn-label), aligned to the text's baseline, so the plus and the letters round to
+   screen pixels together wherever the button lands, in any language, width or zoom (#169, #175). vertical-align raises its
+   bottom from the baseline: half the capitals' height (0.668em in Atkinson Hyperlegible Next) less half the plus's 13px,
+   which centres it on the capitals; the extra 0.25px evens out the rounding at 100–150 % zoom. */
+.btn-label .ico { display: inline-block; width: 13px; height: 13px; stroke-width: 4; vertical-align: calc(0.334em - 6.25px); margin-right: 8px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ===== Cards (VISUAL-DESIGN.md §6) ===== */
@@ -299,7 +337,6 @@ a.flag span { text-decoration: underline; text-underline-offset: 3px; text-decor
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
 .sw-bar { background: var(--bar); }
-.sw-strong { background: var(--bar-strong); }
 .sw-peak { background: var(--peak); }
 .sw-light { background: var(--bar-light); }
 .sw-cell { background: var(--cell); border: 1px solid var(--line); }
@@ -342,9 +379,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .empty { display: flex; flex-direction: column; gap: 14px; padding: 28px; }
 .empty-title { font-size: 30px; font-weight: 800; }
 /* welcome card + the Bill Preview close-up beside it (stacked on narrow screens) */
-.welcome { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--gap); align-items: stretch; }
+/* two columns only when each gets 420 px of its own: follows the room the card really has, so browser zoom (and the checks' CSS zoom, #175) stacks it too */
+.welcome { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--gap); align-items: stretch; }
 .welcome .empty { justify-content: center; }
-@media (max-width: 900px) { .welcome { grid-template-columns: 1fr; } }
 
 /* Word guide (the definitions panel) */
 .defs-panel {
@@ -389,8 +426,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .set-card:not(.stack) > div:first-child { flex: 1 1 320px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
-.btn.danger-outline { color: var(--warn-ink); border-color: var(--warn-ink); }
-.btn.danger-outline:hover { background: var(--warn-bg); color: var(--warn-ink); }
+.btn.danger-outline { color: var(--danger-ink); border-color: var(--danger-line); }
+.btn.danger-outline:hover { background: var(--danger-bg); color: var(--danger-ink); }
 .btn.danger { background: var(--warn-ink); border-color: var(--warn-ink); color: var(--on-dark); }
 .btn.danger:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
 .confirm { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--warn-bg); color: var(--warn-ink); }
@@ -402,6 +439,45 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-pv a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 .set-pv-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-dark); font-family: var(--font-mono); font-size: 13px; font-weight: 600; line-height: 28px; text-align: center; box-shadow: 0 0 0 4px var(--bg); }
 /* [/view-css:settings] */
+
+/* [view-css:changes] */
+.lc { max-width: 760px; margin: 0 auto; }
+.lc-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.lc-back .ico { width: 16px; height: 16px; }
+.lc-back:hover { color: var(--accent-hover); }
+.lc-title { margin: 8px 0 6px; font-size: 34px; font-weight: 800; letter-spacing: -.01em; }
+.lc-day { padding-top: 26px; border-top: 2px solid var(--line); }   /* one per day, newest first (#185) */
+.lc-day + .lc-day { margin-top: 6px; }
+.lc-day-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.005em; color: var(--ink); }
+.lc-day-count { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.lc-rel { display: grid; grid-template-columns: 150px 1fr; gap: 24px; padding: 22px 0; border-top: 1px solid var(--line-soft); }
+.lc-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lc-ver { font-size: 18px; font-weight: 800; }
+.lc-current { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin-top: 8px; padding: 0 11px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.lc-current .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok-dot); flex: none; }
+.lc-items { display: flex; flex-direction: column; gap: 12px; }
+.lc-item { display: flex; align-items: flex-start; gap: 12px; }
+.lc-item .chip { flex: none; min-width: 96px; min-height: 26px; padding: 2px 10px 2px 8px; font-size: 13px; }
+.lc-item p { font-size: 16px; line-height: 1.45; }
+.lc-quiet { font-size: 15px; }
+.lc-preview { display: flex; flex-direction: column; gap: 12px; border: 2px dashed var(--axis); border-radius: var(--r-card); padding: 16px 18px; margin-bottom: 8px; }
+.lc-preview .lc-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lc-preview .lc-head .chip { white-space: nowrap; }
+.lc-preview .lc-ver { font-size: 17px; }
+.lc-day .lc-rel:first-of-type { border-top: 0; }   /* the day's heading line already separates it */
+.lc-note { margin: 0 0 26px; font-size: 17px; }   /* right under the title, plain text: how many versions the page shows (#185) */
+@media (max-width: 640px) {
+  .lc-title { font-size: 28px; }
+  .lc-note { margin-bottom: 20px; font-size: 16px; }
+  .lc-day { padding-top: 22px; }
+  .lc-day-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 20px; }
+  .lc-rel { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
+  .lc-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .lc-current { margin-top: 0; }
+  .lc-item { flex-direction: column; gap: 6px; }
+  .lc-preview { padding: 14px 16px; }   /* after .lc-rel, which would zero the card's side padding */
+}
+/* [/view-css:changes] */
 
 /* [view-css:import] */
 .imp { display: flex; flex-direction: column; gap: 16px; }
@@ -430,7 +506,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .imp-lines td.num input { text-align: right; }
 .imp-lines .icon-btn { min-width: 36px; min-height: 36px; font-size: 20px; }
 .imp-foot { padding-top: 6px; border-top: 1px solid var(--line-soft); }
-.imp-actions { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); }
+.imp-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); }
+.imp-stored { align-self: flex-start; font-size: 14px; padding: 10px 12px; }
+@media (max-width: 640px) { .imp-actions { padding-bottom: 16px; } .imp-actions .btn.primary { flex: 1 1 auto; } }
+/* Phones: the on-screen keyboard leaves little room, so the bar steps aside while a field is being typed in. */
+@media (pointer: coarse) { body:has(.imp input:focus) .imp-actions { display: none; } }
 .empty.is-over { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--info-bg); }
 /* [/view-css:import] */
 
@@ -933,7 +1013,7 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
 <script src="js/calc.js"></script>
-<script src="js/fingerprint.js"></script>
+<script src="js/bill-hash.js"></script>
 <script src="js/pdf-text.js"></script>
 <script src="js/parser-luma.js"></script>
 <script src="js/db.js"></script>
@@ -944,6 +1024,12 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
 <script src="js/i18n/settings.js"></script>
 <script src="js/views-settings.js"></script>
 <!-- [/view:settings] -->
+
+<!-- [view:changes] -->
+<script src="js/latest-changes.js"></script>
+<script src="js/i18n/changes.js"></script>
+<script src="js/views-changes.js"></script>
+<!-- [/view:changes] -->
 
 <!-- [view:import] -->
 <script src="js/i18n/import.js"></script>

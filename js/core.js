@@ -9,7 +9,7 @@ const State = {
   bills: [],          // raw bill records as imported (immutable, DESIGN.md §4)
   billOverrides: {},  // user corrections by bill id (review card, later)
   source: null,       // 'sample' | 'user' | null
-  salt: null,         // account-key salt (js/fingerprint.js); null until an account number is seen
+  salt: null,         // account-key salt (js/bill-hash.js); null until an account number is seen
   loaded: false,      // true once stored bills have been read
   lang: 'en',
   detailLevel: 'simple',
@@ -161,6 +161,13 @@ const Fmt = {
   /** "Nov 14, 2026" / "14 nov 2026" */
   date(iso) {
     return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(iso)).replace('.', '');
+  },
+  /** "Nov 14, 2026" in both languages (ES "Ene 5, 2026"): a date that stands alone, like a version's on Latest changes. */
+  dateMDY(iso) {
+    const parts = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatToParts(Fmt._d(iso));
+    const get = type => (parts.find(x => x.type === type) || {}).value || '';
+    const m = get('month').replace('.', '').slice(0, 3);   // MMM: "Sept" becomes "Sep"
+    return `${m.charAt(0).toUpperCase()}${m.slice(1)} ${get('day')}, ${get('year')}`;
   },
   year(iso) { return iso.slice(0, 4); }
 };

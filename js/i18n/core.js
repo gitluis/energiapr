@@ -8,6 +8,7 @@ I18N.add({
     'tab.fuel': 'Fuel Check',
     'tab.consumers': 'Big Consumers',
     'tab.settings': 'Settings',
+    'tab.changes': "Latest changes",
 
     'shell.homeLink': 'EnergíaPR, go to Home',
     'shell.nav': 'Pages',
@@ -26,9 +27,13 @@ I18N.add({
     'shell.yoursTip.one': '1 bill, saved only in this browser',
     'shell.yoursTip.other': '{n} bills, saved only in this browser',
     'shell.add': 'Add bills',
-    'shell.addMore': 'Add more bills',
     'shell.privacy': 'Your bills never leave this browser.',
     'shell.whatWeUse': 'What we use from a bill',
+    'shell.changesDot': 'new since your last visit',
+    'shell.tip.title': 'New in EnergíaPR',
+    'shell.tip.open': "See the latest changes",
+    'shell.tip.close': 'Close',
+    'shell.blocked': "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
 
 
     'empty.eyebrow': 'Welcome',
@@ -40,9 +45,9 @@ I18N.add({
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
     'toast.samplesFailed': "Couldn't load the example bills. Try reloading the page.",
-    'toast.samplesFile': 'Opened from a file, the browser blocks loading the example bills. Open EnergíaPR from its web address instead.',
-    'toast.imported.one': 'Loaded 1 bill.',
-    'toast.imported.other': 'Loaded {n} bills.',
+    'toast.samplesFile': 'Opened from a file, the browser blocks loading the example bills. Use "Add your bills" and pick the example PDFs in the samples/pdf folder.',
+    'toast.imported.one': 'Added 1 bill.',
+    'toast.imported.other': 'Added {n} bills.',
     'toast.importWarn.one': "1 doesn't add up to the cent and is flagged.",
     'toast.importWarn.other': "{n} don't add up to the cent and are flagged.",
     'toast.dupes.one': '1 was already here.',
@@ -134,6 +139,7 @@ I18N.add({
     'tab.fuel': 'Combustible',
     'tab.consumers': 'Grandes consumidores',
     'tab.settings': 'Configuración',
+    'tab.changes': 'Últimos cambios',
 
     'shell.homeLink': 'EnergíaPR, ir a Inicio',
     'shell.nav': 'Páginas',
@@ -152,9 +158,13 @@ I18N.add({
     'shell.yoursTip.one': '1 factura, guardada solo en este navegador',
     'shell.yoursTip.other': '{n} facturas, guardadas solo en este navegador',
     'shell.add': 'Añadir facturas',
-    'shell.addMore': 'Añadir más facturas',
     'shell.privacy': 'Tus facturas nunca salen de este navegador.',
     'shell.whatWeUse': 'Qué usamos de una factura',
+    'shell.changesDot': 'nuevo desde tu última visita',
+    'shell.tip.title': 'Nuevo en EnergíaPR',
+    'shell.tip.open': 'Ver los últimos cambios',
+    'shell.tip.close': 'Cerrar',
+    'shell.blocked': 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.',
 
 
     'empty.eyebrow': 'Bienvenido',
@@ -166,9 +176,9 @@ I18N.add({
 
     'toast.samplesLoaded': 'Se cargaron {n} facturas de ejemplo. Son inventadas.',
     'toast.samplesFailed': 'No se pudieron cargar las facturas de ejemplo. Intenta recargar la página.',
-    'toast.samplesFile': 'Abierto desde un archivo, el navegador no deja cargar las facturas de ejemplo. Abre EnergíaPR desde su dirección web.',
-    'toast.imported.one': 'Se cargó 1 factura.',
-    'toast.imported.other': 'Se cargaron {n} facturas.',
+    'toast.samplesFile': 'Abierto desde un archivo, el navegador no deja cargar las facturas de ejemplo. Usa «Añade tus facturas» y escoge los PDF de ejemplo en la carpeta samples/pdf.',
+    'toast.imported.one': 'Se añadió 1 factura.',
+    'toast.imported.other': 'Se añadieron {n} facturas.',
     'toast.importWarn.one': '1 no cuadra al centavo y quedó marcada.',
     'toast.importWarn.other': '{n} no cuadran al centavo y quedaron marcadas.',
     'toast.dupes.one': '1 ya estaba aquí.',

@@ -2,7 +2,7 @@
 
 Understand your Puerto Rico electricity bill: how much power you use, how the price changed, and whether your meter was really read or the bill was estimated.
 
-**Version:** v0.10.0 &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English, Español (follows the browser on a first visit)
+**Version:** v0.11.4 &nbsp;·&nbsp; **Stack:** Vanilla JS, HTML, CSS &nbsp;·&nbsp; **Install:** None &nbsp;·&nbsp; **Languages:** English, Español (follows the browser on a first visit)
 
 ## What it does
 
@@ -16,9 +16,9 @@ Your bills never leave your browser. There's no server, no account and nothing i
 
 ## Status
 
-In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings** and **Settings**, plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
+In development, before the first usable release (1.0.0). Built so far: **Home**, **Consumption**, **Readings**, **Settings** and **Latest changes** (what changed in recent versions, grouped by the day they came out, linked from the footer), plus **PDF import** (a bill is read in the browser and shown for review before it is saved), the **Explain** button and the **Word guide**. Bills are supported from one utility, **LUMA Energy (Puerto Rico)**, in both of its formats (before and after the July 2026 rate change).
 
-The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign-in for now (below). It also runs by opening `index.html` in a browser; either way, choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing.
+The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign-in for now (below). It also runs by opening `index.html` in a browser; either way, choose **Try with example bills** or **Add your bills** with the PDF of a LUMA bill. `samples/` has the 24 synthetic example bills (Oct 2024 → Oct 2026, both bill formats) used for development and testing, also as watermarked example PDFs in `samples/pdf/` for trying **Add your bills** without a bill of your own.
 
 ## Hosting
 
@@ -51,4 +51,4 @@ Every change starts as an issue and goes through its own branch and pull request
 
 ---
 
-*EnergíaPR v0.10.0 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
+*EnergíaPR v0.11.4 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*

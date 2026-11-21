@@ -1,7 +1,7 @@
 /* EnergíaPR — billmap-luma.js
- * The field map behind the Bill Preview page (DESIGN.md §5.5): every field printed on a LUMA bill, what the app
+ * The field map behind the Bill Preview page (DESIGN.md §5.6): every field printed on a LUMA bill, what the app
  * does with it, and where it sits on the four pages. The page draws its marks from this list, so the list is the
- * single place to change when intake changes; tools/check_fingerprint.js fails when it disagrees with
+ * single place to change when intake changes; tools/check_bill_hash.js fails when it disagrees with
  * Fingerprint's whitelists (ACCOUNT_KEEP, METER_KEEP, TOP_DROP, SOURCE_DROP).
  *
  * status  saved  kept on this device, as printed
@@ -14,7 +14,7 @@
  *
  * The example bill is a copy of the synthetic sample samples/bills/2026-10.json, kept here so the page also works
  * from file://, where fetch is blocked; the check fails if the two drift apart. The account number and salt are
- * invented; the codes are what js/fingerprint.js gives for them (also checked).
+ * invented; the codes are what js/bill-hash.js gives for them (also checked).
  */
 'use strict';
 
@@ -60,15 +60,15 @@ const BillMap = {
     salt: '3f9a1c0b7e5d4a2b8c6e0f1a2b3c4d5e',
     codes: {
       account: '24e9944ef2ecf3a66503b8011220a8c21fca2dd0f2305c648a02757f3cc15029',
-      bill: 'e6d59a1c9f48e4615563d10124229a91897562dc03934b73ecf261a9f93c8633',
+      bill: '5f4b318ae5c6db40c12375c80a979048dabfb39490a54d73c929d36f23c1f2a8',
       content: '14da90130b015ad2c1c242dd3db442a255c54a5987523748fee05a36a96d38ce'
     },
     // The 13-month history (page 4) and the "same month last year" bar come from the sample's printed history.
     bill: {
-      id: 'bill_2026-09-13',
-      source: { parsedAt: '2026-11-02T00:00:00Z', parserVersion: 'sample-1.3', billFormat: 'F2' },
+      id: 'bill_2026-09-12',
+      source: { parsedAt: '2026-11-02T00:00:00Z', parserVersion: 'sample-1.4', billFormat: 'F2' },
       account: { tariff: 'GRS', tariffLabel: 'Servicio Residencial General', cycle: '09' },
-      period: { start: '2026-09-13', end: '2026-10-11', days: 29, issued: '2026-10-11', due: '2026-11-13' },
+      period: { start: '2026-09-12', end: '2026-10-11', days: 29, issued: '2026-10-11', due: '2026-11-13' },
       meter: { prev: 7238, curr: 7416, constant: 10, readingType: 'actual' },
       kwh: 1780,
       charges: {

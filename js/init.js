@@ -1,14 +1,30 @@
 /* EnergíaPR — init.js: boot. Loaded last. */
 (function boot() {
   'use strict';
+  // A file of the app that didn't load (an ad blocker, a dropped connection) would leave a blank page: say so instead (#146).
+  // Read each name inside try, not with window[name]: the app's globals are const, which aren't properties of
+  // window, and a file that threw before its const ran (views-settings.js without ui.js) leaves the name unreadable.
+  // Not Chart: without Chart.js the app still opens, with the charts left out (ChartKit.make). Not the page views
+  // either: a page that didn't register is left out of the tabs. ImportView and SettingsView are called directly.
+  const parts = [() => State, () => I18N, () => Profile, () => Calc, () => Fingerprint, () => PdfText,
+    () => ParserLuma, () => DB, () => UI, () => ChartKit, () => ImportView, () => SettingsView];
+  const loaded = get => { try { return get() !== undefined; } catch (e) { return false; } };
+  const shellText = () => typeof I18N !== 'undefined' && !!(I18N.dict.en || {})['shell.blocked'];   // js/i18n/core.js
+  if (!parts.every(loaded) || !shellText()) { showBlocked(); return; }
+
   State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
   State.detailLevel = lsGet('detailLevel', 'simple') === 'detailed' ? 'detailed' : 'simple';
   document.documentElement.lang = State.lang;
   ChartKit.applyDefaults();
 
   Bus.on('settings', () => UI.render());
-  // Clear everything in another tab: show the cleared state here, so this tab can't save the old bills back.
-  Bus.on('db-deleted', () => SettingsView.showCleared('set.data.clearedElsewhere', 'info'));
+  // Erase data in another tab: show the cleared state here, so this tab can't save the old bills back.
+  Bus.on('db-deleted', () => SettingsView.clearedElsewhere());
+  // A tab without a database connection (IndexedDB blocked) never gets the delete's versionchange, but it does see
+  // another tab remove the stored bills from localStorage. DB._deleting: this tab's own Erase data.
+  window.addEventListener('storage', e => {
+    if (e.key === LS_PREFIX + 'bills' && e.newValue === null && !DB._deleting) SettingsView.clearedElsewhere();
+  });
   window.addEventListener('hashchange', e => {
     UI._from = (String(e.oldURL || '').split('#')[1] || '').replace(/^\/?/, '') || null;   // for a page's "Back" link (UI.backHref)
     UI._navOpen = false;
@@ -18,9 +34,12 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    // A data tag showing its count (tapped, pointed at or focused): Esc hides the count until the tag is left.
+    // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):
+    // Esc hides the tooltip until it is left (WCAG 1.4.13). A round button counts only while its tooltip is on screen,
+    // so in the phone menu (no tooltip there) Esc still closes the menu.
     const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
-      && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement));
+      && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement))
+      || $$('.btn.round').find(x => !x.classList.contains('is-shut') && $$('.tag-tip', x).some(t => t.getClientRects().length));
     if (UI._panelOpen) UI.togglePanel(false);
     else if (UI._menuOpen) { UI.toggleMenu(false); $('#gear-btn').focus(); }   // the focused row is now hidden
     else if (tag) { tag.classList.remove('is-open'); tag.classList.add('is-shut'); }
@@ -46,10 +65,11 @@
     $$('.data-tag.is-open').forEach(x => { if (x !== tag) x.classList.remove('is-open'); });
     if (tag) { tag.classList.remove('is-shut'); tag.classList.toggle('is-open'); }
   });
-  // After Esc, the count stays hidden until focus leaves the tag (or, when it isn't focused, the pointer does).
+  // After Esc, the tooltip stays hidden until focus leaves the tag or button (or, when it isn't focused, the pointer does).
   const unshut = e => {
-    const tag = e.target.closest && e.target.closest('.data-tag.is-shut');
-    if (tag && !tag.contains(e.relatedTarget) && (e.type === 'focusout' || tag !== document.activeElement)) tag.classList.remove('is-shut');
+    const tag = e.target.closest && e.target.closest('.data-tag.is-shut, .btn.round.is-shut');
+    // A tag or button focused by a click (Explain keeps focus after one) shows no tooltip for that focus, so the pointer leaving is enough.
+    if (tag && !tag.contains(e.relatedTarget) && (e.type === 'focusout' || tag !== document.activeElement || !tag.matches(':focus-visible'))) tag.classList.remove('is-shut');
   };
   document.addEventListener('focusout', unshut);
   document.addEventListener('mouseout', unshut);
@@ -78,4 +98,24 @@
       if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt);
     });
   });
+
+  /** The "part of the app didn't load" notice, in the visitor's language. Without core.js or the shell's
+   *  translations (the files that may be missing), both languages. */
+  function showBlocked() {
+    // Copy of 'shell.blocked' in js/i18n/core.js, for when the translations didn't load. Keep the two the same.
+    const BLOCKED = {
+      en: "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
+      es: 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.'
+    };
+    const main = document.querySelector('#main');   // core.js's $() may be what's missing
+    let html;
+    if (typeof t === 'function' && typeof lsGet === 'function' && shellText()) {
+      State.lang = lsGet('lang', browserLang()) === 'es' ? 'es' : 'en';
+      document.documentElement.lang = State.lang;
+      html = `<p>${escapeHtml(t('shell.blocked'))}</p>`;
+    } else {
+      html = ['en', 'es'].map(l => `<p lang="${l}">${BLOCKED[l]}</p>`).join('');
+    }
+    main.innerHTML = `<div class="flag tone-warn boot-blocked" role="alert"><span>${html}</span></div>`;
+  }
 })();
