@@ -20,7 +20,7 @@ registerView('changes', {
     return `<div class="lc">
       <button type="button" class="lc-back" data-action="lc-back">${UI.icon('back')}${escapeHtml(t('lc.back'))}</button>
       <h2 class="lc-title">${escapeHtml(t('tab.changes'))}</h2>
-      <div class="lc-note">${UI.flag(escapeHtml(n === 1 ? t('lc.note.one') : t('lc.note', { n })), 'info')}</div>
+      <p class="lc-note muted">${escapeHtml(n === 1 ? t('lc.note.one') : t('lc.note', { n }))}</p>
       ${preview ? W.preview(preview) : ''}
       ${LatestChanges.days().map(W.day).join('')}
     </div>`;

@@ -1801,6 +1801,8 @@ def check_whats_new(page, base, size, fails):
         # the note sits right under the title, where the opening line was, and that line is gone (#185)
         if page.evaluate("(h => h && h.nextElementSibling && h.nextElementSibling.classList.contains('lc-note'))(document.querySelector('.lc-title'))") is not True:
             bad(f"[{lang}] the note is not right under the title")
+        if page.evaluate("(n => n.tagName !== 'P' || !!n.querySelector('.flag, svg') || !n.classList.contains('muted'))(document.querySelector('.lc-note'))"):
+            bad(f"[{lang}] the note is not plain grey text (no box, no icon)")
         if page.locator(".lc-sub").count() or any(s in text for s in ("newest to oldest", "del más nuevo al más antiguo")):
             bad(f"[{lang}] the opening line is still on the page")
         cur = page.locator(".lc-rel:has(.lc-current) .lc-ver")
