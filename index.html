@@ -549,18 +549,27 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .whatif-bars { display: flex; flex-direction: column; gap: 10px; }
 .whatif-row { display: grid; grid-template-columns: minmax(84px, 120px) minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .whatif-name { font-size: 15px; font-weight: 600; }
-.whatif-track { height: 28px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.whatif-track { position: relative; height: 28px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
 .whatif-fill { display: block; height: 100%; border-radius: 6px; transition: width .15s; }
 .whatif-fill.real { background: var(--bar-light); }
 .whatif-fill.sim { background: var(--bar); }
 .whatif-amt { font-size: 17px; font-weight: 700; min-width: 7ch; text-align: right; }
-.whatif-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-@media (prefers-reduced-motion: reduce) { .whatif-fill { transition: none; } }
+/* The difference: the gap between the two bar ends, hatched, with its amount under it (#163, option B) */
+.whatif-gap { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-radius: 6px; border: 1.5px dashed; transition: left .15s, width .15s; }
+.whatif-gap.tone-ok { border-color: var(--ok-dot); background: repeating-linear-gradient(135deg, var(--ok-bg) 0 6px, var(--bg) 6px 12px); }
+.whatif-gap.tone-warn { border-color: var(--warn-ink); background: repeating-linear-gradient(135deg, var(--warn-bg) 0 6px, var(--bg) 6px 12px); }
+.whatif-diff-row { margin-top: -4px; }
+.whatif-diff { text-align: right; font-size: 15px; font-weight: 800; color: var(--muted); }
+.whatif-diff.tone-ok { color: var(--ok-ink); }
+.whatif-diff.tone-warn { color: var(--warn-ink); }
+@media (prefers-reduced-motion: reduce) { .whatif-fill, .whatif-gap { transition: none; } }
 @media (max-width: 480px) {
   .whatif-ctrl { flex-direction: column; align-items: stretch; }
   .whatif-box { flex: 1; width: auto; }
   .whatif-row { grid-template-columns: 1fr auto; }
   .whatif-track { grid-column: 1 / -1; grid-row: 2; }
+  .whatif-diff-row > span:empty { display: none; }
+  .whatif-diff { grid-column: 1 / -1; }
 }
 /* [/view-css:home] */
 

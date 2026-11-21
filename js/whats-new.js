@@ -18,9 +18,9 @@ const WhatsNew = {
   entries: [
     {
       version: null, date: null,
-      summary: { tag: 'new', en: 'What if: see your latest bill with more or less electricity.', es: '¿Y si…?: mira tu última factura con más o menos luz.' },
+      summary: { tag: 'new', en: 'What if: see your latest bill with more or less electricity.', es: '¿Qué tal si…?: mira tu última factura con más o menos luz.' },
       lines: [
-        { tag: 'new', en: 'On Home, **What if…** under the chart shows your latest bill with more or less electricity: pick **10% less**, **25% less** or **10% more**, or type the kWh, and see the new total and the difference.', es: 'En Inicio, **¿Y si…?** debajo de la gráfica te muestra tu última factura con más o menos luz: escoge **10% menos**, **25% menos** o **10% más**, o escribe los kWh, y mira el total nuevo y la diferencia.' }
+        { tag: 'new', en: 'On Home, **What if…** under the chart shows your latest bill with more or less electricity: pick **10% less**, **25% less** or **10% more**, or type the kWh, and see the new total and the difference.', es: 'En Inicio, **¿Qué tal si…?** debajo de la gráfica te muestra tu última factura con más o menos luz: escoge **10% menos**, **25% menos** o **10% más**, o escribe los kWh, y mira el total nuevo y la diferencia.' }
       ]
     },
     {

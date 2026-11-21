@@ -288,9 +288,9 @@ const HomeView = {
         : t('home.whatIf.howNoTier', { month, fixed: Fmt.money(r.charges.customer.amount) })) + ' ' + t('home.whatIf.notForecast');
       notes = `<div class="note"><h3>${escapeHtml(t('home.whatIf.howTitle'))}</h3><p>${escapeHtml(how)}</p></div>`;
     }
-    const bar = (cls, label, id) => `<div class="whatif-row">
+    const bar = (cls, label, id, gap) => `<div class="whatif-row">
         <span class="whatif-name">${escapeHtml(label)}</span>
-        <span class="whatif-track"><span class="whatif-fill ${cls}" id="${id}-bar" style="width:100%"></span></span>
+        <span class="whatif-track"><span class="whatif-fill ${cls}" id="${id}-bar" style="width:100%"></span>${gap ? '<span class="whatif-gap" id="whatif-gap" hidden></span>' : ''}</span>
         <span class="whatif-amt fig" id="${id}-amt">${escapeHtml(Fmt.money(w.real))}</span>
       </div>`;
     const picks = HomeView.WHATIF_PICKS.map(([key, f]) =>
@@ -308,9 +308,8 @@ const HomeView = {
           <button type="button" class="whatif-step" data-step="1" aria-label="${escapeAttr(step(1))}">+</button>
         </div>
       </div>
-      <div class="whatif-bars">${bar('real', t('home.whatIf.yourBill', { month }), 'whatif-real')}${bar('sim', t('home.whatIf.whatIf'), 'whatif-sim')}</div>
-      <div class="whatif-foot">
-        <span id="whatif-diff" aria-live="polite">${HomeView.whatIfChip(w)}</span>
+      <div class="whatif-bars">${bar('real', t('home.whatIf.yourBill', { month }), 'whatif-real')}${bar('sim', t('home.whatIf.whatIf'), 'whatif-sim', true)}
+        <div class="whatif-row whatif-diff-row"><span></span><span class="whatif-diff" id="whatif-diff" aria-live="polite">${escapeHtml(HomeView.whatIfDiff(w).text)}</span><span></span></div>
       </div>
     </div>`;
     return UI.card({
@@ -322,11 +321,12 @@ const HomeView = {
     });
   },
 
-  whatIfChip(w) {
-    if (Math.abs(w.diff) < 0.005) return UI.chip(t('home.whatIf.same'), 'neutral');
+  /** The difference under the bars: its words and its tone (ok when it's less, warn when it's more). */
+  whatIfDiff(w) {
+    if (Math.abs(w.diff) < 0.005) return { text: t('home.whatIf.same'), tone: 'same' };
     return w.diff < 0
-      ? UI.chip(t('home.whatIf.less', { amount: Fmt.money(-w.diff) }), 'ok')
-      : UI.chip(t('home.whatIf.more', { amount: Fmt.money(w.diff) }), 'warn');
+      ? { text: t('home.whatIf.less', { amount: Fmt.money(-w.diff) }), tone: 'ok' }
+      : { text: t('home.whatIf.more', { amount: Fmt.money(w.diff) }), tone: 'warn' };
   },
 
   /** Digits typed in the field → kWh (null when there are none). */
@@ -346,10 +346,18 @@ const HomeView = {
       const w = Calc.whatIf(A, kwh);
       const top = Math.max(w.real, w.total, 0.01);
       if (rewrite) field.value = Fmt.num(kwh);
-      $('#whatif-real-bar', root).style.width = (Math.max(w.real, 0) / top * 100).toFixed(2) + '%';
-      $('#whatif-sim-bar', root).style.width = (Math.max(w.total, 0) / top * 100).toFixed(2) + '%';
+      const realW = Math.max(w.real, 0) / top * 100, simW = Math.max(w.total, 0) / top * 100;
+      const d = HomeView.whatIfDiff(w), gap = $('#whatif-gap', root), diff = $('#whatif-diff', root);
+      $('#whatif-real-bar', root).style.width = realW.toFixed(2) + '%';
+      $('#whatif-sim-bar', root).style.width = simW.toFixed(2) + '%';
       $('#whatif-sim-amt', root).textContent = Fmt.money(w.total);
-      $('#whatif-diff', root).innerHTML = HomeView.whatIfChip(w);
+      // The difference is the gap between the two bar ends: hatched green (less) or amber (more), its amount under it.
+      gap.hidden = d.tone === 'same';
+      gap.className = 'whatif-gap tone-' + d.tone;
+      gap.style.left = Math.min(realW, simW).toFixed(2) + '%';
+      gap.style.width = Math.abs(realW - simW).toFixed(2) + '%';
+      diff.textContent = d.text;
+      diff.className = 'whatif-diff tone-' + d.tone;
       $$('.whatif-pick', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kwh === kwh)));
     };
     field.addEventListener('input', () => { const k = HomeView.whatIfParse(field.value); if (k != null) update(k, false); });

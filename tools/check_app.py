@@ -1677,8 +1677,8 @@ TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelec
 
 WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less", "How this is worked out",
                   "Show all bills", "What if…", "Hide what if…", "10% less"),
-           "es": ("¿Y si usaras más o menos luz?", "Igual que tu factura", "menos", "Cómo se calcula",
-                  "Ver todas las facturas", "¿Y si…?", "Ocultar ¿y si…?", "10% menos")}
+           "es": ("¿Qué tal si usaras más o menos luz?", "Igual que tu factura", "menos", "Cómo se calcula",
+                  "Ver todas las facturas", "¿Qué tal si…?", "Ocultar ¿qué tal si…?", "10% menos")}
 
 
 def check_what_if(page, base, size, fails):
@@ -1711,8 +1711,10 @@ def check_what_if(page, base, size, fails):
                 fails.append(f"{tag} the field does not start at the latest bill's kWh")
             if same not in page.inner_text("#whatif-diff"):
                 fails.append(f"{tag} at the bill's kWh it should say {same!r}")
-            if page.query_selector(".whatif-card #whatif-reset, .whatif-foot .pill-btn"):
+            if page.query_selector(".whatif-card #whatif-reset, .whatif-card .pill-btn"):
                 fails.append(f"{tag} the card still has a reset button")
+            if page.is_visible("#whatif-gap"):
+                fails.append(f"{tag} a gap shows between the bars at the bill's kWh")
             if (how in card) != (level == "detailed"):
                 fails.append(f"{tag} the how-it's-worked-out note {'is missing' if level == 'detailed' else 'shows without Explain'}")
             price = "k => { const w = Calc.whatIf(Calc.analyze(State.bills), k); return [Fmt.money(w.total), Fmt.money(Math.abs(w.diff))]; }"
@@ -1724,6 +1726,13 @@ def check_what_if(page, base, size, fails):
                 fails.append(f"{tag} {pick10!r} did not set {k} kWh and show as pressed")
             if page.text_content("#whatif-sim-amt").strip() != want[0] or want[1] not in page.inner_text("#whatif-diff") or less not in page.inner_text("#whatif-diff"):
                 fails.append(f"{tag} after {pick10!r} the total or difference is not {want}")
+            page.wait_for_timeout(350)  # let the bars finish their .15s width transition
+            gap = page.evaluate("""() => { const g = document.querySelector('#whatif-gap'), a = document.querySelector('#whatif-sim-bar'), b = document.querySelector('#whatif-real-bar');
+                const r = el => el.getBoundingClientRect(); return { shown: !g.hidden, cls: g.className, gl: r(g).left, gr: r(g).right, sim: r(a).right, real: r(b).right }; }""")
+            if not gap["shown"] or "tone-ok" not in gap["cls"] or abs(gap["gl"] - gap["sim"]) > 1.5 or abs(gap["gr"] - gap["real"]) > 1.5:
+                fails.append(f"{tag} after {pick10!r} the green gap does not run from the What if bar's end to Your bill's end: {gap}")
+            if "tone-ok" not in (page.get_attribute("#whatif-diff", "class") or ""):
+                fails.append(f"{tag} the difference under the bars is not green after {pick10!r}")
             # typing in the field
             page.fill("#whatif-kwh", "900")
             want = page.evaluate(price, 900)
