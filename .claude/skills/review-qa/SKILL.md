@@ -112,7 +112,8 @@ Update the PR's `CHANGELOG.md` entry if the fixes changed what it describes.
    - `**Environment:** <browser, server, profile> · **Commit:** <short SHA>`
    - a table: Step | Result (✅ Pass, ❌ Fail, ⏭️ Skipped) | Notes
    - for each failure, a text description: what you did, what you saw, and what the step says you should see
-   - when anything failed, end with: `Screenshots of the failures are in the Claude Code session, not attached here: <session link>`. If the session has no link, say they are in @gitluis's local Claude Code session.
+   - when anything failed, add: `Screenshots of the failures are in the Claude Code session, not attached here.` If the session has no link, say they are in @gitluis's local Claude Code session instead.
+   - end with `Session: <link>` when the session has one (rules above step 0).
 
 QA failures aren't fixed in this run. They block the merge and go in the report with a recommendation.
 
