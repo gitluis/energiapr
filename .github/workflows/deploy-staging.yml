@@ -1,12 +1,13 @@
-# Staging (#183): a preview of every open pull request that changes the app, behind Cloudflare Access, and a picker to open them.
-# - preview: on each push to a pull request that changes app files (drafts included), publishes the same files production
-#   would (tools/collect_app_files.sh) to pr-<N>.energiapr-staging.pages.dev, with the commit written into the uploaded
-#   index.html (data-commit) so the footer reads "Staging · Showing PR #N · commit abc1234". A push that changes no app files
-#   deploys nothing.
-# - picker: dev.mienergiapr.com, a page listing the open pull requests with a preview (tools/make_staging_picker.py). Rebuilt
-#   only when that list changes: a pull request opened, closed or merged, reopened, retitled, or moved between draft and ready.
-# Every response carries a header that keeps search engines out. Nothing from master is deployed here: a merge is a
-# production release (deploy-production.yml). Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
+# Staging (#183): dev.mienergiapr.com, behind Cloudflare Access. Every open pull request that changes the app has a folder,
+# dev.mienergiapr.com/pr-<N>/, holding its latest commit's app files (the same files production would get,
+# tools/collect_app_files.sh). tools/make_staging_site.py adds, at deploy time only, a bar with a dropdown of the open pull
+# requests that switches the whole page to another one, and the commit (data-commit) for the footer's
+# "Staging · Showing PR #N · commit abc1234". dev.mienergiapr.com itself opens the most recently updated pull request.
+# The whole site is rebuilt and deployed in one go: on a push that changes app files, and whenever the list changes (a pull
+# request opened, closed or merged, reopened, retitled, or moved between draft and ready). A push that changes no app files
+# deploys nothing; a closed pull request's folder is gone on the next deploy. Nothing from master goes here: a merge is a
+# production release (deploy-production.yml). Every response carries a header that keeps search engines out.
+# Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
 name: Deploy to Staging
 
 on:
@@ -21,18 +22,19 @@ permissions:
 env:
   APP_FILES: '^(index\.html|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
 
+concurrency:
+  group: staging
+  cancel-in-progress: true
+
 jobs:
-  preview:
+  staging:
     if: >-
-      vars.DEPLOY_STAGING == 'true' && github.event_name == 'pull_request' &&
-      contains(fromJSON('["opened", "synchronize", "reopened"]'), github.event.action)
+      vars.DEPLOY_STAGING == 'true' && (github.event_name == 'workflow_dispatch' ||
+      github.event.action != 'edited' || github.event.changes.title)
     runs-on: ubuntu-latest
-    concurrency:
-      group: staging-preview-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
     environment:
-      name: preview
-      url: https://pr-${{ github.event.pull_request.number }}.energiapr-staging.pages.dev
+      name: staging
+      url: ${{ github.event.pull_request.number && github.event.pull_request.state == 'open' && format('https://dev.mienergiapr.com/pr-{0}/', github.event.pull_request.number) || 'https://dev.mienergiapr.com' }}
     steps:
       - name: Does this push change app files?
         id: changed
@@ -42,86 +44,49 @@ jobs:
           ACTION: ${{ github.event.action }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.pull_request.head.sha }}
-          NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          # A new or reopened pull request: everything it changes. A push: only what that push changed
-          # (a force-push whose old commit is gone counts as changing app files).
+          # Only a push can leave the site as it was: anything else changes the list of pull requests.
+          # A force-push whose old commit is gone counts as changing app files.
+          deploy=true
           if [ "$ACTION" = "synchronize" ]; then
             files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename' 2>/dev/null) || files="index.html"
-          else
-            files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
+            printf '%s\n' "$files" | grep -Eq "$APP_FILES" || deploy=false
           fi
-          if printf '%s\n' "$files" | grep -Eq "$APP_FILES"; then app=true; else app=false; fi
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-          echo "Changes app files: $app"
-      # The pull request's own commit (not GitHub's merge with master), so the preview is exactly what the footer's commit
-      # says; the copy script comes from master, so a branch from before #183 can still be previewed.
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "Deploy: $deploy"
+      # The tools come from master, so a branch from before #183 can still be shown.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.changed.outputs.app == 'true'
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: src
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.changed.outputs.app == 'true'
+        if: steps.changed.outputs.deploy == 'true'
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: ci
           sparse-checkout: tools
-      - name: Collect the app files
-        if: steps.changed.outputs.app == 'true'
-        env:
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          (cd src && bash ../ci/tools/collect_app_files.sh ../_site)
-          sed -i "0,/<html /s//<html data-commit=\"$SHA\" /" _site/index.html
-          grep -o '<html[^>]*>' _site/index.html
-          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
-      - name: Deploy the preview
-        if: steps.changed.outputs.app == 'true'
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"
-          command: pages deploy _site --project-name=energiapr-staging --branch=pr-${{ github.event.pull_request.number }} --commit-hash=${{ github.event.pull_request.head.sha }} --commit-dirty=true
-
-  picker:
-    if: >-
-      vars.DEPLOY_STAGING == 'true' && (github.event_name == 'workflow_dispatch' ||
-      contains(fromJSON('["opened", "closed", "reopened", "ready_for_review", "converted_to_draft"]'), github.event.action) ||
-      (github.event.action == 'edited' && github.event.changes.title))
-    runs-on: ubuntu-latest
-    concurrency:
-      group: staging-picker
-      cancel-in-progress: true
-    environment:
-      name: staging
-      url: https://dev.mienergiapr.com
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-      - name: List the open pull requests
+      - name: Build the site from every open pull request that changes the app
+        if: steps.changed.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          mkdir -p _site src
           echo '[]' > prs.json
           for n in $(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number'); do
-            pr=$(gh api "repos/$REPO/pulls/$n" --jq '{number, title, draft}')
-            if gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -Eq "$APP_FILES"; then app=true; else app=false; fi
-            jq --argjson pr "$pr" --argjson app "$app" '. + [$pr + {app: $app}]' prs.json > prs.tmp && mv prs.tmp prs.json
+            gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -Eq "$APP_FILES" || continue
+            pr=$(gh api "repos/$REPO/pulls/$n" --jq '{number, title, draft, sha: .head.sha, updated: .updated_at}')
+            sha=$(jq -r .sha <<< "$pr")
+            # Each pull request's own latest commit, as a git checkout of it would give
+            mkdir -p "src/$n"
+            gh api "repos/$REPO/tarball/$sha" | tar -xz -C "src/$n" --strip-components=1
+            (cd "src/$n" && bash ../../ci/tools/collect_app_files.sh "../../_site/pr-$n" > /dev/null)
+            jq --argjson pr "$pr" '. + [$pr]' prs.json > prs.tmp && mv prs.tmp prs.json
           done
-          jq -c '.[]' prs.json
-      - name: Write the picker
-        run: |
-          mkdir -p _picker
-          python3 tools/make_staging_picker.py _picker < prs.json
-          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _picker/_headers
-      - name: Deploy the picker
+          jq -c '.[] | {number, title, draft, sha}' prs.json
+          python3 ci/tools/make_staging_site.py _site < prs.json
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
+      - name: Deploy to Cloudflare Pages
+        if: steps.changed.outputs.deploy == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
-          command: pages deploy _picker --project-name=energiapr-staging --branch=master --commit-dirty=true
+          command: pages deploy _site --project-name=energiapr-staging --branch=master --commit-dirty=true
