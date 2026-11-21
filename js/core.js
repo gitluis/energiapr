@@ -162,7 +162,7 @@ const Fmt = {
   date(iso) {
     return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(iso)).replace('.', '');
   },
-  /** "Nov 14, 2026" in both languages (ES "Ene 5, 2026"): a date that stands alone, like a version's on What's new. */
+  /** "Nov 14, 2026" in both languages (ES "Ene 5, 2026"): a date that stands alone, like a version's on Latest changes. */
   dateMDY(iso) {
     const parts = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatToParts(Fmt._d(iso));
     const get = type => (parts.find(x => x.type === type) || {}).value || '';

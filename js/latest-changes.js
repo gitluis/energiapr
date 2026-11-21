@@ -1,8 +1,10 @@
-/* EnergíaPR — whats-new.js: what changed in each version, for the What's new page (#153).
+/* EnergíaPR — latest-changes.js: what changed in each version, for the Latest changes page (#153).
  *
  * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
  * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
- * before merging, with the CHANGELOG. The page shows the newest 15 versions; the unversioned entry shows as
+ * before merging, with the CHANGELOG; `date` is that day in Puerto Rico (AST, UTC−4, no daylight saving).
+ * The page groups the versions by date and shows the newest 15, plus any more from the 15th's day, so the last day
+ * is complete; the unversioned entry shows as
  * "Preview of PR #N" on a pull request's branch and must not reach master (tools/check_app.py).
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), summary (one line for the tip card, with
@@ -13,9 +15,24 @@
  */
 'use strict';
 
-const WhatsNew = {
+const LatestChanges = {
   SHOW: 15,
   entries: [
+    {
+      version: '0.11.4', date: '2026-11-21',
+      summary: { tag: 'improved', en: "What's new is now Latest changes, grouped by the day versions came out.", es: 'Qué es nuevo ahora se llama Últimos cambios y agrupa las versiones por día.' },
+      lines: [
+        { tag: 'improved', en: "**What's new** is now **Latest changes**, in the footer and on the page.", es: '**Qué es nuevo** ahora se llama **Últimos cambios**, en el pie de página y en la página.' },
+        { tag: 'improved', en: "**Latest changes** groups versions by the day they came out: the date first, then every version from that day.", es: '**Últimos cambios** agrupa las versiones por el día en que salieron: primero la fecha y después todas las versiones de ese día.' }
+      ]
+    },
+    {
+      version: '0.11.3', date: '2026-11-21',
+      summary: { tag: 'fixed', en: 'The + on Add bills is centred on its words, at any zoom.', es: 'El + de Añadir facturas queda centrado con sus palabras, con cualquier zoom.' },
+      lines: [
+        { tag: 'fixed', en: 'The **+** on **Add bills** sat a little off its words on the welcome card, and on both buttons when zoomed in. It is now centred, from normal size up to 500 %.', es: 'El **+** de **Añadir facturas** quedaba un poco desalineado con sus palabras en la bienvenida, y en ambos botones al ampliar. Ahora queda centrado, desde el tamaño normal hasta 500 %.' }
+      ]
+    },
     {
       version: '0.11.2', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
@@ -47,7 +64,7 @@ const WhatsNew = {
       ]
     },
     {
-      version: '0.10.8', date: '2026-11-20',
+      version: '0.10.8', date: '2026-11-19',
       summary: { tag: 'new', en: 'Try the app with example PDF bills.', es: 'Prueba la aplicación con facturas de ejemplo en PDF.' },
       lines: [
         { tag: 'new', en: 'Example bills also come as PDFs, so you can try **Add bills** and the review page without a bill of your own.', es: 'Las facturas de ejemplo también vienen en PDF, así que puedes probar **Añadir facturas** y la página de revisión sin una factura tuya.' },
@@ -55,14 +72,14 @@ const WhatsNew = {
       ]
     },
     {
-      version: '0.10.7', date: '2026-11-20',
+      version: '0.10.7', date: '2026-11-19',
       summary: { tag: 'fixed', en: 'Readings reads better with only one bill.', es: 'Lecturas se lee mejor con una sola factura.' },
       lines: [
         { tag: 'fixed', en: 'With only one bill, Readings says it in one sentence instead of "1 of your 1 bills".', es: 'Con una sola factura, Lecturas lo dice en una oración en vez de "1 de tus 1 facturas".' }
       ]
     },
     {
-      version: '0.10.6', date: '2026-11-20',
+      version: '0.10.6', date: '2026-11-19',
       summary: { tag: 'fixed', en: 'Erase data keeps your language.', es: 'Borrar datos mantiene tu idioma.' },
       lines: [
         { tag: 'fixed', en: '**Erase data** keeps the language you were using.', es: '**Borrar datos** mantiene el idioma que estabas usando.' },
@@ -71,7 +88,7 @@ const WhatsNew = {
       ]
     },
     {
-      version: '0.10.5', date: '2026-11-20',
+      version: '0.10.5', date: '2026-11-19',
       summary: { tag: 'improved', en: 'Round Explain and Add bills buttons.', es: 'Botones redondos para Explicar y Añadir facturas.' },
       lines: [
         { tag: 'improved', en: '**Explain** and **Add bills** are round buttons in the header, Explain first.', es: '**Explicar** y **Añadir facturas** son botones redondos en el encabezado, Explicar primero.' },
@@ -79,14 +96,14 @@ const WhatsNew = {
       ]
     },
     {
-      version: '0.10.4', date: '2026-11-20',
+      version: '0.10.4', date: '2026-11-19',
       summary: { tag: 'improved', en: 'Add bills is always the blue button.', es: 'Añadir facturas siempre es el botón azul.' },
       lines: [
         { tag: 'improved', en: '**Add bills** stays the blue button, even once your bills are loaded.', es: '**Añadir facturas** sigue siendo el botón azul, aunque ya tengas facturas.' }
       ]
     },
     {
-      version: '0.10.3', date: '2026-11-20',
+      version: '0.10.3', date: '2026-11-19',
       summary: { tag: 'improved', en: "Example bills follow LUMA's billing periods.", es: 'Las facturas de ejemplo siguen los periodos de LUMA.' },
       lines: [
         { tag: 'improved', en: "Example bills follow LUMA's billing periods: each one starts the day the previous one was read.", es: 'Las facturas de ejemplo siguen los periodos de facturación de LUMA: cada una empieza el día en que se leyó la anterior.' }
@@ -108,21 +125,21 @@ const WhatsNew = {
       ]
     },
     {
-      version: '0.10.0', date: '2026-11-19',
+      version: '0.10.0', date: '2026-11-18',
       summary: { tag: 'new', en: 'Add one bill and see a whole year.', es: 'Con una sola factura ya ves un año completo.' },
       lines: [
         { tag: 'new', en: 'Add one bill and see a whole year. We now read the 13-month history printed on your bill.', es: 'Con una sola factura ya ves un año completo. Ahora leemos el historial de 13 meses que viene impreso en tu factura.' }
       ]
     },
     {
-      version: '0.9.0', date: '2026-11-19',
+      version: '0.9.0', date: '2026-11-18',
       summary: { tag: 'removed', en: 'Bills are added as PDFs only.', es: 'Las facturas se añaden solo en PDF.' },
       lines: [
         { tag: 'removed', en: 'Saving your bills to a file and opening that file again. Add your bills as PDFs instead.', es: 'Guardar tus facturas en un archivo y volver a abrirlo. Ahora las facturas se añaden en PDF.' },
         { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
       ]
     },
-    { version: '0.8.3', date: '2026-11-19', summary: null, lines: [],
+    { version: '0.8.3', date: '2026-11-18', summary: null, lines: [],
       quiet: { en: 'Behind-the-scenes work: test copies of the app now say which change they preview. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora dicen qué cambio muestran. No cambia nada en pantalla.' } },
     {
       version: '0.8.2', date: '2026-11-18',
@@ -161,7 +178,7 @@ const WhatsNew = {
     { version: '0.7.14', date: '2026-11-17', summary: null, lines: [],
       quiet: { en: 'Behind-the-scenes work: unused code was removed. Nothing changes on screen.', es: 'Mejoras internas: se quitó código que ya no se usaba. No cambia nada en pantalla.' } },
     {
-      version: '0.7.13', date: '2026-11-13',
+      version: '0.7.13', date: '2026-11-15',
       summary: { tag: 'improved', en: 'The monthly chart now shows your bills in order, oldest to newest.', es: 'La gráfica mensual ahora muestra tus facturas en orden, de la más vieja a la más nueva.' },
       lines: [
         { tag: 'improved', en: 'The **kWh a day, by month** chart now shows one bar per bill, oldest to newest, with the year under the first bar and each January.', es: 'La gráfica **kWh al día, por mes** ahora muestra una barra por factura, de la más vieja a la más nueva, con el año debajo de la primera barra y de cada enero.' },
@@ -169,20 +186,35 @@ const WhatsNew = {
         { tag: 'fixed', en: 'The highlighted bar is always the same bill as the **Highest** number above the chart.', es: 'La barra resaltada siempre es la misma factura que el número **Más alto** de arriba.' }
       ]
     },
-    { version: '0.7.12', date: '2026-11-13', summary: null, lines: [],
+    { version: '0.7.12', date: '2026-11-15', summary: null, lines: [],
       quiet: { en: 'Behind-the-scenes work: the project\'s internal docs now describe what the app does today. Nothing changes on screen.', es: 'Mejoras internas: los documentos internos del proyecto ahora describen lo que la aplicación hace hoy. No cambia nada en pantalla.' } },
-    { version: '0.7.11', date: '2026-11-13', summary: null, lines: [],
+    { version: '0.7.11', date: '2026-11-14', summary: null, lines: [],
       quiet: { en: 'Behind-the-scenes work: new internal rules for how changes are planned and reviewed. Nothing changes on screen.', es: 'Mejoras internas: nuevas reglas internas para planificar y revisar los cambios. No cambia nada en pantalla.' } }
   ],
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */
   html(line) { return escapeHtml(line[State.lang] || line.en).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); },
-  /** The entries the page lists: the newest SHOW versions, newest first. The unversioned entry (a branch) is left out. */
-  shown() { return WhatsNew.entries.filter(e => e.version).slice(0, WhatsNew.SHOW); },
+  /** The entries the page lists, newest first: the newest SHOW versions, plus any more from the same day as the
+   *  last of them, so the last day shown is complete (#185). The unversioned entry (a branch) is left out. */
+  shown() {
+    const all = LatestChanges.entries.filter(e => e.version);
+    let n = Math.min(LatestChanges.SHOW, all.length);
+    while (n < all.length && all[n].date === all[n - 1].date) n++;
+    return all.slice(0, n);
+  },
+  /** shown() grouped by date, newest day first: [{ date, entries }]. Entries are newest first, so equal dates sit together. */
+  days() {
+    const out = [];
+    LatestChanges.shown().forEach(e => {
+      const last = out[out.length - 1];
+      if (last && last.date === e.date) last.entries.push(e); else out.push({ date: e.date, entries: [e] });
+    });
+    return out;
+  },
   /** The unversioned entry, if any: this branch's own changes, titled "Preview of PR #N" in both languages. */
-  preview() { return WhatsNew.entries.find(e => !e.version) || null; },
+  preview() { return LatestChanges.entries.find(e => !e.version) || null; },
   /** The entry for a version, or null. */
-  of(version) { return WhatsNew.entries.find(e => e.version === version) || null; },
+  of(version) { return LatestChanges.entries.find(e => e.version === version) || null; },
   /** The entry the tip card announces: the version in use; on a branch (whose version is still X.Y.Z) its own preview entry. */
-  announced() { return WhatsNew.of(appVersion()) || WhatsNew.preview(); }
+  announced() { return LatestChanges.of(appVersion()) || LatestChanges.preview(); }
 };
