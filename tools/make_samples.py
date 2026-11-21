@@ -8,7 +8,10 @@ arithmetic mirror a real "Servicio Residencial General" bill:
                   + min(kwh, 425) * tier1 + max(kwh-425, 0) * tier2
                   + sum(kwh * clause_rate for each clause)
 
-Run:  python3 tools/make_samples.py        (writes samples/bills/*.json + samples/bills.json)
+Run:  python3 tools/make_samples.py        (writes samples/bills/*.json, samples/bills.json and samples/pdf/*.pdf)
+
+The example PDFs (tools/samplepdf.py) are rendered from samples/bills.json through
+`node tools/check_parser.js --print`, so Node is needed too.
 """
 import json, random
 from datetime import date, timedelta
@@ -134,6 +137,16 @@ def compute_charges(kwh, fmt, end, fca_mult=1.0):
 meter = 4210
 bills = []
 history = []  # (ym, kwh, type, cost_per_kwh) for page-4 reconstruction
+
+# The 12 months before the first sample (Nov 2023 → Oct 2024), invented for the page-4 history only, so every
+# sample prints 13 months as a real bill does (#141). Their own random stream leaves the 24 bills' figures unchanged.
+pre = random.Random(20231111)
+for k in range(12, 0, -1):
+    y, m = (periods[0][1].year * 12 + periods[0][1].month - 1 - k) // 12, (periods[0][1].month - 1 - k) % 12 + 1
+    pe = date(y, m, 11)
+    pdays = (pe - date(y - (m == 1), (m - 2) % 12 + 1, 11)).days
+    pkwh = int(round(SEASON[m] * pdays * pre.uniform(0.9, 1.1) / 10.0) * 10)
+    history.append((f"{y}-{m:02d}", pkwh, "actual", round(compute_charges(pkwh, tariff_for(pe), pe)["current"] / pkwh, 4)))
 prev_total = None
 
 for i, (s, e) in enumerate(periods):
@@ -216,3 +229,12 @@ for b in bills:
     (OUT / name).write_text(json.dumps(b, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 (ROOT / "samples" / "bills.json").write_text(json.dumps(bills, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(f"wrote {len(bills)} bills to {OUT} and samples/bills.json")
+
+# Example bills as PDFs (#64), from the JSON just written. Watermarked "example" on every page.
+import samplepdf
+samplepdf.PDF_DIR.mkdir(parents=True, exist_ok=True)
+for old in samplepdf.PDF_DIR.glob("*.pdf"):
+    old.unlink()
+for b in bills:
+    (samplepdf.PDF_DIR / samplepdf.name_of(b)).write_bytes(samplepdf.build(b))
+print(f"wrote {len(bills)} example PDFs to {samplepdf.PDF_DIR}")
