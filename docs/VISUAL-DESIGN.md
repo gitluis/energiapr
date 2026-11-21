@@ -132,7 +132,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
 | `--sun` | `#F2B53A` | Logo arc only |
 | `--tree` / `--tree-shade` / `--trunk` | `#2E9150` / `#23774A` / `#7A4E24` | Christmas logo only (December and January): the tree, its shaded side, its trunk |
-| `--ornament` / `--star` / `--star-edge` | `#D61F2C` / `#FFD43B` / `#C9961A` | Christmas logo only: red ornaments; star, garlands and gold ornaments; the star's edge |
+| `--ornament` / `--star` / `--star-edge` | `#C8102E` / `#FFD43B` / `#C9961A` | Christmas logo only: red ornaments; star, garlands and gold ornaments; the star's edge |
 
 Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
