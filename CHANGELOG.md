@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.11.5] — 2026-11-21
 
 ### Header
 - **Christmas logo in December and January** (`index.html`, `js/core.js`, `js/ui.js`, `js/latest-changes.js`; #190): from December 1 to January 31, by the visitor's own date, the header's logo has a small decorated tree standing on its right, as tall as the mark; on February 1 it goes back to the plain mark by itself, so nothing has to be switched on or off by hand and it returns every year. The design is **Tree · Current** from the agreed canvas: the mark unchanged, with a tree (gold star, two garlands, red, gold and white ornaments, a white outline where it overlaps the circle). Both drawings sit in the logo link; `isHolidaySeason(date)` (December or January) sets `.brand.is-holiday` when the header renders, and CSS shows one or the other. The link, its name for assistive technology and the rest of the header are unchanged. The mark is about 40 px wide instead of 30 during the season; the phone header still fits on one line at 390 and 320 px with the example-bills tag's full label. Six colour tokens for the tree, used by the logo only (`docs/VISUAL-DESIGN.md` §4 and §5.1).

@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.11.5', date: '2026-11-21',
       summary: { tag: 'new', en: 'In December and January, the logo has a Christmas tree beside it.', es: 'En diciembre y enero, el logo tiene un arbolito de Navidad al lado.' },
       lines: [
         { tag: 'new', en: 'For the holidays, the logo at the top has a small Christmas tree beside it in **December** and **January**. In February it goes back to the usual logo by itself.', es: 'Para las Navidades, el logo de arriba tiene un arbolito de Navidad al lado en **diciembre** y **enero**. En febrero vuelve solo al logo de siempre.' }
