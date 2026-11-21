@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.11.4', date: '2026-11-21',
       summary: { tag: 'improved', en: "What's new is now Latest changes, grouped by the day versions came out.", es: 'Qué es nuevo ahora se llama Últimos cambios y agrupa las versiones por día.' },
       lines: [
         { tag: 'improved', en: "**What's new** is now **Latest changes**, in the footer and on the page.", es: '**Qué es nuevo** ahora se llama **Últimos cambios**, en el pie de página y en la página.' },

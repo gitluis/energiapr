@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-21
+## [0.11.4] — 2026-11-21
 
 ### Latest changes
 - **What's new is now Latest changes** (#185), "Últimos cambios" in Spanish, in the footer, on the page and on the tip card ("See the latest changes" / "Ver los últimos cambios"). Everything behind it is renamed too: the address `#/changes` (view id `changes`), the files `js/latest-changes.js`, `js/views-changes.js` and `js/i18n/changes.js`, the globals `LatestChanges` and `ChangesView`, the `lc-` classes and `lc.` strings, the page's `index.html` slots, and the saved key `changesSeen`. The old address and the old saved key are not carried over: the site isn't announced yet, so nobody depends on them. Earlier versions' entries keep the name they had.
