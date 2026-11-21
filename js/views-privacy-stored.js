@@ -1,4 +1,4 @@
-/* EnergíaPR — views-privacy-stored.js: privacy page 3, "Where is the data stored?" (DESIGN.md §5.5).
+/* EnergíaPR — views-privacy-stored.js: privacy page 3, "Where is the data stored?" (DESIGN.md §5.6).
  * #/privacy-stored, not a tab. A flat diagram of the eight pieces between the internet and this site's storage (drawn
  * here as SVG, so its labels go through t()), redrawn top to bottom on phones. Pointing at a piece fills the panel
  * beside it; moving off the picture clears the highlight and keeps the panel. On phones the panel is a bottom sheet

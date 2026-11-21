@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /* Checks js/parser-luma.js against samples/bills.json. Run: node tools/check_parser.js
  *
- * No synthetic PDFs exist (Q2), so each sample is rendered as TEXT in the line layout
+ * Each sample is rendered as TEXT in the line layout
  * docs/BILL-FORMATS.md records for the LUMA bill ("<label>  <kWh> kWh x $<rate>  $<amount>",
  * the "Consumo kWh Días" meter row, page-3 account detail), then parsed back and compared
  * with the sample. That proves the parser is self-consistent and handles the variants below;
  * only the owner's real bills can prove the layout assumptions (CLAUDE.md §8).
  *
  *   --print <YYYY-MM> [--dates mdy|dmy|dmmmy]   prints the synthetic text of one sample
- *                                               (tools/check_app.py turns it into a test PDF)
+ *                                               (tools/samplepdf.py turns it into the example PDFs in
+ *                                               samples/pdf/, and tools/check_app.py into a test PDF)
  *   --items <YYYY-MM>                            prints page 4's positioned items (the printed history) as JSON
  * Node only (no npm packages). Exit code 1 on any failure.
  */
@@ -19,7 +20,7 @@ const root = path.join(__dirname, '..');
 global.Profile = require(path.join(root, 'js', 'profile-luma.js'));
 const Calc = require(path.join(root, 'js', 'calc.js'));
 const Parser = require(path.join(root, 'js', 'parser-luma.js'));
-const Fingerprint = require(path.join(root, 'js', 'fingerprint.js'));
+const Fingerprint = require(path.join(root, 'js', 'bill-hash.js'));
 const ACCOUNT = '1234567890';   // invented
 const bills = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
 
@@ -56,8 +57,8 @@ function textOf(b, o) {
   if (o.stacked) p1.push(D(b.period.due));
   p1.push(`Consumo (kWh) ${int(b.kwh)}`);
   const cmp = b.comparison || {};
-  if (cmp.sameMonthLastYear) p1.push(`Mismo mes año anterior ${int(cmp.sameMonthLastYear.kwh)} kWh $${cmp.sameMonthLastYear.rate}/kWh`);
-  if (cmp.prevMonth) p1.push(`Mes anterior ${int(cmp.prevMonth.kwh)} kWh $${cmp.prevMonth.rate}/kWh`);
+  if (cmp.sameMonthLastYear) p1.push(`Mismo mes año anterior ${int(cmp.sameMonthLastYear.kwh)} kWh $${cmp.sameMonthLastYear.rate.toFixed(4)}/kWh`);   // printed to four decimals
+  if (cmp.prevMonth) p1.push(`Mes anterior ${int(cmp.prevMonth.kwh)} kWh $${cmp.prevMonth.rate.toFixed(4)}/kWh`);
   p1.push('Dirección de servicio: CALLE INVENTADA 123', 'SAN JUAN PR 00901');
   const p2 = ['Explicación de los cargos', 'Ley 57-2014: puede objetar su factura antes de la fecha de vencimiento.'];
   const col2 = o.twoColumns ? ['Tarifa Base – Cargo Fijo 1.6%', 'Tarifa Base – Cargo Variable 20.1%', 'Cargo de Combustible 40.2%', 'Compra de Energía 17.9%', 'Subsidios, CILTA y Otros 20.2%'] : [];
@@ -234,7 +235,7 @@ function compare(b, r, tag) {
   const noCost = itemsOf(last); noCost[3] = noCost[3].filter(x => !/^Costo por kWh$/.test(x.s));
   const r7 = Parser.parse(textOf(last), { items: noCost });
   check('cost chart missing → 13 months with kWh, no cost, parse:history warning', r7.bill.history13.length === 13 && r7.bill.history13.every(m => m.costPerKwh === null) && r7.warnings.indexOf('parse:history') >= 0);
-  const early = bills.find(b => (b.history13 || []).length < 13);
+  const early = Object.assign({}, last, { history13: last.history13.slice(-4) });   // every sample prints 13 months (#141): cut one short
   const r6 = Parser.parse(textOf(early), { items: itemsOf(early) || [[], [], [], []] });   // a PDF always has items, even with no chart
   check('a sample with fewer printed months renders no chart: no history + parse:history warning', r6.bill.history13.length === 0 && r6.warnings.indexOf('parse:history') >= 0);
   const r8 = Parser.parse(textOf(last).slice(0, 3), { items: itemsOf(last).slice(0, 3) });
@@ -320,7 +321,7 @@ const one = bills.find(b => b.period.end.slice(0, 7) === '2026-03');
   const dm = iso => { const [, m, d] = iso.split('-'); return `${+d}-${MES[+m - 1]}`; };
   const dec = v => int(v) + '.00';
   const b = bills.find(x => x.source.billFormat === 'F2' && x.meter.readingType === 'estimated' && x.balance.deposit != null);
-  const start = Parser.addDays(b.period.start, -1);   // LUMA's period starts on the previous reading date
+  const start = b.period.start;   // the samples follow LUMA: the period starts on the previous reading date
   const bal = b.balance, marker = Profile.markers.estimated;
   const pages = [
     ['PÁGINA 1 DE 4', 'Su factura de electricidad NOMBRE INVENTADO', `Su número de cuenta: ${ACCOUNT}`,

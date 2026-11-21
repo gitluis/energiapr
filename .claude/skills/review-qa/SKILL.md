@@ -83,7 +83,7 @@ Reply on every thread this review posted, then resolve it, because the ruleset b
 
 Don't resolve threads someone else started, or an earlier review's. If any is still open, it blocks the merge: list it in the report.
 
-One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/fingerprint.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
+One round only. Run a second only when the fixes added new logic or touched storage (`js/db.js` or anything that saves), `js/bill-hash.js` or `js/calc.js`. Then run `/code-review low <SHA before the fixes>..HEAD` on the fixes alone, and say why in the report.
 
 ## 3. Update the PR description in place
 
@@ -119,8 +119,9 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
 1. If `master` moved since step 1, sync again (step 1) and re-run the automated checks. Re-run QA too if the merge changed `index.html` or `js/`.
 2. **Set the version, or the date,** as `CONTRIBUTING.md` §4 (Before merging) says, and push. Do it on `--no-merge` runs too, so @gitluis can merge with GitHub's button.
    - First check whether the PR changes app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
-   - **It does:** one commit titled `Set version vX.Y.Z`, which also clears the pull request number (`data-pr=""` in `index.html`). Take the bump from the **Suggested version**; if it says `None` or names no bump, ask @gitluis.
+   - **It does:** one commit titled `Set version vX.Y.Z`, which also clears the pull request number (`data-pr=""` in `index.html`) and sets `version` and `date` on the PR's entry at the top of `js/latest-changes.js` (`CONTRIBUTING.md` §7, Latest changes; no entry there: hold and ask). Take the bump from the **Suggested version**; if it says `None` or names no bump, ask @gitluis.
    - **It doesn't:** one commit titled `Set changelog date`, filling in `YYYY-MM-DD · #N`. If its **Suggested version** names a bump, ask @gitluis whether it really needs one.
+   - **The date** in both commits is the day in Puerto Rico (`CONTRIBUTING.md` §4): `TZ=America/Puerto_Rico date +%F`, never the session's own clock or UTC.
    - Re-run the automated checks: the version check must pass, or be ⏭️ Skipped with "No app change".
 3. Go through each item:
    - **A `#N: Done when is met` item:** check each bullet of that issue's **Done when** against the PR. All pass: tick it. Otherwise it fails.

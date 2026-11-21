@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.10.0 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption** and **Readings**, with the compact header (Explain button, gear menu, Word guide) and wider page; bills are added as PDFs only.
+**Current version:** v0.11.4 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide) and wider page; bills are added as PDFs only, with example PDFs to try it, and the app opens with an ad blocker on.
 
 ---
 
@@ -48,7 +48,7 @@ Each skill's `SKILL.md` has its steps.
 
 EnergíaPR is a **single-origin, zero-build, vanilla JavaScript dashboard** that reads a household's LUMA (Puerto Rico) electricity bills and explains, for a non-technical person, how much electricity they use, how the price changed, and whether readings were estimated and what that cost. It runs entirely in the browser; bills never leave the machine.
 
-Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
+Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`) and **Latest changes** (`#/changes`, from the footer). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
 
 ---
 
@@ -106,13 +106,15 @@ energiapr/
 ├── samples/
 │   ├── README.md
 │   ├── bills.json        ← All 24 synthetic bills (Oct 2024 → Oct 2026, both formats), one array
-│   └── bills/*.json      ← One synthetic bill per month
+│   ├── bills/*.json      ← One synthetic bill per month
+│   └── pdf/*.pdf         ← The same bills as watermarked example PDFs (Q2), written by make_samples.py
 ├── tools/                ← Maintainer scripts (not part of the app)
-│   ├── make_samples.py   ← Generates samples/ deterministically
-│   ├── check_samples.py  ← Verifies every sample's arithmetic
+│   ├── make_samples.py   ← Generates samples/ deterministically (JSON, then the example PDFs)
+│   ├── samplepdf.py      ← Writes the example PDFs (used by make_samples.py and check_samples.py)
+│   ├── check_samples.py  ← Verifies every sample's arithmetic, and that samples/pdf/ holds only generated PDFs
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
 │   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text)
-│   ├── check_fingerprint.js ← Node: js/fingerprint.js (hashing, account keys, intake, duplicates) and the privacy pages' field map against it
+│   ├── check_bill_hash.js ← Node: js/bill-hash.js (hashing, account keys, intake, duplicates) and the privacy pages' field map against it
 │   ├── check_history_local.js ← Node + a local pdfjs-dist: the page-4 history parser on the owner's own bills, pass/fail only (never run in CI, never on committed files)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (PDF only)
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
@@ -124,7 +126,7 @@ energiapr/
     ├── pdf-text.js       ← Loads pdf.js on demand (pinned + SRI) and turns a PDF into lines of text per page, plus positioned items
     ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
     ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months
-    ├── fingerprint.js    ← Account key, bill and content fingerprints, intake (drops identifying fields)
+    ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── billmap-luma.js   ← Privacy pages' field map for the LUMA profile: every printed field, its status, pages and model paths, plus the example bill
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers
@@ -136,12 +138,14 @@ energiapr/
     ├── views-bill-preview.js ← Privacy page 1: what we read from a bill, on a redrawn example (#/bill-preview from Settings → Privacy, not a tab); PrivacyNav links the three
     ├── views-privacy-use.js  ← Privacy page 2: how and where each number is used, and the three codes (#/privacy-use, not a tab)
     ├── views-privacy-stored.js ← Privacy page 3: where the data is stored, a diagram of eight pieces (#/privacy-stored, not a tab)
+    ├── latest-changes.js ← What changed in each version, EN/ES, for the Latest changes page (grouped by date, Puerto Rico time) and its tip card (every app PR adds its entry; CONTRIBUTING.md §7)
+    ├── views-changes.js  ← Latest changes (#/changes, from the footer, not a tab)
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → fingerprint → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`. The bill-preview slot loads `billmap-luma.js` before its i18n and view.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`. The bill-preview slot loads `billmap-luma.js` before its i18n and view.
 
-**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings in the gear menu. A new page adds its own files, slots and row in this tree.
+**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings in the gear menu and Latest changes in the footer. A new page adds its own files, slots and row in this tree.
 
 ---
 
@@ -155,9 +159,9 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Reading type** comes from the page-3 meter marker (`L` actual, `E` estimated, anything else `unknown`). Page 4 encodes it by colour only, so do not infer it from text there. Page 4's 13-month history (`history13`, read by position from `PdfText.extract`'s `items`) gives kWh and cost per kWh only; an added bill always wins its own month, and the newest bill's history wins a month with no bill (`Calc.history`, `docs/DESIGN.md` §3.3). "Ajustado" is not a reading type: it is a cancelled-and-rebilled period (`adjustments[]`), whose rebilled figures **replace** the original bill and are never added to it.
 - **Arithmetic must reconcile.** Σ line items = current charges (±$0.01). A bill that does not reconcile is saved with `warnings[]` and flagged in the UI; it is never silently "fixed".
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
-- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. The one exception is a view registered with `detailLocked: true` (the privacy pages): it is always Detailed, the header's Explain button shows on, lit and locked ("Always on for this page"; `UI.levelLocked()`, `UI.level()`), and the saved setting is left alone. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Clear everything. The user sees it as a button labelled **Explain** (a light bulb that lights up when on); "Simple" and "Detailed" are internal names only. Jargon (kWh, rider, FCA) is defined in the **Word guide** (a row in the header's gear menu); Detailed copy may also explain it inline.
+- **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. The one exception is a view registered with `detailLocked: true` (the privacy pages): it is always Detailed, the header's Explain button shows on, lit and locked ("Always on for this page"; `UI.levelLocked()`, `UI.level()`), and the saved setting is left alone. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Erase data. The user sees it as a button labelled **Explain** (a light bulb that lights up when on); "Simple" and "Detailed" are internal names only. Jargon (kWh, rider, FCA) is defined in the **Word guide** (a row in the header's gear menu); Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Cited reference numbers are committed to `reference/` and updated by hand.
-- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser. Don't call the key "encrypted" either: nothing unlocks it. **Whatever intake keeps or drops is also shown to the user on the privacy pages** (`docs/DESIGN.md` §5.5), drawn from the field map `js/billmap-luma.js`: a change to `ACCOUNT_KEEP`, `METER_KEEP`, `TOP_DROP` or `SOURCE_DROP` updates the map (and its copy in `docs/BILL-FORMATS.md`) in the same PR; `tools/check_fingerprint.js` fails otherwise.
+- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser. Don't call the key "encrypted" either: nothing unlocks it. **Whatever intake keeps or drops is also shown to the user on the privacy pages** (`docs/DESIGN.md` §5.6), drawn from the field map `js/billmap-luma.js`: a change to `ACCOUNT_KEEP`, `METER_KEEP`, `TOP_DROP` or `SOURCE_DROP` updates the map (and its copy in `docs/BILL-FORMATS.md`) in the same PR; `tools/check_bill_hash.js` fails otherwise.
 - **Duplicates by fingerprint** (`docs/DESIGN.md` §3.3). Same bill fingerprint and same content → skip. Same bill, different content → ask before replacing. Never put amounts in the bill fingerprint.
 - **One account per workspace** (Q7); bills with a different account key are turned away. Sample bills never mix with the user's own.
 
@@ -177,7 +181,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | bill-preview | privacy-use | privacy-stored` (the last five are not tabs; the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | changes | bill-preview | privacy-use | privacy-stored` (the last six are not tabs; a view registered with `explain: false` hides the header's Explain button on that page, and the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`; and `consumers`, for the shelved Big Consumers page (§12.3).
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`). They stay specific enough not to collide with other apps should the app ever share an origin (GitHub Pages serves every `gitluis.github.io` project from one origin; the app's own domain avoids that, §2).
@@ -189,12 +193,13 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 - No npm, bundler, build step, ES modules, TypeScript, framework.
 - No runtime network calls (keeps the privacy promise and offline use).
-- No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net, and `samples/` is synthetic only.
+- No real bills, real names, account numbers or addresses in the repo — real bills stay outside the repo, `*.pdf` is git-ignored as a safety net (except `samples/`), and `samples/` is synthetic only: `tools/check_samples.py` fails on any PDF in `samples/pdf/` that the generator didn't write.
 - **No figures from a real bill, anywhere** — not in docs, code comments, samples, commit messages, PR descriptions or PR comments. That means no consumption, amounts, all-in $/kWh, billing periods or dates, meter readings, and no saying which months a real bill was estimated. Quote only published tariff rates; worked examples use illustrative round numbers. The repository is private, but once GitHub Pages is switched on the app files on `master` are published on the public site, git history is permanent, and the repository may be shared or made public later, so treat every commit as public: a slip means rewriting history.
 - No AI/LLM features.
+- **No file the site serves named like a tracker** (fingerprint, analytics, track, beacon, telemetry, advert, ad or ads): ad-block lists block it by name and the app can't open (#146). `tools/check_app.py` checks every served file.
 - No hard-coded rates, tiers or clause lists in code.
 - No numbers in `reference/*` or in explainer copy without a cited source and date.
-- No new place that stores data without updating the "Clear everything" path in Settings.
+- No new place that stores data without updating the "Erase data" path in Settings.
 
 ---
 
@@ -206,7 +211,7 @@ Run before every PR:
 python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
 node tools/check_parser.js       # parser vs the samples rendered as text (layout per docs/BILL-FORMATS.md)
-node tools/check_fingerprint.js  # hashing, account keys, what intake drops, duplicates
+node tools/check_bill_hash.js    # hashing, account keys, what intake drops, duplicates
 node tools/check_history_local.js --pdfjs DIR bill.pdf …  # owner only, on real bills kept outside the repo: page-4 history, pass/fail per file
 python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
@@ -216,8 +221,9 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - load all 24 samples → every view renders without console errors;
 - totals on Home match `samples/bills.json`;
 - `tools/check_samples.py` passes (arithmetic);
+- a file blocked the way an ad blocker does it shows the "didn't load" notice, not a blank page, and no served file has a name ad-block lists match (#146);
 - the import flow: a bill added twice, a changed bill (keep and replace), a second account, nothing identifying in storage, bills saved by an earlier version, and only PDFs taken (a file that isn't one is named and turned away);
-- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, and `check_app.py` pushes a throwaway text PDF through the whole flow; neither proves the layout. That is done by the owner against his own bills locally (no synthetic PDFs, Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
+- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, `check_app.py` reads every example PDF in `samples/pdf/` back to that text, parses it to its sample with its 13-month history, and pushes a throwaway text PDF through the whole flow; none of this proves the layout, because the example PDFs are made from the same assumptions. That is done by the owner against his own bills locally (Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 
 ---
 
