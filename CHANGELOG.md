@@ -15,7 +15,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks** (`tools/check_app.py`): two messages say **Explain on** instead of **More detail**.
 
-## [0.10.8] — 2026-11-20
 ## [0.11.4] — 2026-11-21
 
 ### Latest changes
