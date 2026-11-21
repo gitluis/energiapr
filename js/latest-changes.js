@@ -1,4 +1,4 @@
-/* EnergíaPR — whats-new.js: what changed in each version, for the What's new page (#153).
+/* EnergíaPR — latest-changes.js: what changed in each version, for the Latest changes page (#153).
  *
  * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
  * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
@@ -15,14 +15,15 @@
  */
 'use strict';
 
-const WhatsNew = {
+const LatestChanges = {
   SHOW: 15,
   entries: [
     {
       version: null, date: null,
-      summary: { tag: 'improved', en: "What's new now groups versions by the day they came out.", es: 'Qué es nuevo ahora agrupa las versiones por el día en que salieron.' },
+      summary: { tag: 'improved', en: "What's new is now Latest changes, grouped by the day versions came out.", es: 'Qué es nuevo ahora se llama Últimos cambios y agrupa las versiones por día.' },
       lines: [
-        { tag: 'improved', en: "**What's new** now groups versions by the day they came out: the date first, then every version from that day.", es: '**Qué es nuevo** ahora agrupa las versiones por el día en que salieron: primero la fecha y después todas las versiones de ese día.' }
+        { tag: 'improved', en: "**What's new** is now **Latest changes**, in the footer and on the page.", es: '**Qué es nuevo** ahora se llama **Últimos cambios**, en el pie de página y en la página.' },
+        { tag: 'improved', en: "**Latest changes** groups versions by the day they came out: the date first, then every version from that day.", es: '**Últimos cambios** agrupa las versiones por el día en que salieron: primero la fecha y después todas las versiones de ese día.' }
       ]
     },
     {
@@ -189,24 +190,24 @@ const WhatsNew = {
   /** The entries the page lists, newest first: the newest SHOW versions, plus any more from the same day as the
    *  last of them, so the last day shown is complete (#185). The unversioned entry (a branch) is left out. */
   shown() {
-    const all = WhatsNew.entries.filter(e => e.version);
-    let n = Math.min(WhatsNew.SHOW, all.length);
+    const all = LatestChanges.entries.filter(e => e.version);
+    let n = Math.min(LatestChanges.SHOW, all.length);
     while (n < all.length && all[n].date === all[n - 1].date) n++;
     return all.slice(0, n);
   },
   /** shown() grouped by date, newest day first: [{ date, entries }]. Entries are newest first, so equal dates sit together. */
   days() {
     const out = [];
-    WhatsNew.shown().forEach(e => {
+    LatestChanges.shown().forEach(e => {
       const last = out[out.length - 1];
       if (last && last.date === e.date) last.entries.push(e); else out.push({ date: e.date, entries: [e] });
     });
     return out;
   },
   /** The unversioned entry, if any: this branch's own changes, titled "Preview of PR #N" in both languages. */
-  preview() { return WhatsNew.entries.find(e => !e.version) || null; },
+  preview() { return LatestChanges.entries.find(e => !e.version) || null; },
   /** The entry for a version, or null. */
-  of(version) { return WhatsNew.entries.find(e => e.version === version) || null; },
+  of(version) { return LatestChanges.entries.find(e => e.version === version) || null; },
   /** The entry the tip card announces: the version in use; on a branch (whose version is still X.Y.Z) its own preview entry. */
-  announced() { return WhatsNew.of(appVersion()) || WhatsNew.preview(); }
+  announced() { return LatestChanges.of(appVersion()) || LatestChanges.preview(); }
 };

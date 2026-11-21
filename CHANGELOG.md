@@ -7,16 +7,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [X.Y.Z] — 2026-11-20
 
-### What's new
-- **Versions grouped by the day they came out** (#185; `js/whats-new.js`, `js/views-whatsnew.js`, `js/i18n/whatsnew.js`, `index.html`): one heading per day, newest first, with its date and how many versions came out that day; under it, that day's versions in the same format as before, without their own date line. The page shows the newest 15 versions plus the rest of the 15th's day (`WhatsNew.shown()`, grouped by `WhatsNew.days()`), and the closing note gives the number shown ("Showing the last 18 versions."; singular for one; "only" dropped in both languages).
-- **Dates follow Puerto Rico time**: twelve versions' dates in `js/whats-new.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), which kept a date set before they merged.
+### Latest changes
+- **What's new is now Latest changes** (#185), "Últimos cambios" in Spanish, in the footer, on the page and on the tip card ("See the latest changes" / "Ver los últimos cambios"). Everything behind it is renamed too: the address `#/changes` (view id `changes`; the old `#/whatsnew` still opens it, with the new address, `UI.ALIASES`), the files `js/latest-changes.js`, `js/views-changes.js` and `js/i18n/changes.js`, the globals `LatestChanges` and `ChangesView`, the `lc-` classes and `lc.` strings, the page's `index.html` slots, and the saved key `changesSeen`. A `whatsNewSeen` saved by an earlier version is moved to it the first time it's read (`UI.moveSeenKey`, new `lsRemove` in `js/core.js`), so a release already seen stays seen. Earlier versions' entries keep the name they had.
+- **Versions grouped by the day they came out** (#185; `js/latest-changes.js`, `js/views-changes.js`, `js/i18n/changes.js`, `index.html`): one heading per day, newest first, with its date and how many versions came out that day; under it, that day's versions in the same format as before, without their own date line. The page shows the newest 15 versions plus the rest of the 15th's day (`WhatsNew.shown()`, grouped by `WhatsNew.days()`), and the closing note gives the number shown ("Showing the last 18 versions."; singular for one; "only" dropped in both languages).
+- **Dates follow Puerto Rico time**: twelve versions' dates in `js/latest-changes.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), which kept a date set before they merged.
 
 ### Docs
 - `CONTRIBUTING.md` §4, `/review-qa` and `/draft-pr`: the version or changelog date is the day in Puerto Rico, `TZ=America/Puerto_Rico date +%F`.
-- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` (What's new day) and `CLAUDE.md`.
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` (Latest changes day, tag and tip card), `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, the pull request template and the `/draft-pr` and `/review-qa` skills: the new name, files and address.
 
 ### Technical
-- `tools/check_app.py`: days newest first, each over its own versions, with the right count (singular too); no version date left; 15 plus the rest of the last day, also on made-up lists (mid-day, exactly 15, fewer, the 15th as a day's last); the note's number in both languages, and the singular note with one version; the preview card right above the first day.
+- `tools/check_app.py`: the new name, address and key; the old address opens the page with the new address; an old `whatsNewSeen` moves to `changesSeen` and keeps the dot off; days newest first, each over its own versions, with the right count (singular too); no version date left; 15 plus the rest of the last day, also on made-up lists (mid-day, exactly 15, fewer, the 15th as a day's last); the note's number in both languages, and the singular note with one version; the preview card right above the first day.
 
 ---
 
