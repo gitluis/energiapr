@@ -363,11 +363,127 @@ const ParserLuma = {
       adjustments,
       balance: bal,
       comparison,
-      history13: [],   // page 4 encodes the reading type by colour only; left for a later version
+      history13: P.history(pages, meta && meta.items, period, warn),   // page 4; reading type 'unknown' (colour only)
       warnings: warnings.slice()
     };
     return result;
   },
+
+  /* ---------- Page 4: the printed 13-month history (#104) ---------- */
+  MONTH_LABEL_RE: /^([a-záéíóú]{3,4})\.?(?:-(\d{2}))?$/i,   // "oct-25", "nov", "dic", "ene-26"
+  KWH_RE: /^(\d{1,3}(?:,\d{3})+|\d{1,5})(?:\.\d+)?$/,         // a bar's kWh value
+  COST_RE: /^\$?(\d{1,2}\.\d{2,4})$|^(\d{1,3}(?:\.\d+)?)\s*¢$/, // "$0.27", "0.2691" (dollars) or "26.9¢" (cents)
+  /**
+   * The 13 months printed on page 4, as [{ ym, kwh, type, costPerKwh }] sorted by month, or [] when the page
+   * can't be read or isn't in the PDF (a 'parse:history' warning says so either way). Needs the page's positioned items
+   * (PdfText.extract's items): the page holds two charts, each with its own heading and its own row of 13 month
+   * labels: the kWh bars (labels.historyHead) and, under it, the cost per kWh (labels.costPerKwhHead). In the
+   * text layer each chart's values come out grouped by height, not by month, so every value between a chart's
+   * heading and its label row is paired with the month label nearest to it on the x axis; the y-axis ticks sit
+   * left of the first label and are skipped. The bars' colours (actual / estimated / corrected) don't reach the
+   * text layer, so every month is type 'unknown'; page 3's marker is the current month's source.
+   * Without items (older callers, which read no positions) it returns [] quietly.
+   */
+  history(pages, items, period, warn) {
+    const P = ParserLuma, L = Profile.labels;
+    const say = w => { if (warn) warn(w); };
+    if (!items) return [];
+    const flat = P.flatten(pages);
+    const head = flat.find(ln => L.historyHead.test(ln.n));
+    if (!head) { say('parse:history'); return []; }   // no page 4 (a print without it): the bill saves without its history
+    const page = items[head.page - 1] || [];
+    const labelRows = P._rowsOf(page.filter(it => P._monthLabel(it))).filter(r => r.length >= 6);
+    labelRows.forEach(r => r.sort((a, b) => a.x - b.x));
+    const kwh = P._chart(page, L.historyHead, labelRows, period, P.KWH_RE, s => +s.replace(/,/g, ''));
+    if (!kwh) { say('parse:history'); return []; }
+    const cost = P._chart(page, L.costPerKwhHead, labelRows, period, P.COST_RE, s => {
+      const m = s.match(P.COST_RE); return m[1] != null ? +m[1] : +m[2] / 100;
+    });
+    const out = kwh.months.map((ym, i) => ({ ym, kwh: kwh.values[i], type: 'unknown', costPerKwh: null }));
+    if (cost) out.forEach(h => { const i = cost.months.indexOf(h.ym); if (i >= 0 && cost.values[i] != null) h.costPerKwh = cost.values[i]; });
+    const complete = out.filter(h => h.kwh != null);
+    if (complete.length !== out.length || !cost || complete.some(h => h.costPerKwh == null)) say('parse:history');
+    return complete;
+  },
+  _monthLabel(it) {
+    const P = ParserLuma, m = it.s.trim().match(P.MONTH_LABEL_RE);
+    if (!m) return null;
+    const k = P.norm(m[1]);
+    return P.MONTHS[k.slice(0, 4)] != null || P.MONTHS[k.slice(0, 3)] != null ? m : null;
+  },
+  /**
+   * One chart: its heading (headRe), the first label row below it, and the values in between → { months, values }
+   * with values[i] for months[i] (null when none was paired), or null when the heading or its labels aren't there.
+   */
+  _chart(page, headRe, labelRows, period, valueRe, toNumber) {
+    const P = ParserLuma;
+    const headItem = page.find(it => headRe.test(P.norm(it.s)));
+    if (!headItem) return null;
+    const row = labelRows.filter(r => r[0].y < headItem.y).sort((a, b) => b[0].y - a[0].y)[0];   // the nearest row under the heading
+    if (!row) return null;
+    const months = P._monthsOf(row, period);
+    if (!months) return null;
+    const centers = row.map(it => it.x + it.w / 2);
+    const left = row[0].x, labelY = row[0].y, top = headItem.y;
+    const step = centers.length > 1 ? (centers[centers.length - 1] - centers[0]) / (centers.length - 1) : 40;
+    const values = months.map(() => null), dist = months.map(() => Infinity);
+    page.forEach(it => {
+      const s = it.s.trim();
+      if (it.y <= labelY || it.y >= top || !valueRe.test(s)) return;
+      const c = it.x + it.w / 2;
+      if (c < left || c > centers[centers.length - 1] + step) return;        // y-axis ticks sit left of the first label
+      let best = 0;
+      centers.forEach((x, i) => { if (Math.abs(x - c) < Math.abs(centers[best] - c)) best = i; });
+      const d = Math.abs(centers[best] - c);
+      if (d < dist[best]) { dist[best] = d; values[best] = toNumber(s); }
+    });
+    return { months, values };
+  },
+  /** Items grouped by baseline (same y within a tolerance), each group in reading order. */
+  _rowsOf(items) {
+    const sorted = items.slice().sort((a, b) => (b.y - a.y) || (a.x - b.x));
+    const rows = [];
+    sorted.forEach(it => {
+      const r = rows[rows.length - 1];
+      if (r && Math.abs(r[0].y - it.y) <= Math.max(2, it.h * 0.4)) r.push(it); else rows.push([it]);
+    });
+    return rows;
+  },
+  /** Month labels, left to right → ['2025-10', '2025-11', …], or null when they don't run month by month. */
+  _monthsOf(row, period) {
+    const P = ParserLuma;
+    const parsed = row.map(it => {
+      const m = it.s.trim().match(P.MONTH_LABEL_RE);
+      const key = P.norm(m[1]);
+      return { mo: P.MONTHS[key.slice(0, 4)] || P.MONTHS[key.slice(0, 3)], yy: m[2] != null ? 2000 + +m[2] : null };
+    });
+    if (parsed.some(p => !p.mo)) return null;
+    // Anchor the year on a labelled month; failing that, on the bill's own month (the last label).
+    let year = null, i0 = parsed.findIndex(p => p.yy != null);
+    if (i0 < 0) {
+      if (!period || !period.end) return null;
+      i0 = parsed.length - 1; year = +period.end.slice(0, 4);
+      if (parsed[i0].mo !== +period.end.slice(5, 7)) return null;
+    } else year = parsed[i0].yy;
+    const out = new Array(parsed.length);
+    out[i0] = P._ym(year, parsed[i0].mo);
+    for (let i = i0 + 1, y = year, m = parsed[i0].mo; i < parsed.length; i++) {
+      if (parsed[i].mo !== (m % 12) + 1) return null;
+      if (parsed[i].mo === 1) y++;
+      m = parsed[i].mo;
+      if (parsed[i].yy != null && parsed[i].yy !== y) return null;
+      out[i] = P._ym(y, m);
+    }
+    for (let i = i0 - 1, y = year, m = parsed[i0].mo; i >= 0; i--) {
+      if (parsed[i].mo !== ((m + 10) % 12) + 1) return null;
+      if (parsed[i].mo === 12) y--;
+      m = parsed[i].mo;
+      if (parsed[i].yy != null && parsed[i].yy !== y) return null;
+      out[i] = P._ym(y, m);
+    }
+    return out;
+  },
+  _ym(y, m) { return y + '-' + String(m).padStart(2, '0'); },
 
   /* ---------- Internals ---------- */
   _block(dates) { return { customer: null, tier1: null, tier2: null, clauses: [], dates: dates || [] }; },
