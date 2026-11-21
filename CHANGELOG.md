@@ -18,6 +18,41 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.11.4] — 2026-11-21
+
+### Latest changes
+- **What's new is now Latest changes** (#185), "Últimos cambios" in Spanish, in the footer, on the page and on the tip card ("See the latest changes" / "Ver los últimos cambios"). Everything behind it is renamed too: the address `#/changes` (view id `changes`), the files `js/latest-changes.js`, `js/views-changes.js` and `js/i18n/changes.js`, the globals `LatestChanges` and `ChangesView`, the `lc-` classes and `lc.` strings, the page's `index.html` slots, and the saved key `changesSeen`. The old address and the old saved key are not carried over: the site isn't announced yet, so nobody depends on them. Earlier versions' entries keep the name they had.
+- **Versions grouped by the day they came out** (#185; `js/latest-changes.js`, `js/views-changes.js`, `js/i18n/changes.js`, `index.html`): one heading per day, newest first, with its date and how many versions came out that day; under it, that day's versions in the same format as before, without their own date line. The page shows the newest 15 versions plus the rest of the 15th's day (`LatestChanges.shown()`, grouped by `LatestChanges.days()`), and a plain grey line right under the title, replacing the opening line, gives the number shown ("Showing the last 18 versions."; singular for one; "only" dropped in both languages).
+- **Dates follow Puerto Rico time**: thirteen versions' dates in `js/latest-changes.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), and v0.11.3 (Nov 20 → Nov 21, merged into this branch from `master`), which kept a date set before they merged.
+
+### Docs
+- `CONTRIBUTING.md` §4, `/review-qa` and `/draft-pr`: the version or changelog date is the day in Puerto Rico, `TZ=America/Puerto_Rico date +%F`.
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` (Latest changes day, tag and tip card), `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, the pull request template and the `/draft-pr` and `/review-qa` skills: the new name, files and address.
+
+### Technical
+- `tools/check_app.py`: the new name, address and key; days newest first, each over its own versions, with the right count (singular too); no version date left; 15 plus the rest of the last day, also on made-up lists (mid-day, exactly 15, fewer, the 15th as a day's last); the note's number in both languages, and the singular note with one version; the preview card right above the first day.
+
+---
+
+## [0.11.3] — 2026-11-21
+
+### Welcome card and Settings
+- **The plus on Add bills is centred on its label on both buttons, at every zoom** (`index.html`, `js/ui.js`, `js/views-settings.js`; #175): after #169 the plus on the welcome card's **Add your bills** still sat about half a pixel low, sat over a pixel high from 175 % zoom up, and in Spanish at phone width sat about a pixel and a half high. The plus and the letters each round to whole screen pixels, and where they land depended on where each button fell on the page, so no fixed nudge suited every language, width and zoom. The plus now sits inside the label's own line (`<span class="btn-label">`), aligned to the text's baseline with `vertical-align: calc(0.334em - 6.25px)` (half the font's capital height, less half the plus, plus a quarter pixel that evens out the rounding at 100–150 %), so plus and letters round together. Measured in Chromium, its ink is within 0.66 px of the capitals' centre (a screen pixel's rounding) on both buttons, in English and Spanish, at 1280 and 390 px wide, at 100, 125, 150, 175, 200, 300 and 500 %. The gap between plus and label stays 8 px.
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_plus_centred`): measures the rendered pixels instead of the layout boxes, which missed this (#169's check compared the plus with the line of text, not the letters). A small PNG decoder (`png_pixels`, standard library only) reads the button's screenshot; the plus's ink centre must be within 0.7 px of the first capital's, counting anti-aliased edge rows by how much ink they hold. On `master` it reports +0.7 px on the welcome card.
+- **Check** (`tools/check_app.py`, `check_plus_zoom`): the same measurement on both buttons at 100–500 % zoom, in English and Spanish, at 1280 and 390 px wide; within 0.7 px (`PLUS_TOLERANCE`, also used by `check_plus_centred`). Zoom is CSS `zoom` on a 1× page, which rounds to screen pixels the way browser zoom does (device-scale emulation keeps rounding to the 100 % grid). On the previous fixed nudge it fails at most zooms, including Spanish at phone width at 100 %.
+- **Check** (`tools/check_app.py`, `check_row_baselines`): in Settings → Your data, the buttons side by side put their labels on one line, so Add bills is neither higher nor lower than Erase data next to it (and Load example bills, while it shows); within 0.5 px, measured on the pixels of each label's first letter, desktop and phone.
+
+---
+
+## 2026-11-20 · #180
+
+### Technical
+- **The What's new check passes on a pull request's branch** (`tools/check_app.py`, #178): the check clears the page's pull request number to test the footer, then tested the dot and tip card for "first bills on this version" with it still cleared. The app saved the seen version under `master`'s key, the reload brought the number back (key `pr#N`), and the dot showed, so the check failed on every branch with its number set. It now puts the page's own number back before the dot and card tests, so they run as a real visit does. Checked on `master`'s state (no number) and with a number set.
+
+---
+
 ## [0.11.2] — 2026-11-20
 
 ### Settings
@@ -65,7 +100,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Docs** (`docs/DESIGN.md` §3.2): what Add keeps, the wording, and where the note sits.
 - **Checks** (`tools/check_app.py`): the import toasts read "Added N bills"; the note shows the same text with Explain on and off in both languages, stays in view at the bottom after scrolling to the top of the page, and the "Nothing to check" page has none.
 
-## [0.10.8] — 2026-11-20
+## [0.10.8] — 2026-11-19
 
 ### Example bills
 - **Example bills as PDFs** (`samples/pdf/2024-11.pdf` … `2026-10.pdf`, new; #64): the 24 example bills also come as synthetic PDFs, so anyone can try **Add your bills** and the review page without a bill of their own. Each is a plain text PDF on US Letter with no logo or utility styling, an invented name, account and meter, **"EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL"** across the top of every page, a large diagonal **EXAMPLE · EJEMPLO** mark and an "Example 1 / 4 · Ejemplo 1 / 4" footer. Each reads back to its sample, adding up to the cent. Page 4 draws the 13-month history where the parser reads it (#141), so every example bill adds its 13 history months like a real bill. "Try with example bills" still loads `samples/bills.json`: instant and offline.
@@ -81,7 +116,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.10.7] — 2026-11-20
+## [0.10.7] — 2026-11-19
 
 ### Readings
 - **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
@@ -91,7 +126,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
 - `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
 
-## [0.10.6] — 2026-11-20
+## [0.10.6] — 2026-11-19
 
 ### Settings
 - **Erase data keeps the language on screen** (`SettingsView.showCleared` in `js/views-settings.js`, Q23 revised 2026-11-20): Erase data switched the page back to the browser's language and built the message after that, so someone using the app in Spanish got it in English. Now the page and the message stay in the language in use: "Se borraron tus datos de este navegador." It's kept in memory only; the saved language is still deleted, so the next visit opens in the browser's language. Explain still goes back to off. The same holds for a second tab.
@@ -102,7 +137,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message and the page stays Spanish until a reload; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
 
-## [0.10.5] — 2026-11-20
+## [0.10.5] — 2026-11-19
 
 ### Header
 - **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's, and Esc hides it until the button is left (`js/init.js`); Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
@@ -114,7 +149,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_app.py` checks the order (Explain, then Add bills), the labels and tooltips in both languages, that both are equal circles, that Explain is white in both states, that switching Explain moves nothing in the header, that Esc hides a tooltip (and still closes the phone menu), and reads Add bills' name from its label.
 
-## [0.10.4] — 2026-11-20
+## [0.10.4] — 2026-11-19
 
 ### Header, Home, Settings
 - **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
@@ -126,7 +161,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
 
-## [0.10.3] — 2026-11-20
+## [0.10.3] — 2026-11-19
 
 ### Technical
 - **Samples follow LUMA's period convention** (`tools/make_samples.py`, `samples/`): each period now starts on the previous bill's reading date, so consecutive bills share a date, and `days` counts the days between the two dates, as the owner's real bills do (`docs/BILL-FORMATS.md`, Layout differences recorded). Every start date and bill id moves one day earlier (`bill_2025-12-13` → `bill_2025-12-12`, …); no kWh, rate, amount, day count or other figure changes, because the old inclusive count equals the new one. `parserVersion` is now `sample-1.4`.
@@ -161,7 +196,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_fingerprint.js` is now `tools/check_bill_hash.js`. `tools/check_app.py` blocks a file the way an ad blocker does (`bill-hash.js`, `ui.js`, `views-import.js`, the shell's translations, `core.js`) and expects the notice, in the right language, instead of a blank page, and with only Chart.js blocked expects the app to open; and it fails when a file the site serves has a name ad-block lists match (fingerprint, analytics, track, beacon, telemetry, advert, ad or ads).
 
-## [0.10.0] — 2026-11-19
+## [0.10.0] — 2026-11-18
 
 ### Import
 - **The 13-month history printed on each bill is read** (#104, `ParserLuma.history` in `js/parser-luma.js`, `PdfText.itemsOf` in `js/pdf-text.js`, `UI.openImport` in `js/ui.js`): page 4's two charts (kWh bars, and cost per kWh under them) are read from the text layer by position, each value paired with the nearest month label of its own chart, for both bill formats (layout verified on real bills of both formats, without committing or quoting them). `history13` now holds 13 months (`ym`, `kwh`, `costPerKwh`, type `unknown`: the colour that marks the reading type doesn't reach the text). When the page can't be read in full, the months read are kept and the review page says so (`import.warn.parse:history`); a PDF without page 4 gets the same warning and saves without a history. Bills saved before this change carry no history; re-adding the PDF adds it to the bill already saved (`UI._addNow`: the content fingerprint doesn't cover the history, so the bill counts as already here and only its history is filled in, with a toast saying so, `toast.historyAdded`).
@@ -175,7 +210,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_parser.js` renders page 4 as positioned items (labels on one row, the year on the first and last, values listed by bar height, cents or dollars, a decoy figure above the heading and y-axis ticks left of the bars) and round-trips every sample with a 13-month history; `tools/check_calc.js` covers the newest-wins and bill-wins rules, the timeline fill and the month lengths; `tools/check_app.py` pushes a test PDF with that page through pdf.js and the review page (and one without page 4, which warns and still saves), then checks Home and Consumption with one bill, two bills a year apart, a disagreeing history, deletion and Clear everything, in both languages and levels, desktop and phone. New `tools/check_history_local.js` for the owner's real bills: pass/fail per file and whether overlapping months agree across bills, never a figure.
 
-## [0.9.0] — 2026-11-19
+## [0.9.0] — 2026-11-18
 
 ### Adding bills
 - **PDFs only** (`UI.openImport`, `UI.importFiles` in `js/ui.js`; #63): bills come in only as the PDF the utility sends. The file picker offers PDFs only, and the `.json` way in (`UI.importText`, a bill list or an app export) is removed. "Add your bills (PDF or .json)" is now "Add your bills" on the first screen and in Settings.
@@ -193,7 +228,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.8.3] — 2026-11-19
+## [0.8.3] — 2026-11-18
 
 ### Settings
 - **"Preview · PR #N" on a pull request's branch** (#144, `appLabel()` in `js/core.js`, `shell.preview` in `js/i18n/core.js`, replacing `shell.pr`): while `data-pr` holds a number, the footer and Settings → About read only `Preview · PR #N`, with no app name and no version, the same in English and Spanish. A branch's version is set only just before merging, so the version it showed was `master`'s and could mislead testers. On `master` both still read "EnergíaPR vX.Y.Z". How `data-pr` is set and cleared is unchanged.
@@ -322,7 +357,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Versions are set just before merging** (`CONTRIBUTING.md` §4, §5, §7, `.github/pull_request_template.md`, both skills): a pull request keeps `X.Y.Z` until one commit sets the next version after `master`'s, right before it merges, so numbers are no longer renumbered when another pull request merges first. Its **Suggested version** names the bump from the start, e.g. `vX.Y.Z (minor, Y)`. `/review-qa` adds the version commit, `--no-merge` runs included, so a pull request can then be merged with GitHub's button. Pull requests numbered before this rule get the next version the same way, replacing their old number (#117).
 - **Changes with no app change get no version** (`CONTRIBUTING.md` §4, §7, `CLAUDE.md` §9, both skills, `.github/pull_request_template.md`, `tools/tag_versions.py`, `tools/check_tag_versions.py`): only a change to what the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) gets a version. Anything else, such as docs, skills, workflows or `tools/`, keeps its entry here headed with the merge date and its number (`## YYYY-MM-DD · #N`) and gets no tag. The tagging script skips those merges, and fails one whose dated entry still has a placeholder or that changes app files (#117).
 
-## [0.7.13] — 2026-11-13
+## [0.7.13] — 2026-11-15
 
 ### Consumption
 - **"kWh a day, by month" runs oldest to newest** (`js/views-consumption.js`, `Calc.timeline` in `js/calc.js`): one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most, with a year label under the first bar and each January as on Home. Before, the chart had 12 fixed bars, January to December, each averaging that month across years: with bills that crossed New Year but covered less than a year, newer bills showed up before older ones with no year, so it read as if all were from one year (#59). A missing bill keeps an empty slot for each month it leaves out, and two bills that end in the same month (reading dates drift) both keep their bar. The AC-season band shades each June–October stretch shown, and its legend entry only appears when one is shown. The amber bar is now the Highest tile's bill, so tile and chart always agree; its **Highest month** legend entry shows only when that bill is on the chart.
@@ -334,7 +369,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks** (`tools/check_calc.js`, `tools/check_app.py`): `Calc.timeline` order, gaps, two bills ending in the same month and the 24-month cap; on the page, six bills crossing New Year in order with their years, the AC bands for two years of example bills, the amber bar on the Highest bill, the left-out-bills footnote and Detailed note, and no **Highest month** legend entry when no bar is amber.
 
-## [0.7.12] — 2026-11-13
+## [0.7.12] — 2026-11-15
 
 ### Docs
 - **Docs describe what is built** (#57): the docs now say what the app does today, not what it will do.
@@ -344,7 +379,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings; the Home flags row lists the missing-months flag. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
   - `js/views-settings.js`, `js/i18n/settings.js`: comments point to DESIGN.md §5.4 (comments only, no behaviour change).
 
-## [0.7.11] — 2026-11-13
+## [0.7.11] — 2026-11-14
 
 ### Docs
 - **Issues are the backlog** (#71, #72): bugs, features and tasks are filed through issue forms (`.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `task.yml`), and `config.yml` turns blank issues off. Every form asks for related issues and has a required privacy checkbox, and the Feature form requires *What the user would see* ("nothing visible" is an answer); page and priority stay labels. The PR template (`.github/pull_request_template.md`) now has an **Issues** section, right after the Summary, listing what the PR does about each related issue, leaves the problem and its reproduction steps to the issue, renames **Found issues, not fixed yet** to **New issues found**, adds a *Done when* checklist item per closed issue, and ends with the session link only.
