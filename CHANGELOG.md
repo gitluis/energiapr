@@ -5,12 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-20
+## [X.Y.Z] — 2026-11-21
 
 ### Latest changes
 - **What's new is now Latest changes** (#185), "Últimos cambios" in Spanish, in the footer, on the page and on the tip card ("See the latest changes" / "Ver los últimos cambios"). Everything behind it is renamed too: the address `#/changes` (view id `changes`), the files `js/latest-changes.js`, `js/views-changes.js` and `js/i18n/changes.js`, the globals `LatestChanges` and `ChangesView`, the `lc-` classes and `lc.` strings, the page's `index.html` slots, and the saved key `changesSeen`. The old address and the old saved key are not carried over: the site isn't announced yet, so nobody depends on them. Earlier versions' entries keep the name they had.
 - **Versions grouped by the day they came out** (#185; `js/latest-changes.js`, `js/views-changes.js`, `js/i18n/changes.js`, `index.html`): one heading per day, newest first, with its date and how many versions came out that day; under it, that day's versions in the same format as before, without their own date line. The page shows the newest 15 versions plus the rest of the 15th's day (`LatestChanges.shown()`, grouped by `LatestChanges.days()`), and a plain grey line right under the title, replacing the opening line, gives the number shown ("Showing the last 18 versions."; singular for one; "only" dropped in both languages).
-- **Dates follow Puerto Rico time**: twelve versions' dates in `js/latest-changes.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), which kept a date set before they merged.
+- **Dates follow Puerto Rico time**: thirteen versions' dates in `js/latest-changes.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), and v0.11.3 (Nov 20 → Nov 21, merged into this branch from `master`), which kept a date set before they merged.
 
 ### Docs
 - `CONTRIBUTING.md` §4, `/review-qa` and `/draft-pr`: the version or changelog date is the day in Puerto Rico, `TZ=America/Puerto_Rico date +%F`.
@@ -18,6 +18,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - `tools/check_app.py`: the new name, address and key; days newest first, each over its own versions, with the right count (singular too); no version date left; 15 plus the rest of the last day, also on made-up lists (mid-day, exactly 15, fewer, the 15th as a day's last); the note's number in both languages, and the singular note with one version; the preview card right above the first day.
+
+---
+
+## [0.11.3] — 2026-11-21
+
+### Welcome card and Settings
+- **The plus on Add bills is centred on its label on both buttons, at every zoom** (`index.html`, `js/ui.js`, `js/views-settings.js`; #175): after #169 the plus on the welcome card's **Add your bills** still sat about half a pixel low, sat over a pixel high from 175 % zoom up, and in Spanish at phone width sat about a pixel and a half high. The plus and the letters each round to whole screen pixels, and where they land depended on where each button fell on the page, so no fixed nudge suited every language, width and zoom. The plus now sits inside the label's own line (`<span class="btn-label">`), aligned to the text's baseline with `vertical-align: calc(0.334em - 6.25px)` (half the font's capital height, less half the plus, plus a quarter pixel that evens out the rounding at 100–150 %), so plus and letters round together. Measured in Chromium, its ink is within 0.66 px of the capitals' centre (a screen pixel's rounding) on both buttons, in English and Spanish, at 1280 and 390 px wide, at 100, 125, 150, 175, 200, 300 and 500 %. The gap between plus and label stays 8 px.
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_plus_centred`): measures the rendered pixels instead of the layout boxes, which missed this (#169's check compared the plus with the line of text, not the letters). A small PNG decoder (`png_pixels`, standard library only) reads the button's screenshot; the plus's ink centre must be within 0.7 px of the first capital's, counting anti-aliased edge rows by how much ink they hold. On `master` it reports +0.7 px on the welcome card.
+- **Check** (`tools/check_app.py`, `check_plus_zoom`): the same measurement on both buttons at 100–500 % zoom, in English and Spanish, at 1280 and 390 px wide; within 0.7 px (`PLUS_TOLERANCE`, also used by `check_plus_centred`). Zoom is CSS `zoom` on a 1× page, which rounds to screen pixels the way browser zoom does (device-scale emulation keeps rounding to the 100 % grid). On the previous fixed nudge it fails at most zooms, including Spanish at phone width at 100 %.
+- **Check** (`tools/check_app.py`, `check_row_baselines`): in Settings → Your data, the buttons side by side put their labels on one line, so Add bills is neither higher nor lower than Erase data next to it (and Load example bills, while it shows); within 0.5 px, measured on the pixels of each label's first letter, desktop and phone.
 
 ---
 
