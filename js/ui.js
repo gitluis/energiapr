@@ -1,6 +1,6 @@
 /* EnergíaPR — ui.js
- * View registry and router, header (tabs, data tag, Add bills, More detail switch,
- * definitions, settings, phone menu), definitions panel, shared components and chart helpers
+ * View registry and router, header (tabs, data tag, Add bills, Explain button,
+ * gear menu, phone menu), Word guide (the definitions panel), shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
 'use strict';
@@ -9,11 +9,14 @@ const Views = {};
 const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumers'];
 
 /**
- * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false }
+ * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false, oneLevel: true|false, explain: true|false }
  * render must be synchronous (no async/await inside registerView callbacks, CLAUDE.md §5).
  */
 function registerView(id, def) {
-  Views[id] = Object.assign({ tab: true, needsData: true }, def);
+  // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
+  // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
+  // explain: false hides the header's Explain button on that page only (Latest changes, #153); the setting itself is untouched.
+  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false, explain: true }, def);
 }
 
 const UI = {
@@ -42,7 +45,11 @@ const UI = {
 
   /* ---------- Full render ---------- */
   render() {
+    const prev = State.view;
     State.view = UI.route();
+    // The page this one was reached from inside the app (Latest changes's Back); none on the first render.
+    if (UI._rendered && prev !== State.view) UI._cameFrom = prev;
+    UI._rendered = true;
     UI.renderHeader();
     UI.renderView();
     UI.renderFooter();
@@ -53,7 +60,7 @@ const UI = {
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
-    main.className = 'main level-' + State.detailLevel;
+    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : State.detailLevel);
     if (!State.loaded) { main.innerHTML = ''; return; }
     const A = UI.analysis();
     if (!view) {   // no page registered yet: the shell still loads data and shows what it holds
@@ -81,30 +88,31 @@ const UI = {
       // Every tab shows its icon and name; the active one collapses to its icon (the name stays for assistive tech and as a tooltip).
       return `<a class="tab${active ? ' is-active' : ''}" href="#/${id}"${active ? ' aria-current="page" title="' + escapeAttr(label) + '"' : ''}><span>${UI.icon('tab-' + id)}<span class="${active ? 'sr-only' : 'tab-label'}">${escapeHtml(label)}</span></span></a>`;
     }).join('');
-    const settings = Views.settings
-      ? `<a class="icon-btn${State.view === 'settings' ? ' is-pressed' : ''}" href="#/settings" aria-label="${escapeAttr(t('tab.settings'))}" title="${escapeAttr(t('tab.settings'))}">${UI.icon('gear')}</a>`
-      : '';
-    // Whose data is on screen: example bills (amber dot) or the user's own (green dot). Nothing loaded: no tag.
+    // Whose data is on screen: example bills (orange ring) or the user's own (green dot). Nothing loaded: no tag.
     const n = State.bills.length;
     const example = State.source === 'sample';
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
-    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" title="${escapeAttr(tagTip)}"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span></span>` : '';
-    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
-    const own = n && !example;
-    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button><span class="nav-sep" aria-hidden="true"></span>` : '';
+    // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
+    const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
+    // Adding bills is the main action in every data state: the blue button, always "Add bills" (#154).
+    // A round icon button (#155): the name is in its label for assistive tech and in a tooltip on hover and keyboard focus.
+    const addLabel = t('shell.add');
+    const add = State.loaded ? `<button type="button" class="btn primary compact round" data-action="import" aria-label="${escapeAttr(addLabel)}">${UI.icon('plus')}<span class="tag-tip" aria-hidden="true">${escapeHtml(addLabel)}</span></button>` : '';
+    $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
+    // Order: tag · divider · Explain · Add bills · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain;
+    // a page registered with explain: false (Latest changes) has nothing to explain either.
+    // The gear opens a menu: Language, Word guide, Settings.
+    const explain = n && (!Views[State.view] || Views[State.view].explain !== false);
     $('#controls').innerHTML = `
-      ${tag}
-      ${add}
-      ${UI.levelSwitch('level-btn')}
-      <button type="button" class="icon-btn" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel"
-        aria-label="${escapeAttr(t('defs.title'))}" title="${escapeAttr(t('defs.title'))}">${UI.icon('book')}</button>
-      ${settings}`;
+      ${tag}${tag ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}
+      <span class="actions">${explain ? UI.explainButton('level-btn') : ''}${add}</span>
+      ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
-    if (imp) imp.addEventListener('click', () => UI.openImport());
-    UI.wireLevelSwitch($('#level-btn'));
-    $('#defs-btn').addEventListener('click', () => UI.togglePanel());
+    if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
+    if (explain) UI.wireLevelSwitch($('#level-btn'));
+    UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
     const nav = $('#nav-toggle');
@@ -112,13 +120,22 @@ const UI = {
     nav.setAttribute('aria-label', t('shell.menu'));
     nav.setAttribute('aria-expanded', String(UI._navOpen));
     $('.header').classList.toggle('is-open', UI._navOpen);
+    $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
   },
 
-  /** "More detail" on/off switch: off = Simple (the default), on = Detailed. Used in the header and in Settings (hideLabel: the card's heading already names it). */
-  levelSwitch(id, hideLabel) {
+  /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb: an outline when off, lit when on.
+   *  Header: a round icon button, the same size as Add bills, white in both states; only the bulb changes (#155). Its name
+   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button. */
+  explainButton(id, action) {
     const on = isDetailed();
-    return `<button type="button" class="switch-btn${hideLabel ? ' bare' : ''}" id="${escapeAttr(id)}" role="switch" aria-checked="${on}" title="${escapeAttr(t('shell.moreDetailTip'))}">
-      <span${hideLabel ? ' class="sr-only"' : ''}>${escapeHtml(t('shell.moreDetail'))}</span><span class="switch" aria-hidden="true"></span></button>`;
+    // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
+    if (action) {
+      return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
+        ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
+    }
+    // Header: a toggle that shows the state (pressed, bulb lit while on).
+    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" aria-label="${escapeAttr(t('shell.explain'))}">
+      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(t('shell.explain'))}</span></button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
@@ -131,12 +148,129 @@ const UI = {
 
   toggleNav(force) {
     UI._navOpen = force == null ? !UI._navOpen : force;
+    if (UI._navOpen) UI._menuOpen = false;   // the phone menu shows the gear menu's rows itself
     UI.renderHeader();
     if (UI._panelOpen) UI.placePanel();   // the header just changed height
   },
 
+  /* ---------- Gear menu: Language, Word guide, Settings ---------- */
+  _menuOpen: false,
+  /** The rows the menu holds. Phones (the open phone menu) show them as plain rows; desktop shows them in a popover under the gear. */
+  gearRows() {
+    const lang = v => `<button type="button" data-lang="${v}" lang="${v}" aria-pressed="${State.lang === v}" aria-label="${v === 'en' ? 'English' : 'Español'}">${v.toUpperCase()}</button>`;
+    return `
+      <div class="menu-row">${UI.icon('globe')}<span class="menu-label" id="menu-lang-label">${escapeHtml(t('shell.language'))}</span>
+        <span class="seg compact" role="group" aria-labelledby="menu-lang-label">${lang('en')}${lang('es')}</span></div>
+      <button type="button" class="menu-row" id="defs-btn" aria-expanded="${UI._panelOpen}" aria-controls="defs-panel">${UI.icon('words')}<span class="menu-label">${escapeHtml(t('defs.title'))}</span>${UI.icon('arrow')}</button>
+      <a class="menu-row" href="#/settings"${State.view === 'settings' ? ' aria-current="page"' : ''}>${UI.icon('gear')}<span class="menu-label">${escapeHtml(t('tab.settings'))}</span>${UI.icon('arrow')}</a>`;
+  },
+  gearMenu() {
+    const open = UI._menuOpen && !UI._navOpen;
+    return `<span class="gear-wrap">
+      <button type="button" class="icon-btn gear-btn${State.view === 'settings' ? ' is-pressed' : ''}" id="gear-btn" aria-expanded="${open}" aria-controls="gear-menu"
+        aria-label="${escapeAttr(t('shell.gearMenu'))}" title="${escapeAttr(t('shell.gearMenu'))}">${UI.icon('gear')}${UI.icon('chevron')}</button>
+      <div class="gear-menu" id="gear-menu" role="group" aria-label="${escapeAttr(t('shell.gearMenu'))}"${open ? '' : ' hidden'}>${UI.gearRows()}</div></span>`;
+  },
+  wireGearMenu() {
+    $('#gear-btn').addEventListener('click', () => UI.toggleMenu());
+    $$('#gear-menu [data-lang]').forEach(b => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-lang');
+      if (v === State.lang) return;
+      setLang(v);   // the header re-renders with the menu still open
+      const again = $(`#gear-menu [data-lang="${v}"]`);
+      if (again) again.focus();
+    }));
+    $('#defs-btn').addEventListener('click', () => { UI.toggleMenu(false); UI.togglePanel(); });
+    // Settings is a link: hashchange re-renders the header with the menu closed (js/init.js); on Settings already there is no hashchange, so close it here.
+    $('#gear-menu a.menu-row').addEventListener('click', () => UI.toggleMenu(false));
+  },
+  toggleMenu(force) {
+    const open = force == null ? !UI._menuOpen : force;
+    if (open === UI._menuOpen) return;
+    UI._menuOpen = open;
+    if (open && UI._panelOpen) UI.togglePanel(false);
+    const menu = $('#gear-menu'), btn = $('#gear-btn');
+    if (!menu || !btn) return;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) { const first = $('[data-lang][aria-pressed="true"]', menu); if (first) first.focus(); }
+    else if (force == null) btn.focus();
+  },
+
   renderFooter() {
-    $('#footer').innerHTML = `<span>EnergíaPR v${escapeHtml(appVersion())}</span><span>${escapeHtml(t('shell.privacy'))}</span>`;
+    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while there is a release the person hasn't seen (#153).
+    // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
+    if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
+      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
+      return;
+    }
+    const pending = UI.changesPending();
+    const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
+    const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>${pending ? UI.tipCard() : ''}`;
+    UI.wireTipCard();
+  },
+
+  /* ---------- Latest changes: the footer's dot and the one-time tip card (#153) ---------- */
+  /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
+  changesKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
+  /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
+   *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
+   *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
+   *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
+  changesPending() {
+    if (!State.loaded) return false;
+    const own = !!(State.bills.length && State.source !== 'sample');
+    // What was saved when the app opened; with no own bills (none yet, example bills, or just erased) the next own bills are first bills.
+    if (UI._lcBoot === undefined || !own) UI._lcBoot = own;
+    if (!own) return false;
+    const key = UI.changesKey(), seen = lsGet('changesSeen', null);
+    // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
+    // alongside their bills, so Erase data still leaves storage empty.
+    if (seen == null && !UI._lcBoot) { lsSet('changesSeen', key); return false; }
+    return seen == null || seen !== key;
+  },
+  /** The page was read, or the card closed: nothing to point at until the next release. */
+  changesSeen() {
+    if (lsGet('changesSeen', null) === UI.changesKey()) return;
+    lsSet('changesSeen', UI.changesKey());
+    UI.renderFooter();
+  },
+  /** The card: title, the release's one-line summary with the icon of its main change, See the latest changes and Close. Hidden until
+   *  the footer scrolls into view (wireTipCard). Not on Latest changes itself (the page is the answer) nor on the review page (its Save bar is pinned). */
+  tipCard() {
+    if (State.view === 'changes' || State.view === 'import' || typeof LatestChanges === 'undefined' || typeof ChangesView === 'undefined') return '';
+    const entry = LatestChanges.announced();
+    if (!entry || !entry.summary) return '';
+    const kind = entry.summary.tag;
+    return `<div class="lc-tip" id="lc-tip" role="status" hidden>
+      <button type="button" class="icon-btn lc-tip-close" data-action="lc-tip-close" aria-label="${escapeAttr(t('shell.tip.close'))}">${UI.icon('close')}</button>
+      <p class="lc-tip-title">${UI.icon(ChangesView.ICON[kind])}${escapeHtml(t('shell.tip.title'))}</p>
+      <p class="lc-tip-text">${LatestChanges.html(entry.summary)}</p>
+      <a class="btn primary compact" href="#/changes">${escapeHtml(t('shell.tip.open'))}</a>
+    </div>`;
+  },
+  wireTipCard() {
+    if (UI._tipObserver) { UI._tipObserver.disconnect(); UI._tipObserver = null; }
+    const card = $('#lc-tip');
+    if (!card) return;
+    $('[data-action="lc-tip-close"]', card).addEventListener('click', () => UI.changesSeen());
+    const show = () => {
+      // Put the card so its arrow points at the middle of the link; on a narrow screen the card stays inside the
+      // footer and the arrow (--ax, index.html) moves along the card's edge instead.
+      const footer = $('#footer'), link = $('.footer-link', footer);
+      const mid = link.getBoundingClientRect().left + link.offsetWidth / 2 - footer.getBoundingClientRect().left;
+      const gutter = parseFloat(getComputedStyle(footer).paddingLeft) || 0;
+      card.hidden = false;   // before measuring: a hidden card has no width
+      const left = Math.max(gutter, Math.min(mid - 70, footer.clientWidth - card.offsetWidth - gutter));
+      card.style.left = left + 'px';
+      card.style.setProperty('--ax', Math.max(24, Math.min(mid - left, card.offsetWidth - 24)) + 'px');
+    };
+    if (typeof IntersectionObserver !== 'function') { show(); return; }
+    UI._tipObserver = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { show(); UI._tipObserver.disconnect(); UI._tipObserver = null; }
+    }, { threshold: 0.5 });
+    UI._tipObserver.observe($('#footer'));
   },
 
   /* ---------- Empty state ---------- */
@@ -146,8 +280,8 @@ const UI = {
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
-        <button type="button" class="btn primary" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
-        <button type="button" class="btn" data-action="import">${escapeHtml(t('empty.import'))}</button>
+        <button type="button" class="btn primary" data-action="import"><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</span></button>
+        <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
       <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
     </section>`;
@@ -161,13 +295,13 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
-  /** True while Clear everything waits for another tab: a save now would put bills back once the delete finishes. */
+  /** True while Erase data waits for another tab: a save now would put bills back once the delete finishes. */
   deleting() {
     if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
     return DB._deleting;
   },
 
-  /** Bumped by Clear everything (this tab or another): a load or import started before it must not save. */
+  /** Bumped by Erase data (this tab or another): a load or import started before it must not save. */
   _gen: 0,
   /** True when a load or import that started at generation gen should not save any more. */
   stale(gen) { return gen !== UI._gen || UI.deleting(); },
@@ -177,7 +311,10 @@ const UI = {
     const gen = UI._gen;
     // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
     // either be saved over by it or save over the bills it just added.
-    const run = UI._importing.then(() => UI.stale(gen) ? null : fetch('samples/bills.json')
+    // Only into an empty workspace (#171): the example bills would replace any bills already saved, the person's own
+    // included. Checked again once the queue reaches it, since an import ahead of it may have saved bills meanwhile.
+    if (State.bills.length) return;
+    const run = UI._importing.then(() => UI.stale(gen) || State.bills.length ? null : fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
       .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
@@ -191,40 +328,40 @@ const UI = {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.pdf,.json,application/pdf,application/json';
+    input.accept = '.pdf,application/pdf';
     input.addEventListener('change', () => UI.importFiles(input.files));
     input.click();
   },
 
   /**
-   * Files from the picker or a drop: .json goes straight in (an app export or a bill list);
-   * each PDF is read on this device (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the
-   * review page before anything is saved (Q1). Nothing is uploaded anywhere.
+   * Files from the picker or a drop. Only PDFs are taken (#63): each one is read on this device
+   * (js/pdf-text.js), parsed (js/parser-luma.js) and shown on the review page before anything is
+   * saved (Q1). Nothing is uploaded anywhere. A file that isn't a PDF is turned away by name: on its
+   * own with a message, or next to PDFs as a card on the review page saying it was skipped.
    */
   importFiles(fileList) {
     const files = Array.from(fileList || []);
     const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
-    const isJson = f => /\.json$/i.test(f.name) || f.type === 'application/json';
-    const pdfs = files.filter(isPdf), jsons = files.filter(f => !isPdf(f) && isJson(f));
-    if (!pdfs.length && !jsons.length) { UI.toast(t('import.toast.noFiles'), 'warn'); return Promise.resolve(false); }
-    let chain = Promise.resolve();
-    jsons.forEach(f => { chain = chain.then(() => f.text().then(text => UI.importText(text)).catch(() => UI.toast(t('toast.importBad'), 'warn'))); });
-    if (!pdfs.length) return chain;
+    const pdfs = files.filter(isPdf), others = files.filter(f => !isPdf(f));
+    if (!pdfs.length) {
+      if (!files.length) UI.toast(t('import.toast.noFiles'), 'warn');
+      else UI.toast(t('import.toast.notPdf', { n: others.length, file: others[0].name }), 'warn', 9000);
+      return Promise.resolve(false);
+    }
     const reading = t('import.reading', { n: pdfs.length });
     UI.toast(reading, 'info', 20000);
     // Only a failure to load pdf.js gets the "couldn't load the PDF reader" message; anything later is a real error.
-    const loaded = () => PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; });
-    return chain.then(loaded).then(ok => {
+    return PdfText.load().then(() => true, () => { UI.toast(t('import.toast.libFailed'), 'warn', 9000); return false; }).then(ok => {
       if (!ok) return false;
       const results = [];
       let p = Promise.resolve();
       pdfs.forEach(f => {
         p = p.then(() => PdfText.extract(f))
-          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
+          .then(out => { const r = ParserLuma.parse(out.pages, { file: f.name, items: out.items }); results.push({ file: f.name, pages: out.numPages, bill: r.bill, warnings: r.warnings, failed: r.failed }); })
           .catch(() => { results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'error' }); });
       });
       return p.then(() => {
-        // Hide only the "Reading…" note: a .json file's result (loaded, refused) may have replaced it.
+        others.forEach(f => results.push({ file: f.name, pages: 0, bill: null, warnings: [], failed: 'notPdf' }));
         if ($('#toast').textContent === reading) $('#toast').hidden = true;
         ImportView.add(results);
         return true;
@@ -233,7 +370,7 @@ const UI = {
   },
 
   /**
-   * Strips identifying fields and works out account keys (js/fingerprint.js). Every bill passes
+   * Strips identifying fields and works out account keys (js/bill-hash.js). Every bill passes
    * through here before it is stored. opts.keepKey: these bills were already stored in this browser.
    */
   intake(raws, opts) {
@@ -250,27 +387,17 @@ const UI = {
     });
   },
 
-  /** Accepts a bill array or an app export ({ format, bills }). Resolves true when the file was taken. */
-  importText(text) {
-    let data;
-    try { data = JSON.parse(text); } catch (e) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    const list = Array.isArray(data) ? data : (data && Array.isArray(data.bills) ? data.bills : null);
-    const bills = (list || []).filter(Calc.isBill);
-    if (!bills.length) { UI.toast(t('toast.importBad'), 'warn'); return Promise.resolve(false); }
-    return UI.addBills(bills);
-  },
-
   /** The import running now, if any: the next one waits for it (UI.addBills). */
   _importing: Promise.resolve(),
 
   /**
-   * Adds bills to the workspace, from a .json file or the PDF review page. Reconciles each (warnings
+   * Adds bills to the workspace, from the PDF review page. Reconciles each (warnings
    * recorded, never "fixed"), strips identifying fields (UI.intake), keeps one account (Q7) by
    * account key, then sorts by fingerprint (DESIGN.md §3.3): a bill already here is skipped, one
    * that changed is replaced only if the user says so. Own bills replace the samples.
    * Resolves true when the bills were taken (even if all were already here), false when refused.
    * Imports run one at a time, so each starts from the bills the one before it saved: a second import waits
-   * for the first one's question instead of saving over it. One queued before Clear everything is dropped.
+   * for the first one's question instead of saving over it. One queued before Erase data is dropped.
    */
   addBills(bills) {
     const gen = UI._gen;
@@ -317,22 +444,29 @@ const UI = {
         // Everything was cleared while the key was derived or the question was open: saving now would bring the bills back.
         if (UI.stale(gen)) return false;
         const swap = replace ? sorted.updated : [];
-        const gone = new Set(swap.map(x => x.old));
+        // A bill already here, saved before its printed history was read (#104): the same bill read again
+        // carries the history, which the content fingerprint doesn't cover, so it is added to the stored copy.
+        const fill = sorted.duplicates.map(b => {
+          const old = current.find(e => e.fingerprint.id === b.fingerprint.id);
+          return old && !(old.history13 || []).length && (b.history13 || []).length ? { old, next: Object.assign({}, old, { history13: b.history13 }) } : null;
+        }).filter(Boolean);
+        const gone = new Set(swap.concat(fill).map(x => x.old));
         const stored = swap.map(x => x.next).concat(sorted.added);
-        const merged = current.filter(b => !gone.has(b)).concat(stored);
-        // Nothing added or replaced: save only if the stored bills just took the account key.
-        const save = stored.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
+        const merged = current.filter(b => !gone.has(b)).concat(stored, fill.map(x => x.next));
+        // Nothing added, replaced or filled in: save only if the stored bills just took the account key.
+        const save = stored.length || fill.length || (key && !known) ? UI.setBills(merged, merged.every(isSample) ? 'sample' : 'user') : Promise.resolve();
         return save.then(() => {
           const bad = stored.filter(b => Calc.failsReconcile(b.warnings)).length;
           const parts = [];
-          if (!a && !u) parts.push(t('toast.nothingNew', { n: d }));
+          if (!a && !u) parts.push(t(fill.length ? 'toast.historyAdded' : 'toast.nothingNew', { n: fill.length || d }));
           else {
             if (a) parts.push(t('toast.imported', { n: a }));
             if (d) parts.push(t('toast.dupes', { n: d }));
+            if (fill.length) parts.push(t('toast.historyAdded', { n: fill.length }));
             if (u) parts.push(t(replace ? 'toast.replaced' : 'toast.keptOld', { n: u }));
           }
           if (bad) parts.push(t('toast.importWarn', { n: bad }));
-          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length ? 'ok' : 'info'), 7000);
+          UI.toast(parts.join(' '), bad ? 'warn' : (stored.length || fill.length ? 'ok' : 'info'), 7000);
           return true;
         });
       });
@@ -407,16 +541,24 @@ const UI = {
     });
   },
 
-  /* ---------- Definitions panel ("?") ---------- */
+  /* ---------- Word guide (the definitions panel) ---------- */
   DEF_IDS: ['kwh', 'kwhDay', 'allIn', 'periodCharges', 'totalDue', 'actual', 'estimated', 'catchUp', 'corrected',
     'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate'],
 
-  togglePanel(force) {
+  togglePanel(force, focusBack) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;
     const btn = $('#defs-btn');
     if (btn) btn.setAttribute('aria-expanded', String(UI._panelOpen));
+    const p = $('#defs-panel');
     if (UI._panelOpen) { UI.renderPanel(); $('#defs-close').focus(); }
-    else { $('#defs-panel').hidden = true; if (btn) btn.focus(); }
+    else {
+      // Fade out (about 150 ms; none with reduced motion), then hide. Focus returns to the gear, which the Word guide row lives under.
+      p.classList.add('is-closing');
+      const done = () => { UI._panelFade = null; p.hidden = true; p.classList.remove('is-closing'); };
+      clearTimeout(UI._panelFade);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else UI._panelFade = setTimeout(done, 150);
+      if (focusBack !== false) { const g = $('#gear-btn'); if (g) g.focus(); }
+    }
   },
 
   /** Under the header: its height changes when it wraps or the phone menu is open. */
@@ -432,6 +574,9 @@ const UI = {
       return `<div class="def"><dt>${escapeHtml(t('def.' + id + '.term', v))}</dt><dd>${escapeHtml(t('def.' + id + '.text', v))}</dd></div>`;
     }).join('');
     const p = $('#defs-panel');
+    clearTimeout(UI._panelFade);   // reopened while fading out: don't let the fade hide it
+    UI._panelFade = null;
+    p.classList.remove('is-closing');
     p.hidden = false;
     UI.placePanel();
     p.innerHTML = `<div class="panel-head"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
@@ -465,8 +610,19 @@ const UI = {
       plus: '<path d="M12 3v18M3 12h18"/>',
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
-      book: '<path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7V4.8c-3.6-.2-6.3.4-8 1.7zM12 6.5v13.4"/>',
+      // Word guide: a book with "Aa" (words), not the Consumption tab's bulb
+      words: '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M8.6 11.5l1.8-5 1.8 5M9.2 9.9h2.4"/><path d="M15.6 11.5V9.3a1.2 1.2 0 1 0-1.2 1.2h1.2"/>',
+      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
+      // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
+      bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      back: '<path d="M15 6l-6 6 6 6"/>',
+      // Latest changes tags (#153): star = New, up arrow = Improved, check = Fixed, minus = Removed
+      star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
+      up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+      check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+      minus: '<path d="M6 12h12"/>',
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
       trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2l.9-12.5"/><path d="M10 11v5M14 11v5"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
@@ -501,6 +657,18 @@ const UI = {
       : `<div class="flag tone-${tone}">${inner}</div>`;
   },
 
+  /** Detailed note under a chart with lighter bars (#104): where the printed-history months come from, any month a
+   *  history disagrees about (the bill, or the newest history, wins), plus an optional page-specific sentence. */
+  historyNote(A, hist, extra) {
+    const h = A.history, months = Array.from(new Set(hist.map(x => Fmt.monthYear(x.fromYm))));
+    const list = typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale(), { type: 'conjunction' }).format(months) : months.join(', ');
+    let text = t('history.note.text', { n: hist.length, source: t('history.note.src', { n: months.length, months: list }) });
+    h.conflicts.forEach(c => { text += ' ' + t('history.note.conflict', { month: Fmt.monthYear(c.ym), billed: Fmt.num(c.billed), printed: Fmt.num(c.printed), from: Fmt.monthYear(c.fromYm) }); });
+    h.differs.forEach(d => { text += ' ' + t('history.note.differs', { month: Fmt.monthYear(d.ym), used: Fmt.num(d.used), from: Fmt.monthYear(d.fromYm), other: Fmt.num(d.other), otherFrom: Fmt.monthYear(d.otherYm) }); });
+    if (extra) text += ' ' + extra;
+    return `<div class="note"><h3>${escapeHtml(t('history.note.title'))}</h3><p>${escapeHtml(text)}</p></div>`;
+  },
+
   /** legend: [{ label, kind: 'bar'|'est'|'corr'|'line'|'band'|'dash'|'light'|'peak' }] */
   legend(items) {
     return `<ul class="legend">${items.map(i => `<li><span class="sw sw-${i.kind}" aria-hidden="true"></span>${escapeHtml(i.label)}</li>`).join('')}</ul>`;
@@ -519,9 +687,11 @@ const UI = {
     </section>`;
   },
 
-  /** A chart canvas inside a sideways-scrolling box; ariaLabel summarises the chart. */
-  chartBox(id, ariaLabel, height) {
-    return `<div class="chart-scroll"><div class="chart-box" style="height:${height || 300}px" role="img" aria-label="${escapeAttr(ariaLabel)}">
+  /** A chart canvas inside a sideways-scrolling box; ariaLabel summarises the chart.
+   *  minWidth (px) widens the box beyond the usual 760 px, so a crowded chart scrolls further instead of squeezing its bars. */
+  chartBox(id, ariaLabel, height, minWidth) {
+    const wide = minWidth > 760 ? `;min-width:${Math.ceil(minWidth)}px` : '';
+    return `<div class="chart-scroll"><div class="chart-box" style="height:${height || 300}px${wide}" role="img" aria-label="${escapeAttr(ariaLabel)}">
       <canvas id="${escapeAttr(id)}"></canvas></div></div>`;
   },
 
@@ -660,7 +830,7 @@ const ChartKit = {
    * How a colour shows in a swatch on a tooltip with background tipBg. A see-through colour is flattened onto the
    * chart background (what you see on the chart), so the swatch is one even colour. A colour with contrast under
    * 1.6:1 against the tooltip shows in --on-dark: that's the dark inks (--ink, --ink-2 1.44, --info-ink 1.52,
-   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82, --bar-strong 1.97) keep theirs.
+   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82) keep theirs.
    */
   _swatchColour(tipBg) {
     const color = Chart.helpers.color, tip = color(String(tipBg)), page = color(ChartKit._chartBg).rgb;
@@ -818,20 +988,37 @@ const ChartKit = {
     }
   },
 
-  /** options.plugins.epBarValues = { datasetIndex, format(v) } — value above each bar */
+  /** options.plugins.epBarValues = { datasetIndex, format(v), first } — value above each bar.
+   *  A label that would touch one already drawn (narrow screens, neighbouring bars of similar height) is left out;
+   *  the tooltip still shows it. Placed first: bar `first` (e.g. the highest month), then newest to oldest.
+   *  The labels drawn are kept on chart.$epBarValues as { i, x0, x1, y0, y1 } boxes, for the checks. */
   barValues: {
     id: 'epBarValues',
+    GAP: 4,
     afterDatasetsDraw(chart, args, o) {
       if (!o || !o.format) return;
       const ds = chart.data.datasets[o.datasetIndex || 0];
       const meta = chart.getDatasetMeta(o.datasetIndex || 0);
-      const ctx = chart.ctx;
+      const ctx = chart.ctx, gap = ChartKit.barValues.GAP, h = 11;
       ctx.save();
       ctx.font = '600 11px ' + ChartKit.fontMono();
       ctx.fillStyle = ChartKit.css('--ink');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      meta.data.forEach((el, i) => { if (ds.data[i] != null) ctx.fillText(o.format(ds.data[i]), el.x, el.y - 4); });
+      const order = meta.data.map((el, i) => i).reverse();
+      if (o.first != null && o.first >= 0 && o.first < order.length) order.splice(order.indexOf(o.first), 1), order.unshift(o.first);
+      const drawn = [];
+      order.forEach(i => {
+        const el = meta.data[i];
+        if (!el || ds.data[i] == null) return;
+        const text = o.format(ds.data[i]), w = ctx.measureText(text).width;
+        const box = { i, x0: el.x - w / 2, x1: el.x + w / 2, y0: el.y - 4 - h, y1: el.y - 4 };
+        const clash = drawn.some(b => box.x0 < b.x1 + gap && b.x0 < box.x1 + gap && box.y0 < b.y1 + gap && b.y0 < box.y1 + gap);
+        if (clash) return;
+        drawn.push(box);
+        ctx.fillText(text, el.x, el.y - 4);
+      });
+      chart.$epBarValues = drawn;
       ctx.restore();
     }
   },
