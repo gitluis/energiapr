@@ -1357,7 +1357,7 @@ def check_delete(page, base, fails, tag="[delete]"):
 
     # Own bills: the 14 bills from Oct 2025 on, which include the corrected pair (Dec 2025 corrected by Feb 2026).
     mine = [own(b) for b in BILLS[10:]]
-    page.evaluate("b => UI.importText(JSON.stringify(b))", mine)
+    page.evaluate("b => UI.addBills(b)", mine)
     page.wait_for_function("State.source === 'user' && State.bills.length === %d" % len(mine))
     home()
     buttons = len(page.query_selector_all("[data-edit-bill]"))
@@ -1423,7 +1423,7 @@ def check_delete(page, base, fails, tag="[delete]"):
     changed["meter"]["readingType"] = "estimated" if BILLS[20]["meter"]["readingType"] == "actual" else "actual"
     victim = BILLS[22]["id"]
     n0 = page.evaluate("State.bills.length")
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [changed])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
     page.wait_for_selector("#ask[open]")
     page.evaluate("id => { window.__del = UI.removeBill(id, { month: 'test', text: 'delete-test' }); }", victim)
     page.wait_for_timeout(300)
