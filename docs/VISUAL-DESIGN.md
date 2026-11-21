@@ -1,6 +1,6 @@
 # EnergíaPR — Visual Design
 
-> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Costs, Fuel Check, Big Consumers and Settings are not designed yet; when they are, they reuse this system.
+> Status: **locked 2026-11-03 (owner, in chat) for Home, Consumption and Readings; header, page width and chart sizes revised 2026-11-05 (owner, in chat, Q22).** Settings was built from this system without a mockup (Q20). Pages not built yet are listed in `docs/DESIGN.md` §12; this document covers only what is built.
 >
 > This document says how the app *looks and reads*. What each tab computes and why is in `docs/DESIGN.md`; utility wording (labels, reading markers, rider names, contacts) comes from the utility's profile in `docs/BILL-FORMATS.md`. Every figure quoted here comes from the synthetic samples in `samples/`.
 >
@@ -13,18 +13,18 @@
 1. **Charts speak first.** Each tab is built around one chart. Text is kept to labels, short notes and the comparisons that matter.
 2. **Numbers before sentences.** Key figures are set large; comparisons are chips ("↑ 26% vs Oct 2025"), not paragraphs.
 3. **Simple by default, detail on demand.** Three layers, each opt-in:
-   - the **More detail** switch (§2) swaps the whole tab to a descriptive version;
-   - the book-icon button opens the definitions panel (§3);
+   - the **Explain** button (§2) swaps the whole tab to a descriptive version;
+   - the **Word guide** (§3), a row in the gear menu, opens the definitions panel;
    - **"Show …" expanders** hold the full tables.
 4. **State is encoded in form, not only in colour.** Estimated = hatched; corrected = dashed violet outline; a new rate period = dashed vertical line plus a shaded band; good / warning / info = chip colour plus an icon.
-5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadow in the app is on the floating definitions panel.
+5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadows in the app are on the floating Word guide and the gear menu.
 6. **The header always says whose data is on screen**: an "Example bills" tag while the synthetic samples are loaded, a "Your bills" tag once the user's own are.
 
 ---
 
 ## 2. Detail level: Simple | Detailed
 
-The user never sees the words "Simple" or "Detailed": the default view has no name, and the descriptive view is an extra turned on with a switch labelled **More detail** ("Más detalle"). The two names stay in the docs and the code (`detailLevel`).
+The user never sees the words "Simple" or "Detailed": the default view has no name, and the descriptive view is an extra turned on with a button labelled **Explain** ("Explicar"). The two names stay in the docs and the code (`detailLevel`).
 
 | | Simple (default) | Detailed |
 |---|---|---|
@@ -37,14 +37,14 @@ The user never sees the words "Simple" or "Detailed": the default view has no na
 Rules:
 
 - **Same sections, same order, same charts and colours** in both views. Switching changes the amount of text, never the data or the layout grid.
-- The control is an on/off **More detail** switch in the header (§4): off is Simple, on is Detailed; its tooltip reads "Adds plain-language explanations to every page". It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Clear everything. Settings shows the same switch with a one-line description (`docs/DESIGN.md` §5.7).
+- The control is the **Explain** button in the header (§4), a toggle with `aria-pressed`: off is Simple, on is Detailed. It is a round icon button the size of **Add bills** (`--ctl`), white with a grey outline (`--axis`) whether off or on, holding a light bulb (a flat-shoulder bulb with a filament, 20 px): a grey outline when off; when on, filled bright yellow (`--bulb-lit`) with an orange outline and filament (`--est-line`) and yellow rays (`--sun`). Only the bulb changes with the state, so switching it moves nothing else in the header (#155). Its name, "Explain", is its `aria-label` and shows in a small ink tooltip (like the data tag's) on hover and keyboard focus; phones have no hover, so there the name lives in the label alone. It is **one app-wide setting**, persisted with `lsSet('detailLevel', 'simple' | 'detailed')`, default `simple`, and reset by Settings → Erase data. Settings shows the same button as a plain action, labelled **Turn on** / **Turn off** (the card is already titled Explain), its bulb lit for Turn on and dark for Turn off (what the click gives, not the current state), with a two-line description of each state (`docs/DESIGN.md` §5.4).
 - Both views' copy lives in i18n. Suggested key pattern: `home.simple.*` and `home.detailed.*`; shared labels stay unprefixed.
 
 ---
 
-## 3. Definitions panel ("?")
+## 3. Word guide (the definitions panel)
 
-A book-icon button in the header, next to Settings, opens a floating panel titled **"What the words mean"**. It sits under the header, right-aligned, is at most 400 px wide (full width minus the gutter on phones), and scrolls inside itself. The × button and Esc close it. The button shows its pressed state while the panel is open.
+The **Word guide** row of the gear menu (§4) opens a floating panel titled **"Word guide"** ("Guía de palabras"). It sits under the header, right-aligned, is at most 400 px wide (full width minus the gutter on phones), and scrolls inside itself. The × button, Esc and a click or tap anywhere outside it close it; a click inside (scrolling the terms) keeps it open. It fades out over about 150 ms, with no fade under `prefers-reduced-motion`. The row shows `aria-expanded` while the panel is open.
 
 The panel shows the same list on every tab. Each entry is a term plus one or two plain sentences. The wording comes from i18n (`def.<id>.term`, `def.<id>.text`); profile-specific words (marker letters, rider codes, the regulator's name) are filled in from the active profile.
 
@@ -75,21 +75,24 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 **Header** (white, 1 px bottom border), wrapping on narrow screens, left to right:
 
 1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
-2. **Tabs**: Home · Consumption · Readings · Costs · Fuel Check · Big Consumers. Every tab is an icon and its name (house, light bulb, dial; the other three get icons when built). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
+2. **Tabs**: Home · Consumption · Readings. Every tab is an icon and its name (house, light bulb, dial). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
 3. **Controls**, right-aligned:
-   - the **data tag**: a quiet grey pill (`--surface-2`) with a status dot and a label. **Example bills** with an amber dot (`--est-line`) while the samples are loaded; **Your bills** with a green dot (`--ok-dot`) once the user's own bills are. Hovering shows the count ("24 example bills", "12 bills, saved only in this browser"). With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
-   - the **Add bills** button with a plus icon: primary (solid `--accent`) while nothing or only the examples are loaded; once the user's own bills are loaded it reads **Add more bills** and is outlined;
-   - a thin divider, the **More detail** switch (§2), the **definitions** button (book icon, §3) and **Settings** (gear icon). The icon buttons have no border.
+   - the **data tag**: a quiet grey pill (`--surface-2`), as tall as the buttons, with a status marker and a label. **Example bills** with an orange ring (a 2 px `--est-line` border, no fill) while the samples are loaded; **Your bills** with a filled green dot (`--ok-dot`) once the user's own bills are. The tag is information, not a control: it has no outline, so it reads apart from the buttons beside it. The count ("24 example bills", "12 bills, saved only in this browser") shows in a small ink tooltip (`--ink` on `--on-dark` text) under the tag: right away on hover, on a tap (touch screens have no hover) and on keyboard focus. A tap elsewhere hides it, and Esc hides it until the tag is left. Screen readers read the count with the label. With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
+   - a thin divider, then the **Explain** button (§2): a round icon button with the bulb. With no bills loaded there is nothing to explain, so it isn't shown (Add bills and the gear menu are);
+   - the **Add bills** button, right after Explain so the two read as a pair: a round icon button (`--ctl` wide and tall, 44 px on touch screens) with a plus, the primary button (solid `--accent`) in every data state, and always named **Add bills** (*Añadir facturas*, #154). Its name is its `aria-label` and shows in a tooltip on hover and keyboard focus, like Explain's. Wherever else the app offers to add bills (the welcome card, Settings → Your data), Add bills is the primary button and comes first in its row; the buttons beside it (Try with example bills, Load example bills) are plain;
+   - the **gear menu**: a gear icon with a small down arrow (up while open). It opens a 300 px menu under it with three rows, each with an icon: **Language** (an EN | ES pill, the current language pressed, the same setting as Settings → Language), **Word guide** (§3) and **Settings** (opens the page; the row is tinted while Settings is open, as is the gear). The menu closes on a choice, Esc or a click outside; switching the language keeps it open. The gear has no border.
 
 **Wording**: the synthetic samples are called **example bills** everywhere the user reads ("Try with example bills", "Load example bills"). "Upload" is avoided: nothing leaves the browser.
 
-There is no language control in the header: the language is set in Settings, and a first visit follows the browser (Spanish when its first language is Spanish, English otherwise).
+The language is set in the gear menu or in Settings, which are one setting; a first visit follows the browser (Spanish when its first language is Spanish, English otherwise). Settings is **Configuración** in Spanish.
 
 **Sizes**: the header is about 52 px tall. The logo mark is 30 px and the active tab's pill is the same height; each tab link still has a 44 px hit area. Controls are 36 px tall with a mouse and 44 px on touch screens (`pointer: coarse`).
 
-**Phones** (760 px and narrower): the header shows the logo and a menu button (three lines, × when open). The menu opens the tabs as a list, then the controls in a row.
+**Phones** (760 px and narrower): the header shows the logo, the data tag and a menu button (three lines, × when open), on one line down to 320 px wide. The tag stays beside the menu button so the screen always says whose data it is, with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*), dot, tooltip and screen-reader text; its tooltip lines up with the header's right edge so it never runs off the screen. The menu doesn't repeat the tag. At 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits; with no bills loaded there is no tag, and the wordmark stays. The menu opens the tabs as a list, then **Explain** and **Add bills** as two 44 px round buttons on the right of one row (no tooltip there: phones have no hover, so their names are in their labels), then the gear menu's rows (Language, Word guide, Settings) as plain rows; the gear itself is not shown. It closes on anything that leaves it: another page, the tab already open, the logo, **Add bills**, **Word guide** or Esc, and keyboard focus goes to the menu button (to the Word guide when that opened).
 
-**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed. Cards have 22 × 26 px padding.
+**Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings, Latest changes) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
+
+**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; "Preview · PR #N" on a pull request's branch), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While there is a release the person hasn't seen, an 8 px accent dot follows the link text (screen readers get "new since your last visit"), and the **tip card** (§6) points at the link.
 
 ---
 
@@ -102,12 +105,12 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | Token | Hex | Use |
 |---|---|---|
 | `--bg` | `#FFFFFF` | Page and cards |
-| `--ink` | `#13202D` | Primary text, active tab, selected switch option, price line |
+| `--ink` | `#13202D` | Primary text, active tab, selected language option, price line |
 | `--ink-2` | `#2C3B49` | Secondary text |
 | `--muted` | `#4A5866` | Labels, axis text, footnotes |
 | `--line` | `#D6DEE5` | Card and header borders |
 | `--line-soft` | `#E3E9EE` | Grid lines, dividers, table rows |
-| `--control` | `#C9D3DC` | Button and switch borders |
+| `--control` | `#C9D3DC` | Button and language-pill borders |
 | `--axis` | `#9AA9B6` | Chart baseline |
 | `--surface-2` | `#F2F5F7` | Subtle fills: bar tracks, callouts, the panel's close button |
 | `--band` | `#EEF2F6` | New-rate-period band, neutral chip |
@@ -115,13 +118,13 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--accent-hover` | `#14406F` | Link hover |
 | `--bar` | `#2F6DB0` | kWh bars (actual) |
 | `--peak` | `#B1701E` | Highest month's bar on the Consumption chart. The first amber (`#D9841A`) blended 20% toward `--ink`, so it reaches 3:1 on `--bg` (4.0:1) and on `--season` (3.6:1) |
-| `--bar-strong` | `#1B4F86` | Highlighted bar (e.g. the peak month) |
 | `--bar-light` | `#9CC0E4` | First tier step |
 | `--cell` | `#DCE8F5` | Actual-reading cells in the timeline |
 | `--est-fill` / `--est-line` | `#FBE3BC` / `#C47612` | Estimated: hatch background / hatch stroke and outline |
 | `--est-fill-hover` | `#EBC289` | Estimated, hovered: hatch background (`--est-line` at 30% over `--est-fill`) |
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
+| `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn) |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
 | `--ok-bg` / `--ok-ink` | `#E5F4EA` / `#1D5E33` | Good-news chips ("Nothing carried over", "Actual", credits) |
@@ -129,9 +132,9 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
 | `--sun` | `#F2B53A` | Logo arc only |
 
-Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
+Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
-**Dark theme**: Settings offers a theme option, but the dark palette is **not designed yet** (`docs/OPEN-QUESTIONS.md` Q19). Until it is, the app ships light only.
+**Light only.** There is no dark palette and no theme control (`docs/OPEN-QUESTIONS.md` Q19).
 
 ### 5.2 Type
 
@@ -173,7 +176,10 @@ Semantic colours (warn, info, ok, est, corr) are separate from the accent. Estim
 | **Case card** | One per event (an estimate → catch-up pair, or a corrected bill): a title, a mini chart, a "×N usual" chip and a cost chip. |
 | **Expander** | Pill button "Show …" / "Hide …" with a chevron and `aria-expanded`. Opens a bordered table card. |
 | **Table** | Mono uppercase headers; numbers right-aligned in tabular figures; text columns left-aligned; status cells use chips. The table scrolls sideways inside its own card. |
-| **Definitions panel** | §3. |
+| **Word guide** | §3. |
+| **Latest changes tag** | A chip (above) with an icon and a label, one per kind of change: **New** (star, info tone), **Improved** (up arrow, ok tone), **Fixed** (check, warn tone), **Removed** (minus, neutral tone). Smaller than a page chip (26 px, 13 px type) and at least 96 px wide so the lines align. |
+| **Latest changes day** | A day's heading over its versions (#185): the date at 22 px, weight 800 (20 px on phones), with the count beside it in muted 14 px (under it on phones), over a 2 px `--line` rule; the versions under it keep their 1 px `--line-soft` rules, minus the first one's. A version's own date line is gone, its number and **Current version** stay in the left column (in one row on phones). The note with the number of versions shown sits right under the page title as plain muted text, 17 px (16 px on phones), no box or icon, 26 px above the first day (20 px on phones); the page has no opening line. |
+| **Tip card** | A white card (`--line` border, `--r-card`, soft shadow) at most 340 px wide, anchored above the footer with a small arrow pointing at the Latest changes link; the arrow follows the link, and on narrow screens the card stays inside the footer while the arrow moves along its edge. Title with the icon of the release's main change in accent, one line of text, a primary **See the latest changes** button, and × in the top-right corner. Shown once the footer is in view; gone, with the dot, once the page is opened or the card closed. |
 
 ---
 
@@ -192,12 +198,12 @@ Shared rules:
 | Chart | Tab | Spec |
 |---|---|---|
 | **Last 24 bills** | Home | Bars of kWh per bill on the left axis. A line of the all-in ¢/kWh on the right axis, drawn in `--ink` with a white halo, with its endpoint dotted and labelled. Bars up to 40 px wide. Hatched estimated bars, a corrected outline, the rate-period boundary, month labels and a year label at each January. |
-| **kWh a day, by month** | Consumption | 12 bars (Jan–Dec), each averaging that calendar month across years, with its value on top. Bars up to 64 px wide. The peak bar is `--peak` (a darker amber, at least 3:1 on the page and on the season band); the Highest tile's figure stays ink. An AC-season band (`--season`) runs Jun–Oct. An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
+| **kWh a day, by month** | Consumption | One bar per bill, oldest on the left and newest on the right, for the latest 24 months at most; a missing bill keeps an empty slot for each month it leaves out. Each bar has its value on top, narrower than the bar: every month gets at least 42 px, so on a phone the chart scrolls further rather than squeezing its bars (24 months are about 1070 px wide). A value too long to fit even so (e.g. 1000.0) is left out when it would touch a neighbour's (the tooltip still shows it), keeping the Highest bar's and the newest bar's. Bars up to 64 px wide. Month labels and a year label under the first bar and each January, as on Home. The Highest tile's bill is `--peak` (a darker amber, at least 3:1 on the page and on the season band), and the legend shows **Highest month** only when that bill is on the chart; the tile's figure stays ink. An AC-season band (`--season`) shades each Jun–Oct stretch shown, labelled when at least three months wide (or the widest one). An estimated bill and its catch-up count as their combined kWh ÷ combined days (`docs/DESIGN.md` §5.2). A dashed benchmark line appears once a cited figure exists. |
 | **First <threshold> kWh vs the rest** | Consumption | One horizontal stacked bar (44 px tall) per rate period, on a shared scale: tier 1 in `--bar-light`, the rest in `--bar`, each labelled in kWh. Beside each bar, one chip: the tier premium ("+0.62¢ above 425 · ≈ $5.47/mo", warn) or "Same price for every kWh" (ok). |
 | **Readings timeline** | Readings | One rounded cell (64 px tall) per bill showing its kWh a day. Actual cells are `--cell`; estimated cells are `--est-fill` with an `--est-line` border and a hatched strip. A curved arrow labelled "caught up" runs from each estimate to the next actual bill, and corrected bills get a dashed outline with a "corrected" label. Month and year labels sit below. |
 | **Catch-up mini bars** | Readings | Two horizontal bars, 20 px tall (the estimate hatched, the catch-up solid) on a shared scale, with a dashed marker at "usual" (the trailing 6-bill mean). |
 
-Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and seasonality charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
+Implementation note: Chart.js (`CLAUDE.md` §2) draws the Home and Consumption charts. The rate-period line and bands, and the AC-season band, come from a small in-repo Chart.js plugin, so no annotation plugin is added. The timeline, the tier bars and the mini bars are plain HTML/CSS.
 
 ---
 
@@ -210,7 +216,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | # | Simple | Detailed |
 |---|---|---|
 | 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh a day" and "¢ per kWh, all-in" beside it; chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
-| 2 | **Flags** row: estimated count · fuel share · rate change (§5.1 rule). | The same flags as full sentences. |
+| 2 | **Flags** row: estimated count · missing months · fuel share (only when it is the biggest piece) · rate change (§5.1 rule). | The same flags as full sentences. |
 | 3 | **Chart card** "Last 24 bills", footnote "1 kWh = a 1,000-watt hair dryer running for 1 hour". | Subtitle, plus two notes: "What is a kWh?" and "Why the shaded area?". |
 | 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. | Same, plus a note that corrected bills show the rebilled amount once. |
 
@@ -220,7 +226,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 |---|---|---|
 | 1 | Eyebrow with the date range and a trend chip ("Rising · last 12 months"). | The average and trend sentences, and the kWh-a-day note. |
 | 2 | **4 stat tiles**: average a month, average a day, highest, lowest (kWh a day, leaving out estimate/catch-up pairs). | 5 tiles (adds the trend), plus a note on the exclusion. |
-| 3 | **Chart card** "kWh a day, by month", footnote "Average of both years · estimates spread evenly · benchmark". | Subtitle naming the peak and the low, and the smoothing note. |
+| 3 | **Chart card** "kWh a day, by month", footnote "One bar per bill, oldest to newest · estimates spread evenly · benchmark" ("One bar per month" when months from a printed history are among the bars, #104). | Subtitle naming the peak and the low, the smoothing note, and a note when older bills are left out. |
 | 4 | **Tier card**: one stacked bar per rate period, each with its chip. | Two comparison cards, one per rate period: stacked bar, a table (kWh, cost, price each) and the premium sentence, then a note that base energy is only part of the price. |
 | 5 | Expander **"Show year over year"**: month, this year, year before, change, note chip. | Adds kWh a day for both years and longer notes. |
 
@@ -242,5 +248,5 @@ When the **latest bill is estimated**, the "Latest reading" tile turns warn, and
 
 - Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
 - Charts and tables scroll sideways inside their own container; the page never scrolls sideways.
-- Use real `<button>` and `<a>` elements. The More detail control is a `role="switch"` button with `aria-checked`; expanders, the definitions button and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
-- Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the switch's slide.
+- Use real `<button>` and `<a>` elements. The Explain control is a button with `aria-pressed`; expanders, the Word guide row, the gear (a disclosure: its rows are ordinary buttons and links, not an ARIA menu) and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
+- Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the Word guide's fade.
