@@ -50,13 +50,20 @@ const ReadingsView = {
       </section>`;
     }
     const s = [];
-    s.push(tHtml(n ? 'read.detailed.count' : 'read.detailed.countNone', { n, total }));
+    // One bill: one sentence about "your only bill", and the latest-bill line below keeps only what it adds (when to
+    // send a reading). More bills: none estimated takes the plural of the number of bills, not of the 0 estimated.
+    const only = total === 1;
+    if (only) s.push(tHtml(n ? 'read.detailed.countOnly' : (unknown ? 'read.detailed.countOnlyUnk' : 'read.detailed.countNone'), { n: 1, total }));
+    else s.push(n ? tHtml('read.detailed.count', { n, total }) : tHtml('read.detailed.countNone', { n: total, total }));
     if (A.pairs.length) s.push(tHtml(cost > 0.005 ? 'read.detailed.cost' : (cost < -0.005 ? 'read.detailed.saved' : 'read.detailed.costNone'),
       { amount: Fmt.money(Math.abs(cost)), n: A.pairs.length }));
     if (A.corrected.length) s.push(tHtml('read.detailed.corrected', { n: A.corrected.length }));
-    if (unknown) s.push(tHtml('read.detailed.unknown', { n: unknown }));
-    const line = latestEst
-      ? `<p class="read-latest tone-warn">${UI.icon('warn')}<span>${tHtml('read.detailed.latestEst', { month: Fmt.monthYear(latest.ym), date: latest.due ? Fmt.date(latest.due) : Fmt.NONE })}</span></p>`
+    if (unknown && !only) s.push(tHtml('read.detailed.unknown', { n: unknown }));
+    const due = latest.due ? Fmt.date(latest.due) : Fmt.NONE;
+    const line = only && !latestEst ? ''
+      : latestEst
+      ? `<p class="read-latest tone-warn">${UI.icon('warn')}<span>${only ? tHtml('read.detailed.sendBy', { date: due })
+        : tHtml('read.detailed.latestEst', { month: Fmt.monthYear(latest.ym), date: due })}</span></p>`
       : latest.readingType === 'actual'
         ? `<p class="read-latest tone-ok">${UI.icon('ok')}<span>${tHtml('read.detailed.latestOk', { month: Fmt.monthYear(latest.ym) })}</span></p>`
         : `<p class="read-latest tone-info">${UI.icon('info')}<span>${tHtml('read.detailed.latestUnk', { month: Fmt.monthYear(latest.ym) })}</span></p>`;
