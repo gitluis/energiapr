@@ -2413,6 +2413,17 @@ def main():
                         fails.append(f"{w} the magnifier is missing or the field shows before it is clicked")
                     if page.get_attribute("#defs-search-btn", "aria-label") != {"en": "Search", "es": "Buscar"}[lang]:
                         fails.append(f"{w} the magnifier is labelled {page.get_attribute('#defs-search-btn', 'aria-label')!r}")
+                    # the magnifier and the × are plain icons: no circle at rest, a light grey one on hover (desktop)
+                    bg = "(s) => getComputedStyle(document.querySelector(s)).backgroundColor"
+                    for sel in ("#defs-search-btn", "#defs-close"):
+                        if page.evaluate(bg, sel) not in ("rgba(0, 0, 0, 0)", "transparent"):
+                            fails.append(f"{w} {sel} has a circle at rest ({page.evaluate(bg, sel)})")
+                        if size == "desktop":
+                            page.hover(sel)
+                            if page.evaluate(bg, sel) != "rgb(242, 245, 247)":
+                                fails.append(f"{w} {sel} is not light grey on hover ({page.evaluate(bg, sel)})")
+                    if size == "desktop":
+                        page.mouse.move(5, 5)
                     page.click("#defs-search-btn")
                     if page.is_hidden("#defs-q") or page.get_attribute("#defs-search-btn", "aria-pressed") != "true":
                         fails.append(f"{w} the field did not open")

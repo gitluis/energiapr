@@ -595,9 +595,9 @@ const UI = {
     const on = UI._defsSearch;
     p.innerHTML = `<div class="panel-head"><div class="panel-title"><h2 id="defs-title">${escapeHtml(t('defs.title'))}</h2>
         <span class="panel-tools">
-          <button type="button" class="defs-search-btn" id="defs-search-btn" aria-pressed="${on}" aria-controls="defs-search"
+          <button type="button" class="panel-icon" id="defs-search-btn" aria-pressed="${on}" aria-controls="defs-search"
             aria-label="${escapeAttr(t('defs.search'))}">${UI.icon('search')}<span class="tag-tip" aria-hidden="true">${escapeHtml(t('defs.search'))}</span></button>
-          <button type="button" class="icon-btn round soft" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">×</button>
+          <button type="button" class="panel-icon" id="defs-close" aria-label="${escapeAttr(t('defs.close'))}">${UI.icon('close')}</button>
         </span></div>
         <div class="defs-search" id="defs-search"${on ? '' : ' hidden'}>
           <label class="defs-field">${UI.icon('search')}

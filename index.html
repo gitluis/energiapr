@@ -394,21 +394,21 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .panel-head { flex-direction: column; align-items: stretch; gap: 4px; }   /* title row, then the search field when it's open */
 .panel-tools { display: inline-flex; align-items: center; gap: 6px; }
-/* Word guide search (#191): a plain magnifier, no circle until hover; blue while the search is open */
-.defs-search-btn {
+/* Word guide head (#191): the magnifier and the × are plain icons, with a grey circle only on hover; the magnifier is blue while the search is open */
+.panel-icon {
   position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--ctl); height: var(--ctl);
   padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); cursor: pointer;
 }
-.defs-search-btn .ico { width: 20px; height: 20px; }
-.defs-search-btn[aria-pressed="true"] { color: var(--accent); }
+.panel-icon .ico { width: 20px; height: 20px; }
+.panel-icon[aria-pressed="true"] { color: var(--accent); }
 @media (hover: hover) {
-  .defs-search-btn:hover { background: var(--surface-2); color: var(--ink); }
-  .defs-search-btn[aria-pressed="true"]:hover { background: var(--info-bg); color: var(--accent); }
-  .defs-search-btn[aria-pressed="false"]:hover .tag-tip { display: block; }
+  .panel-icon:hover { background: var(--surface-2); color: var(--ink); }
+  .panel-icon[aria-pressed="true"]:hover { background: var(--info-bg); color: var(--accent); }
+  .panel-icon[aria-pressed="false"]:hover .tag-tip { display: block; }
 }
-.defs-search-btn:active { background: var(--surface-2); }
-.defs-search-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.defs-search-btn .tag-tip { left: 50%; transform: translateX(-50%); }
+.panel-icon:active { background: var(--surface-2); }
+.panel-icon:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.panel-icon .tag-tip { left: 50%; transform: translateX(-50%); }
 .defs-search { padding: 4px 0 6px; }
 .defs-field {
   display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 12px;
