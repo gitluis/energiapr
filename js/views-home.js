@@ -148,13 +148,20 @@ const HomeView = {
   },
 
   /* ---------- 3. Last 24 bills ---------- */
-  chartRows(A) { return A.rows.slice(-24); },
+  /** Bills plus the months known only from a bill's printed history (#104), by month, the latest 24. */
+  chartRows(A) {
+    const all = A.rows.concat((A.history ? A.history.months : []).map(m => Calc.historyRow(m)));
+    all.sort((a, b) => (a.ym < b.ym ? -1 : (a.ym > b.ym ? 1 : (!a.history === !b.history ? 0 : (a.history ? -1 : 1)))));   // ties keep the bills' order
+    return all.slice(-24);
+  },
 
   chartCard(A) {
     const rows = HomeView.chartRows(A);
     const r = A.latest;
     const marks = ChartKit.periodMarks(A, rows);   // the same rate-change marks drawChart draws
     const legend = [{ label: t('home.legend.kwh'), kind: 'bar' }];
+    const hist = rows.filter(x => x.history);
+    if (hist.length) legend.push({ label: t('status.history'), kind: 'light' });
     if (rows.some(x => x.readingType === 'estimated')) legend.push({ label: t('status.estimated'), kind: 'est' });
     if (rows.some(x => x.corrected)) legend.push({ label: t('status.corrected'), kind: 'corr' });
     legend.push({ label: t('home.legend.price'), kind: 'line' });
@@ -169,13 +176,14 @@ const HomeView = {
       // Bills the user edited (#79): the chart uses their figures, and says so.
       const edited = rows.filter(x => x.edited).length;
       if (edited) notes += `<div class="note"><p>${escapeHtml(t('edit.chartNote', { n: edited }))}</p></div>`;
+      if (hist.length) notes += UI.historyNote(A, hist);
     }
     return UI.card({
-      title: t('home.chart.title', { n: rows.length }),
+      title: t('home.chart.title', { n: rows.length - hist.length }),
       subtitle: isDetailed() ? escapeHtml(t('home.chart.sub')) : '',
       legend,
-      bodyHtml: UI.chartBox('home-chart', t('home.chart.aria', { n: rows.length, kwh: Fmt.num(r.kwh), cents: Fmt.cents(r.allIn) }), 380),
-      footnote: isDetailed() ? '' : escapeHtml(t('home.simple.chart.footnote')),
+      bodyHtml: UI.chartBox('home-chart', t('home.chart.aria', { n: rows.length - hist.length, kwh: Fmt.num(r.kwh), cents: Fmt.cents(r.allIn) }), 380),
+      footnote: isDetailed() ? '' : escapeHtml(hist.length ? t('home.simple.chart.footnote') + ' · ' + t('history.foot', { n: hist.length }) : t('home.simple.chart.footnote')),
       notesHtml: notes
     });
   },
@@ -188,6 +196,9 @@ const HomeView = {
     const hatchHover = rows.some(r => r.readingType === 'estimated') ? ChartKit.hatch(true) : null;
     const bar = ChartKit.css('--bar');
     const barHover = ChartKit.hoverColor(bar);
+    const light = ChartKit.css('--bar-light');
+    const lightHover = ChartKit.hoverColor(light);
+    const fill = (r, est, usual, lt) => (r.readingType === 'estimated' ? est : (r.history ? lt : usual));
     const estLine = ChartKit.css('--est-line');
     const yms = rows.map(r => r.ym);
     const marks = ChartKit.periodMarks(A, rows);
@@ -200,8 +211,8 @@ const HomeView = {
         datasets: [
           {
             type: 'bar', label: t('home.legend.kwh'), data: rows.map(r => r.kwh), yAxisID: 'y', order: 3,
-            backgroundColor: rows.map(r => (r.readingType === 'estimated' ? hatch : bar)),
-            hoverBackgroundColor: rows.map(r => (r.readingType === 'estimated' ? hatchHover : barHover)),
+            backgroundColor: rows.map(r => fill(r, hatch, bar, light)),
+            hoverBackgroundColor: rows.map(r => fill(r, hatchHover, barHover, lightHover)),
             borderColor: rows.map(r => (r.readingType === 'estimated' ? estLine : bar)),
             borderWidth: rows.map(r => (r.readingType === 'estimated' ? 1.5 : 0)),
             borderRadius: 4, maxBarThickness: 40, categoryPercentage: 0.72
@@ -234,7 +245,7 @@ const HomeView = {
             callbacks: {
               title: items => Fmt.monthYear(yms[items[0].dataIndex]),
               label: item => item.datasetIndex === 0
-                ? ' ' + Fmt.num(item.raw) + ' ' + t('unit.kwh') + (rows[item.dataIndex].readingType === 'estimated' ? ' · ' + t('status.estimated') : '') + (rows[item.dataIndex].corrected ? ' · ' + t('status.corrected') : '')
+                ? ' ' + Fmt.num(item.raw) + ' ' + t('unit.kwh') + (rows[item.dataIndex].readingType === 'estimated' ? ' · ' + t('status.estimated') : '') + (rows[item.dataIndex].corrected ? ' · ' + t('status.corrected') : '') + (rows[item.dataIndex].history ? ' · ' + t('status.history') : '')
                 : ' ' + Fmt.num(item.raw, 1) + '¢ ' + t('home.perKwh')
             }
           },

@@ -9,7 +9,7 @@ const State = {
   bills: [],          // raw bill records as imported (immutable, DESIGN.md §4)
   billOverrides: {},  // the user's edits by bill id: { path: value } (Calc.applyEdits); replaced, never mutated, on change
   source: null,       // 'sample' | 'user' | null
-  salt: null,         // account-key salt (js/fingerprint.js); null until an account number is seen
+  salt: null,         // account-key salt (js/bill-hash.js); null until an account number is seen
   loaded: false,      // true once stored bills have been read
   lang: 'en',
   detailLevel: 'simple',
@@ -162,6 +162,13 @@ const Fmt = {
   date(iso) {
     return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Fmt._d(iso)).replace('.', '');
   },
+  /** "Nov 14, 2026" in both languages (ES "Ene 5, 2026"): a date that stands alone, like a version's on Latest changes. */
+  dateMDY(iso) {
+    const parts = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatToParts(Fmt._d(iso));
+    const get = type => (parts.find(x => x.type === type) || {}).value || '';
+    const m = get('month').replace('.', '').slice(0, 3);   // MMM: "Sept" becomes "Sep"
+    return `${m.charAt(0).toUpperCase()}${m.slice(1)} ${get('day')}, ${get('year')}`;
+  },
   year(iso) { return iso.slice(0, 4); }
 };
 
@@ -183,3 +190,7 @@ function setDetailLevel(level) {
   Bus.emit('settings');
 }
 function appVersion() { return document.documentElement.getAttribute('data-version') || ''; }
+/** The open pull request's number while testing its branch (#121); empty on master. Set by /draft-pr, cleared by the version commit. */
+function appPr() { const n = document.documentElement.getAttribute('data-pr') || ''; return /^\d+$/.test(n) ? n : ''; }
+/** "EnergíaPR v0.7.15" on master; "Preview · PR #N" alone on a pull request's branch (#144), since its version is set only before merging. */
+function appLabel() { const pr = appPr(); return pr ? t('shell.preview', { n: pr }) : 'EnergíaPR v' + appVersion(); }

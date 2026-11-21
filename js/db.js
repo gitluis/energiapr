@@ -2,7 +2,7 @@
  * IndexedDB (utility_bills_db) holds the bills; localStorage mirrors them as a fallback for
  * browsers where IndexedDB is blocked. Everything here is async and is called from handlers
  * or from init, never from inside a registerView callback (CLAUDE.md §5).
- * Clear everything = DB.clearAll(): it must cover every place that stores data (CLAUDE.md §7).
+ * Erase data = DB.clearAll(): it must cover every place that stores data (CLAUDE.md §7).
  * Every tab lets go of the database when another tab deletes it, so the delete isn't blocked,
  * and emits Bus 'db-deleted' so that tab can show the cleared state instead of keeping the old bills.
  */
@@ -66,7 +66,7 @@ const DB = {
   },
 
   /**
-   * Replaces the stored bills. salt is the account-key salt (js/fingerprint.js), null until an
+   * Replaces the stored bills. salt is the account-key salt (js/bill-hash.js), null until an
    * account number has been seen. overrides: the user's edits by bill id (State.billOverrides), kept apart from the
    * bills as read. Resolves { ok, persisted } — persisted is false if neither store worked.
    */

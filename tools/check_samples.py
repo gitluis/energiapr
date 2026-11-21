@@ -55,5 +55,17 @@ for b in bills:
     f = ROOT / "samples" / "bills" / (b["period"]["end"][:7] + ".json")
     check(f.exists() and json.loads(f.read_text(encoding="utf-8")) == b, f"{bid}: per-file copy differs")
 
-print(f"{len(bills)} bills checked, {bad} failures")
+# Example PDFs (#64): exactly one per bill, each byte for byte what tools/samplepdf.py writes, so nothing
+# else (a real bill above all) can sit in samples/pdf/ unnoticed.
+sys.path.insert(0, str(ROOT / "tools"))
+import samplepdf
+want = {samplepdf.name_of(b): b for b in bills}
+have = {p.name for p in samplepdf.PDF_DIR.glob("*")} if samplepdf.PDF_DIR.exists() else set()
+for extra in sorted(have - set(want)):
+    check(False, f"samples/pdf/{extra}: not an example PDF the generator writes")
+for name, b in want.items():
+    f = samplepdf.PDF_DIR / name
+    check(f.exists() and f.read_bytes() == samplepdf.build(b), f"samples/pdf/{name}: missing or differs from the generator")
+
+print(f"{len(bills)} bills and {len(want)} example PDFs checked, {bad} failures")
 sys.exit(1 if bad else 0)
