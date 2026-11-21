@@ -65,7 +65,7 @@ Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the 
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | A first visit opens in Spanish when the browser's first language is Spanish, in English otherwise (`browserLang()` in `js/core.js`); the choice made in the header's gear menu or in Settings is saved and wins after that. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-production.yml` publishes `master` on every merge, but only the app files (`tools/collect_app_files.sh`, `CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. Live at **mienergiapr.com** since 2026-11-19; the repository variable `DEPLOY_PRODUCTION` switches the deploy on or off (`README.md`, Hosting). The same merge publishes the same files to **staging**, dev.mienergiapr.com (Cloudflare Pages, always behind its own Cloudflare Access sign-in, #183), through `.github/workflows/deploy-staging.yml`, switched by `DEPLOY_STAGING`. The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-production.yml` publishes `master` on every merge, but only the app files (`tools/collect_app_files.sh`, `CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. Live at **mienergiapr.com** since 2026-11-19; the repository variable `DEPLOY_PRODUCTION` switches the deploy on or off (`README.md`, Hosting). **Staging** (#183, `.github/workflows/deploy-staging.yml`, switched by `DEPLOY_STAGING`): every push that changes app files on an open pull request publishes its preview to `pr-<N>.energiapr-staging.pages.dev` (Cloudflare Pages), its footer reading "Staging · Showing PR #N · commit abc1234"; dev.mienergiapr.com is a picker of those previews. All of it always sits behind its own Cloudflare Access sign-in; nothing from `master` goes there. The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -87,7 +87,7 @@ energiapr/
 │   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
 │   └── workflows/
 │       ├── deploy-production.yml ← Publishes the app files to production (GitHub Pages) on each merge to `master` (§2)
-│       ├── deploy-staging.yml ← Publishes the same files to staging, dev.mienergiapr.com (Cloudflare Pages), on each merge (§2)
+│       ├── deploy-staging.yml ← Staging (§2): a preview of each open PR that changes the app, and the dev.mienergiapr.com picker (Cloudflare Pages)
 │       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs (§0)
@@ -119,6 +119,7 @@ energiapr/
 │   ├── check_history_local.js ← Node + a local pdfjs-dist: the page-4 history parser on the owner's own bills, pass/fail only (never run in CI, never on committed files)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (PDF only)
 │   ├── collect_app_files.sh ← Copies the app files for a deploy (both deploy workflows; `--release` refuses a draft version or a PR number)
+│   ├── make_staging_picker.py ← Writes the dev.mienergiapr.com picker page from the open PRs (run by `deploy-staging.yml`)
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 └── js/

@@ -8,12 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## YYYY-MM-DD · #N
 
 ### Technical
-- **Staging site at dev.mienergiapr.com** (`.github/workflows/deploy-staging.yml`, #183): every merge to `master` also publishes the app files to a Cloudflare Pages project (`energiapr-staging`) that always sits behind its own Cloudflare Access sign-in, so `master` can be tested in a real browser without a local checkout, and staging stays locked when production goes public. It runs alongside the production deploy and tagging, independent of both; sends `X-Robots-Tag: noindex, nofollow`; and runs only while the repository variable `DEPLOY_STAGING` is `true`. The action that uploads it is pinned to a commit, like the others.
+- **Staging previews of every pull request** (`.github/workflows/deploy-staging.yml`, #183): each push that changes app files on an open pull request (drafts included) publishes it to `pr-<N>.energiapr-staging.pages.dev`, a Cloudflare Pages project behind its own Cloudflare Access sign-in, with the commit written into the uploaded `index.html` (`data-commit`) for the footer; a push that changes no app files deploys nothing. **dev.mienergiapr.com** is a picker of those previews (`tools/make_staging_picker.py`), rebuilt only when the list of open pull requests changes. Nothing from `master` goes to staging. Every response sends `X-Robots-Tag: noindex, nofollow`; runs only while the repository variable `DEPLOY_STAGING` is `true`; the action that uploads is pinned to a commit, like the others.
 - **Production gets production names** (#183): `.github/workflows/deploy-pages.yml` → `deploy-production.yml` (shown as **Deploy to Production**), its switch `DEPLOY_PAGES` → `DEPLOY_PRODUCTION`, its concurrency group `pages` → `production`. The `github-pages` environment keeps its name. What it publishes and when are unchanged.
 - **One list of app files** (`tools/collect_app_files.sh`, #183): the copy steps and the guard against a draft version or a leftover pull request number moved out of the production workflow into a script both deploys use, so the two sites can never publish different files. Checked to copy the same files as before, and to refuse `X.Y.Z` and a `data-pr` number.
 
 ### Docs
-- `README.md` (Hosting: production's new names, a **Staging** section and its one-time setup), `CLAUDE.md` §2 and §3, `CONTRIBUTING.md` §7 (App files), `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q9).
+- `README.md` (Hosting: production's new names, a **Staging** section and its one-time setup), `CLAUDE.md` §2 and §3, `CONTRIBUTING.md` §7 (App files), `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q9). New `tools/make_staging_picker.py`.
 
 ---
 
