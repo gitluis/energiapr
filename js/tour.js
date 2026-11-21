@@ -1,4 +1,4 @@
-/* EnergíaPR — tour.js: first-visit tips (#157, DESIGN.md §5.5, VISUAL-DESIGN.md §4).
+/* EnergíaPR — tour.js: first-visit tips (#157, DESIGN.md §5.6, VISUAL-DESIGN.md §4).
  * One card per control: Add bills, Explain, the data tag, the gear menu. A card shows only when its control can be on screen,
  * so a first visit (the welcome screen, no bills yet) shows Add bills and the gear, and the first time bills are on screen
  * the tour picks up with Explain and the data tag. A visit that already has bills sees all four at once.

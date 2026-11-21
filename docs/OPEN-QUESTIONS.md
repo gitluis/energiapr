@@ -7,7 +7,7 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | # | Question | Decision |
 |---|---|---|
 | Q1 | How do bills get in? | **PDF upload parsed in-browser with pdf.js + editable review card** before saving. No OCR in v1. _Owner, 2026-11-09 (#63): PDFs only. The `.json` import and Export (.json) are removed; a file that isn't a PDF is named and turned away._ |
-| Q2 | Synthetic sample PDFs? | **No.** Owner tests the parser locally against his own bills (never committed). JSON samples only. |
+| Q2 | Synthetic sample PDFs? | **Yes, as example PDFs** (owner, 2026-11-09, #64; was "No, JSON samples only"): the 24 example bills also exist as watermarked synthetic PDFs in `samples/pdf/`, so people can try Add your bills without a bill of their own now that `.json` import is gone (#63). "Try with example bills" still loads `samples/bills.json`. The owner still tests the parser locally against his own bills (never committed). |
 | Q3 | Fuel-check framing | **Keep "Fuel Check"** with explicit "what this can / cannot prove" copy. |
 | Q4 | Market series | No preference, so the recommendation applies: **Brent, WTI, No. 6 residual, No. 2 diesel, Henry Hub**, plus **coal (off by default)**. EIA monthly, ~36 months, committed with provenance. |
 | Q5 | Implied fuel cost band | **Include**, labelled "Estimate", with every assumption visible and editable. |
@@ -36,8 +36,8 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 
 | # | Question | Decision |
 |---|---|---|
-| Q22 | Header, width and chart room | **Revises Q17 and Q18; the level control, the definitions button and the data tag's marker revised again 2026-11-17 (below).** Page 1400 px wide. Compact header: active-tab pill as tall as the logo; the level control is an on/off switch labelled **More detail** ("Más detalle"), so the default view has no name and Detailed is an extra; the definitions button is a book icon beside Settings; the sample banner is gone: the header carries a data tag (**Example bills**, amber dot / **Your bills**, green dot; the count on hover) and an **Add bills** button that becomes **Add more bills** once the user's own bills are loaded; the samples are called "example bills" in all visible text; a menu button on phones; tabs are icon + name, the active one collapsing to its icon; the highest month on Consumption is amber. Charts on Home, Consumption and Readings get more room, and the "New rates" legend swatch is redrawn. Recorded in `docs/VISUAL-DESIGN.md` §4 and §7. |
-| Q23 | Where is the language set, and what is the default? | **In the header's gear menu and in Settings** (revised 2026-11-17, below; was "In Settings only, no header toggle"). **A first visit follows the browser**: Spanish when its first language is Spanish, English otherwise. A saved choice wins afterwards; Erase data goes back to the browser's language. |
+| Q22 | Header, width and chart room | **Revises Q17 and Q18; the level control, the definitions button and the data tag's marker revised again 2026-11-17, and Add bills 2026-11-19 (below).** Page 1400 px wide. Compact header: active-tab pill as tall as the logo; the level control is an on/off switch labelled **More detail** ("Más detalle"), so the default view has no name and Detailed is an extra; the definitions button is a book icon beside Settings; the sample banner is gone: the header carries a data tag (**Example bills**, amber dot / **Your bills**, green dot; the count on hover) and an **Add bills** button that becomes **Add more bills** once the user's own bills are loaded; the samples are called "example bills" in all visible text; a menu button on phones; tabs are icon + name, the active one collapsing to its icon; the highest month on Consumption is amber. Charts on Home, Consumption and Readings get more room, and the "New rates" legend swatch is redrawn. Recorded in `docs/VISUAL-DESIGN.md` §4 and §7. |
+| Q23 | Where is the language set, and what is the default? | **In the header's gear menu and in Settings** (revised 2026-11-17, below; was "In Settings only, no header toggle"). **A first visit follows the browser**: Spanish when its first language is Spanish, English otherwise. A saved choice wins afterwards; Erase data deletes it and the next visit goes back to the browser's language (the tab keeps the language in use until then: revised 2026-11-20, below). |
 
 ## Decided — 2026-11-06 (owner, in chat)
 
@@ -60,6 +60,18 @@ Decisions are recorded here with date and source, then folded into `docs/DESIGN.
 | — | Where the language, the definitions and Settings live (revises Q22 and Q23) | One **gear menu** in the header: **Language** (EN \| ES, the same setting as Settings → Language), **Word guide** and **Settings**. The book button leaves the header. Closes on a choice, Esc or a click outside. On phones the rows sit at the end of the open menu. Chosen over an EN \| ES pill in the header (dropped) and over folding Explain into the menu too (people wouldn't find it). First-visit rule unchanged. Spanish for Settings is **Configuración** (was "Ajustes"). #122. |
 | — | The definitions panel | Titled **Word guide** ("Guía de palabras"; was "What the words mean"), to match its menu row; "Bill terms" and "Glossary" were considered. A click outside closes it with a short fade. #127. |
 | — | The data tag | Example bills get an **orange ring** instead of the filled amber dot; Your bills keep the green dot. The tag is as tall as the buttons. #126. |
+
+## Decided — 2026-11-19 (owner, in chat, after design review on a Claude Design canvas)
+
+| # | Question | Decision |
+|---|---|---|
+| — | Add bills (revises Q22) | **Add bills is the primary (solid blue) button in every data state** and always reads **Add bills** ("Añadir facturas"); the outlined **Add more bills** is dropped. Wherever else the app offers it (the welcome card, Settings → Your data), Add bills is the primary button and comes first in its row, with the buttons beside it plain. Canvas *EnergíaPR header: round Add bills and Explain*, page *Add bills always blue*. #154. |
+
+## Decided — 2026-11-20 (owner, in chat, during the review of #43)
+
+| # | Question | Decision |
+|---|---|---|
+| — | The language after Erase data (revises Q23) | **The page stays in the language in use**, held in memory only: Erase data still deletes the saved language, so the next visit opens in the browser's language. The "data erased" message is in that language too, so the page doesn't switch under it. Replaces "Erase data goes back to the browser's language" and #89's "the page then goes back to English". Explain still goes back to off. |
 
 ## Still open
 

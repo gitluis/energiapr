@@ -1,7 +1,8 @@
 /* EnergíaPR — views-import.js: the review page for bills read from PDFs (DESIGN.md §3.2, Q1).
- * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Save".
+ * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Add N bills".
  * Drafts live only in memory here (ImportView.drafts); "Erase data" empties them (js/views-settings.js).
  * Opened by the flow (#/import), not a tab. Reuses the visual system (cards, chips, flags, table).
+ * Add / Cancel sit in a bar pinned to the bottom with one note on what Add keeps, the same at both levels (#78).
  */
 'use strict';
 
@@ -15,9 +16,12 @@ registerView('import', {
     return `<h2 class="settings-title">${escapeHtml(t('import.title', { n: n || V.drafts.length }))}</h2>
       <p class="muted imp-intro">${escapeHtml(tl('import', 'intro'))}</p>
       <div class="imp">${V.drafts.map((d, i) => V.card(d, i)).join('')}</div>
-      <div class="btn-row imp-actions">
-        <button type="button" class="btn primary" data-action="save"${n ? '' : ' disabled'}>${escapeHtml(t('import.save', { n }))}</button>
-        <button type="button" class="btn" data-action="cancel">${escapeHtml(t('import.cancel'))}</button>
+      <div class="imp-actions">
+        <div class="flag tone-info imp-stored">${UI.icon('lock')}<span>${escapeHtml(t('import.storedNote'))}</span></div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" data-action="save"${n ? '' : ' disabled'}>${escapeHtml(t('import.save', { n }))}</button>
+          <button type="button" class="btn" data-action="cancel">${escapeHtml(t('import.cancel'))}</button>
+        </div>
       </div>`;
   },
   after(A, root) { ImportView.wire(root); }
