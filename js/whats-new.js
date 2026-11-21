@@ -24,6 +24,13 @@ const WhatsNew = {
       ]
     },
     {
+      version: '0.11.3', date: '2026-11-20',
+      summary: { tag: 'fixed', en: 'The + on Add bills is centred on its words, at any zoom.', es: 'El + de Añadir facturas queda centrado con sus palabras, con cualquier zoom.' },
+      lines: [
+        { tag: 'fixed', en: 'The **+** on **Add bills** sat a little off its words on the welcome card, and on both buttons when zoomed in. It is now centred, from normal size up to 500 %.', es: 'El **+** de **Añadir facturas** quedaba un poco desalineado con sus palabras en la bienvenida, y en ambos botones al ampliar. Ahora queda centrado, desde el tamaño normal hasta 500 %.' }
+      ]
+    },
+    {
       version: '0.11.2', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
       lines: [

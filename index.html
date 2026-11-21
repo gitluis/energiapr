@@ -267,8 +267,11 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-dark); }
 /* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
-   Raised 1px so it centres on the label's capitals (#169) */
-.btn.primary .ico { width: 13px; height: 13px; stroke-width: 4; position: relative; top: -1px; }
+   It sits inside the label's own line (.btn-label), aligned to the text's baseline, so the plus and the letters round to
+   screen pixels together wherever the button lands, in any language, width or zoom (#169, #175). vertical-align raises its
+   bottom from the baseline: half the capitals' height (0.668em in Atkinson Hyperlegible Next) less half the plus's 13px,
+   which centres it on the capitals; the extra 0.25px evens out the rounding at 100–150 % zoom. */
+.btn-label .ico { display: inline-block; width: 13px; height: 13px; stroke-width: 4; vertical-align: calc(0.334em - 6.25px); margin-right: 8px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ===== Cards (VISUAL-DESIGN.md §6) ===== */

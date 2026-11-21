@@ -58,7 +58,7 @@ const SettingsView = {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
       <div class="btn-row">
-        <button type="button" class="btn primary" data-action="import"${busy}>${UI.icon('plus')}${escapeHtml(t('set.data.import'))}</button>
+        <button type="button" class="btn primary" data-action="import"${busy}><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('set.data.import'))}</span></button>
         ${n ? '' : `<button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>`}
         <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
       </div>

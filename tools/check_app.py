@@ -2026,16 +2026,162 @@ def check_bar_labels(got, tag, fails, all_shown=True):
         fails.append(f"{tag} every bar labelled: expected some left out")
 
 
-# the plus on a full-size Add bills: its centre against the label's line box, in px (#169; was ≈ +1.9, the plus sat low)
-PLUS_OFFSET = """s => { const b = document.querySelector(s), i = b.querySelector('.ico').getBoundingClientRect();
-    const r = document.createRange(); r.selectNodeContents(b.lastChild); const t = r.getBoundingClientRect();
-    return (i.top + i.height / 2) - (t.top + t.height / 2); }"""
+def png_pixels(data):
+    """Decodes an 8-bit RGB or RGBA PNG (what Playwright's screenshots are) into (width, height, rows of (r, g, b))."""
+    import struct
+    import zlib
+    pos, idat = 8, b""
+    while pos < len(data):
+        n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, colour = struct.unpack(">IIBB", chunk[:10])
+        elif kind == b"IDAT":
+            idat += chunk
+        pos += 12 + n
+    assert depth == 8 and colour in (2, 6), f"unexpected PNG: depth {depth}, colour type {colour}"
+    bpp = 3 if colour == 2 else 4
+    raw, stride, rows, prev = zlib.decompress(idat), w * bpp, [], bytearray(w * bpp)
+    for y in range(h):
+        f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b, c = prev[i], prev[i - bpp] if i >= bpp else 0
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append([tuple(line[x * bpp:x * bpp + 3]) for x in range(w)])
+        prev = line
+    return w, h, rows
+
+
+def plus_offset(page, sel):
+    """The plus's ink centre minus the first capital's ink centre, in device pixels (+ is low; #169, #175).
+    Measured on the rendered pixels: the white ink inside the blue button, split into runs of columns,
+    the first run being the plus and the second the label's first letter (A in both languages). Each run's
+    top and bottom edges count anti-aliased rows by how much ink they hold, so the result is sub-pixel."""
+    w, h, px = png_pixels(page.locator(sel).screenshot())
+    x0, x1, y0, y1 = h // 4, w - h // 4, int(h * .15), int(h * .85)   # keep clear of the rounded ends
+    bg = px[y0][x0][1]                                                 # the button's blue, green channel
+    cover = lambda x, y: max(0.0, min(1.0, (px[y][x][1] - bg) / (255 - bg)))
+    cols = [x for x in range(x0, x1) if any(cover(x, y) > .1 for y in range(y0, y1))]
+    runs, start = [], cols[0] if cols else None
+    for a, b in zip(cols, cols[1:] + [None]):
+        if b is None or b > a + 1:
+            runs.append((start, a))
+            start = b
+    if len(runs) < 2:
+        return None                                                     # no plus and letter to compare: the caller fails
+    def centre(run):
+        row = [max(cover(x, y) for x in range(run[0], run[1] + 1)) for y in range(y0, y1)]
+        ys = [i for i, c in enumerate(row) if c > .1]
+        top, bottom = ys[0] + 1 - row[ys[0]], ys[-1] + row[ys[-1]]
+        return (top + bottom) / 2
+    return centre(runs[0]) - centre(runs[1])
+
+
+def label_baseline(page, btn):
+    """Where a button's first letter sits on its line, in page px: the bottom edge of its ink, sub-pixel (#175).
+    The first run of ink columns after the icon, if the button has one. Ink is measured against the button's own
+    background and scaled by the strongest ink in it, so white, dark and red labels compare alike."""
+    w, h, px = png_pixels(btn.screenshot())
+    x0, x1, y0, y1 = h // 4, w - h // 4, int(h * .15), int(h * .85)
+    bg = px[y0][x0]
+    dist = lambda x, y: sum(abs(px[y][x][i] - bg[i]) for i in range(3))
+    full = max(dist(x, y) for x in range(x0, x1) for y in range(y0, y1)) or 1
+    cover = lambda x, y: min(1.0, dist(x, y) / full)
+    cols = [x for x in range(x0, x1) if any(cover(x, y) > .1 for y in range(y0, y1))]
+    runs, start = [], cols[0] if cols else None
+    for a, b in zip(cols, cols[1:] + [None]):
+        if b is None or b > a + 1:
+            runs.append((start, a))
+            start = b
+    first = 1 if btn.locator(".ico").count() else 0
+    if len(runs) <= first:
+        return None                                                     # no label ink found: the caller fails
+    run = runs[first]
+    row = [max(cover(x, y) for x in range(run[0], run[1] + 1)) for y in range(y0, y1)]
+    last = max(i for i, c in enumerate(row) if c > .1)
+    return btn.bounding_box()["y"] + y0 + last + row[last]
+
+
+def check_row_baselines(page, sel, tag, fails):
+    """Buttons side by side in a row put their labels on the same line (#175): Add bills is neither higher nor lower
+    than the buttons next to it. Buttons that wrapped onto another line are compared only with their own line."""
+    lines = {}
+    for btn in page.locator(f"{sel} .btn").all():
+        label, base = btn.inner_text().strip(), label_baseline(page, btn)
+        if base is None:
+            fails.append(f"{tag} no label ink found on the {label!r} button")
+            return
+        lines.setdefault(round(btn.bounding_box()["y"]), []).append((label, base))
+    for found in lines.values():
+        if len(found) > 1 and max(b for _, b in found) - min(b for _, b in found) > 0.5:
+            fails.append(f"{tag} button labels in a row don't sit on one line: " + ", ".join(f"{l} {b - found[0][1]:+.2f} px" for l, b in found))
 
 
 def check_plus_centred(page, sel, tag, fails):
-    off = page.evaluate(PLUS_OFFSET, sel)
-    if abs(off) > 0.75:
-        fails.append(f"{tag} the plus on Add bills sits {off:+.1f} px off its label's centre (#169)")
+    off = plus_offset(page, sel)
+    if off is None:
+        fails.append(f"{tag} the plus or the label on Add bills has no ink to measure (#175)")
+    elif abs(off) > PLUS_TOLERANCE:
+        fails.append(f"{tag} the plus on Add bills sits {off:+.1f} device px off the centre of its label's capitals (#175)")
+
+
+PLUS_ZOOMS = (1, 1.25, 1.5, 1.75, 2, 3, 5)   # browser zoom, 100 % to 500 % (#175)
+PLUS_TOLERANCE = 0.7   # CSS px: the plus and the letters each round to a screen pixel, so up to about half of one either way
+
+
+def check_plus_zoom(browser, args, base, fails):
+    """The plus on Add bills, on the welcome card and in Settings, at browser zoom from 100 % to 500 %, in English and
+    Spanish, at desktop and phone width (#175): its ink centred on the label's capitals within PLUS_TOLERANCE.
+    Zoom is CSS `zoom` on a 1x page, which rounds to screen pixels the way browser zoom does (device-scale emulation
+    keeps rounding to the 100 % grid). The plus sits in the label's line (.btn-label), so where each language and
+    width puts the button doesn't matter; checking both is what catches it if that ever changes."""
+    errors = []
+    for z in PLUS_ZOOMS:
+        for lang in ("en", "es"):
+            for width in (1280, 390):
+                tag = f"[zoom {z:g}× {lang} {width}px"
+                ctx = None
+                try:
+                    ctx, page = open_page(browser, args, errors, viewport={"width": int(width * z), "height": int(900 * z)},
+                                          locale="es-PR" if lang == "es" else "en-US")
+                    page.goto(f"{base}#/home")
+                    page.wait_for_selector("main .empty [data-action=import] .ico")
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_selector("main .empty [data-action=import] .ico")
+                    zoom = f"document.documentElement.style.zoom = '{z}'"
+                    page.evaluate(zoom)
+                    page.wait_for_timeout(150)
+                    offs = [("welcome", plus_offset(page, "main .empty [data-action=import]"))]
+                    page.evaluate("document.documentElement.style.zoom = ''")
+                    page.click("main .empty [data-action=samples]")
+                    page.wait_for_selector(".data-tag", state="attached")
+                    page.goto(f"{base}#/settings")
+                    page.wait_for_selector(".set-card [data-action=import] .ico")
+                    page.evaluate("$('#toast').hidden = true")   # the "example bills loaded" toast can cover the button
+                    page.evaluate(zoom)
+                    page.wait_for_timeout(150)
+                    offs.append(("settings", plus_offset(page, ".set-card [data-action=import]")))
+                except PlaywrightError as e:
+                    fails.append(f"{tag}] the plus on Add bills could not be checked ({first_line(e)})")
+                    continue
+                finally:
+                    if ctx:
+                        ctx.close()
+                for where, off in offs:
+                    if off is None:
+                        fails.append(f"{tag} {where}] the plus or the label on Add bills has no ink to measure (#175)")
+                    elif abs(off / z) > PLUS_TOLERANCE:
+                        fails.append(f"{tag} {where}] the plus on Add bills sits {off / z:+.2f} px off the centre of its label's capitals (#175)")
+    fails.extend(f"[plus zoom] {e}" for e in errors)
 
 
 def main():
@@ -2337,6 +2483,7 @@ def main():
                 if row[:2] != [["import", True], ["clear", False]]:
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
+                check_row_baselines(page, ".set-card .btn-row", f"[{size} settings]", fails)
             # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
@@ -2488,6 +2635,7 @@ def main():
 
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
+        check_plus_zoom(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
