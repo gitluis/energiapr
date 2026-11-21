@@ -1683,7 +1683,7 @@ WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less",
 
 def check_what_if(page, base, size, fails):
     """Home's What if (#163): a "What if…" pill after "Show all bills" opens the card; quick picks, the kWh field and
-    − / + reprice the latest bill with Calc.whatIf; Back to my bill resets it; Explain adds the note; nothing is saved."""
+    − / + reprice the latest bill with Calc.whatIf; typing the bill's kWh brings it back; there is no reset button; Explain adds the note; nothing is saved."""
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             tag = f"[{size} {lang} {level} what if]"
@@ -1709,8 +1709,10 @@ def check_what_if(page, base, size, fails):
                 fails.append(f"{tag} title is not {title!r}")
             if HomeParse(page.input_value("#whatif-kwh")) != LATEST["kwh"]:
                 fails.append(f"{tag} the field does not start at the latest bill's kWh")
-            if same not in page.inner_text("#whatif-diff") or page.is_visible("#whatif-reset"):
-                fails.append(f"{tag} at the bill's kWh it should say {same!r} with no reset button")
+            if same not in page.inner_text("#whatif-diff"):
+                fails.append(f"{tag} at the bill's kWh it should say {same!r}")
+            if page.query_selector(".whatif-card #whatif-reset, .whatif-foot .pill-btn"):
+                fails.append(f"{tag} the card still has a reset button")
             if (how in card) != (level == "detailed"):
                 fails.append(f"{tag} the how-it's-worked-out note {'is missing' if level == 'detailed' else 'shows without Explain'}")
             price = "k => { const w = Calc.whatIf(Calc.analyze(State.bills), k); return [Fmt.money(w.total), Fmt.money(Math.abs(w.diff))]; }"
@@ -1735,12 +1737,9 @@ def check_what_if(page, base, size, fails):
             page.click(".whatif-step[data-step='-1']")
             if HomeParse(page.input_value("#whatif-kwh")) != 950 or page.text_content("#whatif-sim-amt").strip() != page.evaluate(price, 950)[0]:
                 fails.append(f"{tag} + + − from 900 did not give 950 kWh and its price")
-            if not page.is_visible("#whatif-reset"):
-                fails.append(f"{tag} no Back to my bill button after a change")
-            else:
-                page.click("#whatif-reset")
-                if HomeParse(page.input_value("#whatif-kwh")) != LATEST["kwh"] or same not in page.inner_text("#whatif-diff"):
-                    fails.append(f"{tag} Back to my bill did not reset the field")
+            page.fill("#whatif-kwh", str(LATEST["kwh"]))
+            if same not in page.inner_text("#whatif-diff") or page.text_content("#whatif-sim-amt").strip() != page.evaluate(price, LATEST["kwh"])[0]:
+                fails.append(f"{tag} typing the bill's kWh did not bring back the bill")
             if page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))") != stored:
                 fails.append(f"{tag} the What if wrote to storage")
             page.click("[data-expander=home-whatif]")

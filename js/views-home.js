@@ -311,7 +311,6 @@ const HomeView = {
       <div class="whatif-bars">${bar('real', t('home.whatIf.yourBill', { month }), 'whatif-real')}${bar('sim', t('home.whatIf.whatIf'), 'whatif-sim')}</div>
       <div class="whatif-foot">
         <span id="whatif-diff" aria-live="polite">${HomeView.whatIfChip(w)}</span>
-        <button type="button" class="pill-btn" id="whatif-reset" hidden>${escapeHtml(t('home.whatIf.reset'))}</button>
       </div>
     </div>`;
     return UI.card({
@@ -351,7 +350,6 @@ const HomeView = {
       $('#whatif-sim-bar', root).style.width = (Math.max(w.total, 0) / top * 100).toFixed(2) + '%';
       $('#whatif-sim-amt', root).textContent = Fmt.money(w.total);
       $('#whatif-diff', root).innerHTML = HomeView.whatIfChip(w);
-      $('#whatif-reset', root).hidden = kwh === r.kwh;
       $$('.whatif-pick', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kwh === kwh)));
     };
     field.addEventListener('input', () => { const k = HomeView.whatIfParse(field.value); if (k != null) update(k, false); });
@@ -362,7 +360,6 @@ const HomeView = {
     });
     $$('.whatif-step', root).forEach(b => b.addEventListener('click', () => update(kwh + (+b.dataset.step) * HomeView.WHATIF_STEP, true)));
     $$('.whatif-pick', root).forEach(b => b.addEventListener('click', () => update(+b.dataset.kwh, true)));
-    $('#whatif-reset', root).addEventListener('click', () => { update(r.kwh, true); field.focus(); });
     update(kwh, true);
   },
 
