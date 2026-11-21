@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-/* Checks js/fingerprint.js: the SHA-256 against Node's crypto, account keys, what intake drops,
+/* Checks js/bill-hash.js: the SHA-256 against Node's crypto, account keys, what intake drops,
  * how duplicates, changed bills and second accounts are told apart, and that the Bill Preview field map
  * (js/billmap-luma.js) agrees with what intake keeps and drops.
- * Every account number, name and address here is invented. Run: node tools/check_fingerprint.js
+ * Every account number, name and address here is invented. Run: node tools/check_bill_hash.js
  * Node only (no npm packages). Exit code 1 on any failure.
  */
 'use strict';
@@ -10,7 +10,7 @@ const path = require('path');
 const fs = require('fs');
 const nodeCrypto = require('crypto');
 const root = path.join(__dirname, '..');
-const F = require(path.join(root, 'js', 'fingerprint.js'));
+const F = require(path.join(root, 'js', 'bill-hash.js'));
 const samples = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills.json'), 'utf8'));
 
 let fails = 0;
@@ -124,9 +124,9 @@ const ACCOUNT = '1234567890', OTHER = '5550001111', SALT = 'a1'.repeat(16);
   const sampleFile = JSON.parse(fs.readFileSync(path.join(root, 'samples', 'bills', M.example.sample + '.json'), 'utf8'));
   check('the example bill is the ' + M.example.sample + ' sample, unchanged', JSON.stringify(M.example.bill) === JSON.stringify(sampleFile));
   const exKey = await F.accountKey(M.example.account, M.example.salt);
-  check('the example account code is what fingerprint.js gives for the invented number and salt', exKey === M.example.codes.account);
+  check('the example account code is what bill-hash.js gives for the invented number and salt', exKey === M.example.codes.account);
   const exStamped = F.stamp(M.example.bill, M.profile, exKey);
-  check('the example bill codes are what fingerprint.js gives (same bill? / same version?)',
+  check('the example bill codes are what bill-hash.js gives (same bill? / same version?)',
     exStamped.fingerprint.id === M.example.codes.bill && exStamped.fingerprint.content === M.example.codes.content);
   check('the example account number is invented (not one of the test accounts, 10 digits)', /^\d{10}$/.test(M.example.account) && M.example.account !== OTHER);
 

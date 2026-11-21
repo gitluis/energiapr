@@ -9,13 +9,14 @@ const Views = {};
 const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumers'];
 
 /**
- * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false }
+ * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false, oneLevel: true|false, explain: true|false }
  * render must be synchronous (no async/await inside registerView callbacks, CLAUDE.md §5).
  */
 function registerView(id, def) {
   // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
   // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
-  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false }, def);
+  // explain: false hides the header's Explain button on that page only (Latest changes, #153); the setting itself is untouched.
+  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false, explain: true }, def);
 }
 
 const UI = {
@@ -48,7 +49,11 @@ const UI = {
 
   /* ---------- Full render ---------- */
   render() {
+    const prev = State.view;
     State.view = UI.route();
+    // The page this one was reached from inside the app (Latest changes's Back); none on the first render.
+    if (UI._rendered && prev !== State.view) UI._cameFrom = prev;
+    UI._rendered = true;
     UI.renderHeader();
     UI.renderView();
     UI.renderFooter();
@@ -93,21 +98,24 @@ const UI = {
     const tagTip = !n ? '' : (example ? t('shell.exampleTip', { n }) : t('shell.yoursTip', { n }));
     // The count shows in a tooltip on hover, tap or keyboard focus (tapping is wired in js/init.js); screen readers get it from the sr-only text.
     const tag = n ? `<span class="data-tag ${example ? 'is-example' : 'is-yours'}" tabindex="0"><span class="dot" aria-hidden="true"></span>${escapeHtml(t(example ? 'shell.example' : 'shell.yours'))}<span class="sr-only">: ${escapeHtml(tagTip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tagTip)}</span></span>` : '';
-    // Adding bills is the main action until the user's own bills are in; after that it is a quieter "Add more bills".
-    const own = n && !example;
-    const add = State.loaded ? `<button type="button" class="btn${own ? '' : ' primary'} compact" data-action="import">${UI.icon('plus')}${escapeHtml(t(own ? 'shell.addMore' : 'shell.add'))}</button>` : '';
+    // Adding bills is the main action in every data state: the blue button, always "Add bills" (#154).
+    // A round icon button (#155): the name is in its label for assistive tech and in a tooltip on hover and keyboard focus.
+    const addLabel = t('shell.add');
+    const add = State.loaded ? `<button type="button" class="btn primary compact round" data-action="import" aria-label="${escapeAttr(addLabel)}">${UI.icon('plus')}<span class="tag-tip" aria-hidden="true">${escapeHtml(addLabel)}</span></button>` : '';
     $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
-    // Order: tag · divider · Add bills · Explain · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain.
+    // Order: tag · divider · Explain · Add bills · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain;
+    // a page registered with explain: false (Latest changes) has nothing to explain either.
     // The gear opens a menu: Language, Word guide, Settings.
+    const explain = n && (!Views[State.view] || Views[State.view].explain !== false);
     $('#controls').innerHTML = `
       ${tag}${tag ? '<span class="nav-sep" aria-hidden="true"></span>' : ''}
-      <span class="actions">${add}${n ? UI.explainButton('level-btn') : ''}</span>
+      <span class="actions">${explain ? UI.explainButton('level-btn') : ''}${add}</span>
       ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
     if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
-    if (n) UI.wireLevelSwitch($('#level-btn'));
+    if (explain) UI.wireLevelSwitch($('#level-btn'));
     UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
@@ -119,22 +127,23 @@ const UI = {
     $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
   },
 
-  /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb before the label: an outline when off, lit when on.
-   *  Same size and font as Add bills. Used in the header and in Settings.
+  /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb: an outline when off, lit when on.
+   *  Header: a round icon button, the same size as Add bills, white in both states; only the bulb changes (#155). Its name
+   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button.
    *  On a page that is always Detailed (UI.levelLocked(), the privacy pages) the header's button shows on, lit and locked
    *  ("Always on for this page"); clicking it says so and leaves the saved setting alone. Settings' button is never locked. */
   explainButton(id, action) {
     const locked = !action && UI.levelLocked();
     const on = locked || isDetailed();
-    // Header: a toggle that shows the state (pressed and lit while on).
     // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
     if (action) {
       return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
         ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
     }
-    const tip = locked ? t('shell.explainLocked') : t('shell.explainTip');
-    return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}"${locked ? ' aria-disabled="true"' : ''} title="${escapeAttr(tip)}">
-      ${UI.icon('bulb')}${escapeHtml(t('shell.explain'))}</button>`;
+    // Header: a toggle that shows the state (pressed, bulb lit while on); locked on the privacy pages.
+    const tip = locked ? t('shell.explainLocked') : t('shell.explain');
+    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}"${locked ? ' aria-disabled="true"' : ''} aria-label="${escapeAttr(t('shell.explain'))}">
+      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(tip)}</span></button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
@@ -198,7 +207,17 @@ const UI = {
   },
 
   renderFooter() {
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span>${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
+    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while there is a release the person hasn't seen (#153).
+    // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
+    if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
+      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
+      return;
+    }
+    const pending = UI.changesPending();
+    const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
+    const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>${pending ? UI.tipCard() : ''}`;
+    UI.wireTipCard();
   },
 
   /** Link to the Bill Preview page (what the app uses from a bill), when that page exists. prefix goes before it. */
@@ -211,6 +230,68 @@ const UI = {
     return from && from !== State.view && Views[from] ? '#/' + from : '#/' + fallback;
   },
 
+  /* ---------- Latest changes: the footer's dot and the one-time tip card (#153) ---------- */
+  /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
+  changesKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
+  /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
+   *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
+   *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
+   *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
+  changesPending() {
+    if (!State.loaded) return false;
+    const own = !!(State.bills.length && State.source !== 'sample');
+    // What was saved when the app opened; with no own bills (none yet, example bills, or just erased) the next own bills are first bills.
+    if (UI._lcBoot === undefined || !own) UI._lcBoot = own;
+    if (!own) return false;
+    const key = UI.changesKey(), seen = lsGet('changesSeen', null);
+    // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
+    // alongside their bills, so Erase data still leaves storage empty.
+    if (seen == null && !UI._lcBoot) { lsSet('changesSeen', key); return false; }
+    return seen == null || seen !== key;
+  },
+  /** The page was read, or the card closed: nothing to point at until the next release. */
+  changesSeen() {
+    if (lsGet('changesSeen', null) === UI.changesKey()) return;
+    lsSet('changesSeen', UI.changesKey());
+    UI.renderFooter();
+  },
+  /** The card: title, the release's one-line summary with the icon of its main change, See the latest changes and Close. Hidden until
+   *  the footer scrolls into view (wireTipCard). Not on Latest changes itself (the page is the answer) nor on the review page (its Save bar is pinned). */
+  tipCard() {
+    if (State.view === 'changes' || State.view === 'import' || typeof LatestChanges === 'undefined' || typeof ChangesView === 'undefined') return '';
+    const entry = LatestChanges.announced();
+    if (!entry || !entry.summary) return '';
+    const kind = entry.summary.tag;
+    return `<div class="lc-tip" id="lc-tip" role="status" hidden>
+      <button type="button" class="icon-btn lc-tip-close" data-action="lc-tip-close" aria-label="${escapeAttr(t('shell.tip.close'))}">${UI.icon('close')}</button>
+      <p class="lc-tip-title">${UI.icon(ChangesView.ICON[kind])}${escapeHtml(t('shell.tip.title'))}</p>
+      <p class="lc-tip-text">${LatestChanges.html(entry.summary)}</p>
+      <a class="btn primary compact" href="#/changes">${escapeHtml(t('shell.tip.open'))}</a>
+    </div>`;
+  },
+  wireTipCard() {
+    if (UI._tipObserver) { UI._tipObserver.disconnect(); UI._tipObserver = null; }
+    const card = $('#lc-tip');
+    if (!card) return;
+    $('[data-action="lc-tip-close"]', card).addEventListener('click', () => UI.changesSeen());
+    const show = () => {
+      // Put the card so its arrow points at the middle of the link; on a narrow screen the card stays inside the
+      // footer and the arrow (--ax, index.html) moves along the card's edge instead.
+      const footer = $('#footer'), link = $('.footer-link', footer);
+      const mid = link.getBoundingClientRect().left + link.offsetWidth / 2 - footer.getBoundingClientRect().left;
+      const gutter = parseFloat(getComputedStyle(footer).paddingLeft) || 0;
+      card.hidden = false;   // before measuring: a hidden card has no width
+      const left = Math.max(gutter, Math.min(mid - 70, footer.clientWidth - card.offsetWidth - gutter));
+      card.style.left = left + 'px';
+      card.style.setProperty('--ax', Math.max(24, Math.min(mid - left, card.offsetWidth - 24)) + 'px');
+    };
+    if (typeof IntersectionObserver !== 'function') { show(); return; }
+    UI._tipObserver = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { show(); UI._tipObserver.disconnect(); UI._tipObserver = null; }
+    }, { threshold: 0.5 });
+    UI._tipObserver.observe($('#footer'));
+  },
+
   /* ---------- Empty state ---------- */
   emptyState() {
     return `<section class="card empty" data-drop>
@@ -218,8 +299,8 @@ const UI = {
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
       <p class="muted">${escapeHtml(t('empty.text'))}</p>
       <div class="btn-row">
+        <button type="button" class="btn primary" data-action="import"><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</span></button>
         <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
-        <button type="button" class="btn primary" data-action="import">${escapeHtml(t('empty.import'))}</button>
       </div>
       ${Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;
@@ -233,13 +314,13 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
-  /** True while Clear everything waits for another tab: a save now would put bills back once the delete finishes. */
+  /** True while Erase data waits for another tab: a save now would put bills back once the delete finishes. */
   deleting() {
     if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
     return DB._deleting;
   },
 
-  /** Bumped by Clear everything (this tab or another): a load or import started before it must not save. */
+  /** Bumped by Erase data (this tab or another): a load or import started before it must not save. */
   _gen: 0,
   /** True when a load or import that started at generation gen should not save any more. */
   stale(gen) { return gen !== UI._gen || UI.deleting(); },
@@ -249,7 +330,10 @@ const UI = {
     const gen = UI._gen;
     // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
     // either be saved over by it or save over the bills it just added.
-    const run = UI._importing.then(() => UI.stale(gen) ? null : fetch('samples/bills.json')
+    // Only into an empty workspace (#171): the example bills would replace any bills already saved, the person's own
+    // included. Checked again once the queue reaches it, since an import ahead of it may have saved bills meanwhile.
+    if (State.bills.length) return;
+    const run = UI._importing.then(() => UI.stale(gen) || State.bills.length ? null : fetch('samples/bills.json')
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(bills => UI.seal(bills.filter(Calc.isBill)))
       .then(bills => UI.stale(gen) ? null : UI.setBills(bills, 'sample')
@@ -305,7 +389,7 @@ const UI = {
   },
 
   /**
-   * Strips identifying fields and works out account keys (js/fingerprint.js). Every bill passes
+   * Strips identifying fields and works out account keys (js/bill-hash.js). Every bill passes
    * through here before it is stored. opts.keepKey: these bills were already stored in this browser.
    */
   intake(raws, opts) {
@@ -332,7 +416,7 @@ const UI = {
    * that changed is replaced only if the user says so. Own bills replace the samples.
    * Resolves true when the bills were taken (even if all were already here), false when refused.
    * Imports run one at a time, so each starts from the bills the one before it saved: a second import waits
-   * for the first one's question instead of saving over it. One queued before Clear everything is dropped.
+   * for the first one's question instead of saving over it. One queued before Erase data is dropped.
    */
   addBills(bills) {
     const gen = UI._gen;
@@ -525,7 +609,14 @@ const UI = {
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
       // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
       bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
-      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      back: '<path d="M15 6l-6 6 6 6"/>',
+      // Latest changes tags (#153): star = New, up arrow = Improved, check = Fixed, minus = Removed
+      star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
+      up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+      check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+      minus: '<path d="M6 12h12"/>',
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },
@@ -732,7 +823,7 @@ const ChartKit = {
    * How a colour shows in a swatch on a tooltip with background tipBg. A see-through colour is flattened onto the
    * chart background (what you see on the chart), so the swatch is one even colour. A colour with contrast under
    * 1.6:1 against the tooltip shows in --on-dark: that's the dark inks (--ink, --ink-2 1.44, --info-ink 1.52,
-   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82, --bar-strong 1.97) keep theirs.
+   * --accent-hover 1.57), while the darkest colours with a hue (--warn-ink 1.82) keep theirs.
    */
   _swatchColour(tipBg) {
     const color = Chart.helpers.color, tip = color(String(tipBg)), page = color(ChartKit._chartBg).rgb;
