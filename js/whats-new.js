@@ -17,7 +17,7 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
-      version: '0.11.3', date: '2026-11-20',
+      version: null, date: null,
       summary: { tag: 'fixed', en: 'Picking the same PDF again no longer lists its bill twice.', es: 'Escoger el mismo PDF otra vez ya no pone su factura dos veces.' },
       lines: [
         { tag: 'fixed', en: 'A bill already on the review page isn\'t listed again when you pick its PDF a second time, and a message says so.', es: 'Una factura que ya está en la página de revisión no se repite cuando escoges su PDF otra vez, y un mensaje te lo dice.' }
