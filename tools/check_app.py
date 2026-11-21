@@ -1798,6 +1798,11 @@ def check_whats_new(page, base, size, fails):
                      "es": "Se muestra la última versión." if rels == 1 else f"Se muestran las últimas {rels} versiones."}[lang]
         if note != want_note:
             bad(f"[{lang}] the note reads {note!r}, not {want_note!r}")
+        # the note sits right under the title, where the opening line was, and that line is gone (#185)
+        if page.evaluate("(h => h && h.nextElementSibling && h.nextElementSibling.classList.contains('lc-note'))(document.querySelector('.lc-title'))") is not True:
+            bad(f"[{lang}] the note is not right under the title")
+        if page.locator(".lc-sub").count() or any(s in text for s in ("newest to oldest", "del más nuevo al más antiguo")):
+            bad(f"[{lang}] the opening line is still on the page")
         cur = page.locator(".lc-rel:has(.lc-current) .lc-ver")
         if real and (cur.count() != 1 or cur.inner_text().strip() != f"v{version}"):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")

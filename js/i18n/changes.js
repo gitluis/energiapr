@@ -1,7 +1,6 @@
 /* EnergíaPR — i18n/changes.js: the Latest changes page (DESIGN.md §5.5). Its title is `tab.changes` in i18n/core.js, since the footer link uses it on every page. */
 I18N.add({
   en: {
-    'lc.sub': 'Recent changes in EnergíaPR, newest to oldest.',
     'lc.back': 'Back',
     'lc.current': 'Current version',
     'lc.version': 'Version {v}',
@@ -18,7 +17,6 @@ I18N.add({
     'lc.preview.badge': 'Not released yet'
   },
   es: {
-    'lc.sub': 'Cambios recientes en EnergíaPR, del más nuevo al más antiguo.',
     'lc.back': 'Volver',
     'lc.current': 'Versión actual',
     'lc.version': 'Versión {v}',

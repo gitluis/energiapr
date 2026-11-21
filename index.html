@@ -429,7 +429,6 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-back .ico { width: 16px; height: 16px; }
 .lc-back:hover { color: var(--accent-hover); }
 .lc-title { margin: 8px 0 6px; font-size: 34px; font-weight: 800; letter-spacing: -.01em; }
-.lc-sub { margin-bottom: 26px; font-size: 17px; }
 .lc-day { padding-top: 26px; border-top: 2px solid var(--line); }   /* one per day, newest first (#185) */
 .lc-day + .lc-day { margin-top: 6px; }
 .lc-day-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.005em; color: var(--ink); }
@@ -449,10 +448,10 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-preview .lc-head .chip { white-space: nowrap; }
 .lc-preview .lc-ver { font-size: 17px; }
 .lc-day .lc-rel:first-of-type { border-top: 0; }   /* the day's heading line already separates it */
-.lc-note { margin-top: 6px; padding-top: 24px; border-top: 2px solid var(--line); }
+.lc-note { margin-bottom: 26px; }   /* right under the title: how many versions the page shows (#185) */
 @media (max-width: 640px) {
   .lc-title { font-size: 28px; }
-  .lc-sub { font-size: 16px; margin-bottom: 20px; }
+  .lc-note { margin-bottom: 20px; }
   .lc-day { padding-top: 22px; }
   .lc-day-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 20px; }
   .lc-rel { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
