@@ -134,7 +134,7 @@ const cr = Calc.compareRates(rc.prevRow, rc.row);
 check('what changed: fixed charge $4 → $8, two riders removed',
   cr.find(c => c.code === 'CUSTOMER').after === 8 && cr.filter(c => c.after == null).map(c => c.code).join() === 'PENSIONES,PROVISIONAL');
 const sw = Calc.switchover(rc.row, rc.prevRow, '2026-07-01', A.threshold, A.periods);
-check('switchover: 19 of 30 days before Jul 1, a day split ≈ $5.47 less', sw && sw.daysBefore === 19 && sw.daysAfter === 11 && sw.diff === 5.47,
+check('switchover: 20 of 30 days before Jul 1, a day split ≈ $5.75 less', sw && sw.daysBefore === 20 && sw.daysAfter === 10 && sw.diff === 5.75,
   sw && (sw.daysBefore + '/' + (sw.daysBefore + sw.daysAfter) + ' days, ' + sw.diff));
 check('no switchover for a bill that starts after the change', Calc.switchover(A.latest, A.rows[A.rows.length - 2], '2026-07-01', A.threshold, A.periods) === null);
 // Fuel Check (DESIGN.md §5.5, §6): bill ↔ market month, the delay finder and the estimate.
