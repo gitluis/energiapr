@@ -1,8 +1,8 @@
-# Staging (#183): dev.mienergiapr.com, behind Cloudflare Access. Every open pull request that changes the app has a folder,
-# dev.mienergiapr.com/pr-<N>/, holding its latest commit's app files (the same files production would get,
-# tools/collect_app_files.sh). tools/make_staging_site.py adds, at deploy time only, a bar with a dropdown of the open pull
-# requests that switches the whole page to another one, and the commit (data-commit) for the footer's
-# "Staging · Showing PR #N · commit abc1234". dev.mienergiapr.com itself opens the most recently updated pull request.
+# Staging (#183): dev.mienergiapr.com, behind Cloudflare Access. Every open pull request that changes the app has a folder per
+# commit for its last 3 commits that changed the app, dev.mienergiapr.com/pr-<N>/<commit>/, holding that commit's app files
+# (the same files production would get, tools/collect_app_files.sh). tools/make_staging_site.py adds, at deploy time only, a
+# bar with a PR dropdown and a Commit dropdown that switch the whole page, and the commit (data-commit) for the footer's
+# "Staging · Showing PR #N · commit abc1234". dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens its latest commit.
 # The whole site is rebuilt and deployed in one go: on a push that changes app files, and whenever the list changes (a pull
 # request opened, closed or merged, reopened, retitled, or moved between draft and ready). A push that changes no app files
 # deploys nothing; a closed pull request's folder is gone on the next deploy. Nothing from master goes here: a merge is a
@@ -66,20 +66,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          KEEP: 3   # commits per pull request in the Commit dropdown
         run: |
           mkdir -p _site src
           echo '[]' > prs.json
           for n in $(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number'); do
             gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -Eq "$APP_FILES" || continue
-            pr=$(gh api "repos/$REPO/pulls/$n" --jq '{number, title, draft, sha: .head.sha, updated: .updated_at}')
-            sha=$(jq -r .sha <<< "$pr")
-            # Each pull request's own latest commit, as a git checkout of it would give
-            mkdir -p "src/$n"
-            gh api "repos/$REPO/tarball/$sha" | tar -xz -C "src/$n" --strip-components=1
-            (cd "src/$n" && bash ../../ci/tools/collect_app_files.sh "../../_site/pr-$n" > /dev/null)
-            jq --argjson pr "$pr" '. + [$pr]' prs.json > prs.tmp && mv prs.tmp prs.json
+            pr=$(gh api "repos/$REPO/pulls/$n" --jq '{number, title, draft, updated: .updated_at}')
+            # Its last $KEEP commits that changed app files, newest first; the "Set PR number" commit only labels the draft.
+            echo '[]' > commits.json
+            gh api --paginate "repos/$REPO/pulls/$n/commits?per_page=100" \
+              --jq '.[] | {sha, message: .commit.message, date: .commit.committer.date} | @base64' | tac > list.txt
+            while read -r row && [ "$(jq length commits.json)" -lt "$KEEP" ]; do
+              c=$(base64 -d <<< "$row")
+              sha=$(jq -r .sha <<< "$c")
+              jq -r .message <<< "$c" | head -1 | grep -q '^Set PR number' && continue
+              gh api "repos/$REPO/commits/$sha" --jq '.files[].filename' | grep -Eq "$APP_FILES" || continue
+              mkdir -p "src/$sha"
+              gh api "repos/$REPO/tarball/$sha" | tar -xz -C "src/$sha" --strip-components=1
+              (cd "src/$sha" && bash ../../ci/tools/collect_app_files.sh "../../_site/pr-$n/${sha:0:7}" > /dev/null)
+              jq --argjson c "$c" '. + [$c]' commits.json > c.tmp && mv c.tmp commits.json
+            done < list.txt
+            jq --argjson pr "$pr" --slurpfile c commits.json '. + [$pr + {commits: $c[0]}]' prs.json > prs.tmp && mv prs.tmp prs.json
           done
-          jq -c '.[] | {number, title, draft, sha}' prs.json
+          jq -c '.[] | {number, title, draft, commits: [.commits[].sha[0:7]]}' prs.json
           python3 ci/tools/make_staging_site.py _site < prs.json
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
       - name: Deploy to Cloudflare Pages
