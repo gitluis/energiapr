@@ -281,12 +281,14 @@ const HomeView = {
     const r = A.latest;
     const month = Fmt.monthYear(r.ym);
     const w = Calc.whatIf(A, r.kwh);
-    let notes = '';
+    // With Explain on: a few short facts beside the difference, in the space under the bars (no paragraph).
+    let facts = '';
     if (isDetailed()) {
-      const how = (A.threshold != null
-        ? t('home.whatIf.how', { month, fixed: Fmt.money(r.charges.customer.amount), threshold: Fmt.num(A.threshold) })
-        : t('home.whatIf.howNoTier', { month, fixed: Fmt.money(r.charges.customer.amount) })) + ' ' + t('home.whatIf.notForecast');
-      notes = `<div class="note"><h3>${escapeHtml(t('home.whatIf.howTitle'))}</h3><p>${escapeHtml(how)}</p></div>`;
+      const q = Calc.whatIfRates(A), same = A.threshold == null || Math.abs(q.above - q.below) < 0.00005;
+      const items = [t('home.whatIf.fact.fixed', { fixed: Fmt.money(q.fixed) })].concat(same
+        ? [t('home.whatIf.fact.each', { c: Fmt.cents(q.below) })]
+        : [t('home.whatIf.fact.first', { th: Fmt.num(A.threshold), c: Fmt.cents(q.below) }), t('home.whatIf.fact.after', { c: Fmt.cents(q.above) })]);
+      facts = `<ul class="whatif-facts" id="whatif-facts">${items.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`;
     }
     const bar = (cls, label, id, gap) => `<div class="whatif-row">
         <span class="whatif-name">${escapeHtml(label)}</span>
@@ -309,14 +311,13 @@ const HomeView = {
         </div>
       </div>
       <div class="whatif-bars">${bar('real', t('home.whatIf.yourBill', { month }), 'whatif-real')}${bar('sim', t('home.whatIf.whatIf'), 'whatif-sim', true)}
-        <div class="whatif-row whatif-diff-row"><span></span><span class="whatif-diff" id="whatif-diff" aria-live="polite">${escapeHtml(HomeView.whatIfDiff(w).text)}</span><span></span></div>
+        <div class="whatif-foot">${facts}<span class="whatif-diff" id="whatif-diff" aria-live="polite">${escapeHtml(HomeView.whatIfDiff(w).text)}</span></div>
       </div>
     </div>`;
     return UI.card({
       title: t('home.whatIf.title'),
       subtitle: escapeHtml(t(isDetailed() ? 'home.whatIf.subDetailed' : 'home.whatIf.sub', { month })),
       bodyHtml: body,
-      notesHtml: notes,
       extraClass: 'whatif-card'
     });
   },

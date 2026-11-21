@@ -237,6 +237,12 @@ const Calc = {
     const total = Calc.round2(r.current + change);
     return { kwh, billKwh: r.kwh, real: r.current, total, diff: Calc.round2(total - r.current) };
   },
+  /** What one more kWh costs on the latest bill, below and above the threshold (its own rates, every per-kWh line). */
+  whatIfRates(A) {
+    const R = Calc.ratesOf(A.latest, A.periods);
+    const riders = Calc.sum(R.clauses.filter(c => c.rate != null).map(c => c.rate));
+    return { fixed: R.customer, below: R.t1 + riders, above: R.t2 + riders, threshold: A.threshold };
+  },
   /** Whether the latest bill can be repriced: it has kWh and charges, and its lines add up (CLAUDE.md §4). */
   whatIfOk(A) {
     const r = A && A.latest;

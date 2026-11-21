@@ -79,7 +79,11 @@ I18N.add({
 
     'home.whatIf.title': 'What if you used more or less?',
     'home.whatIf.sub': 'See your {month} bill with more or less electricity.',
-    'home.whatIf.subDetailed': 'Pick a change or type the kWh to see what your {month} bill would have been, priced with the rates printed on it.',
+    'home.whatIf.subDetailed': 'Pick a change or type the kWh to see your {month} bill priced with its own rates. It is not a forecast: fuel rates change every bill.',
+    'home.whatIf.fact.fixed': 'Fixed charge {fixed}: stays the same',
+    'home.whatIf.fact.each': 'Each kWh: about {c}',
+    'home.whatIf.fact.first': 'First {th} kWh: about {c} each',
+    'home.whatIf.fact.after': 'After that: about {c} each',
     'home.whatIf.label': 'Electricity this period',
     'home.whatIf.pill': 'What if…',
     'home.whatIf.pillHide': 'Hide what if…',
@@ -94,10 +98,6 @@ I18N.add({
     'home.whatIf.less': '{amount} less',
     'home.whatIf.more': '{amount} more',
     'home.whatIf.same': 'Same as your bill',
-    'home.whatIf.howTitle': 'How this is worked out',
-    'home.whatIf.how': 'It uses the rates printed on your {month} bill. The fixed charge of {fixed} stays the same; every other charge goes up or down with the kWh, and kWh past {threshold} cost the higher rate.',
-    'home.whatIf.howNoTier': 'It uses the rates printed on your {month} bill. The fixed charge of {fixed} stays the same; every other charge goes up or down with the kWh.',
-    'home.whatIf.notForecast': 'Fuel and purchased-power rates change from bill to bill, so this shows what this bill would have been, not what the next one will be.'
   },
 
   es: {
@@ -179,7 +179,11 @@ I18N.add({
 
     'home.whatIf.title': '¿Qué tal si usaras más o menos luz?',
     'home.whatIf.sub': 'Mira tu factura de {month} con más o menos luz.',
-    'home.whatIf.subDetailed': 'Escoge un cambio o escribe los kWh para ver cómo habría sido tu factura de {month}, con las tarifas impresas en ella.',
+    'home.whatIf.subDetailed': 'Escoge un cambio o escribe los kWh para ver tu factura de {month} con sus propias tarifas. No es un pronóstico: las tarifas de combustible cambian en cada factura.',
+    'home.whatIf.fact.fixed': 'Cargo fijo de {fixed}: no cambia',
+    'home.whatIf.fact.each': 'Cada kWh: unos {c}',
+    'home.whatIf.fact.first': 'Primeros {th} kWh: unos {c} cada uno',
+    'home.whatIf.fact.after': 'Después: unos {c} cada uno',
     'home.whatIf.label': 'Luz de este periodo',
     'home.whatIf.pill': '¿Qué tal si…?',
     'home.whatIf.pillHide': 'Ocultar ¿qué tal si…?',
@@ -194,9 +198,5 @@ I18N.add({
     'home.whatIf.less': '{amount} menos',
     'home.whatIf.more': '{amount} más',
     'home.whatIf.same': 'Igual que tu factura',
-    'home.whatIf.howTitle': 'Cómo se calcula',
-    'home.whatIf.how': 'Usa las tarifas impresas en tu factura de {month}. El cargo fijo de {fixed} no cambia; los demás cargos suben o bajan con los kWh, y los kWh después de {threshold} cuestan la tarifa más alta.',
-    'home.whatIf.howNoTier': 'Usa las tarifas impresas en tu factura de {month}. El cargo fijo de {fixed} no cambia; los demás cargos suben o bajan con los kWh.',
-    'home.whatIf.notForecast': 'Las tarifas de combustible y de compra de energía cambian de factura en factura, así que esto muestra cómo habría sido esta factura, no cómo será la próxima.'
   }
 });

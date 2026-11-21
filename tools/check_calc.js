@@ -50,7 +50,12 @@ check('priceAt(own rates, own kWh) = charges for every bill', mism.length === 0,
     r.kwh - 100 >= A.threshold && near(-at(r.kwh - 100).diff, 100 * perKwhAll, 0.01 * (rates.clauses.length + 2)), at(r.kwh - 100).diff + ' vs ' + (-100 * perKwhAll).toFixed(2));
   const t = A.threshold, perKwh1 = rates.t1 + Calc.sum(rates.clauses.map(c => c.rate));
   check('whatIf: below the threshold each kWh costs the tier-1 rate + riders', near(at(t).diff - at(t - 100).diff, 100 * perKwh1, 0.01 * (rates.clauses.length + 2)));
-  check('whatIfOk: true on the samples, false when the bill doesn\'t add up or has no kWh',
+  {
+  const q = Calc.whatIfRates(A), R = Calc.ratesOf(A.latest, A.periods);
+  check('whatIfRates: fixed charge and per-kWh rates from the latest bill', q.fixed === R.customer && near(q.above - q.below, R.t2 - R.t1, 1e-9) && near(q.below, R.t1 + Calc.sum(R.clauses.map(c => c.rate)), 1e-9));
+  check('whatIfRates: one more kWh above the threshold costs about the "after" rate', near(Calc.whatIf(A, A.latest.kwh + 100).diff / 100, q.above, 0.0002));
+}
+check('whatIfOk: true on the samples, false when the bill doesn\'t add up or has no kWh',
     Calc.whatIfOk(A) && !Calc.whatIfOk(Object.assign({}, A, { latest: Object.assign({}, r, { warnings: ['total'] }) })) && !Calc.whatIfOk(Object.assign({}, A, { latest: Object.assign({}, r, { kwh: 0 }) })));
 }
 

@@ -1675,9 +1675,9 @@ TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelec
   return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
 
 
-WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less", "How this is worked out",
+WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less", "stays the same",
                   "Show all bills", "What if…", "Hide what if…", "10% less"),
-           "es": ("¿Qué tal si usaras más o menos luz?", "Igual que tu factura", "menos", "Cómo se calcula",
+           "es": ("¿Qué tal si usaras más o menos luz?", "Igual que tu factura", "menos", "no cambia",
                   "Ver todas las facturas", "¿Qué tal si…?", "Ocultar ¿qué tal si…?", "10% menos")}
 
 
@@ -1716,7 +1716,9 @@ def check_what_if(page, base, size, fails):
             if page.is_visible("#whatif-gap"):
                 fails.append(f"{tag} a gap shows between the bars at the bill's kWh")
             if (how in card) != (level == "detailed"):
-                fails.append(f"{tag} the how-it's-worked-out note {'is missing' if level == 'detailed' else 'shows without Explain'}")
+                fails.append(f"{tag} the facts beside the difference {'are missing' if level == 'detailed' else 'show without Explain'}")
+            if page.query_selector(".whatif-card .note"):
+                fails.append(f"{tag} the card still has a note paragraph under it")
             price = "k => { const w = Calc.whatIf(Calc.analyze(State.bills), k); return [Fmt.money(w.total), Fmt.money(Math.abs(w.diff))]; }"
             # quick pick: 10% less
             page.click(f".whatif-pick >> text={pick10}")
