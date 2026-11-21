@@ -245,7 +245,7 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   position: relative; max-width: var(--page); margin: 0 auto; padding: 20px var(--gutter) 40px; border-top: 1px solid var(--line-soft);
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
 }
-/* What's new link after the version (#153): plain and underlined, bold on hover; the privacy line keeps the right edge */
+/* Latest changes link after the version (#153): plain and underlined, bold on hover; the privacy line keeps the right edge */
 .footer-sep { margin: 0 2px; }
 .footer-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .footer-link:hover { color: var(--accent-hover); font-weight: 700; }
@@ -253,19 +253,19 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .footer-right { margin-left: auto; }
 /* A release the person hasn't seen: a dot after the link text */
 .new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
-/* One-time tip card pointing down at the link, shown once the footer is in view (js/ui.js); closes on × or See what's new */
-.wn-tip {
+/* One-time tip card pointing down at the link, shown once the footer is in view (js/ui.js); closes on × or See the latest changes */
+.lc-tip {
   position: absolute; left: var(--gutter); bottom: calc(100% - 6px); width: min(340px, calc(100vw - 2 * var(--gutter)));
   padding: 16px 48px 16px 18px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card);
   box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink-2); font-size: 15px; line-height: 1.45;
 }
-.wn-tip { --ax: 70px; }   /* where the arrow points, from the card's left edge (set by js/ui.js) */
-.wn-tip::before { content: ""; position: absolute; top: 100%; left: calc(var(--ax) - 9px); border: 9px solid transparent; border-top-color: var(--line); }
-.wn-tip::after { content: ""; position: absolute; top: 100%; left: calc(var(--ax) - 8px); border: 8px solid transparent; border-top-color: var(--bg); }
-.wn-tip-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 16px; font-weight: 800; color: var(--ink); }
-.wn-tip-title .ico { width: 18px; height: 18px; color: var(--accent); }
-.wn-tip-text { margin-bottom: 12px; }
-.wn-tip-close { position: absolute; top: 8px; right: 8px; }
+.lc-tip { --ax: 70px; }   /* where the arrow points, from the card's left edge (set by js/ui.js) */
+.lc-tip::before { content: ""; position: absolute; top: 100%; left: calc(var(--ax) - 9px); border: 9px solid transparent; border-top-color: var(--line); }
+.lc-tip::after { content: ""; position: absolute; top: 100%; left: calc(var(--ax) - 8px); border: 8px solid transparent; border-top-color: var(--bg); }
+.lc-tip-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.lc-tip-title .ico { width: 18px; height: 18px; color: var(--accent); }
+.lc-tip-text { margin-bottom: 12px; }
+.lc-tip-close { position: absolute; top: 8px; right: 8px; }
 
 /* ===== Buttons ===== */
 .btn {
@@ -436,39 +436,44 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .confirm p { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
 /* [/view-css:settings] */
 
-/* [view-css:whatsnew] */
-.wn { max-width: 760px; margin: 0 auto; }
-.wn-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.wn-back .ico { width: 16px; height: 16px; }
-.wn-back:hover { color: var(--accent-hover); }
-.wn-title { margin: 8px 0 6px; font-size: 34px; font-weight: 800; letter-spacing: -.01em; }
-.wn-sub { margin-bottom: 26px; font-size: 17px; }
-.wn-rel { display: grid; grid-template-columns: 150px 1fr; gap: 24px; padding: 22px 0; border-top: 1px solid var(--line-soft); }
-.wn-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.wn-ver { font-size: 18px; font-weight: 800; }
-.wn-date { font-size: 14px; }
-.wn-current { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin-top: 8px; padding: 0 11px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.wn-current .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok-dot); flex: none; }
-.wn-items { display: flex; flex-direction: column; gap: 12px; }
-.wn-item { display: flex; align-items: flex-start; gap: 12px; }
-.wn-item .chip { flex: none; min-width: 96px; min-height: 26px; padding: 2px 10px 2px 8px; font-size: 13px; }
-.wn-item p { font-size: 16px; line-height: 1.45; }
-.wn-quiet { font-size: 15px; }
-.wn-preview { display: flex; flex-direction: column; gap: 12px; border: 2px dashed var(--axis); border-radius: var(--r-card); padding: 16px 18px; margin-bottom: 8px; }
-.wn-preview .wn-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
-.wn-preview .wn-head .chip { white-space: nowrap; }
-.wn-preview .wn-ver { font-size: 17px; }
-.wn-note { padding-top: 24px; border-top: 1px solid var(--line-soft); }
+/* [view-css:changes] */
+.lc { max-width: 760px; margin: 0 auto; }
+.lc-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.lc-back .ico { width: 16px; height: 16px; }
+.lc-back:hover { color: var(--accent-hover); }
+.lc-title { margin: 8px 0 6px; font-size: 34px; font-weight: 800; letter-spacing: -.01em; }
+.lc-day { padding-top: 26px; border-top: 2px solid var(--line); }   /* one per day, newest first (#185) */
+.lc-day + .lc-day { margin-top: 6px; }
+.lc-day-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.005em; color: var(--ink); }
+.lc-day-count { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.lc-rel { display: grid; grid-template-columns: 150px 1fr; gap: 24px; padding: 22px 0; border-top: 1px solid var(--line-soft); }
+.lc-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lc-ver { font-size: 18px; font-weight: 800; }
+.lc-current { display: inline-flex; align-items: center; gap: 7px; height: 28px; margin-top: 8px; padding: 0 11px 0 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.lc-current .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok-dot); flex: none; }
+.lc-items { display: flex; flex-direction: column; gap: 12px; }
+.lc-item { display: flex; align-items: flex-start; gap: 12px; }
+.lc-item .chip { flex: none; min-width: 96px; min-height: 26px; padding: 2px 10px 2px 8px; font-size: 13px; }
+.lc-item p { font-size: 16px; line-height: 1.45; }
+.lc-quiet { font-size: 15px; }
+.lc-preview { display: flex; flex-direction: column; gap: 12px; border: 2px dashed var(--axis); border-radius: var(--r-card); padding: 16px 18px; margin-bottom: 8px; }
+.lc-preview .lc-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lc-preview .lc-head .chip { white-space: nowrap; }
+.lc-preview .lc-ver { font-size: 17px; }
+.lc-day .lc-rel:first-of-type { border-top: 0; }   /* the day's heading line already separates it */
+.lc-note { margin: 0 0 26px; font-size: 17px; }   /* right under the title, plain text: how many versions the page shows (#185) */
 @media (max-width: 640px) {
-  .wn-title { font-size: 28px; }
-  .wn-sub { font-size: 16px; margin-bottom: 20px; }
-  .wn-rel { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
-  .wn-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .wn-current { margin-top: 0; }
-  .wn-item { flex-direction: column; gap: 6px; }
-  .wn-preview { padding: 14px 16px; }   /* after .wn-rel, which would zero the card's side padding */
+  .lc-title { font-size: 28px; }
+  .lc-note { margin-bottom: 20px; font-size: 16px; }
+  .lc-day { padding-top: 22px; }
+  .lc-day-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 20px; }
+  .lc-rel { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
+  .lc-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .lc-current { margin-top: 0; }
+  .lc-item { flex-direction: column; gap: 6px; }
+  .lc-preview { padding: 14px 16px; }   /* after .lc-rel, which would zero the card's side padding */
 }
-/* [/view-css:whatsnew] */
+/* [/view-css:changes] */
 
 /* [view-css:import] */
 .imp { display: flex; flex-direction: column; gap: 16px; }
@@ -694,11 +699,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/views-settings.js"></script>
 <!-- [/view:settings] -->
 
-<!-- [view:whatsnew] -->
-<script src="js/whats-new.js"></script>
-<script src="js/i18n/whatsnew.js"></script>
-<script src="js/views-whatsnew.js"></script>
-<!-- [/view:whatsnew] -->
+<!-- [view:changes] -->
+<script src="js/latest-changes.js"></script>
+<script src="js/i18n/changes.js"></script>
+<script src="js/views-changes.js"></script>
+<!-- [/view:changes] -->
 
 <!-- [view:import] -->
 <script src="js/i18n/import.js"></script>
