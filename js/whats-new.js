@@ -17,6 +17,13 @@ const WhatsNew = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      summary: { tag: 'new', en: 'What if: see your latest bill with more or less electricity.', es: '¿Y si…?: mira tu última factura con más o menos luz.' },
+      lines: [
+        { tag: 'new', en: 'On Home, **What if…** under the chart shows your latest bill with more or less electricity: pick **10% less**, **25% less** or **10% more**, or type the kWh, and see the new total and the difference.', es: 'En Inicio, **¿Y si…?** debajo de la gráfica te muestra tu última factura con más o menos luz: escoge **10% menos**, **25% menos** o **10% más**, o escribe los kWh, y mira el total nuevo y la diferencia.' }
+      ]
+    },
+    {
       version: '0.11.2', date: '2026-11-20',
       summary: { tag: 'fixed', en: 'Load example bills can no longer replace your own bills.', es: 'Cargar facturas de ejemplo ya no puede reemplazar tus facturas.' },
       lines: [

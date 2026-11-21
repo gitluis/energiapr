@@ -8,8 +8,7 @@ registerView('home', {
       H.hero(A),
       H.flags(A),
       H.chartCard(A),
-      H.whatIfCard(A),
-      H.billsTable(A)
+      H.more(A)
     ].join('');
   },
   after(A, root) { HomeView.drawChart(A); HomeView.wireWhatIf(A, root); }
@@ -256,11 +255,29 @@ const HomeView = {
     });
   },
 
-  /* ---------- 4. What if (#163): the latest bill with more or less kWh, priced with its own rates ---------- */
-  whatIfMax(r) { return Math.max(500, Math.ceil(r.kwh * 2 / 100) * 100); },
+  /* ---------- 4. Under the chart: "Show all bills", then "What if…" (#163); each pill opens its own body ---------- */
+  more(A) {
+    const pill = (id, show, hide) => {
+      const open = !!UI._open[id];
+      return `<button type="button" class="pill-btn" data-expander="${id}" aria-expanded="${open}" aria-controls="exp-${id}"
+        data-show="${escapeAttr(show)}" data-hide="${escapeAttr(hide)}"><span>${escapeHtml(open ? hide : show)}</span>${UI.icon('chevron')}</button>`;
+    };
+    const body = (id, html) => `<div class="exp-body" id="exp-${id}"${UI._open[id] ? '' : ' hidden'}>${html}</div>`;
+    const ok = Calc.whatIfOk(A);
+    return `<div class="expander home-more">
+      <div class="pill-row">${pill('home-bills', t('home.table.show'), t('home.table.hide'))}${ok ? pill('home-whatif', t('home.whatIf.pill'), t('home.whatIf.pillHide')) : ''}</div>
+      ${body('home-bills', HomeView.billsTable(A))}
+      ${ok ? body('home-whatif', HomeView.whatIfCard(A)) : ''}
+    </div>`;
+  },
+
+  /* ---------- What if (#163): the latest bill with more or less kWh, priced with its own rates ---------- */
+  /** Quick picks, as a share of the bill's kWh: 10% less, 25% less, 10% more. */
+  WHATIF_PICKS: [['less10', 0.9], ['less25', 0.75], ['more10', 1.1]],
+  WHATIF_STEP: 50,
+  WHATIF_MAX: 99999,
 
   whatIfCard(A) {
-    if (!Calc.whatIfOk(A)) return '';
     const r = A.latest;
     const month = Fmt.monthYear(r.ym);
     const w = Calc.whatIf(A, r.kwh);
@@ -276,13 +293,21 @@ const HomeView = {
         <span class="whatif-track"><span class="whatif-fill ${cls}" id="${id}-bar" style="width:100%"></span></span>
         <span class="whatif-amt fig" id="${id}-amt">${escapeHtml(Fmt.money(w.real))}</span>
       </div>`;
+    const picks = HomeView.WHATIF_PICKS.map(([key, f]) =>
+      `<button type="button" class="whatif-pick" data-kwh="${Math.round(r.kwh * f)}" aria-pressed="false">${escapeHtml(t('home.whatIf.pick.' + key))}</button>`).join('');
+    const step = n => t(n < 0 ? 'home.whatIf.minus' : 'home.whatIf.plus', { n: Fmt.num(HomeView.WHATIF_STEP) });
     const body = `<div class="whatif" id="whatif">
+      <div class="whatif-label" id="whatif-label">${escapeHtml(t('home.whatIf.label'))}</div>
       <div class="whatif-ctrl">
-        <label class="whatif-label" for="whatif-kwh">${escapeHtml(t('home.whatIf.label'))}</label>
-        <output class="whatif-kwh fig" id="whatif-kwh-out" for="whatif-kwh">${escapeHtml(Fmt.num(r.kwh) + ' ' + t('unit.kwh'))}</output>
+        <div class="whatif-picks" role="group" aria-labelledby="whatif-label">${picks}</div>
+        <div class="whatif-field">
+          <button type="button" class="whatif-step" data-step="-1" aria-label="${escapeAttr(step(-1))}">−</button>
+          <label class="whatif-box"><span class="sr-only">${escapeHtml(t('home.whatIf.field'))}</span>
+            <input type="text" inputmode="numeric" autocomplete="off" id="whatif-kwh" class="fig" value="${escapeAttr(Fmt.num(r.kwh))}">
+            <span class="whatif-unit">${escapeHtml(t('unit.kwh'))}</span></label>
+          <button type="button" class="whatif-step" data-step="1" aria-label="${escapeAttr(step(1))}">+</button>
+        </div>
       </div>
-      <input type="range" class="whatif-range" id="whatif-kwh" min="0" max="${HomeView.whatIfMax(r)}" step="1" value="${r.kwh}"
-        aria-valuetext="${escapeAttr(HomeView.whatIfValueText(w))}">
       <div class="whatif-bars">${bar('real', t('home.whatIf.yourBill', { month }), 'whatif-real')}${bar('sim', t('home.whatIf.whatIf'), 'whatif-sim')}</div>
       <div class="whatif-foot">
         <span id="whatif-diff" aria-live="polite">${HomeView.whatIfChip(w)}</span>
@@ -298,8 +323,6 @@ const HomeView = {
     });
   },
 
-  whatIfValueText(w) { return Fmt.num(w.kwh) + ' ' + t('unit.kwh') + ', ' + Fmt.money(w.total); },
-
   whatIfChip(w) {
     if (Math.abs(w.diff) < 0.005) return UI.chip(t('home.whatIf.same'), 'neutral');
     return w.diff < 0
@@ -307,25 +330,40 @@ const HomeView = {
       : UI.chip(t('home.whatIf.more', { amount: Fmt.money(w.diff) }), 'warn');
   },
 
-  /** Live updates without a re-render; nothing is saved, so the slider starts at the bill's kWh on every visit. */
+  /** Digits typed in the field → kWh (null when there are none). */
+  whatIfParse(text) {
+    const n = parseInt(String(text).replace(/[^0-9]/g, ''), 10);
+    return isNaN(n) ? null : Math.min(n, HomeView.WHATIF_MAX);
+  },
+
+  /** Live updates without a re-render. Nothing is saved: the card starts at the bill's kWh on every visit. */
   wireWhatIf(A, root) {
-    const range = $('#whatif-kwh', root);
-    if (!range) return;
+    const field = $('#whatif-kwh', root);
+    if (!field) return;
     const r = A.latest;
-    const update = () => {
-      const w = Calc.whatIf(A, Math.max(0, Math.round(+range.value)));
+    let kwh = r.kwh;
+    const update = (k, rewrite) => {
+      kwh = Math.max(0, Math.min(HomeView.WHATIF_MAX, Math.round(k)));
+      const w = Calc.whatIf(A, kwh);
       const top = Math.max(w.real, w.total, 0.01);
-      $('#whatif-kwh-out', root).textContent = Fmt.num(w.kwh) + ' ' + t('unit.kwh');
+      if (rewrite) field.value = Fmt.num(kwh);
       $('#whatif-real-bar', root).style.width = (Math.max(w.real, 0) / top * 100).toFixed(2) + '%';
       $('#whatif-sim-bar', root).style.width = (Math.max(w.total, 0) / top * 100).toFixed(2) + '%';
       $('#whatif-sim-amt', root).textContent = Fmt.money(w.total);
       $('#whatif-diff', root).innerHTML = HomeView.whatIfChip(w);
-      $('#whatif-reset', root).hidden = w.kwh === r.kwh;
-      range.setAttribute('aria-valuetext', HomeView.whatIfValueText(w));
+      $('#whatif-reset', root).hidden = kwh === r.kwh;
+      $$('.whatif-pick', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kwh === kwh)));
     };
-    range.addEventListener('input', update);
-    $('#whatif-reset', root).addEventListener('click', () => { range.value = r.kwh; update(); range.focus(); });
-    update();
+    field.addEventListener('input', () => { const k = HomeView.whatIfParse(field.value); if (k != null) update(k, false); });
+    field.addEventListener('blur', () => update(kwh, true));
+    field.addEventListener('keydown', e => {
+      if (e.key === 'Enter') update(kwh, true);
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); update(kwh + (e.key === 'ArrowUp' ? 1 : -1) * HomeView.WHATIF_STEP, true); }
+    });
+    $$('.whatif-step', root).forEach(b => b.addEventListener('click', () => update(kwh + (+b.dataset.step) * HomeView.WHATIF_STEP, true)));
+    $$('.whatif-pick', root).forEach(b => b.addEventListener('click', () => update(+b.dataset.kwh, true)));
+    $('#whatif-reset', root).addEventListener('click', () => { update(r.kwh, true); field.focus(); });
+    update(kwh, true);
   },
 
   /* ---------- 5. All bills ---------- */
@@ -346,6 +384,6 @@ const HomeView = {
       escapeHtml(Fmt.cents(r.allIn))
     ]);
     const note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
-    return UI.expander('home-bills', t('home.table.show'), t('home.table.hide'), UI.table(cols, rows) + note);
+    return UI.table(cols, rows) + note;
   }
 };

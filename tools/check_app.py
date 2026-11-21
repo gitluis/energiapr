@@ -1675,52 +1675,85 @@ TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelec
   return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
 
 
-WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less", "How this is worked out"),
-           "es": ("¿Y si usaras más o menos luz?", "Igual que tu factura", "menos", "Cómo se calcula")}
+WHAT_IF = {"en": ("What if you used more or less?", "Same as your bill", "less", "How this is worked out",
+                  "Show all bills", "What if…", "Hide what if…", "10% less"),
+           "es": ("¿Y si usaras más o menos luz?", "Igual que tu factura", "menos", "Cómo se calcula",
+                  "Ver todas las facturas", "¿Y si…?", "Ocultar ¿y si…?", "10% menos")}
 
 
 def check_what_if(page, base, size, fails):
-    """Home's What if card (#163): starts at the latest bill, moving the slider reprices it with Calc.whatIf,
-    Back to my bill resets it, Explain adds the how-it's-worked-out note, and nothing is saved."""
+    """Home's What if (#163): a "What if…" pill after "Show all bills" opens the card; quick picks, the kWh field and
+    − / + reprice the latest bill with Calc.whatIf; Back to my bill resets it; Explain adds the note; nothing is saved."""
     for lang in ["en", "es"]:
         for level in ["simple", "detailed"]:
             tag = f"[{size} {lang} {level} what if]"
-            title, same, less, how = WHAT_IF[lang]
-            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            title, same, less, how, show_bills, pill, pill_hide, pick10 = WHAT_IF[lang]
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}'); UI._open = {{}}")
             page.goto(f"{base}#/home")
             page.wait_for_timeout(300)
-            if not page.is_visible("#whatif-kwh"):
-                fails.append(f"{tag} the card is not on Home")
+            pills = page.eval_on_selector_all(".home-more .pill-row > .pill-btn", "bs => bs.map(b => b.textContent.trim())")
+            if pills != [show_bills, pill]:
+                fails.append(f"{tag} pills under the chart are {pills}, not [{show_bills!r}, {pill!r}]")
                 continue
+            if page.is_visible(".whatif-card"):
+                fails.append(f"{tag} the card shows before What if… is pressed")
+            stored = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))")
+            page.click("[data-expander=home-whatif]")
+            if not page.is_visible(".whatif-card"):
+                fails.append(f"{tag} What if… did not open the card")
+                continue
+            if page.text_content("[data-expander=home-whatif]").strip() != pill_hide:
+                fails.append(f"{tag} the open pill does not read {pill_hide!r}")
             card = page.inner_text(".whatif-card")
             if title not in card:
                 fails.append(f"{tag} title is not {title!r}")
-            if int(page.input_value("#whatif-kwh")) != LATEST["kwh"]:
-                fails.append(f"{tag} the slider does not start at the latest bill's kWh")
+            if HomeParse(page.input_value("#whatif-kwh")) != LATEST["kwh"]:
+                fails.append(f"{tag} the field does not start at the latest bill's kWh")
             if same not in page.inner_text("#whatif-diff") or page.is_visible("#whatif-reset"):
                 fails.append(f"{tag} at the bill's kWh it should say {same!r} with no reset button")
             if (how in card) != (level == "detailed"):
                 fails.append(f"{tag} the how-it's-worked-out note {'is missing' if level == 'detailed' else 'shows without Explain'}")
-            stored = page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))")
-            k = LATEST["kwh"] - 100
-            page.evaluate("k => { const r = document.querySelector('#whatif-kwh'); r.value = k; r.dispatchEvent(new Event('input')); }", k)
-            want = page.evaluate("k => { const w = Calc.whatIf(Calc.analyze(State.bills), k); return [Fmt.money(w.total), Fmt.money(-w.diff)]; }", k)
+            price = "k => { const w = Calc.whatIf(Calc.analyze(State.bills), k); return [Fmt.money(w.total), Fmt.money(Math.abs(w.diff))]; }"
+            # quick pick: 10% less
+            page.click(f".whatif-pick >> text={pick10}")
+            k = round(LATEST["kwh"] * 0.9)
+            want = page.evaluate(price, k)
+            if HomeParse(page.input_value("#whatif-kwh")) != k or page.get_attribute(f".whatif-pick >> text={pick10}", "aria-pressed") != "true":
+                fails.append(f"{tag} {pick10!r} did not set {k} kWh and show as pressed")
+            if page.text_content("#whatif-sim-amt").strip() != want[0] or want[1] not in page.inner_text("#whatif-diff") or less not in page.inner_text("#whatif-diff"):
+                fails.append(f"{tag} after {pick10!r} the total or difference is not {want}")
+            # typing in the field
+            page.fill("#whatif-kwh", "900")
+            want = page.evaluate(price, 900)
             if page.text_content("#whatif-sim-amt").strip() != want[0]:
-                fails.append(f"{tag} what-if total is {page.text_content('#whatif-sim-amt').strip()!r}, not {want[0]!r}")
-            diff = page.inner_text("#whatif-diff")
-            if want[1] not in diff or less not in diff:
-                fails.append(f"{tag} the difference reads {diff!r}, not {want[1]} {less}")
-            if f"{k:,}" not in page.text_content("#whatif-kwh-out"):
-                fails.append(f"{tag} the kWh shown did not follow the slider")
+                fails.append(f"{tag} typing 900 gave {page.text_content('#whatif-sim-amt').strip()!r}, not {want[0]!r}")
+            if page.get_attribute(f".whatif-pick >> text={pick10}", "aria-pressed") != "false":
+                fails.append(f"{tag} {pick10!r} still pressed after typing another number")
+            # − / +
+            page.click(".whatif-step[data-step='1']")
+            page.click(".whatif-step[data-step='1']")
+            page.click(".whatif-step[data-step='-1']")
+            if HomeParse(page.input_value("#whatif-kwh")) != 950 or page.text_content("#whatif-sim-amt").strip() != page.evaluate(price, 950)[0]:
+                fails.append(f"{tag} + + − from 900 did not give 950 kWh and its price")
             if not page.is_visible("#whatif-reset"):
-                fails.append(f"{tag} no Back to my bill button after moving the slider")
+                fails.append(f"{tag} no Back to my bill button after a change")
             else:
                 page.click("#whatif-reset")
-                if int(page.input_value("#whatif-kwh")) != LATEST["kwh"] or same not in page.inner_text("#whatif-diff"):
-                    fails.append(f"{tag} Back to my bill did not reset the slider")
+                if HomeParse(page.input_value("#whatif-kwh")) != LATEST["kwh"] or same not in page.inner_text("#whatif-diff"):
+                    fails.append(f"{tag} Back to my bill did not reset the field")
             if page.evaluate("JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))") != stored:
-                fails.append(f"{tag} moving the slider wrote to storage")
-    page.evaluate("setLang('en'); setDetailLevel('simple')")
+                fails.append(f"{tag} the What if wrote to storage")
+            page.click("[data-expander=home-whatif]")
+            if page.is_visible(".whatif-card"):
+                fails.append(f"{tag} Hide what if… did not close the card")
+    page.evaluate("setLang('en'); setDetailLevel('simple'); UI._open = {}")
+
+
+def HomeParse(text):
+    digits = "".join(ch for ch in text if ch.isdigit())
+    return int(digits) if digits else None
+
+
 def check_whats_new(page, base, size, fails):
     """The What's new page, the footer link, the dot and the tip card (#153), in both languages. Leaves the sample bills loaded."""
     def bad(msg):
