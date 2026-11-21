@@ -1505,7 +1505,7 @@ def check_edit(page, base, fails, tag="[edit]", shots=None):
         bad("the editor opened an example bill")
 
     mine = [own(b) for b in BILLS[12:]]
-    page.evaluate("b => UI.importText(JSON.stringify(b))", mine)
+    page.evaluate("b => UI.addBills(b)", mine)
     page.wait_for_function("State.source === 'user' && State.bills.length === %d" % len(mine))
     target = BILLS[20]
     tid = target["id"]
@@ -1608,13 +1608,13 @@ def check_edit(page, base, fails, tag="[edit]", shots=None):
         bad("the warning was written onto the bill as read")
 
     # The same bill again: skipped, edits kept. A reissued one: the question says the edits go; Replace drops them.
-    page.evaluate("b => UI.importText(JSON.stringify(b))", [own(target)])
+    page.evaluate("b => UI.addBills(b)", [own(target)])
     page.wait_for_timeout(600)
     if not ov(tid):
         bad("adding the same bill again dropped the edits")
     changed = own(target)
     changed["meter"]["readingType"] = "estimated" if target["meter"]["readingType"] == "actual" else "actual"
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [changed])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
     page.wait_for_selector("#ask[open]")
     if "Your changes to this bill will be lost." not in page.inner_text("#ask-text"):
         bad(f"the replace question doesn't say the edits will be lost: {page.inner_text('#ask-text')!r}")
@@ -1622,7 +1622,7 @@ def check_edit(page, base, fails, tag="[edit]", shots=None):
     page.evaluate("window.__imp")
     if not ov(tid):
         bad("keeping the stored bill dropped its edits")
-    page.evaluate("b => { window.__imp = UI.importText(JSON.stringify(b)); }", [changed])
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
     page.wait_for_selector("#ask[open]")
     page.click("#ask [data-ask=yes]")
     page.evaluate("window.__imp")
