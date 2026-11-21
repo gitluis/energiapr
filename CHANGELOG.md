@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.11.3] — 2026-11-20
+
+### Welcome card and Settings
+- **The plus on Add bills is centred on its label on both buttons, at every zoom** (`index.html`, `js/ui.js`, `js/views-settings.js`; #175): after #169 the plus on the welcome card's **Add your bills** still sat about half a pixel low, sat over a pixel high from 175 % zoom up, and in Spanish at phone width sat about a pixel and a half high. The plus and the letters each round to whole screen pixels, and where they land depended on where each button fell on the page, so no fixed nudge suited every language, width and zoom. The plus now sits inside the label's own line (`<span class="btn-label">`), aligned to the text's baseline with `vertical-align: calc(0.334em - 6.25px)` (half the font's capital height, less half the plus, plus a quarter pixel that evens out the rounding at 100–150 %), so plus and letters round together. Measured in Chromium, its ink is within 0.66 px of the capitals' centre (a screen pixel's rounding) on both buttons, in English and Spanish, at 1280 and 390 px wide, at 100, 125, 150, 175, 200, 300 and 500 %. The gap between plus and label stays 8 px.
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_plus_centred`): measures the rendered pixels instead of the layout boxes, which missed this (#169's check compared the plus with the line of text, not the letters). A small PNG decoder (`png_pixels`, standard library only) reads the button's screenshot; the plus's ink centre must be within 0.7 px of the first capital's, counting anti-aliased edge rows by how much ink they hold. On `master` it reports +0.7 px on the welcome card.
+- **Check** (`tools/check_app.py`, `check_plus_zoom`): the same measurement on both buttons at 100–500 % zoom, in English and Spanish, at 1280 and 390 px wide; within 0.7 px (`PLUS_TOLERANCE`, also used by `check_plus_centred`). Zoom is CSS `zoom` on a 1× page, which rounds to screen pixels the way browser zoom does (device-scale emulation keeps rounding to the 100 % grid). On the previous fixed nudge it fails at most zooms, including Spanish at phone width at 100 %.
+- **Check** (`tools/check_app.py`, `check_row_baselines`): in Settings → Your data, the buttons side by side put their labels on one line, so Add bills is neither higher nor lower than Erase data next to it (and Load example bills, while it shows); within 0.5 px, measured on the pixels of each label's first letter, desktop and phone.
+
+---
+
 ## 2026-11-20 · #180
 
 ### Technical
