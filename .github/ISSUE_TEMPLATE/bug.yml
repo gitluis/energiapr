@@ -1,0 +1,76 @@
+name: Bug
+description: Something in the app is wrong or broken.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: One problem per issue. Use example bills only, never a real bill. Page and priority are set as labels when the issue is triaged.
+  - type: input
+    id: whats-wrong
+    attributes:
+      label: What's wrong
+      description: One line in plain words, the way a user would notice it.
+      placeholder: The Readings chart is empty on phones.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where you saw it
+      description: The version in Settings → About. When testing a draft pull request, its number instead (drafts show X.Y.Z).
+      placeholder: v0.7.8, or PR #54
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered, one action per step, from a known start (a private window, and which example bills are loaded).
+      placeholder: |
+        1. Open the app in a private window.
+        2. Click Try with example bills.
+        3. Go to Readings.
+    validations:
+      required: true
+  - type: textarea
+    id: goes-wrong
+    attributes:
+      label: What goes wrong
+      description: What you see at the last step.
+    validations:
+      required: true
+  - type: textarea
+    id: should-happen
+    attributes:
+      label: What should happen
+      description: What you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: conditions
+    attributes:
+      label: Conditions (who's affected)
+      description: When it happens and who sees it. Language, Explain ("Explicar") on or off, phone or desktop, browser, and whether it happens every time.
+      placeholder: Phones only, both languages, every time.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Example bills only.
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      description: "One per line: `Blocked by #N` (must be done first), `Blocks #N`, or `Related to #N`. Write \"None\" if there are none."
+      placeholder: |
+        Blocked by #12
+        Related to #15
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no real bill data or personal information, such as amounts, a name, address, account number or phone number. That applies to the text and to any screenshots.
+          required: true

@@ -1,4 +1,5 @@
-/* EnergíaPR — fingerprint.js
+/* EnergíaPR — bill-hash.js (the Fingerprint object)
+ * Not named fingerprint.js: ad-block lists block any file by that name, and the app opened blank (#146).
  * Tells bills apart without keeping anything that identifies the customer (DESIGN.md §3.3, §4).
  *
  *   account key          PBKDF2-SHA-256 of the full account number with a random per-browser salt.
@@ -12,7 +13,7 @@
  * every possible account number. The slow key derivation makes that expensive, and both the key
  * and the salt never leave this browser.
  *
- * No DOM, no State: every function takes its inputs, so tools/check_fingerprint.js runs it in Node.
+ * No DOM, no State: every function takes its inputs, so tools/check_bill_hash.js runs it in Node.
  */
 'use strict';
 
@@ -33,7 +34,7 @@ const Fingerprint = {
    * Plain JavaScript rather than crypto.subtle so fingerprints are synchronous and also work where
    * the browser withholds Web Crypto (a page served over plain http). It only ever hashes values
    * that are not secret; the account number goes through accountKey() below.
-   * Checked against Node's crypto in tools/check_fingerprint.js.
+   * Checked against Node's crypto in tools/check_bill_hash.js.
    */
   _consts: null,
   _init() {
