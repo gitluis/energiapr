@@ -1,4 +1,4 @@
-/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.7). Opened from the gear, not a tab.
+/* EnergíaPR — views-settings.js: Settings (DESIGN.md §5.4). Opened from the gear, not a tab.
  * Visual design not mocked up yet (Q20): reuses the system in VISUAL-DESIGN.md.
  */
 'use strict';
@@ -6,6 +6,7 @@
 registerView('settings', {
   tab: false,
   needsData: false,
+  oneLevel: true,      // nothing here changes with Explain, so the page keeps the Simple spacing (#128)
   render(A) {
     const S = SettingsView;
     return `<h2 class="settings-title">${escapeHtml(t('set.title'))}</h2>
@@ -16,7 +17,7 @@ registerView('settings', {
 
 const SettingsView = {
   _confirm: false,
-  _waiting: false,    // Clear everything is waiting for another tab to let go of the database
+  _waiting: false,    // Erase data is waiting for another tab to let go of the database
 
   seg(name, options, current) {
     return `<div class="seg" role="group" aria-label="${escapeAttr(t('set.' + name + '.title'))}">
@@ -35,7 +36,7 @@ const SettingsView = {
     return `<section class="card set-card">
       <div><h3>${escapeHtml(t('set.level.title'))}</h3>
         <p class="muted">${escapeHtml(t('set.level.text'))}</p></div>
-      ${UI.levelSwitch('set-level-btn', true)}
+      ${UI.explainButton('set-level-btn', true)}
     </section>`;
   },
 
@@ -57,9 +58,8 @@ const SettingsView = {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
       <div class="btn-row">
-        <button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>
-        <button type="button" class="btn" data-action="import"${busy}>${escapeHtml(t('set.data.import'))}</button>
-        <button type="button" class="btn" data-action="export"${n ? '' : ' disabled'}>${escapeHtml(t('set.data.export'))}</button>
+        <button type="button" class="btn primary" data-action="import"${busy}><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('set.data.import'))}</span></button>
+        ${n ? '' : `<button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>`}
         <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
       </div>
       ${confirm}${waiting}
@@ -77,7 +77,7 @@ const SettingsView = {
   about() {
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.about.title'))}</h3>
-      <p>${escapeHtml(t('set.about.version', { v: appVersion() }))}</p>
+      <p>${escapeHtml(appLabel())}</p>
       <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
     </section>`;
   },
@@ -90,25 +90,9 @@ const SettingsView = {
     const on = (action, fn) => { const b = $('[data-action="' + action + '"]', root); if (b) b.addEventListener('click', fn); };
     on('samples', () => UI.loadSamples());
     on('import', () => UI.openImport());
-    on('export', () => SettingsView.exportJson());
     on('clear', () => { SettingsView._confirm = true; UI.renderView(); const y = $('[data-action="clear-yes"]'); if (y) y.focus(); });
     on('clear-no', () => { SettingsView._confirm = false; UI.renderView(); });
     on('clear-yes', () => SettingsView.clearAll());
-  },
-
-  /** Downloads the stored bills as an app export (re-importable), without account keys or
-   *  fingerprints (Fingerprint.forExport). Generic names, CLAUDE.md §6. */
-  exportJson() {
-    const today = new Date().toISOString().slice(0, 10);
-    const data = { format: 'utility-bills', version: appVersion(), exportedAt: new Date().toISOString(), source: State.source, bills: State.bills.map(Fingerprint.forExport) };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'utility-bills-export-' + today + '.json';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-    UI.toast(t('set.data.exported', { n: State.bills.length }), 'ok');
   },
 
   /** Every place that stores data: IndexedDB + localStorage (DB.clearAll) and in-memory state. Reports success only
@@ -116,6 +100,8 @@ const SettingsView = {
   clearAll() {
     SettingsView._confirm = false;
     UI.renderView();
+    // The settings as saved (null: never chosen), so a delete that fails can put back exactly these.
+    const saved = { lang: lsGet('lang', null), detailLevel: lsGet('detailLevel', null) };
     DB.clearAll(() => {
       SettingsView._waiting = true;
       UI.renderView();
@@ -123,12 +109,46 @@ const SettingsView = {
     }).then(deleted => {
       SettingsView._waiting = false;
       if (deleted) { SettingsView.showCleared('set.data.cleared', 'ok'); return; }
+      // The bills are still in IndexedDB, but localStorage was emptied before the delete: put this page's
+      // bills and settings back there, so a reload shows what the message says is still stored.
+      SettingsView.restoreLocal(saved);
       UI.renderView();
       UI.toast(t('set.data.clearFailed'), 'warn', 9000);
     });
   },
 
-  /** In-memory state back to a fresh start, once everything was deleted in this tab or in another one (Bus 'db-deleted'). */
+  /**
+   * localStorage as it was before an Erase data that then failed: bills, source, salt, and the language and level
+   * only if they had been saved (one never chosen stays unsaved, so the first-visit language still applies).
+   */
+  restoreLocal(saved) {
+    lsSet('bills', State.bills);
+    lsSet('source', State.source);
+    lsSet('salt', State.salt || null);
+    // The values in use (one may have been changed while the delete waited), if they were saved or changed since.
+    if ((saved && saved.lang != null) || State.lang !== browserLang()) lsSet('lang', State.lang);
+    if ((saved && saved.detailLevel != null) || State.detailLevel !== 'simple') lsSet('detailLevel', State.detailLevel);
+  },
+
+  /** True while this page still shows anything Erase data resets: bills, or a level other than Simple (the language stays). */
+  hasState() {
+    return !!(State.bills.length || State.source || State.detailLevel !== 'simple');
+  },
+
+  /**
+   * Your data was erased in another tab (Bus 'db-deleted', or its localStorage keys removed): show the cleared
+   * state once, however many of those signals arrive.
+   */
+  clearedElsewhere() {
+    if (SettingsView.hasState()) { SettingsView.showCleared('set.data.clearedElsewhere', 'info'); return; }
+    UI._gen++;   // nothing to show, but a load or import started before the delete must still not save
+  },
+
+  /**
+   * In-memory state back to a fresh start, once the data was erased in this tab or in another one.
+   * The language in use stays on screen, in memory only (the saved one is gone), so the page doesn't switch under
+   * the message; the next visit opens in the browser's language (Q23, revised 2026-11-20).
+   */
   showCleared(msgKey, tone) {
     UI._gen++;                                     // loads and imports started before this must not save
     const ask = $('#ask');
@@ -138,9 +158,7 @@ const SettingsView = {
     State.salt = null;
     State.billOverrides = {};
     if (typeof ImportView !== 'undefined') ImportView.drafts = [];   // PDFs read but not saved (they hold the account number in memory)
-    State.lang = browserLang();                    // back to the first-visit language (Q23)
     State.detailLevel = 'simple';
-    document.documentElement.lang = State.lang;
     SettingsView._confirm = false;
     UI._open = {};
     UI.render();

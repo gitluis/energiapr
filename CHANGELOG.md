@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.12.6] — 2026-11-12
+## [X.Y.Z] — YYYY-MM-DD
 
 ### Technical
 - **`tools/check_app.py` no longer fails by chance**: the import check searched everything stored for the invented account number's last 4 digits, and the random account key, salt and fingerprints contain them in about 1 run in 50. Short values are now searched with long hex runs taken out (`leaked()`); long ones are still searched everywhere.
@@ -15,6 +15,402 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - **`CLAUDE.md` §5**: a PR that raises `DB.VERSION` must make tabs still on the old version reload.
 - **`docs/BILL-FORMATS.md`**: the meter number is read but never stored.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+---
+
+## [0.11.4] — 2026-11-21
+
+### Latest changes
+- **What's new is now Latest changes** (#185), "Últimos cambios" in Spanish, in the footer, on the page and on the tip card ("See the latest changes" / "Ver los últimos cambios"). Everything behind it is renamed too: the address `#/changes` (view id `changes`), the files `js/latest-changes.js`, `js/views-changes.js` and `js/i18n/changes.js`, the globals `LatestChanges` and `ChangesView`, the `lc-` classes and `lc.` strings, the page's `index.html` slots, and the saved key `changesSeen`. The old address and the old saved key are not carried over: the site isn't announced yet, so nobody depends on them. Earlier versions' entries keep the name they had.
+- **Versions grouped by the day they came out** (#185; `js/latest-changes.js`, `js/views-changes.js`, `js/i18n/changes.js`, `index.html`): one heading per day, newest first, with its date and how many versions came out that day; under it, that day's versions in the same format as before, without their own date line. The page shows the newest 15 versions plus the rest of the 15th's day (`LatestChanges.shown()`, grouped by `LatestChanges.days()`), and a plain grey line right under the title, replacing the opening line, gives the number shown ("Showing the last 18 versions."; singular for one; "only" dropped in both languages).
+- **Dates follow Puerto Rico time**: thirteen versions' dates in `js/latest-changes.js` and here were corrected to the day they reached `master` in Puerto Rico (AST, UTC−4), taken from each version tag's merge commit: v0.10.3–v0.10.8 (Nov 20 → Nov 19), v0.8.3, v0.9.0 and v0.10.0 (Nov 19 → Nov 18), which had the next day's UTC date, and v0.7.11 (Nov 13 → Nov 14), v0.7.12 and v0.7.13 (Nov 13 → Nov 15), and v0.11.3 (Nov 20 → Nov 21, merged into this branch from `master`), which kept a date set before they merged.
+
+### Docs
+- `CONTRIBUTING.md` §4, `/review-qa` and `/draft-pr`: the version or changelog date is the day in Puerto Rico, `TZ=America/Puerto_Rico date +%F`.
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` (Latest changes day, tag and tip card), `CLAUDE.md`, `README.md`, `CONTRIBUTING.md`, the pull request template and the `/draft-pr` and `/review-qa` skills: the new name, files and address.
+
+### Technical
+- `tools/check_app.py`: the new name, address and key; days newest first, each over its own versions, with the right count (singular too); no version date left; 15 plus the rest of the last day, also on made-up lists (mid-day, exactly 15, fewer, the 15th as a day's last); the note's number in both languages, and the singular note with one version; the preview card right above the first day.
+
+---
+
+## [0.11.3] — 2026-11-21
+
+### Welcome card and Settings
+- **The plus on Add bills is centred on its label on both buttons, at every zoom** (`index.html`, `js/ui.js`, `js/views-settings.js`; #175): after #169 the plus on the welcome card's **Add your bills** still sat about half a pixel low, sat over a pixel high from 175 % zoom up, and in Spanish at phone width sat about a pixel and a half high. The plus and the letters each round to whole screen pixels, and where they land depended on where each button fell on the page, so no fixed nudge suited every language, width and zoom. The plus now sits inside the label's own line (`<span class="btn-label">`), aligned to the text's baseline with `vertical-align: calc(0.334em - 6.25px)` (half the font's capital height, less half the plus, plus a quarter pixel that evens out the rounding at 100–150 %), so plus and letters round together. Measured in Chromium, its ink is within 0.66 px of the capitals' centre (a screen pixel's rounding) on both buttons, in English and Spanish, at 1280 and 390 px wide, at 100, 125, 150, 175, 200, 300 and 500 %. The gap between plus and label stays 8 px.
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_plus_centred`): measures the rendered pixels instead of the layout boxes, which missed this (#169's check compared the plus with the line of text, not the letters). A small PNG decoder (`png_pixels`, standard library only) reads the button's screenshot; the plus's ink centre must be within 0.7 px of the first capital's, counting anti-aliased edge rows by how much ink they hold. On `master` it reports +0.7 px on the welcome card.
+- **Check** (`tools/check_app.py`, `check_plus_zoom`): the same measurement on both buttons at 100–500 % zoom, in English and Spanish, at 1280 and 390 px wide; within 0.7 px (`PLUS_TOLERANCE`, also used by `check_plus_centred`). Zoom is CSS `zoom` on a 1× page, which rounds to screen pixels the way browser zoom does (device-scale emulation keeps rounding to the 100 % grid). On the previous fixed nudge it fails at most zooms, including Spanish at phone width at 100 %.
+- **Check** (`tools/check_app.py`, `check_row_baselines`): in Settings → Your data, the buttons side by side put their labels on one line, so Add bills is neither higher nor lower than Erase data next to it (and Load example bills, while it shows); within 0.5 px, measured on the pixels of each label's first letter, desktop and phone.
+
+---
+
+## 2026-11-20 · #180
+
+### Technical
+- **The What's new check passes on a pull request's branch** (`tools/check_app.py`, #178): the check clears the page's pull request number to test the footer, then tested the dot and tip card for "first bills on this version" with it still cleared. The app saved the seen version under `master`'s key, the reload brought the number back (key `pr#N`), and the dot showed, so the check failed on every branch with its number set. It now puts the page's own number back before the dot and card tests, so they run as a real visit does. Checked on `master`'s state (no number) and with a number set.
+
+---
+
+## [0.11.2] — 2026-11-20
+
+### Settings
+- **Load example bills only while nothing is saved** (#171; `js/views-settings.js`): **Your data** offered the button even with the person's own bills saved, and one tap replaced them with the 24 example bills without asking. It now shows only when nothing is saved (someone who opened Settings from the welcome screen); with example bills loaded it's hidden too, since they're already there. Adding bills and Erase data are unchanged.
+- **The loader refuses with bills saved** (`UI.loadSamples()` in `js/ui.js`): it checks again once the import queue reaches it, so an import saved just ahead of it is never replaced either.
+
+### Docs
+- `docs/DESIGN.md` §5.4 and §10: when Load example bills is offered.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Settings has no Load example bills with own bills or example bills saved, and has it with nothing saved; `UI.loadSamples()` leaves own bills in place, including when it waits behind an import's question (that check used to expect the example bills to win). `load_samples()` puts the samples back directly when a check has its own bills loaded.
+
+## [0.11.1] — 2026-11-20
+
+### Welcome card and Settings
+- **The plus on Add bills lines up with its label** (`index.html`, `.btn.primary .ico`; #169): on the welcome card's **Add your bills** and Settings → Your data's **Add bills**, the plus sat about 2–3 px below the middle of the label's capitals and dropped below its baseline, because the rule pushed it 1 px down on top of the font's own offset. It is now raised 1 px instead, which centres it on the capitals. The header's round Add bills is unchanged.
+
+### Technical
+- **Check** (`tools/check_app.py`): on both buttons, desktop and phone, the plus's centre must be within 0.75 px of the label's centre.
+
+---
+
+## [0.11.0] — 2026-11-20
+
+### What's new
+- **A What's new page, linked from the footer** (#153, `js/views-whatsnew.js`, `js/whats-new.js`, `js/i18n/whatsnew.js`, `js/ui.js`, `index.html`): the footer reads "EnergíaPR vX.Y.Z · What's new" (ES "Qué es nuevo"; "Preview · PR #N · What's new" on a branch), and the link opens `#/whatsnew`: the newest 15 app versions, newest first, each with its date (written "Nov 19, 2026" in both languages, new `Fmt.dateMDY`) and what the person notices, every line tagged **New**, **Improved**, **Fixed** or **Removed** with an icon (star, up arrow, check, minus) so colour is never the only signal; the version in use carries a **Current version** tag; a version with nothing visible shows one line on what the behind-the-scenes work was ("Behind-the-scenes work: unused code was removed. Nothing changes on screen."); a note closes the list: "Showing the last 15 versions only." The page needs no bills, reads the same at both levels and hides the header's Explain button (new `explain: false` option on `registerView`; the setting is untouched). On a pull request's branch its own unversioned entry shows above the list as **Preview of PR #N · Not released yet** (the title is the same in Spanish), with its side padding kept on phones. Back returns to the page the link was on, and goes Home when the page was opened straight from an address.
+- **A dot and a one-time tip card after a release** (`UI.whatsNewPending`, `UI.tipCard` in `js/ui.js`): with the person's own bills loaded and a release they haven't seen, an accent dot follows the footer link (screen readers: "new since your last visit") and a card points at it once the footer is in view: the icon of the release's main change, its one-line summary, **See what's new** and ×. Opening the page or closing the card clears both until the next release. Not on What's new itself nor on the review page. Someone with only the example bills sees neither. Someone who adds their first bills sees neither, then or on later visits to that version: the version they start on counts as seen, and the next release is announced (#168). Someone whose bills were saved before this version, from before What's new, sees it once. Saved data: `utility-bills.whatsNewSeen` (the last version seen; on a branch, the pull request's number), written with a person's first own bills, when the page is opened or the card closed, and removed by Erase data; nothing is written without own bills.
+- **Entries** (`js/whats-new.js`): one per version from v0.7.11 (v0.10.3 to v0.10.9 included, which merged while this was open), in English and Spanish, with a one-line summary for the card, or a one-line note on the behind-the-scenes work when nothing visible changed. Every pull request that changes the app adds its entry, unversioned; the version commit sets its version and date.
+
+### Docs
+- `docs/DESIGN.md` §5.5 (the page, the entries, the dot and card, what is saved); `docs/VISUAL-DESIGN.md` §4 (the footer), §6 (What's new tag, Tip card); `CLAUDE.md` §1, §3 and §6; `README.md`.
+- `CONTRIBUTING.md` §4, §5 and §7 (every app pull request adds its What's new entry; the version commit stamps it; conflicts resolve like the changelog's), the pull request template (a checklist item) and the `/draft-pr` and `/review-qa` skills.
+
+### Technical
+- **Checks** (`tools/check_app.py`): the page in both languages at desktop and phone width (up to 15 versions, every version named, the Current version tag on the version in use, the note, every tag chip with icon and label, no sideways scroll, Explain hidden here and back as it was on the next page, Back to the previous page); the footer link after the label (the label still alone in the first span, #144); the data (newest versioned entry matches `index.html`, ISO dates, known tags, both languages); the dot and card rules (first-time visitor and example bills: nothing written, nothing shown; first bills: nothing, then or on the next visit, with the version saved as seen (#168); bills saved before: once; every version with nothing visible has its note in both languages; the card's text and icon, pointing at the link and inside the screen; closing it or opening the page clears both; never on the review page); on a branch, "Preview · PR #N", the dot keyed to the pull request and the preview card outside the 15. What's new sits before Settings in the page loop, since the header checks after it expect Explain.
+
+## [0.10.9] — 2026-11-20
+
+### Importing bills
+- **"Add N bills" instead of "Save N bills"** (`js/i18n/import.js`, `js/i18n/core.js`): the review page's button, title ("Check these N bills before adding them"), intro ("…then add them."), empty page, validation toasts and Cancel toast ("Nothing was added.") now say add, as does the Add bills note in Settings ("…before it is added." / "…antes de añadirla.", `js/i18n/settings.js`), matching "Add your bills" where the flow starts, and the toast afterwards says "Added N bills." instead of "Loaded N bills." (ES: Añadir N facturas, "antes de añadirlas", "No se añadió nada.", "Se añadieron N facturas."). "Save" could read as storing the PDF; "Load" sounds technical, and "cargar" also means to upload.
+- **The review page says what Add keeps** (`js/views-import.js`, `js/i18n/import.js`, `index.html` import styles): a note with a lock icon directly above **Add N bills** / **Cancel**: "Only the numbers shown on this page are saved in this browser. PDFs were discarded." (ES: "Solo los números que se muestran en esta página se almacenan en este navegador. Los PDF se descartaron."). The note and the buttons form one bar pinned to the bottom, so the note stays next to Add while scrolling. It reads the same with Explain on or off. Before, "Save" could read as storing the PDFs somewhere, and only Detailed said nothing was uploaded. On a computer the note stays on one line; on phones it wraps, and the bar steps aside while a field is being typed in. Closes #78.
+
+### Technical
+- **Lock icon** (`UI.icon('lock')` in `js/ui.js`).
+- **Docs** (`docs/DESIGN.md` §3.2): what Add keeps, the wording, and where the note sits.
+- **Checks** (`tools/check_app.py`): the import toasts read "Added N bills"; the note shows the same text with Explain on and off in both languages, stays in view at the bottom after scrolling to the top of the page, and the "Nothing to check" page has none.
+
+## [0.10.8] — 2026-11-19
+
+### Example bills
+- **Example bills as PDFs** (`samples/pdf/2024-11.pdf` … `2026-10.pdf`, new; #64): the 24 example bills also come as synthetic PDFs, so anyone can try **Add your bills** and the review page without a bill of their own. Each is a plain text PDF on US Letter with no logo or utility styling, an invented name, account and meter, **"EXAMPLE BILL - NOT A REAL BILL · FACTURA DE EJEMPLO - NO ES UNA FACTURA REAL"** across the top of every page, a large diagonal **EXAMPLE · EJEMPLO** mark and an "Example 1 / 4 · Ejemplo 1 / 4" footer. Each reads back to its sample, adding up to the cent. Page 4 draws the 13-month history where the parser reads it (#141), so every example bill adds its 13 history months like a real bill. "Try with example bills" still loads `samples/bills.json`: instant and offline.
+- **Opened from a file** (`toast.samplesFile`): the message now says to pick the example PDFs in the `samples/pdf` folder (was `samples/bills.json`).
+- **Every example bill prints 13 history months** (`tools/make_samples.py`, `samples/bills.json`, `samples/bills/*.json`; #141): the 12 months before the first period (Nov 2023 → Oct 2024) are invented for the page-4 history only, from their own random stream, so the bills from Nov 2024 to Oct 2025 print 13 months and a full page-1 comparison, as a real bill does. The bills' own figures are unchanged. With all 24 example bills loaded, Home and Consumption show those 12 earlier months as history months.
+
+### Docs
+- **Q2 revised** (`docs/OPEN-QUESTIONS.md`): example PDFs now exist; the owner still tests the parser against his own bills locally. `docs/DESIGN.md` §3.2 and §10, `samples/README.md`, `README.md`, and `CLAUDE.md` §3 (tree), §7 (the `samples/` exception to the `*.pdf` safety net) and §8. `docs/DESIGN.md` §12.4 drops the Bill Preview line (#141).
+
+### Technical
+- **`tools/samplepdf.py`** (new): writes an example PDF from the text `node tools/check_parser.js --print` renders for a bill, with page 4's history drawn at the positions `--items` gives. Deterministic: the same bill always gives the same bytes. `tools/make_samples.py` writes the 24 PDFs after the JSON (the JSON is unchanged).
+- **Checks**: `tools/check_parser.js` prints the page-1 comparison's $/kWh to four decimals, as the bill does, and builds its short-history case from a cut-down bill; `tools/check_calc.js` expects the 12 history months before the first bill. `tools/check_samples.py` fails on any file in `samples/pdf/` that isn't byte for byte one the generator writes, so a real bill can't sit there unnoticed. `tools/check_app.py` reads every example PDF in the browser with pdf.js and the parser, with the positioned items as the app passes them: the text must match what it was made from (watermark lines aside), with no warnings, and the bill's id, period, kWh, reading type, current charges, total, clauses, corrected periods and 13-month history must match its sample.
+
+---
+
+## [0.10.7] — 2026-11-19
+
+### Readings
+- **One-bill wording** (`js/views-readings.js`, `js/i18n/readings.js`) — with a single bill, Detailed read "None of your 1 bills was estimated" (ES "Ninguna de tus 1 facturas…"), an estimated single bill would read "1 of your 1 bills was estimated", and the timeline's screen-reader label said "Timeline of 1 bills". One sentence now says it: "Your only bill so far was based on a **real reading**.", "Your only bill so far was **estimated** instead of read." or, when its reading type couldn't be read, "We could not read whether your only bill so far was a real reading or an estimate." (ES "Tu única factura hasta ahora…"). The latest-bill line under it no longer repeats it: it is hidden, except for an estimate, where it keeps only "Send your own reading before {date}." (ES "Envía tu propia lectura antes del {date}."). The label reads "Timeline of 1 bill." (ES "Línea de tiempo de 1 factura."). With more bills, nothing changes.
+
+### Technical
+- **Unused `--bar-strong` removed** (`index.html`, `docs/VISUAL-DESIGN.md` §5.1, `js/ui.js` comment) — its last user, the Consumption peak bar, moved to `--peak` in v0.7.1, so the token and its `.sw-strong` legend swatch were dead. The swatch-rule test in `tools/check_app.py` uses `--warn-ink` as its dark colour with a hue instead.
+- **One helper for a page's charts** (`tools/check_app.py`) — the desktop/phone pass and the reduced-motion pass each had their own draw-then-hover loop; both now use `check_page_charts`, so a rule added to one can't be missed in the other. The reduced-motion pass gains the guard the other had: a page whose charts are all off screen fails.
+- `tools/check_app.py` — Readings with one bill (read, estimated, and with a reading type that couldn't be read), in English and Spanish, must show its exact sentence, never "1 bills", and no latest-bill line except "Send your own reading before…" for an estimate.
+
+## [0.10.6] — 2026-11-19
+
+### Settings
+- **Erase data keeps the language on screen** (`SettingsView.showCleared` in `js/views-settings.js`, Q23 revised 2026-11-20): Erase data switched the page back to the browser's language and built the message after that, so someone using the app in Spanish got it in English. Now the page and the message stay in the language in use: "Se borraron tus datos de este navegador." It's kept in memory only; the saved language is still deleted, so the next visit opens in the browser's language. Explain still goes back to off. The same holds for a second tab.
+- **A delete that fails puts localStorage back** (`SettingsView.restoreLocal`): Erase data empties localStorage before it deletes the database. When that delete failed, the bills stayed in IndexedDB but the language, level and the localStorage copy of the bills were gone, so a reload came back in English, Simple. Now this page's bills, source and salt are written back, and the language and level if they had been saved, so a reload shows the page as it was.
+- **Tabs without a database connection hear about Erase data** (`js/init.js`): a tab where IndexedDB is blocked keeps its bills only in localStorage and never gets the database's delete notice, so it kept showing the old bills and could save them back. It now listens for another tab removing the stored bills (`storage` event) and shows the cleared state, like any other tab. A tab that gets both signals shows it once (`SettingsView.clearedElsewhere`), whatever the browser's language.
+- No change to what is stored.
+
+### Technical
+- **Checks** (`tools/check_app.py`): Erase data in Spanish shows the Spanish message and the page stays Spanish until a reload; a second tab shows the cleared state once, also when its browser is in Spanish; a tab with no database connection shows it too; a delete that fails keeps localStorage, and a reload keeps the language and level. Three of these fail on the previous version.
+
+## [0.10.5] — 2026-11-19
+
+### Header
+- **Explain and Add bills are round icon buttons, Explain first** (#155; `UI.renderHeader` and `UI.explainButton` in `js/ui.js`, `.btn.round` in `index.html`): the header's two actions are circles the size of the other controls (`--ctl`, 44 px on touch screens): Explain with the bulb, white with a grey outline, then Add bills with the plus. Their names are their `aria-label`s and show in a small tooltip on hover and keyboard focus, like the data tag's, and Esc hides it until the button is left (`js/init.js`); Explain keeps `aria-pressed`. In the phone menu the two sit on the right of their row at 44 px, with no tooltip (no hover there). Settings keeps its labelled **Turn on** / **Turn off** button.
+- **Explain stays white when on**: only the bulb lights up, so switching Explain changes nothing else in the header (it used to take the data tag's grey).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §2 and §4: the round buttons, their order, the tooltip and the phone row.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks the order (Explain, then Add bills), the labels and tooltips in both languages, that both are equal circles, that Explain is white in both states, that switching Explain moves nothing in the header, that Esc hides a tooltip (and still closes the phone menu), and reads Add bills' name from its label.
+
+## [0.10.4] — 2026-11-19
+
+### Header, Home, Settings
+- **Add bills is the blue button everywhere, in every data state** (#154; `js/ui.js`, `js/views-settings.js`, `js/i18n/core.js`, `index.html`): the header's Add bills stays the primary (solid blue) button once the person's own bills are loaded, and keeps its label **Add bills** / **Añadir facturas** (the outlined "Add more bills" / "Añadir más facturas" is gone, with its string `shell.addMore`). On the welcome card, **Add your bills** is now the blue button with a plus and comes first; **Try with example bills** is plain and second. In Settings → Your data, **Add bills** is blue with a plus and comes first; **Load example bills** and **Erase data** are unchanged. The plus on a full-size primary button is drawn as heavy as the bold label (`.btn.primary .ico`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: one rule for Add bills.
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-19 decision (Add bills always blue, revises Q22).
+
+### Technical
+- **Checks**: `tools/check_app.py` expects Add bills blue and labelled "Add bills" with the person's own bills loaded, and Add bills first and blue on the welcome card and in Settings → Your data.
+
+## [0.10.3] — 2026-11-19
+
+### Technical
+- **Samples follow LUMA's period convention** (`tools/make_samples.py`, `samples/`): each period now starts on the previous bill's reading date, so consecutive bills share a date, and `days` counts the days between the two dates, as the owner's real bills do (`docs/BILL-FORMATS.md`, Layout differences recorded). Every start date and bill id moves one day earlier (`bill_2025-12-13` → `bill_2025-12-12`, …); no kWh, rate, amount, day count or other figure changes, because the old inclusive count equals the new one. `parserVersion` is now `sample-1.4`.
+- **Calculations** (`js/calc.js`): a corrected period with no original bill stands in with the days between its dates, not one more; the missing days between two bills are the days between one's end and the next's start (0 when they share a date). Gaps are still flagged after more than a week.
+- **Checks**: `tools/check_calc.js` uses the new ids and checks a stand-in's days; `tools/check_parser.js` renders the samples' own start in the LUMA layout.
+
+### Docs
+- `docs/DESIGN.md` §4 (example id and start) and §10, `samples/README.md` (coverage Oct 11 2024 → Oct 11 2026), `docs/BILL-FORMATS.md` (the differences table now lists the samples and `js/calc.js` as done).
+
+## [0.10.2] — 2026-11-19
+
+### Settings
+- **"Clear everything" is now "Erase data"** (#148; `js/i18n/settings.js`): the button in **Your data** names what it removes. Spanish **Borrar todo** is now **Borrar datos**. The words around it follow: the confirm reads "This erases all bill data and settings saved in this browser. It can't be undone." (ES "Esto borra todos los datos de facturas y la configuración guardados en este navegador. No se puede deshacer.") and its button is **Erase data** (was "Delete everything"); the toasts say "Your data was erased from this browser." (ES "Se borraron tus datos de este navegador."), also when it was done in another tab; the "close your other tabs" and "could not be" messages say erasing/erased; Settings → Privacy says "Erase data" removes your bills. What the button erases is unchanged.
+- **The Erase data button is a soft red** (`index.html`, new tokens `--danger-ink` `#B5474B`, `--danger-line` `#CF7376`, `--danger-bg` `#FDF2F2`): text and border in red, a pale red background on hover, instead of the amber used for warnings. Text contrast 5.3:1 on white, 4.8:1 hovered; the border 3.3:1. The confirm under it stays amber.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 lists the three new colours.
+- `CLAUDE.md` §4 and §7, `docs/DESIGN.md`, `docs/VISUAL-DESIGN.md`, `docs/OPEN-QUESTIONS.md` (Q23), the pull request template and code comments use the new name. Code names such as `DB.clearAll()` stay. Older entries in this changelog keep the name they shipped with.
+
+### Technical
+- **Checks**: `tools/check_app.py` checks that the button and its confirm read **Erase data** / **Borrar datos**; its messages use the new name.
+
+## [0.10.1] — 2026-11-19
+
+### Fixed
+- **The app opens with an ad blocker on** (#146): ad-block lists block any file named `fingerprint.js`, because the name usually means a browser-fingerprinting tracker. Ours only hashes each bill to catch duplicates, but without it the boot stopped and the page stayed blank: no Home, no Add bills, no Explain. The file is now `js/bill-hash.js`. Its object keeps the name `Fingerprint`, since blockers match file names, not code, and saved bills keep their `fingerprint` field, so nothing stored changes.
+- **A file that doesn't load says so** (`js/init.js`, `shell.blocked` in `js/i18n/core.js`): when one of the app's files is missing at start (an ad blocker, a dropped connection), the page shows "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page." instead of staying blank. In Spanish when the visitor's language is Spanish; in both languages when the translations are what's missing. Chart.js alone missing doesn't stop the app: it opens as before, without the charts.
+
+### Docs
+- `CLAUDE.md` §3, §7 and §8, `docs/DESIGN.md` §3.3 and `.claude/skills/review-qa/SKILL.md`: the new file names, and the rule that no file the site serves may be named like a tracker.
+
+### Technical
+- **Checks**: `tools/check_fingerprint.js` is now `tools/check_bill_hash.js`. `tools/check_app.py` blocks a file the way an ad blocker does (`bill-hash.js`, `ui.js`, `views-import.js`, the shell's translations, `core.js`) and expects the notice, in the right language, instead of a blank page, and with only Chart.js blocked expects the app to open; and it fails when a file the site serves has a name ad-block lists match (fingerprint, analytics, track, beacon, telemetry, advert, ad or ads).
+
+## [0.10.0] — 2026-11-18
+
+### Import
+- **The 13-month history printed on each bill is read** (#104, `ParserLuma.history` in `js/parser-luma.js`, `PdfText.itemsOf` in `js/pdf-text.js`, `UI.openImport` in `js/ui.js`): page 4's two charts (kWh bars, and cost per kWh under them) are read from the text layer by position, each value paired with the nearest month label of its own chart, for both bill formats (layout verified on real bills of both formats, without committing or quoting them). `history13` now holds 13 months (`ym`, `kwh`, `costPerKwh`, type `unknown`: the colour that marks the reading type doesn't reach the text). When the page can't be read in full, the months read are kept and the review page says so (`import.warn.parse:history`); a PDF without page 4 gets the same warning and saves without a history. Bills saved before this change carry no history; re-adding the PDF adds it to the bill already saved (`UI._addNow`: the content fingerprint doesn't cover the history, so the bill counts as already here and only its history is filled in, with a toast saying so, `toast.historyAdded`).
+
+### Home, Consumption
+- **Months from a printed history** (`Calc.history`, `Calc.historyRow`, `Calc.timeline` in `js/calc.js`; `UI.historyNote` in `js/ui.js`; `js/views-home.js`, `js/views-consumption.js`; `status.history`, `history.*` in `js/i18n/core.js`, `cons.note.history.days` in `js/i18n/consumption.js`): with one bill added, the 12 months before it appear on Home's chart and Consumption's **kWh a day, by month** as lighter bars (`--bar-light`), **From your bill's history** / **Del historial de tu factura** in the legend and tooltip. Home's title and the price line count only bills; Consumption draws a printed month at its kWh ÷ the calendar month's days and keeps it out of the KPIs, trend and year-over-year table. With printed months among its bars, Consumption's footnote says "One bar per month" and its chart label "for each month" (`cons.foot.perMonth`, `cons.season.ariaMonths`). Simple says so in the footnote; with Explain on, a note names the bill the months come from. A month with its own bill always uses the bill; among printed histories, the newest bill's wins, month by month; a disagreement either way is listed in that note. Readings and Costs leave history months out. The history goes with its bill: deleting it, or Clear everything, removes the months.
+
+### Docs
+- `docs/DESIGN.md` §3.2, §3.3, §4, §5.1, §5.2 and §12.4; `docs/BILL-FORMATS.md` (page 4: how the values are paired, and what's assumed rather than verified); `CLAUDE.md` §3, §4 and §8.
+
+### Technical
+- **Checks**: `tools/check_parser.js` renders page 4 as positioned items (labels on one row, the year on the first and last, values listed by bar height, cents or dollars, a decoy figure above the heading and y-axis ticks left of the bars) and round-trips every sample with a 13-month history; `tools/check_calc.js` covers the newest-wins and bill-wins rules, the timeline fill and the month lengths; `tools/check_app.py` pushes a test PDF with that page through pdf.js and the review page (and one without page 4, which warns and still saves), then checks Home and Consumption with one bill, two bills a year apart, a disagreeing history, deletion and Clear everything, in both languages and levels, desktop and phone. New `tools/check_history_local.js` for the owner's real bills: pass/fail per file and whether overlapping months agree across bills, never a figure.
+
+## [0.9.0] — 2026-11-18
+
+### Adding bills
+- **PDFs only** (`UI.openImport`, `UI.importFiles` in `js/ui.js`; #63): bills come in only as the PDF the utility sends. The file picker offers PDFs only, and the `.json` way in (`UI.importText`, a bill list or an app export) is removed. "Add your bills (PDF or .json)" is now "Add your bills" on the first screen and in Settings.
+- **A file that isn't a PDF is named and turned away** (`js/i18n/import.js`, `js/views-import.js`): chosen or dropped on its own, a message says "“notes.json” isn't a PDF. Only bills in PDF format can be added." (or "None of these 2 files is a PDF…"). Chosen together with PDFs, the PDFs are read as usual and the other file gets its own card on the review page saying it was skipped, with a **Remove** button (`import.removeFile`; ES **Eliminar**). Before, a `.json` file was imported and any other file was ignored with "No PDF or .json file was chosen."
+
+### Settings
+- **Export (.json) removed** (`js/views-settings.js`, `Fingerprint.forExport` in `js/fingerprint.js`; #63): export existed only to be re-imported, and the bill PDFs already do that job, through the review page. The Data note and the Clear everything warning drop their export wording; the warning ends at "It cannot be undone.", since the app never keeps the PDFs. Bills already saved in a browser are kept as they are.
+- **Opened from a file** (`toast.samplesFile`): the message no longer suggests adding `samples/bills.json`; it says to open EnergíaPR from its web address.
+
+### Docs
+- `docs/DESIGN.md` §3.2 (option C removed), §3.3 and Settings; `docs/OPEN-QUESTIONS.md` Q1; `CLAUDE.md` §4, §6 (no export file names) and §8.
+
+### Technical
+- **Checks**: `tools/check_app.py` adds bills through `UI.addBills` instead of `UI.importText`; new checks that the picker accepts PDFs only, that a `.json` file alone (English) and two non-PDF files (Spanish) are named and turned away without opening the review page, and that a `.json` chosen with a PDF gets a skipped card. The export checks there and in `tools/check_fingerprint.js` are retired; the bills-with-no-account-number check now builds them directly.
+
+---
+
+## [0.8.3] — 2026-11-18
+
+### Settings
+- **"Preview · PR #N" on a pull request's branch** (#144, `appLabel()` in `js/core.js`, `shell.preview` in `js/i18n/core.js`, replacing `shell.pr`): while `data-pr` holds a number, the footer and Settings → About read only `Preview · PR #N`, with no app name and no version, the same in English and Spanish. A branch's version is set only just before merging, so the version it showed was `master`'s and could mislead testers. On `master` both still read "EnergíaPR vX.Y.Z". How `data-pr` is set and cleared is unchanged.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts): a branch's footer and Settings → About read "Preview · PR #N" (the same in English and Spanish), with no version.
+- **The app is live** (#129 follow-up): `README.md` (Status links mienergiapr.com; Hosting says the steps were done on 2026-11-19 and how to let someone in), `CLAUDE.md` §2, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9, repository-visibility row) and the comment at the top of `.github/workflows/deploy-pages.yml` no longer say hosting is off.
+- `README.md`: the version line drops "(in development)"; 0.x versions are official releases too (`CONTRIBUTING.md` §7).
+
+### Technical
+- **Checks** (`tools/check_app.py`): with `data-pr` set, the footer label and a line of Settings → About read exactly `Preview · PR #N`, with no version, in both languages and levels, at desktop and phone width; without it they read "EnergíaPR vX.Y.Z" and contain no "PR #".
+
+## 2026-11-19 · #129
+
+### Technical
+- **Publish to GitHub Pages at the app's own domain** (`.github/workflows/deploy-pages.yml`, #116): on every merge to `master` (and on demand from the Actions tab), a workflow copies only the files the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) and deploys them to GitHub Pages. Docs, tools, per-month samples and PDFs are never published; the run stops if a PDF would be, or if `index.html` still has the `X.Y.Z` placeholder or a pull request number (`data-pr`). The custom domain is set in Settings → Pages, so the workflow doesn't name it. It does nothing until the owner switches Pages on and sets the repository variable `DEPLOY_PAGES` to `true`, so merges stay green meanwhile. Actions pinned to full commit SHAs.
+
+### Docs
+- `README.md` (new **Hosting** section with the owner's one-time steps, the Access bypass that lets certificate renewals through, and what to do if GitHub still can't renew behind the proxy), `CONTRIBUTING.md` §7 (the app files are also the deploy list), `CLAUDE.md` §2, §3, §6 and §7, `docs/DESIGN.md` (Hosting) and `docs/OPEN-QUESTIONS.md` (Q9 and the repository-visibility row): where the app is hosted, how it is deployed and what is published. Q9 records the owner's choices: mienergiapr.com, with mienergiapr.app redirecting to it, and a Cloudflare Access sign-in in front of the site for now (README's Hosting steps say how and in what order).
+
+## [0.8.2] — 2026-11-18
+
+### Settings
+- **Settings no longer moves when Explain is switched** (#128, `js/ui.js`, `js/views-settings.js`): turning Explain on raised the space between page sections from 24 to 28 px on every page, so the Settings cards dropped 4 px with nothing new to show. A page can now say it reads the same at both levels (`oneLevel` in `registerView`); Settings does, so it keeps the Simple spacing. Pages with Detailed content are unchanged.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: a page with no Detailed content keeps the 24 px gap.
+
+### Technical
+- **Checks** (`tools/check_app.py`): at desktop and phone width, the first Settings card stays put on the page when Explain is switched, and every other page still follows the level (`level-simple` or `level-detailed` on `#main`). The comment on `registerView` says `oneLevel` sets the layout only, so a `oneLevel` page must not use `isDetailed()` or `tl()`.
+
+## 2026-11-18 · #143
+
+### Workflow
+- **Explain, not More detail, in the workflow docs** (`.github/pull_request_template.md`, `CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`): screenshots, issue forms and QA now ask for Explain off and on, the button that replaced the More detail switch in #140 (#142). The QA hints note that the button shows only once bills are loaded, and the bug form also names its Spanish label, *Explicar*.
+
+## [0.8.1] — 2026-11-18
+
+### Settings
+- **The pull request's number while on its branch** (#121, `appPr()` and `appLabel()` in `js/core.js`, `data-pr` on `index.html`'s `<html>` tag, `shell.pr` in `js/i18n/core.js`): the footer and Settings → About read "EnergíaPR vX.Y.Z · PR #N" while a pull request's branch is being tested, in both languages and levels, so it's clear which one is on screen. On `master`, `data-pr` is empty and only the version shows. `/draft-pr` sets the number in a commit right after opening a draft that changes app files, and the version commit before merging clears it. `set.about.version` is replaced by `appLabel()`. Exports keep the version only.
+
+### Docs
+- `CONTRIBUTING.md` §4 (Drafts, Before merging), §5 and §7 (Tags), `.claude/skills/draft-pr/SKILL.md` (step 5.4) and `.claude/skills/review-qa/SKILL.md` (step 5.2): the new step and the clearing.
+
+### Technical
+- **Tagging** (`tools/tag_versions.py`): a merge to `master` whose `index.html` still has a pull request number tags nothing and fails the run, like a leftover `X.Y.Z`. Checks in `tools/check_tag_versions.py` (28/28).
+- **Checks** (`tools/check_app.py`): footer and Settings → About show the version alone without `data-pr` and "· PR #N" with it, in both languages and both levels, desktop and phone.
+
+## [0.8.0] — 2026-11-18
+
+### Header
+- **Explain button** (#125, `js/ui.js`, `js/views-settings.js`, `index.html`): replaces the More detail switch in the header, the phone menu and Settings. Same size, shape and type as Add bills, white with a grey outline, placed right after it; a light bulb before the label is an outline when off and lit yellow (fill, orange outline, rays) when on; the button turns the data tag's grey when on. The label stays "Explain" / "Explicar" in both states; the tooltip is unchanged. With no bills loaded the button isn't shown (nothing to explain), and small phones then keep the wordmark, since no tag needs the room. The setting behind it (`detailLevel`) is unchanged, so nothing saved is affected. The Settings card is now titled **Explain** / **Explicar**, its button reads **Turn on** / **Turn off** (**Activar** / **Desactivar**) with the bulb lit for Turn on, and its text says what each state shows and points to "the Explain button at the top".
+- **Gear menu** (#122): the gear opens a menu with **Language** (an EN | ES pill, the same setting as Settings → Language), **Word guide** and **Settings**; the book button leaves the header. It closes on a choice (Settings too, when it is already open), Esc (focus goes back to the gear) or a click outside; switching the language keeps it open. It is a disclosure (a button with `aria-expanded` over ordinary buttons and links), not an ARIA menu. On phones the three rows sit at the end of the open menu, after **Add bills** and **Explain**, which share one row. Settings is **Configuración** in Spanish (was "Ajustes").
+- **Word guide** (#127): the definitions panel is titled **Word guide** / **Guía de palabras** (was "What the words mean"), matching its menu row; a click or tap outside closes it with a short fade (none under reduced motion), and reopening it during the fade keeps it open; a click inside keeps it open.
+- **Data tag** (#126): **Example bills** gets an orange ring instead of the filled amber dot; **Your bills** keeps the green dot. The tag is as tall as the buttons (36 px, 44 px on touch screens).
+- **Copy** (`js/i18n/core.js`, `js/i18n/settings.js`): `shell.explain`, `shell.explainTip`, `shell.gearMenu`, `shell.language`, `set.level.on`, `set.level.off` added; `shell.moreDetail` and `shell.moreDetailTip` removed; `defs.title`, `tab.settings` (es), `set.title` (es), `set.level.title` and `set.level.text` changed.
+
+### Docs
+- `docs/OPEN-QUESTIONS.md`: the 2026-11-17 decisions (Explain button, gear menu, Word guide, data tag), revising Q22 and Q23. `docs/VISUAL-DESIGN.md` §1–§4, §5, §6 and §9, `docs/DESIGN.md` §1, §5 and §5.4, `README.md` and `CLAUDE.md` §2–§4 describe the new header.
+
+### Technical
+- **Checks** (`tools/check_app.py`): on every page, both languages and levels, desktop and phone: Explain's label, pressed state, bulb and height against Add bills, and toggling; the gear menu's rows, language switching both ways, Esc and click outside; the Word guide's title, click inside, click outside with the fade, and Esc; the example tag's hollow ring; no button label wraps in the phone menu; Settings' Explain card and Language follow the header.
+
+## 2026-11-18 · #139
+
+### Docs
+- **Design images and screenshots in pull requests** (#138) — the pull request template gets an optional **Design** heading under **What changed**, before **Behavior**, for the boards agreed on a design canvas; **Behavior** now shows screenshots of the build and where it differs from the design. The images live on the new `design-images` branch, one folder per issue, which never merges, so `master` and the Pages site don't grow; links point at a commit so they keep working after a branch is deleted. `CONTRIBUTING.md` §3 (the branch) and §4 (Images), and `CLAUDE.md` §0, which replaces "screenshots can't be attached from a session" with how Claude adds them (after asking for access to the contributor's Downloads folder). Designs go in pull requests only, never in issues. Pull request descriptions may now fold long content, such as tall images, into collapsed `<details>` blocks (`CONTRIBUTING.md` §4).
+
+### Technical
+- `/draft-pr` gets a step that exports the agreed boards, takes the screenshots, commits them to `design-images` and links them in the description.
+
+## 2026-11-18 · #137
+
+### Docs
+- **`screen: phone` label** (`CONTRIBUTING.md` §2, Labels): lists the new label and when to add it: the work changes how the app looks or works on a phone (the phone menu, narrow-screen layouts, touch sizes, the on-screen keyboard), not just tested at phone width. Like a page label, it doesn't mean phones only. Closes #136.
+
+## [0.7.16] — 2026-11-18
+
+### Shell
+- **Data tag beside the phone menu button** (`index.html`, `js/ui.js`) — at 760 px and narrower the tag that says whose data is on screen sat inside the closed menu, so with the banner gone nothing on screen said the figures were invented. It now stays beside the menu button with its full label (**Example bills** / **Your bills**, *Facturas de ejemplo* / *Tus facturas*) and dot; the menu no longer repeats it. The phone header keeps to one line down to 320 px (8 px between items); at 400 px and narrower the logo is the mark alone, without the wordmark, so the full label fits. `docs/VISUAL-DESIGN.md` §4 updated.
+- **The tag's count shows on hover, tap and keyboard focus** (`index.html`, `js/ui.js`, `js/init.js`) — the count ("24 example bills") was a native `title` tooltip, which never shows on touch screens and only after a pause with a mouse. It is now a small ink tooltip under the tag, shown right away on hover, on a tap and on keyboard focus; a tap elsewhere hides it, and Esc hides it until the tag is left. On phones it lines up with the header's right edge so it never runs off the screen. `docs/VISUAL-DESIGN.md` §4 updated.
+- **Phone menu closes when you tap the tab you're on, the logo or Add bills** (`js/init.js`, `js/ui.js`) — the menu only closed when the page changed, so tapping the tab already open, the logo on Home, or **Add bills** (which opens the file picker) left it open over the page. One click listener on the header now closes it for any link there (tabs, the logo, Settings) and **Add bills**, and moves keyboard focus to the menu button, since the tapped control is re-rendered away (as Esc already did). `docs/VISUAL-DESIGN.md` §4 updated.
+
+### Technical
+- `tools/check_app.py` — exactly one data tag is visible at each width, with its full label, on phones beside the menu button with the menu closed, and the phone header stays on one line at 390 and 320 px (wordmark hidden at 320, shown at 420).
+- `tools/check_app.py` — the tag's tooltip shows the count on hover and on a tap (also on a touch screen with no hover), stays inside the screen, and hides on a tap elsewhere and on Esc.
+- `tools/check_app.py` — on phones, the menu must close after tapping the current tab, the logo on Home and **Add bills**, with focus on the menu button; with the menu open, still exactly one data tag is visible.
+
+## 2026-11-17 · #111
+
+### Technical
+- **Help for the tagging script** (`tools/tag_versions.py`): `-h` and `--help` print its usage and stop. Before, the script ignored options it didn't know, so asking for help ran it for real and tagged every untagged version in the current branch's history (locally; nothing is pushed without `--push`). The usage lists the new option. Closes #110.
+- **Checks** (`tools/check_tag_versions.py`): both options on a throwaway repository with untagged versions print the usage, exit 0 and create no tag. They fail on the previous version.
+
+## [0.7.15] — 2026-11-17
+
+### Consumption
+- **Bar values no longer run together on phones** (#102, `js/views-consumption.js`, `UI.chartBox` and `ChartKit.barValues` in `js/ui.js`): on **kWh a day, by month**, the values of two neighbouring tall bars could touch on a phone and read as one number ("47.347.3"): the chart was squeezed into 760 px, so each bar (21 px) was narrower than its value ("47.3" is 28 px at 11 px). Each month now gets at least 42 px, so with many months the chart scrolls further sideways instead: bars are 30 px on phones, every value fits inside its bar at the usual size, with its decimal, and about 7 months are in view instead of 10. `UI.chartBox` takes an optional minimum width for this. As a backstop for values too long to fit even so, one that would come within 4 px of a value already drawn is left out (the tooltip still shows it), placing the Highest month first, then newest to oldest. Desktop is unchanged. A side effect: in Spanish, the AC-season band's label ("Temporada de aire acondicionado") is no longer cut off on phones.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §7: the chart's minimum width per month and the backstop.
+
+### Technical
+- **Checks** (`tools/check_app.py`): on phones, every value is labelled, fits inside its bar and touches none; with values too long to fit, some are left out while the amber and newest bars keep theirs; on desktop every bar is labelled. The plugin keeps the labels it drew on `chart.$epBarValues` for this.
+
+## [0.7.14] — 2026-11-17
+
+### Technical
+- **`Calc.seasonality` removed** (#114): since v0.7.13 the Consumption chart draws `Calc.timeline`, and no page called `Calc.seasonality` (the mean kWh a day per calendar month) any more. Removed from `js/calc.js` with its check in `tools/check_calc.js`; `CLAUDE.md` §3 describes `calc.js` without it. No change in the app.
+
+## 2026-11-17 · #113
+
+### Docs
+- **Claude branch ruleset** (`CONTRIBUTING.md` §6): records the target of `Block Claude from pushing random branches`, `claude/**/*`, set by @gitluis on 2026-11-15, instead of saying it blocks nothing yet; GitHub shows 0 branches whenever none of them exist. Closes #112.
+
+## 2026-11-17 · #124
+
+### Docs
+- **When a pull request gets its version** (`CHANGELOG.md`): #120's entry said a pull request marked ready "gets its version then". It now says the pull request keeps its `X.Y.Z` placeholders when marked ready and gets its version just before merging, as `CONTRIBUTING.md` §4 says (#123).
+
+## 2026-11-17 · #120
+
+### Docs
+- **When 1.0.0 ships** (`CONTRIBUTING.md` §7, Q11 in `docs/OPEN-QUESTIONS.md`): 1.0.0 is the first usable release, and it now has a list. It ships when the app is hosted at its own domain, PDF import works for the supported utility, every built page is complete in English and Spanish, and the privacy pages are live. The pull request that completes the last item takes 1.0.0 (#117).
+- **Collaborators can mark a pull request ready** (`CONTRIBUTING.md` §4, `.claude/skills/draft-pr/SKILL.md`, `.claude/skills/review-qa/SKILL.md`): @gitluis or a collaborator (someone with write access to the repository) can open a pull request ready for review or mark a draft ready. Before, only @gitluis could. A pull request marked ready keeps its `X.Y.Z` placeholders; it gets its version just before merging (#117).
+- **Versions are set just before merging** (`CONTRIBUTING.md` §4, §5, §7, `.github/pull_request_template.md`, both skills): a pull request keeps `X.Y.Z` until one commit sets the next version after `master`'s, right before it merges, so numbers are no longer renumbered when another pull request merges first. Its **Suggested version** names the bump from the start, e.g. `vX.Y.Z (minor, Y)`. `/review-qa` adds the version commit, `--no-merge` runs included, so a pull request can then be merged with GitHub's button. Pull requests numbered before this rule get the next version the same way, replacing their old number (#117).
+- **Changes with no app change get no version** (`CONTRIBUTING.md` §4, §7, `CLAUDE.md` §9, both skills, `.github/pull_request_template.md`, `tools/tag_versions.py`, `tools/check_tag_versions.py`): only a change to what the app loads (`index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/`, `samples/bills.json`) gets a version. Anything else, such as docs, skills, workflows or `tools/`, keeps its entry here headed with the merge date and its number (`## YYYY-MM-DD · #N`) and gets no tag. The tagging script skips those merges, and fails one whose dated entry still has a placeholder or that changes app files (#117).
+
+## [0.7.13] — 2026-11-15
+
+### Consumption
+- **"kWh a day, by month" runs oldest to newest** (`js/views-consumption.js`, `Calc.timeline` in `js/calc.js`): one bar per bill, oldest on the left and newest on the right, for the latest 24 months at most, with a year label under the first bar and each January as on Home. Before, the chart had 12 fixed bars, January to December, each averaging that month across years: with bills that crossed New Year but covered less than a year, newer bills showed up before older ones with no year, so it read as if all were from one year (#59). A missing bill keeps an empty slot for each month it leaves out, and two bills that end in the same month (reading dates drift) both keep their bar. The AC-season band shades each June–October stretch shown, and its legend entry only appears when one is shown. The amber bar is now the Highest tile's bill, so tile and chart always agree; its **Highest month** legend entry shows only when that bill is on the chart.
+- **Copy** (`js/i18n/consumption.js`, English and Spanish): the footnote says "One bar per bill, oldest to newest" (plus "your latest 24 months" when older bills are left out, which Detailed says in a note of its own) instead of "Average of your bills for each month"; the Detailed subtitle and the chart's screen-reader label name the highest and lowest bills with their year.
+
+### Docs
+- `docs/DESIGN.md` §5.2 and §6, `docs/VISUAL-DESIGN.md` §7 and §8.2: the chart described as a timeline of bills.
+
+### Technical
+- **Checks** (`tools/check_calc.js`, `tools/check_app.py`): `Calc.timeline` order, gaps, two bills ending in the same month and the 24-month cap; on the page, six bills crossing New Year in order with their years, the AC bands for two years of example bills, the amber bar on the Highest bill, the left-out-bills footnote and Detailed note, and no **Highest month** legend entry when no bar is amber.
+
+## [0.7.12] — 2026-11-15
+
+### Docs
+- **Docs describe what is built** (#57): the docs now say what the app does today, not what it will do.
+  - `README.md` opens with the title and its purpose right after it. "What it will do" becomes **What it does**, covering only Home, Consumption and Readings. Status and the button names ("Try with example bills", "Add your bills") match the app.
+  - `docs/DESIGN.md`: a new **§12 Not built yet** holds the Costs, Fuel Check and Big Consumers specs (were §5.4–5.6), fuel and appliance data, the fuel lag, the printed 13-month history, the overlap check and the unbuilt Settings items. Settings becomes §5.4 and describes what it has. The status line no longer says "nothing implemented". §9 describes the real i18n files (`js/i18n/<area>.js`, `.one` / `.other` plurals), and §8 the one reference file, `reference/household-kwh.js`.
+  - `CLAUDE.md`: §1 and §3 list only real pages and files (no `views-costs/fuel/consumers.js`, fuel-price or appliance files), and §3 now lists every file in `tools/`, including `tag_versions.py` and `check_tag_versions.py`; §4 and §6 drop rules and view ids for pages that don't exist.
+  - `docs/VISUAL-DESIGN.md`: three tabs in the header; no theme option in Settings; the Home flags row lists the missing-months flag. `docs/BILL-FORMATS.md` marks the generation mix and the bill's pie as belonging to unbuilt pages. `docs/OPEN-QUESTIONS.md` Q19 and `samples/README.md` match the app.
+  - `js/views-settings.js`, `js/i18n/settings.js`: comments point to DESIGN.md §5.4 (comments only, no behaviour change).
+
+## [0.7.11] — 2026-11-14
+
+### Docs
+- **Issues are the backlog** (#71, #72): bugs, features and tasks are filed through issue forms (`.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `task.yml`), and `config.yml` turns blank issues off. Every form asks for related issues and has a required privacy checkbox, and the Feature form requires *What the user would see* ("nothing visible" is an answer); page and priority stay labels. The PR template (`.github/pull_request_template.md`) now has an **Issues** section, right after the Summary, listing what the PR does about each related issue, leaves the problem and its reproduction steps to the issue, renames **Found issues, not fixed yet** to **New issues found**, adds a *Done when* checklist item per closed issue, and ends with the session link only.
+- **Workflow rules in `CONTRIBUTING.md`** (#73): issues, labels, assignee, branches, pull requests, drafts, stacks, syncing, approval, the ruleset and versioning (from `CLAUDE.md` §9) now live in one file for every contributor, each rule written once. New rules: every pull request closes at least one issue; one goal per issue; branch names start with the issue number when the work closes one; priority is required on bugs and allowed on any issue; won't-fix issues are closed as not planned; an issue stays unassigned until someone picks it up, and a decision for @gitluis is asked for with a mention; a pull request explains its effect on other pull requests in its own description, never in theirs, and when it must merge before an existing one it sets `Blocked by` on that one's issue, and `/review-qa` holds a merge while any issue the PR closes is blocked by an open issue, reading each closed issue's GitHub dependencies (one request per issue, never the other descriptions). Dropped: the exceptions for #30's branch name and for stacks open on 2026-11-03. `README.md` and `docs/OPEN-QUESTIONS.md` point to it, with the decision recorded (2026-11-10). The rules v0.7.9 and v0.7.10 added to `CLAUDE.md` moved there too: the `Version tags` ruleset (§6), and **Tags** with the pinned-actions rule (§7); the tagging workflow's header comment (`.github/workflows/tag-versions.yml`) points to §7. §6 records the three rulesets by their names on GitHub: `Block force-push to master` (called `master` before, also in Q10 of `docs/OPEN-QUESTIONS.md`), `Version tags`, and `Block Claude from pushing random branches`, which doesn't target any branch yet.
+- **`CLAUDE.md` §0 is Claude-only rules** (#73, #76): read `CONTRIBUTING.md` first; issues and pull requests only on a contributor's go; check out a pull request's branch and never use a random branch name; commits keep Claude as author with the `Claude-Session` trailer; descriptions, issue bodies and comments end with `Session: <link>` only; the three skills. §3 lists the new files; §9 points to `CONTRIBUTING.md` §7.
+- **Skills work from issues** (#74, #75): new `/new-issue` (`.claude/skills/new-issue/SKILL.md`) files one issue from a conversation with its form's headings, labels, and related issues (and GitHub dependencies), left unassigned unless the session's person is taking it now. `/draft-pr` stops when the work has no issue (it never files one), fills the **Issues** section and the *Done when* checklist, names a new branch from the issue, and assigns the issues it closes to the session's person, the GitHub account the session acts as (`CLAUDE.md` §0). `/review-qa` stops on a PR that closes no issue, holds the merge while a `Blocked by` issue is open, checks each closed issue's *Done when*, posts proposed new issues as one PR comment to file on a contributor's go, and merges only when @gitluis typed it. Claude can now run all three when a contributor asks (`disable-model-invocation` removed).
+- **`/review-qa` desk-checks the QA steps it may not carry out** (from #47, closed into this PR): a step that starts a skill, or needs @gitluis's own bills, a real device or his judgement, is checked against the files and facts it depends on and marked Skipped with the reason, or Fail when the check shows the step can't work, instead of being skipped silently.
+
+---
+
+## [0.7.10] — 2026-11-13
+
+### Technical
+- **Pinned checkout action** (`.github/workflows/tag-versions.yml`): `actions/checkout` is pinned to the commit of v7.0.1 (`3d3c42e`) instead of the moving `@v4` tag, so a new release can't change what the tagging workflow runs without a PR here. v7 runs on Node 24, which also clears the warning GitHub showed on every run because v4 targets Node 20, which GitHub is retiring. The version is kept in a comment next to the hash.
+
+### Docs
+- **Pinned actions rule** (`CLAUDE.md` §9, Tags): actions in workflows are pinned to a full commit SHA, with the version in a comment beside it.
+
+## [0.7.9] — 2026-11-10
+
+### Technical
+- **Version tags** (`.github/workflows/tag-versions.yml`, `tools/tag_versions.py`): every version merged to `master` now gets an annotated `vX.Y.Z` tag on the merge commit that shipped it, so GitHub Releases can be made from them later. The workflow runs on every push to `master` and from the Actions tab (a run started on any other branch does nothing), and tags every merge not tagged yet, dated to its merge with the PR title as its message. The 35 versions already merged (v0.1.0 → v0.7.8) were tagged on 2026-11-09 by running the same script by hand, so the workflow's first run only tags this version. The version comes from the top `CHANGELOG.md` heading and must match `index.html`; on the latest merge, a placeholder, a mismatch, a missing bump or a version already used by another commit fails the run and tags nothing; an older merge with one of these is listed and skipped, so one bad merge can't block every later run. Re-running is safe. Its output prints on any console, including Windows (an arrow in it crashed the first local run). Closes #61.
+- **Checks** (`tools/check_tag_versions.py`): the tagging script on throwaway repositories: normal history, re-runs, a later merge, dry run, the four failures, an older bad merge skipped, output on a Windows console, a tag already on another commit, and the push.
+
+### Docs
+- **Tags** (`CLAUDE.md` §9): how versions are tagged and what to do when the workflow fails; §3 and §8 list the new files and check.
+- **Version tags ruleset** (`CLAUDE.md` §0, GitHub enforcement): records the owner's `Version tags` ruleset, which stops `v*` tags from being deleted or moved.
+
+---
+
 ## [0.7.8] — 2026-11-08
 
 ### Importing bills
