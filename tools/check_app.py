@@ -1733,8 +1733,23 @@ def check_what_if(page, base, size, fails):
                 const r = el => el.getBoundingClientRect(); return { shown: !g.hidden, cls: g.className, gl: r(g).left, gr: r(g).right, sim: r(a).right, real: r(b).right }; }""")
             if not gap["shown"] or "tone-ok" not in gap["cls"] or abs(gap["gl"] - gap["sim"]) > 1.5 or abs(gap["gr"] - gap["real"]) > 1.5:
                 fails.append(f"{tag} after {pick10!r} the green gap does not run from the What if bar's end to Your bill's end: {gap}")
-            if "tone-ok" not in (page.get_attribute("#whatif-diff", "class") or ""):
-                fails.append(f"{tag} the difference under the bars is not green after {pick10!r}")
+            lab = page.evaluate("""() => { const d = document.querySelector('#whatif-diff'), g = document.querySelector('#whatif-gap'), f = document.querySelector('#whatif-sim-bar');
+                const r = el => el.getBoundingClientRect(), t = r(d.parentNode), l = r(d), gr = r(g), fr = r(f);
+                return { cls: d.className, inTrack: l.left >= t.left - 1 && l.right <= t.right + 1 && l.top >= t.top - 1 && l.bottom <= t.bottom + 1,
+                         inGap: l.left >= gr.left - 1 && l.right <= gr.right + 1, after: Math.abs(l.left - Math.max(gr.right, fr.right)) <= 2 }; }""")
+            if not lab["inTrack"]:
+                fails.append(f"{tag} the difference's amount is not inside the What if bar's track: {lab}")
+            elif "in-gap" in lab["cls"]:
+                if not lab["inGap"] or "tone-ok" not in lab["cls"]:
+                    fails.append(f"{tag} the amount is marked in the gap but isn't inside it in green: {lab}")
+            elif not lab["after"] or "tone-ok" not in lab["cls"]:
+                fails.append(f"{tag} the amount doesn't fit the gap and isn't right after the longer bar, in green: {lab}")
+            # 25% less makes a gap wide enough for the amount on desktop
+            if size == "desktop":
+                page.click(".whatif-pick >> nth=1"); page.wait_for_timeout(350)
+                if "in-gap" not in (page.get_attribute("#whatif-diff", "class") or ""):
+                    fails.append(f"{tag} on desktop the amount should sit inside the 25%-less gap")
+                page.click(f".whatif-pick >> text={pick10}"); page.wait_for_timeout(350)
             # typing in the field
             page.fill("#whatif-kwh", "900")
             want = page.evaluate(price, 900)

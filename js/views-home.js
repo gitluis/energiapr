@@ -292,7 +292,7 @@ const HomeView = {
     }
     const bar = (cls, label, id, gap) => `<div class="whatif-row">
         <span class="whatif-name">${escapeHtml(label)}</span>
-        <span class="whatif-track"><span class="whatif-fill ${cls}" id="${id}-bar" style="width:100%"></span>${gap ? '<span class="whatif-gap" id="whatif-gap" hidden></span>' : ''}</span>
+        <span class="whatif-track"><span class="whatif-fill ${cls}" id="${id}-bar" style="width:100%"></span>${gap ? `<span class="whatif-gap" id="whatif-gap" hidden></span><span class="whatif-diff" id="whatif-diff" aria-live="polite">${escapeHtml(HomeView.whatIfDiff(w).text)}</span>` : ''}</span>
         <span class="whatif-amt fig" id="${id}-amt">${escapeHtml(Fmt.money(w.real))}</span>
       </div>`;
     const picks = HomeView.WHATIF_PICKS.map(([key, f]) =>
@@ -311,7 +311,7 @@ const HomeView = {
         </div>
       </div>
       <div class="whatif-bars">${bar('real', t('home.whatIf.yourBill', { month }), 'whatif-real')}${bar('sim', t('home.whatIf.whatIf'), 'whatif-sim', true)}
-        <div class="whatif-foot">${facts}<span class="whatif-diff" id="whatif-diff" aria-live="polite">${escapeHtml(HomeView.whatIfDiff(w).text)}</span></div>
+        ${facts ? `<div class="whatif-foot">${facts}</div>` : ''}
       </div>
     </div>`;
     return UI.card({
@@ -347,18 +347,26 @@ const HomeView = {
       const w = Calc.whatIf(A, kwh);
       const top = Math.max(w.real, w.total, 0.01);
       if (rewrite) field.value = Fmt.num(kwh);
-      const realW = Math.max(w.real, 0) / top * 100, simW = Math.max(w.total, 0) / top * 100;
       const d = HomeView.whatIfDiff(w), gap = $('#whatif-gap', root), diff = $('#whatif-diff', root);
+      diff.textContent = d.text;
+      // The amount goes inside the gap when it fits. When it doesn't, both bars shrink by the same factor to make
+      // room for it right after the longer bar, so the comparison stays true. Widths come from the track and the
+      // target %, not the bars' boxes, which may still be animating.
+      const trackW = diff.parentNode.clientWidth || 1, labelW = diff.offsetWidth;
+      let realW = Math.max(w.real, 0) / top * 100, simW = Math.max(w.total, 0) / top * 100;
+      const inGap = d.tone !== 'same' && labelW + 8 <= trackW * Math.abs(realW - simW) / 100;
+      if (!inGap) { const k = Math.max(0, (trackW - labelW - 8) / trackW); realW *= k; simW *= k; }
       $('#whatif-real-bar', root).style.width = realW.toFixed(2) + '%';
       $('#whatif-sim-bar', root).style.width = simW.toFixed(2) + '%';
       $('#whatif-sim-amt', root).textContent = Fmt.money(w.total);
-      // The difference is the gap between the two bar ends: hatched green (less) or amber (more), its amount under it.
+      // The difference is the gap between the two bar ends: hatched green (less) or amber (more).
       gap.hidden = d.tone === 'same';
       gap.className = 'whatif-gap tone-' + d.tone;
       gap.style.left = Math.min(realW, simW).toFixed(2) + '%';
       gap.style.width = Math.abs(realW - simW).toFixed(2) + '%';
-      diff.textContent = d.text;
-      diff.className = 'whatif-diff tone-' + d.tone;
+      if (inGap) { diff.style.left = ''; diff.style.right = (100 - Math.max(realW, simW)).toFixed(2) + '%'; }
+      else { diff.style.right = ''; diff.style.left = Math.max(realW, simW).toFixed(2) + '%'; }
+      diff.className = 'whatif-diff ' + (inGap ? 'in-gap' : 'after') + ' tone-' + d.tone;
       $$('.whatif-pick', root).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.kwh === kwh)));
     };
     field.addEventListener('input', () => { const k = HomeView.whatIfParse(field.value); if (k != null) update(k, false); });
@@ -370,6 +378,11 @@ const HomeView = {
     $$('.whatif-step', root).forEach(b => b.addEventListener('click', () => update(kwh + (+b.dataset.step) * HomeView.WHATIF_STEP, true)));
     $$('.whatif-pick', root).forEach(b => b.addEventListener('click', () => update(+b.dataset.kwh, true)));
     update(kwh, true);
+    // The amount's place depends on the track's width: place it again when the card opens or the window resizes.
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => { if (field.isConnected) update(kwh, false); else ro.disconnect(); });
+      ro.observe($('#whatif-diff', root).parentNode);
+    }
   },
 
   /* ---------- 5. All bills ---------- */
