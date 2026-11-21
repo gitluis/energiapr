@@ -14,6 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Docs
 - `README.md` (Hosting: production's new names, a **Staging** section and its one-time setup), `CLAUDE.md` §2 and §3, `CONTRIBUTING.md` §7 (App files), `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q9).
+
+---
+
 ## [0.11.4] — 2026-11-21
 
 ### Latest changes
