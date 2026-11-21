@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Finishes the staging site, dev.mienergiapr.com (#183), after deploy-staging.yml has copied the app files of each open pull
-request's last commits that changed the app into SITE/pr-<N>/<commit>/ (tools/collect_app_files.sh, 7-character commit):
+request's last 2 commits that changed the app (After, and Before it) into SITE/pr-<N>/<commit>/ (tools/collect_app_files.sh, 7-character commit):
 
 - in each copy's index.html: the commit on the <html> tag (data-commit) and the PR number (data-pr, when the commit didn't set
   it yet), so the footer reads "Staging · Showing PR #N · commit abc1234"; and, right after <body>, the staging bar: a PR
   dropdown and a Commit dropdown that reload the whole page as another pull request (its latest commit) or another commit,
-  keeping the page you're on (#/consumption stays #/consumption), with "Not the latest" and a way back on an older commit;
+  keeping the page you're on (#/consumption stays #/consumption), labelled After (the latest) and Before (the one before it), with a way back to After from Before;
 - SITE/pr-<N>/index.html: sends you to that pull request's latest commit;
 - SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request.
 
@@ -69,8 +69,8 @@ def pr_options(prs, current):
 def bar(prs, pr=None, sha=None):
     parts = [STYLE, '<div id="staging-bar" role="region" aria-label="Staging">', '<span class="sb-tag">Staging</span>']
     if pr and sha != pr["commits"][0]["sha"]:
-        parts.append('<span class="sb-old">Not the latest</span>')
-        parts.append(f'<a href="/pr-{pr["number"]}/{pr["commits"][0]["sha"][:7]}/" id="staging-latest">Go to latest</a>')
+        parts.append('<span class="sb-old">Before</span>')
+        parts.append(f'<a href="/pr-{pr["number"]}/{pr["commits"][0]["sha"][:7]}/" id="staging-latest">Show after</a>')
     parts.append('<span class="sb-field"><label for="staging-pr">PR</label>')
     parts.append(f'<select id="staging-pr">\n{pr_options(prs, pr["number"] if pr else None)}\n</select></span>')
     parts.append('<span class="sb-field"><label for="staging-commit">Commit</label>')
@@ -78,8 +78,8 @@ def bar(prs, pr=None, sha=None):
         opts = []
         for i, c in enumerate(pr["commits"]):
             sel = " selected" if c["sha"] == sha else ""
-            tag = " · latest" if i == 0 else ""
-            opts.append(f'<option value="{c["sha"][:7]}"{sel}>{c["sha"][:7]}{tag} · {html.escape(short(c["message"]))}</option>')
+            label = "After (latest)" if i == 0 else "Before"
+            opts.append(f'<option value="{c["sha"][:7]}"{sel}>{label} · {c["sha"][:7]} · {html.escape(short(c["message"], 40))}</option>')
         parts.append('<select id="staging-commit">\n' + "\n".join(opts) + "\n</select></span>")
     else:
         parts.append('<select id="staging-commit" disabled><option>Choose a PR first</option></select></span>')
@@ -129,7 +129,7 @@ def start_page(prs):
         cards.append(f"""<a class="card" href="/pr-{p["number"]}/">
 <span class="top"><span class="num">#{p["number"]}</span>{status}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
 <span class="title">{html.escape(p["title"])}</span>
-<span class="meta">Latest <span class="mono">{p["commits"][0]["sha"][:7]}</span> · {n} commit{"s" if n != 1 else ""} to choose from</span>
+<span class="meta">Latest <span class="mono">{p["commits"][0]["sha"][:7]}</span> · {"before and after" if n > 1 else "1 commit"}</span>
 </a>""")
     body = ('<div class="cards">\n' + "\n".join(cards) + "\n</div>") if prs else '<p class="muted">No open pull request changes the app right now.</p>'
     return f"""<!DOCTYPE html>
@@ -164,7 +164,7 @@ h1{{margin:0;font-size:28px}}
 <main>
 <div>
 <h1>Choose a pull request to test</h1>
-<p class="muted">Pick one in the bar above, or below. Each opens at its latest commit; older ones are in the Commit list.</p>
+<p class="muted">Pick one in the bar above, or below. Each opens at its latest commit (After); the commit before it (Before) is in the Commit list.</p>
 </div>
 {body}
 <p class="muted" style="font-size:13px">Only pull requests that change the app are listed. Saved data is shared across them: use Erase data to start clean.</p>
