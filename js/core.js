@@ -192,5 +192,13 @@ function setDetailLevel(level) {
 function appVersion() { return document.documentElement.getAttribute('data-version') || ''; }
 /** The open pull request's number while testing its branch (#121); empty on master. Set by /draft-pr, cleared by the version commit. */
 function appPr() { const n = document.documentElement.getAttribute('data-pr') || ''; return /^\d+$/.test(n) ? n : ''; }
-/** "EnergíaPR v0.7.15" on master; "Staging · Showing PR #N" alone on a pull request's branch (#144, #187), since its version is set only before merging. */
-function appLabel() { const pr = appPr(); return pr ? t('shell.preview', { n: pr }) : 'EnergíaPR v' + appVersion(); }
+/** The commit a staging preview was built from, short (#187). Never in the repository: the staging deploy writes data-commit
+ *  into the copy of index.html it uploads, so it's empty on master, on production and in a local checkout. */
+function appCommit() { const c = document.documentElement.getAttribute('data-commit') || ''; return /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : ''; }
+/** "EnergíaPR v0.7.15" on master; "Staging · Showing PR #N" alone on a pull request's branch (#144, #187), since its version is
+ *  set only before merging, plus " · commit abc1234" on a staging preview, so a tester can tell it shows the latest push. */
+function appLabel() {
+  const pr = appPr(), commit = appCommit();
+  if (!pr) return 'EnergíaPR v' + appVersion();
+  return t('shell.preview', { n: pr }) + (commit ? ' · ' + t('shell.commit', { sha: commit }) : '');
+}

@@ -1638,23 +1638,27 @@ def check_blocked_boot(browser, args, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Staging · Showing PR #N" with it (#144, #187), in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Staging · Showing PR #N" with it (#144, #187),
+    plus " · commit abc1234" when a staging deploy wrote data-commit (#187), in both languages and levels. data-commit alone shows nothing."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
+    real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
     page.wait_for_selector("#set-level-btn")
-    for pr in ["", "77"]:
+    for pr, commit in [("", ""), ("", "8643329aaaabbbbccccddddeeeeffff000011112"), ("77", ""), ("77", "8643329aaaabbbbccccddddeeeeffff000011112"), ("77", "not-a-sha")]:
         page.evaluate("n => document.documentElement.setAttribute('data-pr', n)", pr)
+        page.evaluate("c => document.documentElement.setAttribute('data-commit', c)", commit)
+        good_commit = commit.startswith("8643329")
         for lang in ["en", "es"]:
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"Staging · Showing PR #{pr}" if pr else f"EnergíaPR v{version}"
+                want = (f"Staging · Showing PR #{pr}" + (" · commit 8643329" if good_commit else "")) if pr else f"EnergíaPR v{version}"
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
-                tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
-                if label != want or (not pr and "PR #" in foot):
+                tag = f"[{size} {lang} {level} pr={pr or 'none'} commit={commit or 'none'}]"
+                if label != want or (not pr and ("PR #" in foot or "commit" in foot)):
                     fails.append(f"{tag} footer reads {label!r}, not {want!r}")
                 if (pr and ("EnergíaPR v" in foot or f"v{version}" in label)):
                     fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
@@ -1662,6 +1666,7 @@ def check_pr_label(page, base, size, fails):
                 if want not in about_lines or (not pr and "PR #" in about) or (pr and any(l.startswith("EnergíaPR v") for l in about_lines)):
                     fails.append(f"{tag} Settings → About does not read exactly {want!r}")
     page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
+    page.evaluate("c => c == null ? document.documentElement.removeAttribute('data-commit') : document.documentElement.setAttribute('data-commit', c)", real_commit)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
 
