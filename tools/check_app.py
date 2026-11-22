@@ -1872,7 +1872,7 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
     if page.locator("#footer .new-dot").count():
-        bad("someone who added their first bills on this version gets the dot or the card on their next visit")
+        bad("someone who added their first bills on this version gets the dot on their next visit")
     # bills already saved when the app opens, nothing seen yet (from before this feature): once
     page.evaluate("localStorage.removeItem('utility-bills.changesSeen')")
     page.reload()
@@ -1896,11 +1896,14 @@ def check_whats_new(page, base, size, fails):
         for (const seen of ['9.9.2', '9.9.0', '0.0.1']) { lsSet('changesSeen', seen); out[seen] = dot(); }
         LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 0)];
         lsSet('changesSeen', '9.9.0'); out.allQuiet = dot();
+        document.documentElement.setAttribute('data-version', '9.9.2');
+        LatestChanges.entries = [mk('9.9.3', 1), mk('9.9.2', 1), mk('9.9.1', 1)];
+        lsSet('changesSeen', '9.9.3'); out.newerSeen = dot();
         LatestChanges.entries = keep; document.documentElement.setAttribute('data-version', ver);
         lsSet('changesSeen', '0.0.1'); UI.renderFooter();
         return out;
     }""")
-    if got != {"9.9.2": False, "9.9.0": True, "0.0.1": True, "allQuiet": False}:
+    if got != {"9.9.2": False, "9.9.0": True, "0.0.1": True, "allQuiet": False, "newerSeen": False}:
         bad(f"the dot with quiet and visible releases: {got}, expected only an unseen visible release to light it")
     # opening the page clears it
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")

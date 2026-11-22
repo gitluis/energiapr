@@ -220,13 +220,15 @@ const LatestChanges = {
   of(version) { return LatestChanges.entries.find(e => e.version === version) || null; },
   /** True when a version the person hasn't seen has something visible (#196): an entry with lines, from the one in use (on a
    *  branch, whose version is still X.Y.Z, its own preview entry) down to, but not including, `seen`, the version last seen.
-   *  No seen version, or one not in the list (an older one, or a branch's pr#N): every entry from the one in use down. */
+   *  No seen version, or one not in the list (an older one, or a branch's pr#N): every entry from the one in use down.
+   *  A seen version newer than the one in use (a rollback, a cached page): nothing unseen, so no dot. */
   visibleSince(seen) {
     const all = LatestChanges.entries;
     const current = LatestChanges.of(appVersion()) || LatestChanges.preview();
     const from = current ? all.indexOf(current) : 0;
     let to = seen == null ? -1 : all.findIndex(e => e.version === seen);
-    if (to < from) to = all.length;
+    if (to >= 0 && to < from) return false;
+    if (to < 0) to = all.length;
     return all.slice(from, to).some(e => e.lines.length > 0);
   }
 };
