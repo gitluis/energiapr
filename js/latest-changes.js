@@ -18,6 +18,8 @@
 const LatestChanges = {
   SHOW: 15,
   entries: [
+    { version: null, date: null, summary: null, lines: [],
+      quiet: { en: 'Behind-the-scenes work: clearer words for an older change in this list. Nothing changes on screen.', es: 'Mejoras internas: palabras más claras para un cambio anterior de esta lista. No cambia nada en pantalla.' } },
     {
       version: '0.12.0', date: '2026-11-21',
       summary: { tag: 'new', en: 'Search the Word guide: tap the magnifier by its title and type.', es: 'Busca en la Guía de palabras: toca la lupa junto al título y escribe.' },
@@ -149,7 +151,7 @@ const LatestChanges = {
       version: '0.9.0', date: '2026-11-18',
       summary: { tag: 'removed', en: 'Bills are added as PDFs only.', es: 'Las facturas se añaden solo en PDF.' },
       lines: [
-        { tag: 'removed', en: 'Saving your bills to a file and opening that file again. Add your bills as PDFs instead.', es: 'Guardar tus facturas en un archivo y volver a abrirlo. Ahora las facturas se añaden en PDF.' },
+        { tag: 'removed', en: 'The **Export** button in Settings. Add your bill(s) again as PDF.', es: 'El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF.' },
         { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
       ]
     },
