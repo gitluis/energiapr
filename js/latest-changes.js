@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.12.2', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'The blue dot next to **Latest changes** now shows only when there is something new you can see, not for behind-the-scenes work.', es: 'El punto azul junto a **Últimos cambios** ahora sale solo cuando hay algo nuevo que puedes ver, no por mejoras internas.' },
         { tag: 'removed', en: 'The small card that popped up over the footer after an update. The blue dot is enough.', es: 'La tarjetita que salía sobre el pie de página después de una actualización. Basta con el punto azul.' }
