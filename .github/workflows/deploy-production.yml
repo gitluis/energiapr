@@ -36,7 +36,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment:
-      name: github-pages
+      name: production   # protected to master in Settings → Environments (README.md, Hosting); was github-pages until #183
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
