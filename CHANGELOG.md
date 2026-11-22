@@ -18,6 +18,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.12.3] — 2026-11-22
+
+### Latest changes
+- **The dot shows only for releases with something visible** (#196; `js/latest-changes.js`, `js/ui.js`): `UI.changesPending` also asks `LatestChanges.visibleSince(seen)`, which looks at every entry from the version in use (on a branch, its preview entry) down to, not including, the version last seen, and is true only when one of them has lines. A release with only behind-the-scenes work (`lines: []`) lights nothing; a visible one released before it, still unseen, does. No seen version, or one not in the list, counts every entry from the one in use down.
+- **The tip card is removed** (#196; `js/ui.js`, `js/i18n/core.js`, `index.html`): `UI.tipCard`, `UI.wireTipCard`, its observer, the `.lc-tip*` CSS and the `shell.tip.*` strings are gone, and with them every entry's `summary` (it was only for the card) and `LatestChanges.announced()`. Opening the page still clears the dot; nothing else is saved, so Erase data is unchanged.
+
+### Docs
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` §4 and §6, `CONTRIBUTING.md` §7, `CLAUDE.md` §3 and `/draft-pr` step 2: entries have no `summary`, the dot only for releases with visible lines, no tip card.
+
+### Technical
+- `tools/check_app.py`: no entry has a `summary`; no tip card anywhere; on made-up entries (a quiet version in use, a quiet one, a visible one, a quiet one), the dot is off when only quiet versions are unseen, on when the visible one is, on with a seen version not in the list, and off when every unseen version is quiet; on a branch the dot shows for a tester who saw `master`'s newest version only when the branch's entry has lines.
+
+---
+
 ## [0.12.2] — 2026-11-22
 
 ### Footer and Settings

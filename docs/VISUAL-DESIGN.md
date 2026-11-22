@@ -94,7 +94,7 @@ The language is set in the gear menu or in Settings, which are one setting; a fi
 
 **Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings, Latest changes) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
-**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; on a pull request's branch "Staging · Showing PR #N · commit abc1234" on its staging preview, the commit that preview was built from, and "Local Checkout · Showing PR #N" anywhere else (#187)), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While there is a release the person hasn't seen, an 8 px accent dot follows the link text (screen readers get "new since your last visit"), and the **tip card** (§6) points at the link.
+**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; on a pull request's branch "Staging · Showing PR #N · commit abc1234" on its staging preview, the commit that preview was built from, and "Local Checkout · Showing PR #N" anywhere else (#187)), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While a release the person hasn't seen has something visible, an 8 px accent dot follows the link text (screen readers get "new since your last visit").
 
 ---
 
@@ -183,7 +183,6 @@ Semantic colours (warn, danger, info, ok, est, corr) are separate from the accen
 | **Word guide** | §3. |
 | **Latest changes tag** | A chip (above) with an icon and a label, one per kind of change: **New** (star, info tone), **Improved** (up arrow, ok tone), **Fixed** (check, warn tone), **Removed** (minus, neutral tone). Smaller than a page chip (26 px, 13 px type) and at least 96 px wide so the lines align. |
 | **Latest changes day** | A day's heading over its versions (#185): the date at 22 px, weight 800 (20 px on phones), with the count beside it in muted 14 px (under it on phones), over a 2 px `--line` rule; the versions under it keep their 1 px `--line-soft` rules, minus the first one's. A version's own date line is gone, its number and **Current version** stay in the left column (in one row on phones). The note with the number of versions shown sits right under the page title as plain muted text, 17 px (16 px on phones), no box or icon, 26 px above the first day (20 px on phones); the page has no opening line. |
-| **Tip card** | A white card (`--line` border, `--r-card`, soft shadow) at most 340 px wide, anchored above the footer with a small arrow pointing at the Latest changes link; the arrow follows the link, and on narrow screens the card stays inside the footer while the arrow moves along its edge. Title with the icon of the release's main change in accent, one line of text, a primary **See the latest changes** button, and × in the top-right corner. Shown once the footer is in view; gone, with the dot, once the page is opened or the card closed. |
 
 ---
 
