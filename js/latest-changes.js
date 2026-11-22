@@ -19,6 +19,13 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.12.1', date: '2026-11-22',
+      summary: { tag: 'improved', en: 'The Consumption tab has a new plug icon, so it no longer looks like Explain.', es: 'La pestaña Consumo tiene un ícono nuevo de enchufe, para que no se confunda con Explicar.' },
+      lines: [
+        { tag: 'improved', en: 'The **Consumption** tab has a new icon: a plug instead of a light bulb, so it no longer looks like the **Explain** button next to it. Explain keeps its bulb.', es: 'La pestaña **Consumo** tiene un ícono nuevo: un enchufe en vez de un bombillo, para que no se confunda con el botón **Explicar** que tiene al lado. Explicar sigue con su bombillo.' }
+      ]
+    },
+    {
       version: '0.12.0', date: '2026-11-21',
       summary: { tag: 'new', en: 'Search the Word guide: tap the magnifier by its title and type.', es: 'Busca en la Guía de palabras: toca la lupa junto al título y escribe.' },
       lines: [
