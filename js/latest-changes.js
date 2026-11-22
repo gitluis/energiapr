@@ -18,7 +18,7 @@
 const LatestChanges = {
   SHOW: 15,
   entries: [
-    { version: null, date: null, summary: null, lines: [],
+    { version: '0.12.1', date: '2026-11-22', summary: null, lines: [],
       quiet: { en: 'Behind-the-scenes work: clearer words for an older change in this list. Nothing changes on screen.', es: 'Mejoras internas: palabras más claras para un cambio anterior de esta lista. No cambia nada en pantalla.' } },
     {
       version: '0.12.0', date: '2026-11-21',
