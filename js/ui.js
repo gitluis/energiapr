@@ -679,11 +679,12 @@ const UI = {
       bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
       back: '<path d="M15 6l-6 6 6 6"/>',
-      // Latest changes tags (#153): star = New, up arrow = Improved, check = Fixed, minus = Removed
-      star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
+      // Latest changes tags (#153, #198): star = New, up arrow = Improved, wrench = Fixed, trash can = Removed.
+      // Each shape is centred on the 24-unit box, so it sits in the middle of its tag beside the label.
+      star: '<path d="M12 4.35l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16.85l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-      check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-      minus: '<path d="M6 12h12"/>',
+      wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.95 1.95 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
       lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;

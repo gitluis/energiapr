@@ -1903,7 +1903,7 @@ def check_whats_new(page, base, size, fails):
             if summary:
                 if summary["en"].replace("**", "") not in tip:
                     bad(f"the tip card does not carry the release's summary: {tip!r}")
-                icons = {"new": "star", "improved": "up", "fixed": "check", "removed": "minus"}
+                icons = {"new": "star", "improved": "up", "fixed": "wrench", "removed": "trash"}
                 have = page.evaluate("[...document.querySelectorAll('#lc-tip .lc-tip-title svg path')].map(p => p.getAttribute('d')).join('|')")
                 want = page.evaluate(f"(() => {{ const d = document.createElement('div'); d.innerHTML = UI.icon('{icons[summary['tag']]}'); return [...d.querySelectorAll('path')].map(p => p.getAttribute('d')).join('|'); }})()")
                 if have != want:

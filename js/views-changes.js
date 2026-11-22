@@ -36,7 +36,7 @@ registerView('changes', {
 
 const ChangesView = {
   TONE: { new: 'info', improved: 'ok', fixed: 'warn', removed: 'neutral' },
-  ICON: { new: 'star', improved: 'up', fixed: 'check', removed: 'minus' },
+  ICON: { new: 'star', improved: 'up', fixed: 'wrench', removed: 'trash' },
 
   /** One tag chip: icon + label, so colour is never the only signal. */
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },
