@@ -2220,6 +2220,89 @@ def check_holiday_logo(browser, args, base, fails):
         ctx.close()
 
 
+def check_phone_compact(browser, args, base, fails):
+    """Phones use less room above the first chart (#208). At 390 and 360 px, in English and Spanish, Explain off and
+    on: a page's tiles are one card, each label and number on one line (the number never wraps); Home's flags are one
+    block; Total due puts its amount under the date; the bill card shows kWh a day and ¢ per kWh in two columns; next
+    to a number, "kWh/day" with Explain off and "kWh a day" with it on. At desktop width the tiles stay in a row and the
+    flags apart. Nothing scrolls sideways."""
+    errors = []
+    LAYOUT = """() => {
+      const r = e => e.getBoundingClientRect();
+      const out = {};
+      const tiles = document.querySelector('main .tiles');
+      if (tiles) {
+        const cs = getComputedStyle(tiles);
+        out.tiles = { gap: cs.rowGap, border: cs.borderTopWidth, rows: [...tiles.querySelectorAll('.tile')].map(t => {
+          const l = r(t.querySelector('.tile-label')), v = r(t.querySelector('.tile-value'));
+          const fs = parseFloat(getComputedStyle(t.querySelector('.tile-value')).fontSize);
+          return { label: t.querySelector('.tile-label').textContent, sameLine: v.top < l.bottom && l.top < v.bottom,
+                   oneLine: v.height < fs * 1.7, top: r(t).top, unit: (t.querySelector('.unit') || {}).textContent || '' };
+        }) };
+      }
+      const flags = [...document.querySelectorAll('main .flags .flag')].map(f => r(f));
+      out.flagGaps = flags.slice(1).map((f, i) => Math.round(f.top - flags[i].bottom));
+      const side = document.querySelector('main .hero-side');
+      if (side) out.side = { display: getComputedStyle(side).display, tops: [...side.children].map(c => Math.round(r(c).top)),
+                             units: [...side.querySelectorAll('.muted')].map(m => m.textContent) };
+      const card = document.querySelector('main .total-card');
+      if (card) out.total = { eyebrowBottom: r(card.querySelector('.eyebrow')).bottom, figTop: r(card.querySelector('.total-fig')).top };
+      out.sideways = document.documentElement.scrollWidth > window.innerWidth + 1;
+      return out;
+    }"""
+    for width in (390, 360, 1280):
+        ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": 844})
+        page.goto(base)
+        page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
+        page.reload()
+        page.click("[data-action=samples]", timeout=10000)
+        page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+        phone = width < 520
+        for lang in ("en", "es"):
+            for level in ("simple", "detailed"):
+                page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+                short, full = ("kWh/day", "kWh a day") if lang == "en" else ("kWh/día", "kWh al día")
+                for view in ("home", "consumption", "readings"):
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(300)
+                    tag = f"[compact {width}px {lang} {level} {view}]"
+                    got = page.evaluate(LAYOUT)
+                    if got["sideways"]:
+                        fails.append(f"{tag} page scrolls sideways")
+                    t = got.get("tiles")
+                    if t:
+                        rows = t["rows"]
+                        if phone:
+                            if t["gap"] != "0px" or t["border"] in ("0px", ""):
+                                fails.append(f"{tag} tiles are not one card (gap {t['gap']}, border {t['border']})")
+                            for row in rows:
+                                if not row["sameLine"] or not row["oneLine"]:
+                                    fails.append(f"{tag} tile {row['label']!r}: label and number not on one line")
+                        elif len({round(row['top']) for row in rows[:4]}) != 1:
+                            fails.append(f"{tag} desktop tiles are not in one row")
+                        if view == "consumption":
+                            units = [row["unit"] for row in rows if "day" in row["unit"] or "día" in row["unit"]]
+                            want = full if level == "detailed" else short
+                            if not units or any(u != want for u in units):
+                                fails.append(f"{tag} per-day units {units}, expected {want!r}")
+                    gaps = got["flagGaps"]
+                    if gaps and phone and any(abs(g) > 1 for g in gaps):
+                        fails.append(f"{tag} flags are not one block (gaps {gaps})")
+                    if gaps and not phone and all(abs(g) <= 1 for g in gaps) and level == "detailed":
+                        fails.append(f"{tag} desktop flags lost their gaps")
+                    side = got.get("side")
+                    if side:
+                        if side["units"][:1] != [short]:
+                            fails.append(f"{tag} bill card unit {side['units'][:1]}, expected {short!r}")
+                        if phone and (side["display"] != "grid" or len(set(side["tops"])) != 1):
+                            fails.append(f"{tag} bill card's kWh a day and ¢ per kWh are not side by side ({side})")
+                    tot = got.get("total")
+                    if tot and phone and tot["figTop"] < tot["eyebrowBottom"] - 1:
+                        fails.append(f"{tag} Total due's amount is not under its date")
+        ctx.close()
+    fails += [f"[compact] {e}" for e in errors]
+
+
 def check_plus_zoom(browser, args, base, fails):
     """The plus on Add bills, on the welcome card and in Settings, at browser zoom from 100 % to 500 %, in English and
     Spanish, at desktop and phone width (#175): its ink centred on the label's capitals within PLUS_TOLERANCE.
@@ -2805,6 +2888,7 @@ def main():
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
         check_plus_zoom(browser, args, base, fails)
+        check_phone_compact(browser, args, base, fails)
         check_holiday_logo(browser, args, base, fails)
         browser.close()
     httpd.shutdown()

@@ -67,6 +67,7 @@ I18N.add({
 
     'unit.kwh': 'kWh',
     'unit.kwhDay': 'kWh a day',
+    'unit.kwhDayShort': 'kWh/day',   // next to a number with Explain off (tiles, Home's bill card; #208)
     'unit.centsAllIn': '¢ per kWh, all-in',
     'unit.days.one': '1 day',
     'unit.days.other': '{n} days',
@@ -101,7 +102,7 @@ I18N.add({
     'defs.noneHint': 'Check the spelling or try a shorter word.',
     'def.kwh.term': 'kWh (kilowatt-hour)',
     'def.kwh.text': 'The unit your meter counts. One kWh is a 1,000-watt appliance, like a hair dryer, running for one hour.',
-    'def.kwhDay.term': 'kWh a day',
+    'def.kwhDay.term': 'kWh a day (kWh/day)',
     'def.kwhDay.text': "A bill's kWh divided by its days. Bills cover different numbers of days, so this is the fair way to compare them.",
     'def.allIn.term': 'All-in price (¢ per kWh)',
     'def.allIn.text': "This period's charges divided by its kWh. It includes every charge: fixed, base energy and riders.",
@@ -202,6 +203,7 @@ I18N.add({
 
     'unit.kwh': 'kWh',
     'unit.kwhDay': 'kWh al día',
+    'unit.kwhDayShort': 'kWh/día',
     'unit.centsAllIn': '¢ por kWh, todo incluido',
     'unit.days.one': '1 día',
     'unit.days.other': '{n} días',
@@ -236,7 +238,7 @@ I18N.add({
     'defs.noneHint': 'Revisa cómo lo escribiste o prueba con una palabra más corta.',
     'def.kwh.term': 'kWh (kilovatio-hora)',
     'def.kwh.text': 'La unidad que cuenta tu contador. Un kWh es un aparato de 1,000 vatios, como una secadora de pelo, funcionando por una hora.',
-    'def.kwhDay.term': 'kWh al día',
+    'def.kwhDay.term': 'kWh al día (kWh/día)',
     'def.kwhDay.text': 'Los kWh de una factura divididos entre sus días. Cada factura cubre una cantidad distinta de días; así se comparan de forma justa.',
     'def.allIn.term': 'Precio total (¢ por kWh)',
     'def.allIn.text': 'Los cargos de este período divididos entre sus kWh. Incluye todos los cargos: el fijo, la energía base y las cláusulas.',

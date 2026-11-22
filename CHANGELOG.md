@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.12.6] — 2026-11-22
+
+### Phones
+- **Tiles are one card with a row each** (#208; `index.html`): under 520 px, a page's tiles (Consumption, Readings) lose their own borders and gaps and sit in one bordered card, a thin line between rows, the label on the left and the figure on the right at 20 px; a tile's extra line (Readings' "Send a reading before…", Consumption's Trend) runs full width under its row. With the example bills, everything below moves up about 220 px. Desktop and tablet unchanged.
+- **Home's flags are one block, Total due is shorter, the bill card has two columns** (#208; Home's CSS slot and the shared flag CSS): the flags keep their tone and icon, one row each; Total due puts its amount and its line on one row under the date (the line drops under the amount when it doesn't fit); "kWh a day" and "¢ per kWh" sit side by side, each figure over its label. Home moves up 65–120 px. The import page's per-bill warnings are a flags block too, so they join the same way; a flag outside a block (Readings' "no cases" note, the import page's privacy note, the "didn't load" alert) keeps its rounded corners.
+- **"kWh/day" next to a number with Explain off** (#208; `unit.kwhDayShort` in `js/i18n/core.js`, `js/views-consumption.js`, `js/views-home.js`): "kWh/día" in Spanish. With Explain on, the tiles keep "kWh a day"; chart titles, legends, tooltips and tables keep the full words either way. The Word guide's entry reads "kWh a day (kWh/day)" / "kWh al día (kWh/día)", so the short form can be looked up.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §6 (stat tile, flag, total-due card), §8.1 (hero) and §9 (phones, units).
+
+### Technical
+- `tools/check_app.py`: `check_phone_compact` at 390, 360 and 1280 px, both languages, Explain off and on, on Home, Consumption and Readings: tiles one card with each label and figure on one line, flags one block, Total due's amount under its date, the bill card in two columns, "kWh/day" only with Explain off, desktop tiles in a row and flags apart, no sideways scroll.
+
+---
+
 ## [0.12.5] — 2026-11-22
 
 ### Latest changes
