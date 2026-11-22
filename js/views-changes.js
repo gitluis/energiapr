@@ -4,7 +4,7 @@
  * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed;
  * the version in use carries a "Current version" tag. On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
- * version as seen (UI.changesSeen), which clears the footer's dot and the tip card.
+ * version as seen (UI.changesSeen), which clears the footer's dot.
  */
 'use strict';
 

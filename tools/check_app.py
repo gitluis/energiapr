@@ -1682,13 +1682,13 @@ TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelec
 
 
 def check_whats_new(page, base, size, fails):
-    """The Latest changes page, the footer link, the dot and the tip card (#153), in both languages. Leaves the sample bills loaded."""
+    """The Latest changes page, the footer link and the dot (#153, #196), in both languages. Leaves the sample bills loaded."""
     def bad(msg):
         fails.append(f"[{size} latest-changes] {msg}")
 
     version = page.evaluate("appVersion()")
     samples = page.evaluate("State.bills")   # put back at the end (the page reloads meanwhile)
-    entries = page.evaluate("LatestChanges.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length, s: !!e.summary, tag: e.summary && e.summary.tag }))")
+    entries = page.evaluate("LatestChanges.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length }))")
     versioned = [e for e in entries if e["v"]]
     n_shown = min(15, len(versioned))   # the newest 15, plus the rest of the 15th's day (#185)
     while n_shown < len(versioned) and versioned[n_shown]["d"] == versioned[n_shown - 1]["d"]:
@@ -1704,26 +1704,28 @@ def check_whats_new(page, base, size, fails):
     # an unversioned entry left on master shows up above: the version commit bumps index.html, so the newest versioned entry no longer matches
     if any(not e["v"] for e in entries[1:]):
         bad("an unversioned entry that isn't the newest")
-    tags = page.evaluate("[...new Set(LatestChanges.entries.flatMap(e => e.lines.map(l => l.tag).concat(e.summary ? [e.summary.tag] : [])))]")
+    tags = page.evaluate("[...new Set(LatestChanges.entries.flatMap(e => e.lines.map(l => l.tag)))]")
     if any(t not in ("new", "improved", "fixed", "removed") for t in tags):
         bad(f"unknown tags {tags}")
     if page.evaluate("LatestChanges.entries.filter(e => e.version).some(e => !/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date || ''))"):
         bad("a versioned entry without an ISO date")
     if page.evaluate("LatestChanges.entries.some(e => !e.lines.length && !(e.quiet && e.quiet.en && e.quiet.es))"):
         bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
-    if page.evaluate("LatestChanges.entries.some(e => e.lines.some(l => !l.en || !l.es) || (e.summary && (!e.summary.en || !e.summary.es)))"):
+    if page.evaluate("LatestChanges.entries.some(e => 'summary' in e)"):
+        bad("an entry still has a summary (it was only for the tip card, removed in #196)")
+    if page.evaluate("LatestChanges.entries.some(e => e.lines.some(l => !l.en || !l.es))"):
         bad("a line without both languages")
 
     # the rule itself, on made-up entries (#185): 15, plus the rest of the 15th's day; fewer than 15 all show; one version, singular note
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d) => ({ version: v, date: d, summary: null, lines: [], quiet: { en: 'x', es: 'x' } });
+        const mk = (v, d) => ({ version: v, date: d, lines: [], quiet: { en: 'x', es: 'x' } });
         const run = list => { LatestChanges.entries = list; const r = { n: LatestChanges.shown().length, days: LatestChanges.days().map(d => d.entries.length) }; return r; };
         const many = [];
         for (let i = 0; i < 20; i++) many.push(mk('0.0.' + (20 - i), i < 13 ? '2026-01-02' : '2026-01-01'));   // 15th falls on the second day, which has 7
         const out = { many: run(many), few: run(many.slice(0, 8)), exact: run(many.slice(0, 15)),
                       edge: run(many.slice(0, 13).concat([mk('0.0.7', '2026-01-01'), mk('0.0.6', '2026-01-01'), mk('0.0.5', '2025-12-31')])),
-                      draft: run([{ version: null, date: null, summary: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
+                      draft: run([{ version: null, date: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
         LatestChanges.entries = keep;
         return out;
     }""")
@@ -1827,8 +1829,6 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the preview card shows on master")
         if page.locator("#level-btn").count():
             bad(f"[{lang}] Explain shows on the page")
-        if page.locator("#lc-tip").count():
-            bad(f"[{lang}] the tip card shows on the page itself")
         if page.get_attribute("#footer .footer-link", "aria-current") != "page":
             bad(f"[{lang}] the footer link is not marked current on the page")
         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
@@ -1853,7 +1853,7 @@ def check_whats_new(page, base, size, fails):
         if page.evaluate("State.view") != "readings":
             bad(f"[{lang}] Back went to {page.evaluate('State.view')!r}, not readings")
 
-    # the dot and the card: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version.
+    # the dot: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version.
     # They run with the number the page was served with, as a real visit does: a reload brings it back, and the seen key
     # (the version on master, pr#N on a branch) must be the same before and after it (#178)
     page.evaluate("pr => document.documentElement.setAttribute('data-pr', pr)", served_pr)
@@ -1861,100 +1861,74 @@ def check_whats_new(page, base, size, fails):
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
     page.evaluate("localStorage.removeItem('utility-bills.changesSeen'); UI.renderFooter()")
-    if page.locator("#footer .new-dot").count() or page.locator("#lc-tip").count():
-        bad("a first-time visitor (example bills) gets the dot or the card")
+    if page.locator("#footer .new-dot").count():
+        bad("a first-time visitor (example bills) gets the dot")
     if page.evaluate("lsGet('changesSeen', null)") is not None:
         bad("a first-time visitor's seen version is written (Erase data would never leave storage empty)")
     # first bills added this session: still nothing to catch up on
     page.evaluate("() => UI.setBills(State.bills.slice(-3), 'user')")
     page.wait_for_selector(".data-tag.is-yours", state="attached")
     page.evaluate("UI.renderFooter()")
-    if page.locator("#footer .new-dot").count() or page.locator("#lc-tip").count():
-        bad("someone who added their first bills this session gets the dot or the card")
+    if page.locator("#footer .new-dot").count():
+        bad("someone who added their first bills this session gets the dot")
     # their next visit, same version: still nothing, since the version they started on counts as seen (#168)
     if page.evaluate("lsGet('changesSeen', null)") != page.evaluate("UI.changesKey()"):
         bad("first bills this session don't save the version as seen")
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
-    if page.locator("#footer .new-dot").count() or page.locator("#lc-tip").count():
-        bad("someone who added their first bills on this version gets the dot or the card on their next visit")
+    if page.locator("#footer .new-dot").count():
+        bad("someone who added their first bills on this version gets the dot on their next visit")
     # bills already saved when the app opens, nothing seen yet (from before this feature): once
     page.evaluate("localStorage.removeItem('utility-bills.changesSeen')")
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
-    # a release with nothing visible (no summary, only a quiet note) gets the dot but no card: the card has nothing to say (#187)
-    has_card = page.evaluate("!!(LatestChanges.announced() || {}).summary")
-    if not page.locator("#footer .new-dot").count() or (has_card and not page.locator("#lc-tip").count()):
-        bad("someone with bills saved from before this feature gets no dot or card")
-    if not has_card and page.locator("#lc-tip").count():
-        bad("a release with nothing visible shows a tip card")
-    # the card's own checks below run on every release: one with nothing visible gets a stand-in summary for them, put back after
-    if not has_card:
-        page.evaluate("LatestChanges.announced().summary = { tag: 'improved', en: 'Stand-in summary for the check.', es: 'Resumen de prueba para la revisión.' }")
+    if not page.locator("#footer .new-dot").count():
+        bad("someone with bills saved from before this feature gets no dot")
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")
     if not page.locator("#footer .new-dot").count():
         bad("no dot for a returning visitor with an older seen version")
-    if not page.locator("#lc-tip").count():
-        bad("no tip card for a returning visitor")
-    else:
-        if page.is_visible("#lc-tip") and page.evaluate("document.getElementById('footer').getBoundingClientRect().top > window.innerHeight"):
-            bad("the tip card shows before the footer is in view")
-        page.evaluate("document.getElementById('footer').scrollIntoView()")
-        page.wait_for_timeout(400)
-        if not page.is_visible("#lc-tip"):
-            bad("the tip card stays hidden with the footer in view")
-        else:
-            tip = page.inner_text("#lc-tip")
-            summary = page.evaluate("(LatestChanges.announced() || {}).summary")
-            if summary:
-                if summary["en"].replace("**", "") not in tip:
-                    bad(f"the tip card does not carry the release's summary: {tip!r}")
-                icons = {"new": "star", "improved": "up", "fixed": "check", "removed": "minus"}
-                have = page.evaluate("[...document.querySelectorAll('#lc-tip .lc-tip-title svg path')].map(p => p.getAttribute('d')).join('|')")
-                want = page.evaluate(f"(() => {{ const d = document.createElement('div'); d.innerHTML = UI.icon('{icons[summary['tag']]}'); return [...d.querySelectorAll('path')].map(p => p.getAttribute('d')).join('|'); }})()")
-                if have != want:
-                    bad(f"the tip card's icon is not the {summary['tag']} icon")
-            elif tip:
-                bad("a tip card for a release with no summary")
-            # the card points at the link
-            ax = page.evaluate("parseFloat(getComputedStyle(document.getElementById('lc-tip')).getPropertyValue('--ax')) + document.getElementById('lc-tip').getBoundingClientRect().left")
-            mid = page.evaluate("(r => r.left + r.width / 2)(document.querySelector('#footer .footer-link').getBoundingClientRect())")
-            if abs(ax - mid) > 2:
-                bad(f"the tip card's arrow is {ax - mid:.0f} px off the link")
-            if not page.evaluate("(r => r.right <= window.innerWidth && r.left >= 0)(document.getElementById('lc-tip').getBoundingClientRect())"):
-                bad("the tip card runs off the screen")
-            page.click("#lc-tip [data-action=lc-tip-close]")
-            page.wait_for_timeout(200)
-            if page.locator("#lc-tip").count() or page.locator("#footer .new-dot").count():
-                bad("closing the card leaves the card or the dot")
-            if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True:
-                bad("closing the card did not mark the version seen")
-    # opening the page clears them too
+    if page.locator("#lc-tip").count() or page.evaluate("typeof UI.tipCard !== 'undefined' || typeof LatestChanges.announced !== 'undefined'"):
+        bad("the tip card is still there (removed in #196)")
+    # only releases with something visible light it (#196), on made-up entries: from the version in use down to the one seen
+    got = page.evaluate("""() => {
+        const keep = LatestChanges.entries, ver = document.documentElement.getAttribute('data-version');
+        const mk = (v, n) => ({ version: v, date: '2026-01-01', lines: n ? [{ tag: 'new', en: 'x', es: 'x' }] : [], quiet: { en: 'x', es: 'x' } });
+        const dot = () => { UI.renderFooter(); return document.querySelectorAll('#footer .new-dot').length > 0; };
+        document.documentElement.setAttribute('data-version', '9.9.3');
+        LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 1), mk('9.9.0', 0)];
+        const out = {};
+        for (const seen of ['9.9.2', '9.9.0', '0.0.1']) { lsSet('changesSeen', seen); out[seen] = dot(); }
+        LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 0)];
+        lsSet('changesSeen', '9.9.0'); out.allQuiet = dot();
+        document.documentElement.setAttribute('data-version', '9.9.2');
+        LatestChanges.entries = [mk('9.9.3', 1), mk('9.9.2', 1), mk('9.9.1', 1)];
+        lsSet('changesSeen', '9.9.3'); out.newerSeen = dot();
+        LatestChanges.entries = keep; document.documentElement.setAttribute('data-version', ver);
+        lsSet('changesSeen', '0.0.1'); UI.renderFooter();
+        return out;
+    }""")
+    if got != {"9.9.2": False, "9.9.0": True, "0.0.1": True, "allQuiet": False, "newerSeen": False}:
+        bad(f"the dot with quiet and visible releases: {got}, expected only an unseen visible release to light it")
+    # opening the page clears it
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")
     page.click("#footer .footer-link")
     page.wait_for_timeout(300)
     # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
     if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True or page.locator("#footer .new-dot").count():
         bad("opening the page did not clear the dot")
-    # the review page never shows the card
-    page.evaluate("lsSet('changesSeen', '0.0.1')")
-    page.goto(f"{base}#/import")
-    page.wait_for_timeout(200)
-    if page.locator("#lc-tip").count():
-        bad("the tip card shows on the review page")
-    if not has_card:
-        page.evaluate("LatestChanges.announced().summary = null")
     # a pull request's branch, served locally: "Local Checkout · Showing PR #N · Latest changes", the preview card, and the dot keyed to the PR
-    page.evaluate("document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', appVersion())")
+    # a tester who saw the newest version on master
+    page.evaluate("v => { document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', v); }", versioned[0]["v"])
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
     if page.inner_text("#footer span:first-child").strip() != "Local Checkout · Showing PR #77":
         bad("branch footer label is not 'Local Checkout · Showing PR #77'")
     has_preview = any(not e["v"] for e in entries)
-    if has_preview and not page.locator("#footer .new-dot").count():
-        bad("on a branch with its own entry, the dot does not show for a tester who saw the master version")
+    want_dot = has_preview and entries[0]["n"] > 0   # a quiet preview lights nothing (#196)
+    if bool(page.locator("#footer .new-dot").count()) != want_dot:
+        bad(f"on a branch, for a tester who saw the master version, the dot shows={not want_dot}, expected {want_dot}")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(200)
     if bool(page.locator(".lc-preview").count()) != has_preview:
