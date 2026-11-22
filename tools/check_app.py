@@ -2054,8 +2054,14 @@ def check_scorecards(page, base, size, fails):
         if len(boxes) == 3:
             if size == "desktop" and not (boxes[0][1] == boxes[1][1] == boxes[2][1]):
                 bad(f"[{lang}] the cards are not in one row: {boxes}")
-            if size != "desktop" and not (abs(boxes[0][2] - row) <= 1 and boxes[1][1] == boxes[2][1] > boxes[0][1]):
-                bad(f"[{lang}] phone layout: {boxes} in a {row} px row")
+            if size != "desktop":
+                # one card, a row per scorecard: full width, stacked, the value on the right of its label on the same row
+                rows_ok = all(abs(b[2] - row) <= 2 for b in boxes) and boxes[0][1] < boxes[1][1] < boxes[2][1]
+                beside = page.evaluate("""[...document.querySelectorAll('.lc-card')].every(c => {
+                    const l = c.querySelector('.lc-card-label').getBoundingClientRect(), v = c.querySelector('.lc-card-value').getBoundingClientRect();
+                    return v.left >= l.right && v.top < l.bottom && v.bottom > l.top; })""")
+                if not rows_ok or not beside:
+                    bad(f"[{lang}] phone layout: {boxes} in a {row} px card; value beside its label: {beside}")
         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
             bad(f"[{lang}] the page scrolls sideways")
 
