@@ -20,6 +20,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.12.5] — 2026-11-22
+
+### Latest changes
+- **v0.9.0's Removed line names the Export button** (`js/latest-changes.js`; #198): it read "Saving your bills to a file and opening that file again." / "Guardar tus facturas en un archivo y volver a abrirlo.", which sounds as if the app kept people's bills somewhere. It never did: the app never keeps or uploads a bill PDF, and the numbers read from a bill stay only in that person's browser. The line meant the **Export (.json)** button in Settings (removed in #63 / #65), which downloaded those numbers to the person's own device. It now reads "The **Export** button in Settings. Add your bill(s) again as PDF." / "El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF." v0.9.0's summary line is unchanged. The page doesn't show v0.9.0 today (it shows the newest 15 versions plus the rest of that day); this version's entry says the older words are clearer.
+- **New icons for Fixed and Removed, every tag icon centred** (`js/ui.js`, `js/views-changes.js`; #198, decided by @gitluis on the Latest changes scorecards canvas): **Fixed** shows a wrench instead of a check, and **Removed** a trash can instead of a minus, on the page's tags. Both are new in-repo drawings in the app's stroke style. The star (New) sat about half a pixel high because its shape wasn't centred on its 24-unit box; it's moved down to the middle. All four shapes now centre on the box, so each sits in the middle of its tag. The unused `check` and `minus` icons are gone.
+
+### Docs
+- `docs/VISUAL-DESIGN.md`: the Latest changes tag's icons (wrench, trash can) and their centring.
+
+---
+
 ## [0.12.4] — 2026-11-22
 
 ### Settings
