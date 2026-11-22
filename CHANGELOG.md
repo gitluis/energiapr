@@ -5,17 +5,67 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [0.12.1] — 2026-11-22
+## [X.Y.Z] — 2026-11-22
 
 ### Latest changes
 - **v0.9.0's Removed line names the Export button** (`js/latest-changes.js`; #198): it read "Saving your bills to a file and opening that file again." / "Guardar tus facturas en un archivo y volver a abrirlo.", which sounds as if the app kept people's bills somewhere. It never did: the app never keeps or uploads a bill PDF, and the numbers read from a bill stay only in that person's browser. The line meant the **Export (.json)** button in Settings (removed in #63 / #65), which downloaded those numbers to the person's own device. It now reads "The **Export** button in Settings. Add your bill(s) again as PDF." / "El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF." v0.9.0's summary line is unchanged. The page doesn't show v0.9.0 today (it shows the newest 15 versions plus the rest of that day); this version's entry says the older words are clearer.
-- **New icons for Fixed and Removed, every tag icon centred** (`js/ui.js`, `js/views-changes.js`; #198, decided by @gitluis on the Latest changes scorecards canvas): **Fixed** shows a wrench instead of a check, and **Removed** a trash can instead of a minus, on the page's tags and on the tip card. Both are new in-repo drawings in the app's stroke style. The star (New) sat about half a pixel high because its shape wasn't centred on its 24-unit box; it's moved down to the middle. All four shapes now centre on the box, so each sits in the middle of its tag. The unused `check` and `minus` icons are gone.
+- **New icons for Fixed and Removed, every tag icon centred** (`js/ui.js`, `js/views-changes.js`; #198, decided by @gitluis on the Latest changes scorecards canvas): **Fixed** shows a wrench instead of a check, and **Removed** a trash can instead of a minus, on the page's tags. Both are new in-repo drawings in the app's stroke style. The star (New) sat about half a pixel high because its shape wasn't centred on its 24-unit box; it's moved down to the middle. All four shapes now centre on the box, so each sits in the middle of its tag. The unused `check` and `minus` icons are gone.
 
 ### Docs
 - `docs/VISUAL-DESIGN.md`: the Latest changes tag's icons (wrench, trash can) and their centring.
 
+---
+
+## [0.12.4] — 2026-11-22
+
+### Settings
+- **Bill data, not bills** (`js/i18n/settings.js`, `js/i18n/core.js`, `js/latest-changes.js`; #206): five strings said the app keeps or stores "your bills", which reads as if the PDFs were stored; the app keeps only the numbers it reads from them. **Privacy** now says EnergíaPR "keeps only the numbers it reads from them, on this device, and discards the PDFs", and names the button as it reads ("Erase data" / "Borrar datos"); its two sentences on the name, address and account number and on the one-way code are dropped, since the privacy pages (#69) explain them. Erase data's waiting and failed messages say "your bill data" / "los datos de tus facturas"; the storage-blocked toast says "didn't let us save your bill data"; the other-account toast says EnergíaPR "works with" one account at a time. In Spanish, "data" is "datos".
+
+### Docs
+- `docs/DESIGN.md` §5.4: what Settings → Privacy says.
+
 ### Technical
-- `tools/check_app.py`: the tip-card check expects a card only when the announced release has a one-line summary. A release with only behind-the-scenes work (summary null), like this one first was on its branch, lights the dot without a card, as the app already does; the check now says so instead of failing, and fails if such a release shows a card.
+- `tools/check_app.py` (`check_bills_kept_wording`): fails when a translation says the bills are saved, stored or kept, in English or Spanish; "bill data" and "datos de (tus) facturas" pass. The data tag's tooltip is allowed until #161 removes it.
+
+---
+
+## [0.12.3] — 2026-11-22
+
+### Latest changes
+- **The dot shows only for releases with something visible** (#196; `js/latest-changes.js`, `js/ui.js`): `UI.changesPending` also asks `LatestChanges.visibleSince(seen)`, which looks at every entry from the version in use (on a branch, its preview entry) down to, not including, the version last seen, and is true only when one of them has lines. A release with only behind-the-scenes work (`lines: []`) lights nothing; a visible one released before it, still unseen, does. No seen version, or one not in the list, counts every entry from the one in use down.
+- **The tip card is removed** (#196; `js/ui.js`, `js/i18n/core.js`, `index.html`): `UI.tipCard`, `UI.wireTipCard`, its observer, the `.lc-tip*` CSS and the `shell.tip.*` strings are gone, and with them every entry's `summary` (it was only for the card) and `LatestChanges.announced()`. Opening the page still clears the dot; nothing else is saved, so Erase data is unchanged.
+
+### Docs
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` §4 and §6, `CONTRIBUTING.md` §7, `CLAUDE.md` §3 and `/draft-pr` step 2: entries have no `summary`, the dot only for releases with visible lines, no tip card.
+
+### Technical
+- `tools/check_app.py`: no entry has a `summary`; no tip card anywhere; on made-up entries (a quiet version in use, a quiet one, a visible one, a quiet one), the dot is off when only quiet versions are unseen, on when the visible one is, on with a seen version not in the list, and off when every unseen version is quiet; on a branch the dot shows for a tester who saw `master`'s newest version only when the branch's entry has lines.
+
+---
+
+## [0.12.2] — 2026-11-22
+
+### Footer and Settings
+- **The PR label says where you are** (`appLabel()` in `js/core.js`, `shell.preview`, `shell.commit`, `shell.local` in `js/i18n/core.js`; #187): on a pull request's branch the footer and Settings → About said `Preview · PR #N`. On its staging preview (#183) they now read `Staging · Showing PR #N · commit abc1234`, the commit the preview was built from, so a tester can tell it shows the latest push; the commit comes from a `data-commit` attribute that only the staging deploy writes into the copy it uploads, never committed. Anywhere else, such as a local server, they read `Local Checkout · Showing PR #N`. The same in English and Spanish, as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` (Footer), `CONTRIBUTING.md` §4 (Drafts).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the footer and About checks expect both labels (staging with a commit, local without), and ignore a commit without a PR number or one that isn't a commit hash. The Latest changes check no longer expects a tip card for a release with nothing visible (no summary, only its behind-the-scenes note): the app shows the dot but has nothing for the card to say, and this is the first such release since the page was added.
+
+---
+
+## [0.12.1] — 2026-11-22
+
+### Header
+- **The Consumption tab is a plug** (`js/ui.js`, `js/latest-changes.js`; #200): its icon was a light bulb, the same picture as the **Explain** button, and the selected tab shows only its icon in the ink pill, so on Consumption two bulbs sat side by side. The `tab-consumption` icon is now a plug (two prongs, a body and a cord), in the desktop tabs and the phone menu; Explain keeps its bulb, off and on. Chosen on the design canvas "EnergíaPR: Consumption tab icon" (option A) over a wall outlet, a lightning bolt, rising bars and an electric meter.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: the tabs are a house, a plug and a dial; the light bulb belongs to Explain alone.
+
+### Technical
+- `tools/check_app.py`: the Consumption tab draws the plug, no tab draws a bulb, and the Explain button still does, on every page checked, desktop and phone, English and Spanish, both levels.
 
 ---
 
