@@ -67,6 +67,7 @@ I18N.add({
 
     'unit.kwh': 'kWh',
     'unit.kwhDay': 'kWh a day',
+    'unit.kwhDayShort': 'kWh/day',   // next to a number with Explain off (tiles, Home's bill card; #208)
     'unit.centsAllIn': '¢ per kWh, all-in',
     'unit.days.one': '1 day',
     'unit.days.other': '{n} days',
@@ -202,6 +203,7 @@ I18N.add({
 
     'unit.kwh': 'kWh',
     'unit.kwhDay': 'kWh al día',
+    'unit.kwhDayShort': 'kWh/día',
     'unit.centsAllIn': '¢ por kWh, todo incluido',
     'unit.days.one': '1 día',
     'unit.days.other': '{n} días',

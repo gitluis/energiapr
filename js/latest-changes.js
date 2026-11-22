@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'improved', en: 'On phones, the numbers at the top of **Home**, **Consumption** and **Readings** take less room, so the charts show sooner.', es: 'En el celular, los números arriba en **Inicio**, **Consumo** y **Lecturas** ocupan menos espacio, así que las gráficas se ven antes.' }
+      ]
+    },
+    {
       version: '0.12.3', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'The blue dot next to **Latest changes** now shows only when there is something new you can see, not for behind-the-scenes work.', es: 'El punto azul junto a **Últimos cambios** ahora sale solo cuando hay algo nuevo que puedes ver, no por mejoras internas.' },

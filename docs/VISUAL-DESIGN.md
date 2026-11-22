@@ -172,10 +172,10 @@ Semantic colours (warn, danger, info, ok, est, corr) are separate from the accen
 
 | Component | Anatomy |
 |---|---|
-| **Stat tile** | Bordered card: a muted label on top (with the period when relevant, e.g. "Highest · Jul 2026"), then the large figure with its unit in smaller muted type. Tiles in a row share one height; they wrap 4 → 2 → 1. |
+| **Stat tile** | Bordered card: a muted label on top (with the period when relevant, e.g. "Highest · Jul 2026"), then the large figure with its unit in smaller muted type. Tiles in a row share one height; they wrap 4 → 2. **Phones** (under 520 px): a page's tiles are one bordered card with a row each and a thin `--line` between rows; the label on the left (it wraps), the figure on the right at 20 px (it never wraps) with its unit at 13 px; a tile's extra line runs full width under its row, and a warn or ok tile keeps its colour on its row. |
 | **Chip** | A pill with optional arrow or icon, in one of four tones: neutral (`--band`), warn, info, ok. A chip that leads somewhere is a link (e.g. "↑ 55% vs Sep · Sep was estimated" opens Readings). |
-| **Flag** | Shown only when true. Simple: icon plus one line, up to three side by side. Detailed: icon plus one full sentence, stacked. |
-| **Total-due card** | Eyebrow "Total due · <due date>", the amount, then an ok line ("Nothing carried over") or a carried-balance line in warn tone. |
+| **Flag** | Shown only when true. Simple: icon plus one line, up to three side by side. Detailed: icon plus one full sentence, stacked. **Phones:** the flags are one block with a row each, each keeping its tone and icon, a 1 px white line between rows. |
+| **Total-due card** | Eyebrow "Total due · <due date>", the amount, then an ok line ("Nothing carried over") or a carried-balance line in warn tone. **Phones:** the amount (30 px) and that line share one row under the eyebrow; the line drops under the amount when it doesn't fit. |
 | **Chart card** | Title on the left, legend on the right (wrapping under on narrow screens), the chart, then at most one footnote under a divider. Detailed adds a subtitle and notes. |
 | **Case card** | One per event (an estimate → catch-up pair, or a corrected bill): a title, a mini chart, a "×N usual" chip and a cost chip. |
 | **Expander** | Pill button "Show …" / "Hide …" with a chevron and `aria-expanded`. Opens a bordered table card. |
@@ -218,7 +218,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 
 | # | Simple | Detailed |
 |---|---|---|
-| 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh a day" and "¢ per kWh, all-in" beside it; chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
+| 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh/day" and "¢ per kWh, all-in" beside it (on phones in two columns under the kWh, each figure over its label); chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
 | 2 | **Flags** row: estimated count · missing months · fuel share (only when it is the biggest piece) · rate change (§5.1 rule). | The same flags as full sentences. |
 | 3 | **Chart card** "Last 24 bills", footnote "1 kWh = a 1,000-watt hair dryer running for 1 hour". | Subtitle, plus two notes: "What is a kWh?" and "Why the shaded area?". |
 | 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. | Same, plus a note that corrected bills show the rebilled amount once. |
@@ -249,7 +249,8 @@ When the **latest bill is estimated**, the "Latest reading" tile turns warn, and
 
 ## 9. Responsive and accessible
 
-- Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
+- Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones, where tiles and flags become one card with a row each (§6) so the first chart comes up sooner.
+- Units next to a number: **kWh/day** (ES **kWh/día**) with Explain off, **kWh a day** (**kWh al día**) with Explain on. Chart titles, legends, tooltips and table headers keep the full words. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
 - Charts and tables scroll sideways inside their own container; the page never scrolls sideways.
 - Use real `<button>` and `<a>` elements. The Explain control is a button with `aria-pressed`; expanders, the Word guide row, the gear (a disclosure: its rows are ordinary buttons and links, not an ARIA menu) and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
 - Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the Word guide's fade.
