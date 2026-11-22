@@ -20,7 +20,7 @@ const LatestChanges = {
   entries: [
     {
       version: null, date: null,
-      summary: { tag: 'improved', en: 'Settings and messages now say the app keeps your bills’ numbers, not the bills.', es: 'Configuración y los mensajes ahora dicen que la aplicación guarda los números de tus facturas, no las facturas.' },
+      summary: { tag: 'improved', en: 'Settings and messages now say the app keeps your bills’ numbers, not the bills.', es: 'En Configuración y en algunos mensajes ahora se dice que la aplicación guarda los números de tus facturas, no las facturas.' },
       lines: [
         { tag: 'improved', en: 'In **Settings → Privacy** and a few messages, the wording now says what is really kept: only the numbers read from your bills, in this browser. The PDFs are discarded.', es: 'En **Configuración → Privacidad** y en algunos mensajes, ahora se dice lo que de verdad se guarda: solo los números que se leen de tus facturas, en este navegador. Los PDF se descartan.' }
       ]
