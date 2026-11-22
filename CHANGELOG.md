@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-22
+## [0.12.6] — 2026-11-22
 
 ### Phones
 - **Tiles are one card with a row each** (#208; `index.html`): under 520 px, a page's tiles (Consumption, Readings) lose their own borders and gaps and sit in one bordered card, a thin line between rows, the label on the left and the figure on the right at 20 px; a tile's extra line (Readings' "Send a reading before…", Consumption's Trend) runs full width under its row. With the example bills, everything below moves up about 220 px. Desktop and tablet unchanged.

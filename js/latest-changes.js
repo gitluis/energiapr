@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.12.6', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'On phones, the numbers at the top of **Home**, **Consumption** and **Readings** take less room, so the charts show sooner.', es: 'En el celular, los números arriba en **Inicio**, **Consumo** y **Lecturas** ocupan menos espacio, así que las gráficas se ven antes.' }
       ]
