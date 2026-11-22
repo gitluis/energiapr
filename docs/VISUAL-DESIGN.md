@@ -46,6 +46,8 @@ Rules:
 
 The **Word guide** row of the gear menu (§4) opens a floating panel titled **"Word guide"** ("Guía de palabras"). It sits under the header, right-aligned, is at most 400 px wide (full width minus the gutter on phones), and scrolls inside itself. The × button, Esc and a click or tap anywhere outside it close it; a click inside (scrolling the terms) keeps it open. It fades out over about 150 ms, with no fade under `prefers-reduced-motion`. The row shows `aria-expanded` while the panel is open.
 
+**Search** (#191): a plain magnifier icon sits right of the title, before the ×. Both are plain icons with no circle behind them (36 px targets, 44 px on touch screens); hovering either shows a light grey circle (`--surface-2`), and the magnifier also shows a **Search** / **Buscar** tooltip. Clicking it opens a search field *under* the title (the title stays), with the cursor in it; the magnifier turns blue (`--accent`) while the search is open, and its hover circle turns light blue (`--info-bg`). The field (placeholder **Search words** / **Buscar palabras**) filters the list on every letter, matching a term's name or its sentence, ignoring capitals and accents ("energia" finds "energía"); matched letters are highlighted (`--est-fill`), the list keeps its order, and a grey line above it gives the count ("5 words" / "5 palabras"). A × in the field clears the text and keeps the field open. Clicking the magnifier again clears the search and hides the field. In the field, Esc clears the text first, then hides the field; the next Esc closes the Word guide. With no matches it reads **No words match "…"** / **Ninguna palabra coincide con "…"**, a hint and a **Clear search** / **Borrar búsqueda** button. Closing the Word guide resets the search; it is never saved.
+
 The panel shows the same list on every tab. Each entry is a term plus one or two plain sentences. The wording comes from i18n (`def.<id>.term`, `def.<id>.text`); profile-specific words (marker letters, rider codes, the regulator's name) are filled in from the active profile.
 
 | id | Term | Meaning (generic) |
@@ -74,7 +76,7 @@ The panel shows the same list on every tab. Each entry is a term plus one or two
 
 **Header** (white, 1 px bottom border), wrapping on narrow screens, left to right:
 
-1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue.
+1. **Logo**: a meter-dial mark (ink circle, sun-yellow arc, white needle) and the wordmark "Energía**PR**" with "PR" in the accent blue. **In December and January** (by the visitor's own date, `isHolidaySeason` in `js/core.js`) the mark has a small decorated tree standing on its right, as tall as the mark (gold star, two garlands, red, gold and white ornaments, a white outline where it overlaps the circle), which makes it about 40 px wide instead of 30; the rest of the year it is the plain mark. The link, its name for assistive technology and everything else in the header stay the same.
 2. **Tabs**: Home · Consumption · Readings. Every tab is an icon and its name (house, light bulb, dial). The active tab collapses to its icon in an ink pill (36 × 30 px) with its name as a tooltip and for assistive technology; in the phone menu the active tab keeps its name. A tab appears only once its page exists, so unbuilt pages never show an empty screen.
 3. **Controls**, right-aligned:
    - the **data tag**: a quiet grey pill (`--surface-2`), as tall as the buttons, with a status marker and a label. **Example bills** with an orange ring (a 2 px `--est-line` border, no fill) while the samples are loaded; **Your bills** with a filled green dot (`--ok-dot`) once the user's own bills are. The tag is information, not a control: it has no outline, so it reads apart from the buttons beside it. The count ("24 example bills", "12 bills, saved only in this browser") shows in a small ink tooltip (`--ink` on `--on-dark` text) under the tag: right away on hover, on a tap (touch screens have no hover) and on keyboard focus. A tap elsewhere hides it, and Esc hides it until the tag is left. Screen readers read the count with the label. With nothing loaded there is no tag. The label changes with the dot, so colour is never the only signal;
@@ -131,6 +133,8 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--corr` / `--corr-ink` / `--corr-card` | `#6B4FA0` / `#553C85` / `#A08BC6` | Corrected: chart outline / text / card dashed border |
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
 | `--sun` | `#F2B53A` | Logo arc only |
+| `--tree` / `--tree-shade` / `--trunk` | `#2E9150` / `#23774A` / `#7A4E24` | Christmas logo only (December and January): the tree, its shaded side, its trunk |
+| `--ornament` / `--star` / `--star-edge` | `#C8102E` / `#FFD43B` / `#C9961A` | Christmas logo only: red ornaments; star, garlands and gold ornaments; the star's edge |
 
 Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 

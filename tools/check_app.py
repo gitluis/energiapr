@@ -2145,6 +2145,81 @@ PLUS_ZOOMS = (1, 1.25, 1.5, 1.75, 2, 3, 5)   # browser zoom, 100 % to 500 % (#17
 PLUS_TOLERANCE = 0.7   # CSS px: the plus and the letters each round to a screen pixel, so up to about half of one either way
 
 
+HOLIDAY_DATES = [   # (visitor's local time in Puerto Rico, tree logo expected): the edges of the window (#190)
+    ("2026-11-30T23:59:00-04:00", False),
+    ("2026-12-01T00:01:00-04:00", True),
+    ("2027-01-31T23:59:00-04:00", True),
+    ("2027-02-01T00:01:00-04:00", False),
+]
+
+
+def check_holiday_logo(browser, args, base, fails):
+    """Christmas logo (#190): the header shows the mark with a tree from December 1 to January 31 by the visitor's own
+    date, and the regular mark the rest of the year. Same link, same name for assistive tech; nothing else changes.
+    In the window the phone header still fits on one line at 390 and 320 px, with the example-bills tag's full label."""
+    for when, holiday in HOLIDAY_DATES:
+        for width, height in ((1280, 900), (390, 844)):
+            errors = []
+            tag = f"[holiday logo {when[:10]} {width}px]"
+            ctx = None
+            try:
+                ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": height}, timezone_id="America/Puerto_Rico")
+                page.clock.set_fixed_time(when)
+                page.goto(base)
+                page.wait_for_selector(".brand[aria-label]", state="attached")
+                shown = page.evaluate("""() => ['.brand-mark', '.brand-holiday'].map(s => {
+                    const e = document.querySelector('.brand ' + s); return !!(e && e.getClientRects().length); })""")
+                if shown != [not holiday, holiday]:
+                    fails.append(f"{tag} shows {'the tree logo' if shown[1] else 'the regular logo' if shown[0] else 'no logo'}, expected {'the tree logo' if holiday else 'the regular logo'}")
+                if page.evaluate("isHolidaySeason()") != holiday:
+                    fails.append(f"{tag} isHolidaySeason() is {not holiday}")
+                if holiday:
+                    box = page.evaluate("(() => { const b = document.querySelector('.brand .brand-holiday').getBoundingClientRect(); return [b.width, b.height]; })()")
+                    if abs(box[1] - 30) > 0.5 or not 39 <= box[0] <= 42:
+                        fails.append(f"{tag} the tree logo is {box[0]:.1f}×{box[1]:.1f} px, expected about 40×30")
+                # the logo stays one link with the same name, in both languages
+                for lang in ("en", "es"):
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_timeout(50)
+                    label = page.get_attribute(".brand", "aria-label")
+                    if label != page.evaluate("t('shell.homeLink')") or page.get_attribute(".brand", "href") != "#/home":
+                        fails.append(f"{tag} [{lang}] the logo link reads {label!r}")
+                    if page.locator(".brand svg[aria-hidden=true]").count() != 2:
+                        fails.append(f"{tag} [{lang}] a logo drawing is not hidden from assistive tech")
+                page.evaluate("setLang('en')")
+                if holiday and width == 390:
+                    # phones with the example bills loaded: one line, tag full label; at 320 px the mark alone
+                    page.click("[data-action=samples]", timeout=10000)
+                    page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+                    for w in (390, 320):
+                        page.set_viewport_size({"width": w, "height": height})
+                        for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
+                            page.evaluate(f"setLang('{lang}')")
+                            page.wait_for_timeout(100)
+                            tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
+                            got = page.evaluate(VISIBLE_TAG_LABEL)
+                            if tall > 60 or got != want or not page.is_visible(".brand .brand-holiday"):
+                                fails.append(f"{tag} [{w} px {lang}] header {tall:.0f} px tall, tag {got!r}, tree logo shown: {page.is_visible('.brand .brand-holiday')}")
+                            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                                fails.append(f"{tag} [{w} px {lang}] the page scrolls sideways")
+                    page.evaluate("setLang('en')")
+            except PlaywrightError as e:
+                fails.append(f"{tag} {first_line(e)}")
+            finally:
+                if ctx:
+                    ctx.close()
+            fails += [f"{tag} {e}" for e in errors]
+    # every month: December and January only
+    ctx, page = open_page(browser, args, [], viewport={"width": 1280, "height": 900})
+    try:
+        page.goto(base)
+        got = page.evaluate("[...Array(12).keys()].map(m => isHolidaySeason(new Date(2026, m, 15)))")
+        if got != [m in (0, 11) for m in range(12)]:
+            fails.append(f"[holiday logo] isHolidaySeason by month is {got}, expected January and December only")
+    finally:
+        ctx.close()
+
+
 def check_plus_zoom(browser, args, base, fails):
     """The plus on Add bills, on the welcome card and in Settings, at browser zoom from 100 % to 500 %, in English and
     Spanish, at desktop and phone width (#175): its ink centred on the label's capitals within PLUS_TOLERANCE.
@@ -2415,6 +2490,82 @@ def main():
                     page.wait_for_timeout(250)   # it fades out
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the Word guide")
+                    # Word guide search (#191): a magnifier by the title opens a field under it; the list filters as you type
+                    # (term or text, ignoring case and accents), matches are marked, × clears, Esc clears then hides, closing resets it
+                    w = f"[{size} {lang} {level}] Word guide search:"
+                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#defs-btn")
+                    all_rows = page.locator("#defs-list .def").count()
+                    if page.is_hidden("#defs-search-btn") or page.is_visible("#defs-q"):
+                        fails.append(f"{w} the magnifier is missing or the field shows before it is clicked")
+                    if page.get_attribute("#defs-search-btn", "aria-label") != {"en": "Search", "es": "Buscar"}[lang]:
+                        fails.append(f"{w} the magnifier is labelled {page.get_attribute('#defs-search-btn', 'aria-label')!r}")
+                    # the magnifier and the × are plain icons: no circle at rest, a light grey one on hover (desktop)
+                    bg = "(s) => getComputedStyle(document.querySelector(s)).backgroundColor"
+                    for sel in ("#defs-search-btn", "#defs-close"):
+                        if page.evaluate(bg, sel) not in ("rgba(0, 0, 0, 0)", "transparent"):
+                            fails.append(f"{w} {sel} has a circle at rest ({page.evaluate(bg, sel)})")
+                        if size == "desktop":
+                            page.hover(sel)
+                            if page.evaluate(bg, sel) != "rgb(242, 245, 247)":
+                                fails.append(f"{w} {sel} is not light grey on hover ({page.evaluate(bg, sel)})")
+                    if size == "desktop":
+                        page.mouse.move(5, 5)
+                    page.click("#defs-search-btn")
+                    if page.is_hidden("#defs-q") or page.get_attribute("#defs-search-btn", "aria-pressed") != "true":
+                        fails.append(f"{w} the field did not open")
+                    if not page.evaluate("document.activeElement && document.activeElement.id === 'defs-q'"):
+                        fails.append(f"{w} the cursor is not in the field")
+                    if page.get_attribute("#defs-q", "placeholder") != {"en": "Search words", "es": "Buscar palabras"}[lang]:
+                        fails.append(f"{w} the field's placeholder is {page.get_attribute('#defs-q', 'placeholder')!r}")
+                    if page.evaluate("document.querySelector('#defs-title').getBoundingClientRect().bottom > document.querySelector('#defs-q').getBoundingClientRect().top"):
+                        fails.append(f"{w} the field is not under the title")
+                    fold = "s => Array.from(s, c => c.normalize('NFD')[0].toLowerCase()).join('')"
+                    for q in ({"en": ["rider", "KWH"], "es": ["clausula", "KWH"]}[lang]):
+                        page.fill("#defs-q", "")
+                        page.type("#defs-q", q)
+                        n = page.locator("#defs-list .def").count()
+                        ok = page.evaluate(f"(q) => {{ const f = {fold}; return [...document.querySelectorAll('#defs-list .def')].every(d => f(d.textContent).includes(f(q))); }}", q)
+                        marks = page.locator("#defs-list mark").count()
+                        count = page.text_content("#defs-list .defs-count") if page.locator("#defs-list .defs-count").count() else ""
+                        if not (0 < n < all_rows) or not ok or not marks or not count.startswith(str(n) + " "):
+                            fails.append(f"{w} typing {q!r} shows {n} of {all_rows} terms, all matching: {ok}, {marks} marks, count {count!r}")
+                    if not page.is_visible("#defs-clear"):
+                        fails.append(f"{w} the field's × did not show with text in it")
+                    page.click("#defs-clear")
+                    if page.input_value("#defs-q") != "" or page.locator("#defs-list .def").count() != all_rows or page.is_hidden("#defs-q"):
+                        fails.append(f"{w} the field's × did not clear the search and keep the field open")
+                    page.type("#defs-q", "xyzq")
+                    none = page.text_content("#defs-list .defs-none-title") if page.locator("#defs-list .defs-none-title").count() else ""
+                    if none != {"en": "No words match “xyzq”", "es": "Ninguna palabra coincide con “xyzq”"}[lang]:
+                        fails.append(f"{w} no matches reads {none!r}")
+                    page.click("#defs-list [data-action=defs-clear]")
+                    if not page.evaluate("UI._panelOpen") or page.input_value("#defs-q") != "" or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} Clear search did not clear the search inside an open Word guide")
+                    page.type("#defs-q", "kwh")
+                    page.keyboard.press("Escape")
+                    if page.input_value("#defs-q") != "" or page.is_hidden("#defs-q") or not page.evaluate("UI._panelOpen"):
+                        fails.append(f"{w} the first Esc did not just clear the text")
+                    page.keyboard.press("Escape")
+                    if page.is_visible("#defs-q") or not page.evaluate("UI._panelOpen") or page.get_attribute("#defs-search-btn", "aria-pressed") != "false":
+                        fails.append(f"{w} the second Esc did not just hide the field")
+                    page.click("#defs-search-btn")
+                    page.type("#defs-q", "kwh")
+                    page.click("#defs-search-btn")
+                    if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} the magnifier did not hide the field and clear the search")
+                    page.click("#defs-search-btn")
+                    page.type("#defs-q", "kwh")
+                    page.keyboard.press("Escape"); page.keyboard.press("Escape"); page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
+                    if not page.is_hidden("#defs-panel"):
+                        fails.append(f"{w} the third Esc did not close the Word guide")
+                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#defs-btn")
+                    if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} reopening the Word guide did not start with no search")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
                     if size == "phone":
                         page.click("#nav-toggle")
 
@@ -2641,6 +2792,7 @@ def main():
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
         check_plus_zoom(browser, args, base, fails)
+        check_holiday_logo(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
