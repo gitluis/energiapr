@@ -933,6 +933,88 @@ def check_swatch_rules(page, tag, fails):
     fails += [f"{tag} tooltip swatch rule: {why}" for why in page.evaluate(SWATCH_RULES_JS)]
 
 
+def check_fuel_teaser(page, tag, level, fails):
+    """Fuel Check tab teaser (#204): the latest bill's fuel charge per kWh, matching the sample; the vs 3 months
+    and vs last year pills, worked out here from the samples by the bills' months; a line with one point per bill;
+    the highest and lowest bills marked (ink dot in a white ring, labelled) only with Explain on, their labels
+    inside the chart and clear of each other; Explain's two sentences only with Explain on; three "coming soon"
+    tiles whose pictures are hidden from screen readers; a Fuel Check tab with its icon."""
+    def rate(b):
+        ls = [c for c in b["charges"]["clauses"] if c["code"] == "FCA"]
+        return sum(c["amount"] for c in ls) / sum(c["kwh"] for c in ls) if len(ls) > 1 else ls[0]["rate"]
+    def row(b):   # a rebilled period counts with its corrected charges, as Calc.rows does
+        for o in BILLS:
+            for adj in o.get("adjustments") or []:
+                if adj.get("replacesBillId") == b["id"] and (adj.get("rebilled") or {}).get("charges"):
+                    return {"charges": adj["rebilled"]["charges"], "period": b["period"]}
+        return b
+    by_ym = {b["period"]["end"][:7]: rate(row(b)) for b in BILLS}
+    ym = LATEST["period"]["end"][:7]
+    y, m = int(ym[:4]), int(ym[5:])
+    back = lambda n: f"{y + (m - 1 - n) // 12}-{(m - 1 - n) % 12 + 1:02d}"
+    last = by_ym[ym]
+    want_pills = []
+    for n in (3, 12):
+        if back(n) in by_ym:
+            v = round((last / by_ym[back(n)] - 1) * 100)
+            want_pills.append(("+" if v > 0 else "\u2212" if v < 0 else "") + str(abs(v)))
+    got = page.evaluate("""() => {
+        const card = document.querySelector('.fuel-charge');
+        if (!card) return null;
+        const cv = document.getElementById('fuel-chart');
+        const c = cv && window.Chart ? Chart.getChart(cv) : null;
+        const ds = c ? c.data.datasets[0] : null;
+        const area = c ? c.chartArea : null;
+        return {
+            fig: card.querySelector('.fuel-fig').textContent.trim(),
+            pills: [...card.querySelectorAll('.fuel-vs strong')].map(e => e.textContent.replace(/\\s/g, '')),
+            pillIcons: card.querySelectorAll('.fuel-vs .ico').length,
+            explain: card.querySelectorAll('.fuel-explain p').length,
+            points: ds ? ds.data.length : 0,
+            inkDots: ds ? ds.pointBackgroundColor.filter(x => x === getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()).length : 0,
+            labels: c ? (c.$epPointLabels || []) : [],
+            area: area ? { l: area.left, r: area.right, t: area.top, b: area.bottom, w: c.width, h: c.height } : null,
+            aria: (card.querySelector('.chart-box') || {}).getAttribute ? card.querySelector('.chart-box').getAttribute('aria-label') : '',
+            tiles: document.querySelectorAll('.fuel-soon .fuel-soon-tile').length,
+            hiddenPics: document.querySelectorAll('.fuel-soon .fuel-soon-pic[aria-hidden="true"]').length,
+            more: document.querySelectorAll('.fuel-soon .fuel-soon-text .muted').length,
+            tab: !!document.querySelector('#tabs a[href="#/fuel"] .ico path')
+        };
+    }""")
+    if got is None:
+        fails.append(f"{tag} the Fuel Check card is missing")
+        return
+    want_fig = f"{last * 100:.2f}"
+    if not got["fig"].startswith(want_fig):
+        fails.append(f"{tag} the fuel charge reads {got['fig']!r}, expected {want_fig}¢")
+    if [p.rstrip("%") for p in got["pills"]] != want_pills or got["pillIcons"] != len(want_pills):
+        fails.append(f"{tag} the comparison pills read {got['pills']}, expected {want_pills} (with an arrow each)")
+    if got["points"] != min(len(by_ym), 24):
+        fails.append(f"{tag} the line has {got['points']} points, expected {min(len(by_ym), 24)}")
+    detailed = level == "detailed"
+    if got["explain"] != (2 if detailed else 0):
+        fails.append(f"{tag} {got['explain']} Explain sentences in {level}")
+    if got["inkDots"] != (2 if detailed else 0) or len(got["labels"]) != (2 if detailed else 0):
+        fails.append(f"{tag} {got['inkDots']} marked points and {len(got['labels'])} labels in {level}, expected {2 if detailed else 0}")
+    a = got["area"]
+    for lb in got["labels"]:
+        if a and (lb["x0"] < -0.5 or lb["x1"] > a["w"] + 0.5 or lb["y0"] < -0.5 or lb["y1"] > a["h"] + 0.5):
+            fails.append(f"{tag} a highest/lowest label is cut off ({lb})")
+    if len(got["labels"]) == 2:
+        p, q = got["labels"]
+        if p["x0"] < q["x1"] and q["x0"] < p["x1"] and p["y0"] < q["y1"] and q["y0"] < p["y1"]:
+            fails.append(f"{tag} the highest and lowest labels overlap")
+    marks_in_aria = any(w in (got["aria"] or "") for w in ("Highest", "Más alto"))
+    if not got["aria"] or "{" in got["aria"] or marks_in_aria != detailed:
+        fails.append(f"{tag} the chart's screen-reader label is {got['aria']!r}")
+    if got["tiles"] != 3 or got["hiddenPics"] != 3:
+        fails.append(f"{tag} {got['tiles']} coming-soon tiles, {got['hiddenPics']} pictures hidden from screen readers (expected 3 and 3)")
+    if got["more"] != (3 if detailed else 0):
+        fails.append(f"{tag} {got['more']} coming-soon detail lines in {level}")
+    if not got["tab"]:
+        fails.append(f"{tag} no Fuel Check tab with its icon in the header")
+
+
 def first_line(e):
     """First non-empty line of a Playwright error's message, or the error's type if it has none."""
     return next((ln for ln in (e.message or str(e)).splitlines() if ln.strip()), type(e).__name__)
@@ -2317,6 +2399,8 @@ def main():
                                 fails.append(f"{tag} missing {want!r}")
                         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                             fails.append(f"{tag} page scrolls sideways")
+                        if view == "fuel":
+                            check_fuel_teaser(page, tag, level, fails)
                         shot = str(shots / f"{view}-{lang}-{level}-{size}.png") if shots else None
                         if charts:
                             check_page_charts(page, tag, fails, hover_them=size == "desktop", shot=shot)

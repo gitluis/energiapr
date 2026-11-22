@@ -48,7 +48,7 @@ Each skill's `SKILL.md` has its steps.
 
 EnergíaPR is a **single-origin, zero-build, vanilla JavaScript dashboard** that reads a household's LUMA (Puerto Rico) electricity bills and explains, for a non-technical person, how much electricity they use, how the price changed, and whether readings were estimated and what that cost. It runs entirely in the browser; bills never leave the machine.
 
-Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`) and **Latest changes** (`#/changes`, from the footer). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
+Built pages: **Home**, **Consumption**, **Readings**, a first **Fuel Check** tab (one card until the full page, #33) and **Settings**, plus the PDF review page (`#/import`) and **Latest changes** (`#/changes`, from the footer). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, the full Fuel Check page, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
 
 ---
 
@@ -125,13 +125,14 @@ energiapr/
     ├── profile-luma.js   ← Facts from the LUMA profile: markers, regulator, channels, printed labels, format dates (no rates)
     ├── pdf-text.js       ← Loads pdf.js on demand (pinned + SRI) and turns a PDF into lines of text per page, plus positioned items
     ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
-    ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months
+    ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months, the fuel charge bill by bill
     ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
+    ├── views-fuel.js     ← Fuel Check: the fuel charge per kWh bill by bill (the full page, #33, replaces it)
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
     ├── latest-changes.js ← What changed in each version, EN/ES, for the Latest changes page (grouped by date, Puerto Rico time) and its tip card (every app PR adds its entry; CONTRIBUTING.md §7)
@@ -141,7 +142,7 @@ energiapr/
 
 Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`.
 
-**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings in the gear menu and Latest changes in the footer. A new page adds its own files, slots and row in this tree.
+**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption, Readings and Fuel Check, with Settings in the gear menu and Latest changes in the footer. A new page adds its own files, slots and row in this tree.
 
 ---
 
@@ -177,7 +178,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | changes` (the last three are not tabs; a view registered with `explain: false` hides the header's Explain button on that page). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | fuel | settings | import | changes` (the last three are not tabs; a view registered with `explain: false` hides the header's Explain button on that page). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `consumers`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`). They stay specific enough not to collide with other apps should the app ever share an origin (GitHub Pages serves every `gitluis.github.io` project from one origin; the app's own domain avoids that, §2).

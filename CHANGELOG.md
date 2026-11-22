@@ -5,6 +5,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-22
+
+### Added
+- **A first Fuel Check tab** (#204; `js/views-fuel.js`, `js/i18n/fuel.js`): after Readings, a card shows the **fuel charge per kWh** on the latest bill in large type (11.01¢ on the example Oct 2026 bill), two grey pills comparing it with the bill **3 months earlier** and **a year earlier** (+5% and −2% on the example bills; a pill is left out when that month has no bill), and the fuel charge **bill by bill** as a line. With Explain on, two sentences say what each kWh paid for fuel and that the regulator approves a new rate every quarter, and the line marks the **highest** and **lowest** bills with an ink dot in a white ring and a label ("11.27¢ (highest)", "10.15¢ (lowest)"); when the latest bill is one of them, its end label says so instead. A second card, **More on this page soon** / **Más en esta página pronto**, names what the full Fuel Check page (#33) will add, with three grey sketches hidden from screen readers. On phones the card stacks and the chart fits the screen. It uses the bills only (no market prices), shows with example bills too, and nothing is saved. The full page replaces this tab when it merges.
+- **A Fuel Check tab icon** (`tab-fuel` in `js/ui.js`): a flame, like the other tabs' icons. Also a `down` arrow icon for the pills.
+
+### Docs
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the Fuel Check tab).
+- `docs/DESIGN.md`: §5.4 is the first Fuel Check card (Settings is now §5.5 and Latest changes §5.6, as in #167); §6 adds the fuel charge row; the status line, §1 and §12.2 say what is built and what the full page adds. References to the moved sections updated in `CONTRIBUTING.md`, `docs/VISUAL-DESIGN.md` and the header comments of the Settings and Latest changes files.
+- `docs/VISUAL-DESIGN.md`: §4 adds the flame to the tabs; §5.1 lists `--c-fuel`; §8.4 describes the Fuel Check card in Simple and Detailed.
+- `CLAUDE.md` §1, §3 and §6, `README.md`: Fuel Check is a built tab; `fuel` is no longer a reserved view id.
+
+### Technical
+- **The fuel charge** (`Calc.riderRate`, `Calc.fuelTeaser` in `js/calc.js`): each bill's fuel rider rate (kWh-weighted when a bill prints it twice, the same code as #33's), the latest 24 bills that have one, the comparisons by the bills' months, and the highest and lowest bills.
+- **Point labels** (`ChartKit.pointLabels` in `js/ui.js`): a label above or below a point of a line, on a white halo and kept inside the chart.
+- **Colour** (`index.html`): `--c-fuel` `#D9542B`, the same value #32 and #167 add.
+- **Checks**: `tools/check_calc.js` checks the example bills' figures (11.01¢, the rebilled Jan 2026 rate, +5% vs Jul 2026, −2% vs Oct 2025, highest Oct 2025 and lowest Apr 2025), a missing comparison month, a latest bill that is the highest, a bill with two fuel rates and bills with no fuel charge; `tools/check_app.py` checks the Fuel Check card in both languages, both levels, desktop and phone: the rate and the pills against `samples/bills.json`, one point per bill, the marks and their labels (inside the chart, clear of each other) only with Explain on, the chart's screen-reader text, Explain's two sentences only with Explain on, the three coming-soon tiles and the tab's icon.
+
+---
+
 ## [0.12.1] — 2026-11-22
 
 ### Header

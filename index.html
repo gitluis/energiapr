@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.12.1" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,6 +63,7 @@
   --star: #FFD43B;        /* its star, garlands and gold ornaments */
   --star-edge: #C9961A;
   --bulb-lit: #FFD43B;    /* the Explain bulb when on */
+  --c-fuel: #D9542B;      /* the fuel charge: Fuel Check's line (same value as #32's and #167's) */
   --on-dark: #FFFFFF;
 
   --font: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
@@ -656,6 +657,56 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .help-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 /* [/view-css:readings] */
 
+/* [view-css:fuel] */
+.fuel-charge { display: grid; gap: 20px 48px; align-items: center; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); }
+@media (max-width: 860px) { .fuel-charge { grid-template-columns: 1fr; } }
+.fuel-head { display: flex; flex-direction: column; gap: 10px; }
+.fuel-fig { font-size: 72px; font-weight: 800; line-height: 1; color: var(--ink); }
+.fuel-per { font-size: 22px; line-height: 1.3; color: var(--ink-2); }
+.fuel-vs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fuel-vs { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 12px; border-radius: var(--r-pill);
+  background: var(--surface-2); color: var(--ink-2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.fuel-vs .ico { width: 14px; height: 14px; stroke-width: 2.4; }
+.fuel-vs strong { color: var(--ink); }
+.fuel-line { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fuel-line .chart-box { min-width: 0; }   /* a small chart: fits its card instead of scrolling sideways */
+.fuel-explain { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line-soft); padding-top: 16px; }
+.fuel-explain p { margin: 0; font-size: 18px; line-height: 1.45; color: var(--ink-2); }
+.fuel-explain p:first-child { font-size: 20px; }
+.fuel-explain strong { color: var(--ink); }
+@media (max-width: 640px) {
+  .fuel-fig { font-size: 56px; }
+  .fuel-per { font-size: 18px; }
+  .fuel-line { border-top: 1px solid var(--line-soft); padding-top: 12px; }
+  .fuel-explain p, .fuel-explain p:first-child { font-size: 17px; }
+}
+.fuel-soon { display: flex; flex-direction: column; gap: 18px; }
+.fuel-soon-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fuel-soon-head .card-title { margin: 0; }
+.fuel-soon-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.fuel-soon-tile { background: var(--surface-2); border-radius: var(--r-tile); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.fuel-soon-pic { height: 96px; display: flex; align-items: center; justify-content: center; }
+.fuel-soon-text { display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: var(--ink-2); }
+.fuel-soon-text .muted { font-size: 15px; line-height: 1.4; }
+.fuel-art { width: 100%; height: 96px; }
+.fuel-art .a, .fuel-art .b { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.fuel-art .a { stroke: var(--control); }
+.fuel-art .b { stroke: var(--line); stroke-dasharray: 10 7; }
+.fuel-art .band { fill: var(--line-soft); }
+.fuel-lines { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 0 12px; box-sizing: border-box; }
+.fuel-lines span { height: 10px; border-radius: 5px; background: var(--line); }
+.fuel-lines span:nth-child(1) { height: 12px; width: 70%; background: var(--control); } .fuel-lines span:nth-child(2) { width: 95%; }
+.fuel-lines span:nth-child(3) { width: 85%; } .fuel-lines span:nth-child(4) { width: 60%; }
+@media (max-width: 640px) {
+  .fuel-soon-tiles { grid-template-columns: 1fr; gap: 12px; }
+  .fuel-soon-tile { flex-direction: row; align-items: flex-start; padding: 14px; }
+  .fuel-soon-pic { width: 56px; height: 56px; flex: none; }
+  .fuel-art { height: 56px; }
+  .fuel-lines { gap: 7px; padding: 0; }
+  .fuel-lines span { height: 7px; } .fuel-lines span:nth-child(1) { height: 9px; }
+}
+/* [/view-css:fuel] */
+
 </style>
 </head>
 <body>
@@ -764,6 +815,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/readings.js"></script>
 <script src="js/views-readings.js"></script>
 <!-- [/view:readings] -->
+
+<!-- [view:fuel] -->
+<script src="js/i18n/fuel.js"></script>
+<script src="js/views-fuel.js"></script>
+<!-- [/view:fuel] -->
 
 <script src="js/init.js"></script>
 </body>

@@ -116,6 +116,28 @@ check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].
 
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
 
+// Fuel Check (DESIGN.md §5.4, #204): the fuel charge bill by bill, its two comparisons and the extremes.
+const ft = Calc.fuelTeaser(A.rows, 24);
+const pctOf = v => (v.change * 100).toFixed(1);
+check('fuel: latest Oct 2026 bill = 11.01¢, 24 points', ft.latest.ym === '2026-10' && ft.latest.rate === 0.1101 && ft.points.length === 24,
+  ft.latest.ym + ' · ' + ft.latest.rate + ' · ' + ft.points.length);
+check('fuel: Jan 2026 counts with its rebilled rate (10.58¢)', ft.points.find(p => p.ym === '2026-01').rate === 0.1058);
+check('fuel: +5% vs 3 months ago (Jul 2026, 10.45¢)', ft.vs3.ym === '2026-07' && Math.round(ft.vs3.change * 100) === 5, pctOf(ft.vs3));
+check('fuel: −2% vs last year (Oct 2025, 11.27¢)', ft.vs12.ym === '2025-10' && Math.round(ft.vs12.change * 100) === -2, pctOf(ft.vs12));
+check('fuel: highest 11.27¢ first on the Oct 2025 bill, lowest 10.15¢ first on Apr 2025, latest neither',
+  ft.points[ft.highest].ym === '2025-10' && ft.maxRate === 0.1127 && ft.points[ft.lowest].ym === '2025-04' && ft.minRate === 0.1015 && ft.latestIs === null);
+const noJul = Calc.fuelTeaser(Calc.analyze(bills.filter(b => b.period.end.slice(0, 7) !== '2026-07')).rows, 24);
+check('fuel: no bill 3 months back → no vs 3 months (vs last year stays)', noJul.vs3 === null && noJul.vs12 !== null);
+const hiBills = JSON.parse(JSON.stringify(bills));
+hiBills[hiBills.length - 1].charges.clauses.find(c => c.code === 'FCA').rate = 0.1150;
+const hiT = Calc.fuelTeaser(Calc.analyze(hiBills).rows, 24);
+check('fuel: latest bill is the highest → no highest dot, latestIs "highest", lowest kept',
+  hiT.latestIs === 'highest' && hiT.highest === null && hiT.lowest !== null);
+const twoRates = { charges: { clauses: [{ code: 'FCA', kwh: 300, rate: 0.10, amount: 30 }, { code: 'FCA', kwh: 100, rate: 0.14, amount: 14 }] } };
+check('fuel: two fuel rates on one bill → kWh-weighted (11¢)', near(Calc.riderRate(twoRates, 'FCA'), 0.11, 1e-9));
+const noFuel = JSON.parse(JSON.stringify(bills)).map(b => { b.charges.clauses = b.charges.clauses.filter(c => c.code !== 'FCA'); (b.adjustments || []).forEach(a => { if (a.rebilled && a.rebilled.charges) a.rebilled.charges.clauses = a.rebilled.charges.clauses.filter(c => c.code !== 'FCA'); }); return b; });
+check('fuel: no fuel charge on any bill → nothing to show', Calc.fuelTeaser(Calc.analyze(noFuel).rows, 24) === null);
+
 // Consumption benchmark (Q21): the stored kWh a month must match EIA's sales ÷ customers, the two years averaged.
 const HK = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'household-kwh.js'), 'utf8') + '\nReference.householdKwh', { window: {} });
 const bench = HK.rows.find(r => r.id === HK.benchmark);

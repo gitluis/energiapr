@@ -19,6 +19,13 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      summary: { tag: 'new', en: 'A Fuel Check tab shows the fuel charge on your latest bill and how it moved.', es: 'Una pestaña Combustible muestra el cargo de combustible de tu última factura y cómo ha cambiado.' },
+      lines: [
+        { tag: 'new', en: 'A **Fuel Check** tab: what each kWh paid for fuel on your latest bill, how that changed since 3 months ago and since last year, and the fuel charge bill by bill. With **Explain** on, it marks your highest and lowest bills. More of this page is coming.', es: 'Una pestaña **Combustible**: cuánto pagó cada kWh por combustible en tu última factura, cómo cambió desde hace 3 meses y desde el año pasado, y el cargo de combustible factura por factura. Con **Explicar** encendido, marca tus facturas más alta y más baja. Pronto habrá más en esta página.' }
+      ]
+    },
+    {
       version: '0.12.1', date: '2026-11-22',
       summary: { tag: 'improved', en: 'The Consumption tab has a new plug icon, so it no longer looks like Explain.', es: 'La pestaña Consumo tiene un ícono nuevo de enchufe, para que no se confunda con Explicar.' },
       lines: [
