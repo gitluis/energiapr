@@ -2013,9 +2013,9 @@ def check_scorecards(page, base, size, fails):
         bad(f"only a Removed line: {rule['zero']}, expected zeros")
 
     words = {
-        "en": {"label": ["Last update", "New + improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
+        "en": {"label": ["Last update", "New + Improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
                "tip": "Current version (live)"},
-        "es": {"label": ["Última actualización", "Nuevo + mejorado", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
+        "es": {"label": ["Última actualización", "Nuevo + Mejorado", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
                "tip": "Versión actual (en vivo)"},
     }
     for lang, w in words.items():
@@ -2033,6 +2033,10 @@ def check_scorecards(page, base, size, fails):
             bad(f"[{lang}] card labels are {[c['label'] for c in cards]}")
         if [c["icons"] for c in cards] != [1, 2, 1]:
             bad(f"[{lang}] card icons are {[c['icons'] for c in cards]}, expected 1, 2 (star and arrow), 1")
+        # each icon sits right before its own word: star, New, +, arrow, Improved
+        seq = page.evaluate("[...document.querySelector('.lc-card-new .lc-card-label').children].map(e => e.tagName === 'svg' ? 'icon' : e.textContent.trim())")
+        if seq != ["icon", w["label"][1].split(" + ")[0], "+", "icon", w["label"][1].split(" + ")[1]]:
+            bad(f"[{lang}] the New + Improved label is laid out {seq}")
         when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
         if len(cards) == 3 and (cards[0]["value"], cards[0]["sub"]) != (when, f"v{want['v']}"):
             bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected {when!r} / v{want['v']}")
@@ -2067,6 +2071,7 @@ def check_scorecards(page, base, size, fails):
             tip_vis = "(t => !!t && t.getClientRects().length > 0)(document.querySelector('.lc-live .tag-tip'))"
             if page.evaluate("document.querySelector('.lc-live .sr-only').textContent.trim()") != w["tip"] or page.evaluate("document.querySelector('.lc-live .tag-tip').textContent.trim()") != w["tip"]:
                 bad(f"[{lang}] the dot's name is not {w['tip']!r}")
+            page.mouse.move(5, page.viewport_size["height"] - 5)   # the pointer may still sit where the last language's dot was
             if page.evaluate(tip_vis):
                 bad(f"[{lang}] the dot's tooltip shows before anything points at it")
             same_row = page.evaluate("(h => { const v = h.querySelector('.lc-ver').getBoundingClientRect(), d = h.querySelector('.lc-live').getBoundingClientRect(); return Math.abs((v.top + v.bottom) / 2 - (d.top + d.bottom) / 2) <= 2 && d.left > v.right; })(document.querySelector('.lc-live').closest('.lc-head'))")

@@ -499,11 +499,10 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* Scorecards above the title (#202): Last update, New and improved, Fixes */
 .lc-cards { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin: 6px 0 34px; }
 .lc-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg); }
-.lc-card-label { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.lc-card-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .lc-card-label .ico { width: 17px; height: 17px; stroke-width: 2.2; flex: none; }
-.lc-card-icons { display: inline-flex; align-items: center; gap: 3px; }
-.lc-card-last .ico, .lc-card-new .ico:first-child { color: var(--accent); }
-.lc-card-new .ico + .ico { color: var(--ok-ink); }   /* New + improved: the star and the Improved tag's arrow */
+.lc-card-last .ico, .lc-card-new .ico:first-of-type { color: var(--accent); }
+.lc-card-new .ico:last-of-type { color: var(--ok-ink); }   /* "★ New + ↑ Improved": the star, then the Improved tag's arrow before its word */
 .lc-card-fixes .ico { color: var(--warn-ink); }
 .lc-card-value { margin: 8px 0 2px; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; color: var(--ink); }
 .lc-card-sub { font-size: 14px; }
