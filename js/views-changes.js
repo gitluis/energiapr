@@ -49,20 +49,20 @@ const ChangesView = {
   },
 
   /** The scorecards above the title (#202): Last update ("N days ago", the version under it; the list has the date),
-   *  then New and improved, and Fixes, in the last LatestChanges.WINDOW days. Counted from js/latest-changes.js only. */
+   *  then New + improved (with both tags' icons), and Fixes, in the last LatestChanges.WINDOW days. Counted from js/latest-changes.js only. */
   cards(s) {
     if (!s) return '';
     const when = s.daysAgo === 0 ? t('lc.card.today') : s.daysAgo === 1 ? t('lc.card.yesterday') : t('lc.card.daysAgo', { n: s.daysAgo });
     const win = escapeHtml(t('lc.card.window', { n: LatestChanges.WINDOW }));
-    const card = (cls, icon, label, value, sub) => `<div class="lc-card ${cls}">
-        <p class="lc-card-label">${UI.icon(icon)}${escapeHtml(label)}</p>
+    const card = (cls, icons, label, value, sub) => `<div class="lc-card ${cls}">
+        <p class="lc-card-label"><span class="lc-card-icons">${icons.map(i => UI.icon(i)).join('')}</span>${escapeHtml(label)}</p>
         <p class="lc-card-value">${escapeHtml(value)}</p>
         <p class="lc-card-sub muted">${sub}</p>
       </div>`;
     return `<section class="lc-cards" aria-label="${escapeAttr(t('lc.cards'))}">
-      ${card('lc-card-last', 'clock', t('lc.card.last'), when, 'v' + escapeHtml(s.latest.version))}
-      ${card('lc-card-new', ChangesView.ICON.new, t('lc.card.new'), String(s.newCount), win)}
-      ${card('lc-card-fixes', ChangesView.ICON.fixed, t('lc.card.fixes'), String(s.fixCount), win)}
+      ${card('lc-card-last', ['clock'], t('lc.card.last'), when, 'v' + escapeHtml(s.latest.version))}
+      ${card('lc-card-new', [ChangesView.ICON.new, ChangesView.ICON.improved], t('lc.card.new'), String(s.newCount), win)}
+      ${card('lc-card-fixes', [ChangesView.ICON.fixed], t('lc.card.fixes'), String(s.fixCount), win)}
     </section>`;
   },
 

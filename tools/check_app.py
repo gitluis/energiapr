@@ -2014,9 +2014,9 @@ def check_scorecards(page, base, size, fails):
         bad(f"only a Removed line: {rule['zero']}, expected zeros")
 
     words = {
-        "en": {"label": ["Last update", "New and improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
+        "en": {"label": ["Last update", "New + improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
                "tip": "Current version (live)"},
-        "es": {"label": ["Última actualización", "Novedades y mejoras", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
+        "es": {"label": ["Última actualización", "Nuevo + mejorado", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
                "tip": "Versión actual (en vivo)"},
     }
     for lang, w in words.items():
@@ -2028,11 +2028,12 @@ def check_scorecards(page, base, size, fails):
             bad(f"[{lang}] the top of the page is {order}, expected Back, the cards, the title, the note")
         cards = page.evaluate("""[...document.querySelectorAll('.lc-card')].map(c => ({
             label: c.querySelector('.lc-card-label').textContent.trim(), value: c.querySelector('.lc-card-value').textContent.trim(),
-            sub: c.querySelector('.lc-card-sub').textContent.trim(), icon: !!c.querySelector('.lc-card-label svg') }))""")
+            sub: c.querySelector('.lc-card-sub').textContent.trim(), icon: !!c.querySelector('.lc-card-label svg'),
+            icons: c.querySelectorAll('.lc-card-label svg').length }))""")
         if [c["label"] for c in cards] != w["label"]:
             bad(f"[{lang}] card labels are {[c['label'] for c in cards]}")
-        if not all(c["icon"] for c in cards):
-            bad(f"[{lang}] a card has no icon")
+        if [c["icons"] for c in cards] != [1, 2, 1]:
+            bad(f"[{lang}] card icons are {[c['icons'] for c in cards]}, expected 1, 2 (star and arrow), 1")
         when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
         if len(cards) == 3 and (cards[0]["value"], cards[0]["sub"]) != (when, f"v{want['v']}"):
             bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected {when!r} / v{want['v']}")
