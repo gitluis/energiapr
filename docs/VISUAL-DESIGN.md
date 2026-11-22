@@ -249,8 +249,8 @@ When the **latest bill is estimated**, the "Latest reading" tile turns warn, and
 
 ## 9. Responsive and accessible
 
-- Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones, where tiles and flags become one card with a row each (§6) so the first chart comes up sooner.
-- Units next to a number: **kWh/day** (ES **kWh/día**) with Explain off, **kWh a day** (**kWh al día**) with Explain on. Chart titles, legends, tooltips and table headers keep the full words. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
+- Designed at 1440 px wide (1352 px content). Tile rows, flag rows and card rows wrap to fewer columns, then to one column on phones, where tiles and flags become one card with a row each (§6) so the first chart comes up sooner. Header controls wrap under the tabs on mid-width screens and fold into the menu button on phones (§4).
+- Units next to a number: **kWh/day** (ES **kWh/día**) with Explain off, **kWh a day** (**kWh al día**) with Explain on. Chart titles, legends, tooltips and table headers keep the full words.
 - Charts and tables scroll sideways inside their own container; the page never scrolls sideways.
 - Use real `<button>` and `<a>` elements. The Explain control is a button with `aria-pressed`; expanders, the Word guide row, the gear (a disclosure: its rows are ordinary buttons and links, not an ARIA menu) and the phone menu button carry `aria-expanded`, and icon-only buttons an `aria-label`. Each chart is an image with an `aria-label` summarising what it shows.
 - Respect `prefers-reduced-motion`: the only motion is the chevron rotation and the Word guide's fade.
