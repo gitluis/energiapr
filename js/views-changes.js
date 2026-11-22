@@ -2,7 +2,7 @@
  * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the newest
  * LatestChanges.SHOW versions, plus the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
  * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed;
- * the version in use carries a green dot ("Current version (live)" in its tooltip). Three scorecards sit above the title (#202). On a pull request's
+ * the version in use carries a green dot ("Current version (live)" in its tooltip). Four scorecards sit above the title (#202): Last update, New, Improved and Fixes. On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
  * version as seen (UI.changesSeen), which clears the footer's dot.
  */

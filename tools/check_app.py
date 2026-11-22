@@ -1987,6 +1987,7 @@ def check_scorecards(page, base, size, fails):
     page.evaluate("setLang('en')")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(250)
+    seen = page.evaluate("lsGet('changesSeen', null)")   # showing another version as the one in use marks it seen; put this back at the end
 
     # the counts, recounted here from the entries: the versions the list shows (newest 15, then the rest of that day), New, Improved and Fixed lines
     got = page.evaluate("(s => s && { v: s.latest.version, d: s.daysAgo, n: s.newCount, i: s.improvedCount, f: s.fixCount })(LatestChanges.stats())")
@@ -2013,14 +2014,17 @@ def check_scorecards(page, base, size, fails):
         for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
         list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
         list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
-        LatestChanges.entries = list;
-        const at = iso => { const s = LatestChanges.stats(new Date(iso)); return [s.latest.version, s.daysAgo, s.newCount, s.improvedCount, s.fixCount]; };
-        const out = { shown: LatestChanges.shown().length, dates: LatestChanges.stats(new Date('2026-03-10T16:00:00Z')).dayCount, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
-                      afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
-        LatestChanges.entries = [mk('0.1.0', '2026-01-01', ['removed'])];
-        out.zero = at('2026-01-02T16:00:00Z');
-        LatestChanges.entries = keep;
-        return out;
+        try {
+            LatestChanges.entries = list;
+            const at = iso => { const s = LatestChanges.stats(new Date(iso)); return [s.latest.version, s.daysAgo, s.newCount, s.improvedCount, s.fixCount]; };
+            const out = { shown: LatestChanges.shown().length, dates: LatestChanges.stats(new Date('2026-03-10T16:00:00Z')).dayCount, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
+                          afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
+            LatestChanges.entries = [mk('0.1.0', '2026-01-01', ['removed'])];
+            out.zero = at('2026-01-02T16:00:00Z');
+            return out;
+        } finally {
+            LatestChanges.entries = keep;   // the real entries back even when stats() throws, so later checks aren't run on made-up ones
+        }
     }""")
     if rule["dates"] != 3:
         bad(f"made-up list spans {rule['dates']} dates, expected 3")
@@ -2029,7 +2033,7 @@ def check_scorecards(page, base, size, fails):
     if rule["noon"] != ["1.0.0", 0, 12, 2, 2]:
         bad(f"same day: {rule['noon']}, expected v1.0.0, today, 12 new, 2 improved, 2 fixes (the unlisted 0.7.0 and the preview left out)")
     if rule["lateNight"] != ["1.0.0", 0, 12, 2, 2]:
-        bad(f"11:30 PM in Puerto Rico (03:30 UTC next day) counts as the next day: {rule['lateNight']}")
+        bad(f"11:30 PM in Puerto Rico (03:30 UTC next day) should still be the release day: {rule['lateNight']}")
     if rule["afterMidnight"][1] != 1:
         bad(f"12:30 AM in Puerto Rico is not yesterday's release: {rule['afterMidnight']}")
     if rule["later"] != ["1.0.0", 5, 12, 2, 2]:
@@ -2140,6 +2144,7 @@ def check_scorecards(page, base, size, fails):
     page.evaluate("setLang('en')")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
+    page.evaluate("v => v == null ? localStorage.removeItem(LS_PREFIX + 'changesSeen') : lsSet('changesSeen', v)", seen)
 
 
 def check_tag_tip(page, tag, fails, touch=False):
