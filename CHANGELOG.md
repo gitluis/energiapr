@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.12.2] — 2026-11-22
+
+### Footer and Settings
+- **The PR label says where you are** (`appLabel()` in `js/core.js`, `shell.preview`, `shell.commit`, `shell.local` in `js/i18n/core.js`; #187): on a pull request's branch the footer and Settings → About said `Preview · PR #N`. On its staging preview (#183) they now read `Staging · Showing PR #N · commit abc1234`, the commit the preview was built from, so a tester can tell it shows the latest push; the commit comes from a `data-commit` attribute that only the staging deploy writes into the copy it uploads, never committed. Anywhere else, such as a local server, they read `Local Checkout · Showing PR #N`. The same in English and Spanish, as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` (Footer), `CONTRIBUTING.md` §4 (Drafts).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the footer and About checks expect both labels (staging with a commit, local without), and ignore a commit without a PR number or one that isn't a commit hash. The Latest changes check no longer expects a tip card for a release with nothing visible (no summary, only its behind-the-scenes note): the app shows the dot but has nothing for the card to say, and this is the first such release since the page was added.
+
+---
+
 ## [0.12.1] — 2026-11-22
 
 ### Header
