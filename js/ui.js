@@ -649,7 +649,7 @@ const UI = {
       // Each shape is centred on the 24-unit box, so it sits in the middle of its tag beside the label.
       star: '<path d="M12 4.35l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16.85l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-      wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.95 1.95 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
       trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
       lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
