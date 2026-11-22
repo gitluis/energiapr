@@ -17,7 +17,16 @@
 
 const LatestChanges = {
   SHOW: 15,
+  WINDOW: 30,   // the scorecards count the last 30 days, today included (#202)
   entries: [
+    {
+      version: null, date: null,
+      summary: { tag: 'new', en: 'Cards at the top of Latest changes: last update, new things and fixes.', es: 'Tarjetas arriba en Últimos cambios: última actualización, novedades y arreglos.' },
+      lines: [
+        { tag: 'new', en: 'At the top of **Latest changes**, three cards: when the app was last updated, and how many new things and fixes came out in the last 30 days.', es: 'Arriba en **Últimos cambios**, tres tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades y arreglos salieron en los últimos 30 días.' },
+        { tag: 'improved', en: 'The version in use is marked with a green dot. Point at it or tap it to see “Current version (live)”.', es: 'La versión en uso tiene un punto verde. Pasa el cursor por encima o tócalo para ver «Versión actual (en vivo)».' }
+      ]
+    },
     {
       version: '0.12.0', date: '2026-11-21',
       summary: { tag: 'new', en: 'Search the Word guide: tap the magnifier by its title and type.', es: 'Busca en la Guía de palabras: toca la lupa junto al título y escribe.' },
@@ -229,6 +238,29 @@ const LatestChanges = {
   preview() { return LatestChanges.entries.find(e => !e.version) || null; },
   /** The entry for a version, or null. */
   of(version) { return LatestChanges.entries.find(e => e.version === version) || null; },
+  /** Today in Puerto Rico (AST, UTC−4, no daylight saving) as 'YYYY-MM-DD': the clock the entries are dated by. */
+  todayPR(now) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());
+  },
+  /** Whole days from one 'YYYY-MM-DD' to a later one. */
+  daysBetween(from, to) { return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); },
+  /** The scorecards (#202): the newest released version and how many days ago it came out (0 when today, never below 0),
+   *  and the lines tagged New or Improved, and Fixed, in every version released in the last WINDOW days, today included,
+   *  also those past the versions the list shows. Removed lines, behind-the-scenes notes and a branch's preview don't count. */
+  stats(now) {
+    const today = LatestChanges.todayPR(now);
+    const released = LatestChanges.entries.filter(e => e.version && e.date);
+    const latest = released[0] || null;
+    if (!latest) return null;
+    const recent = released.filter(e => { const d = LatestChanges.daysBetween(e.date, today); return d >= 0 && d < LatestChanges.WINDOW; });
+    const lines = recent.flatMap(e => e.lines);
+    return {
+      latest,
+      daysAgo: Math.max(0, LatestChanges.daysBetween(latest.date, today)),
+      newCount: lines.filter(l => l.tag === 'new' || l.tag === 'improved').length,
+      fixCount: lines.filter(l => l.tag === 'fixed').length
+    };
+  },
   /** The entry the tip card announces: the version in use; on a branch (whose version is still X.Y.Z) its own preview entry. */
   announced() { return LatestChanges.of(appVersion()) || LatestChanges.preview(); }
 };

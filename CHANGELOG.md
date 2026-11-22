@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-22
+
+### Latest changes
+- **Scorecards above the title** (`js/views-changes.js`, `js/latest-changes.js`, `js/i18n/changes.js`, `index.html`; #202): three cards between **Back** and the title. **Last update** says "Today", "Yesterday" or "N days ago" (Spanish "Hoy", "Ayer", "Hace N días"), from the newest released version's date against today in Puerto Rico (`LatestChanges.todayPR`), with the version under it and no date (the list has it). **New and improved** counts the New and Improved lines, and **Fixes** the Fixed lines, in every version released in the last 30 days, today included, also those past the versions the list shows (`LatestChanges.stats`, `WINDOW: 30`); Removed lines, behind-the-scenes notes and a branch's preview don't count, and a zero shows 0. Desktop: one row; phones: Last update full width, the other two side by side. Counted from the app's own entries only: nothing is fetched. A new `clock` icon (`js/ui.js`); the other two cards use the New and Fixed tags' icons. Designed on the **EnergíaPR: Latest changes scorecards** canvas.
+- **The version in use is a green dot** (`js/views-changes.js`, `js/init.js`, `index.html`; #202): the "Current version" pill becomes a small grey circle with a green dot right after the version number. "Current version (live)" / "Versión actual (en vivo)" shows in a tooltip on hover, tap or keyboard focus, and Esc hides it until it's left, the same as the header's data tag (`js/init.js` handles both); screen readers get it from sr-only text. `lc.current` is replaced by `lc.currentTip`.
+
+### Docs
+- `docs/DESIGN.md` §5.5 and `docs/VISUAL-DESIGN.md` (Latest changes scorecards, current-version dot).
+
+### Technical
+- `tools/check_app.py` (`check_scorecards`): the cards' order and wording in both languages at desktop and phone width; their counts against the entries; Last update on fixed clocks (today, yesterday, N days, and the Puerto Rico date near midnight UTC); a zero; the phone layout; and the current-version dot (on the version in use only, its tooltip by hover, tap, focus and Esc, its sr-only name).
+
+---
+
 ## 2026-11-21 · #195
 
 ### Workflow
