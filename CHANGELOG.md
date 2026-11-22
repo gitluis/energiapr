@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-22
+## [0.12.1] — 2026-11-22
 
 ### Header
 - **The Consumption tab is a plug** (`js/ui.js`, `js/latest-changes.js`; #200): its icon was a light bulb, the same picture as the **Explain** button, and the selected tab shows only its icon in the ink pill, so on Consumption two bulbs sat side by side. The `tab-consumption` icon is now a plug (two prongs, a body and a cord), in the desktop tabs and the phone menu; Explain keeps its bulb, off and on. Chosen on the design canvas "EnergíaPR: Consumption tab icon" (option A) over a wall outlet, a lightning bolt, rising bars and an electric meter.
