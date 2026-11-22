@@ -1878,13 +1878,18 @@ def check_whats_new(page, base, size, fails):
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
-    if not page.locator("#footer .new-dot").count() or not page.locator("#lc-tip").count():
+    # the card shows only for a release with a one-line summary; a behind-the-scenes release (summary null) lights the dot alone
+    card_due = page.evaluate("!!(LatestChanges.announced() || {}).summary")
+    if not page.locator("#footer .new-dot").count() or (card_due and not page.locator("#lc-tip").count()):
         bad("someone with bills saved from before this feature gets no dot or card")
+    if not card_due and page.locator("#lc-tip").count():
+        bad("a release with no summary shows the tip card")
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")
     if not page.locator("#footer .new-dot").count():
         bad("no dot for a returning visitor with an older seen version")
     if not page.locator("#lc-tip").count():
-        bad("no tip card for a returning visitor")
+        if card_due:
+            bad("no tip card for a returning visitor")
     else:
         if page.is_visible("#lc-tip") and page.evaluate("document.getElementById('footer').getBoundingClientRect().top > window.innerHeight"):
             bad("the tip card shows before the footer is in view")
