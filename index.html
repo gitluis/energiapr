@@ -482,7 +482,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-back:hover { color: var(--accent-hover); }
 .lc-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 26px; font-size: 34px; font-weight: 800; letter-spacing: -.01em; }
 .lc-title-count { font-size: 16px; font-weight: 600; letter-spacing: 0; }   /* how many versions the page shows, beside the title like a day's count (#202) */
-.lc-day { padding-top: 26px; border-top: 2px solid var(--line); }   /* one per day, newest first (#185) */
+.lc-day { padding-top: 26px; border-top: 1.5px solid var(--line); }   /* one per day, newest first (#185); 1.5 px: thinner than it was, heavier than the versions' 1 px --line-soft (#202) */
 .lc-day + .lc-day { margin-top: 6px; }
 .lc-day-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.005em; color: var(--ink); }
 .lc-day-count { font-size: 14px; font-weight: 600; letter-spacing: 0; }
@@ -497,7 +497,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-live.is-shut .tag-tip { display: none; }   /* hidden with Esc until it is left (js/init.js) */
 .lc-live .tag-tip { white-space: nowrap; }
 /* Scorecards above the title (#202): Last update, New and improved, Fixes */
-.lc-cards { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin: 6px 0 22px; }
+.lc-cards { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin: 6px 0 34px; }
 .lc-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg); }
 .lc-card-label { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .lc-card-label .ico { width: 17px; height: 17px; stroke-width: 2.2; flex: none; }
@@ -525,7 +525,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .lc-day-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 20px; }
   .lc-rel { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
   .lc-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .lc-cards { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .lc-cards { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
   .lc-card { padding: 14px; }
   .lc-card-label { font-size: 13px; }
   .lc-card-value { font-size: 30px; }
