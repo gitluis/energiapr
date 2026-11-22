@@ -199,7 +199,7 @@ const UI = {
   },
 
   renderFooter() {
-    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while there is a release the person hasn't seen (#153).
+    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
       $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
@@ -208,14 +208,14 @@ const UI = {
     const pending = UI.changesPending();
     const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
     const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>${pending ? UI.tipCard() : ''}`;
-    UI.wireTipCard();
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
   },
 
-  /* ---------- Latest changes: the footer's dot and the one-time tip card (#153) ---------- */
-  /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
+  /* ---------- Latest changes: the footer's dot (#153, #196) ---------- */
+  /** What the dot is keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
   changesKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
-  /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
+  /** True while a release the person hasn't seen has something visible (a release with only behind-the-scenes work doesn't
+   *  count, #196), and only with bills of their own loaded (example bills are a try-out).
    *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
    *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
    *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
@@ -229,49 +229,14 @@ const UI = {
     // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
     // alongside their bills, so Erase data still leaves storage empty.
     if (seen == null && !UI._lcBoot) { lsSet('changesSeen', key); return false; }
-    return seen == null || seen !== key;
+    if (seen === key) return false;
+    return typeof LatestChanges === 'undefined' || LatestChanges.visibleSince(seen);
   },
-  /** The page was read, or the card closed: nothing to point at until the next release. */
+  /** The page was read: nothing to point at until the next release with something visible. */
   changesSeen() {
     if (lsGet('changesSeen', null) === UI.changesKey()) return;
     lsSet('changesSeen', UI.changesKey());
     UI.renderFooter();
-  },
-  /** The card: title, the release's one-line summary with the icon of its main change, See the latest changes and Close. Hidden until
-   *  the footer scrolls into view (wireTipCard). Not on Latest changes itself (the page is the answer) nor on the review page (its Save bar is pinned). */
-  tipCard() {
-    if (State.view === 'changes' || State.view === 'import' || typeof LatestChanges === 'undefined' || typeof ChangesView === 'undefined') return '';
-    const entry = LatestChanges.announced();
-    if (!entry || !entry.summary) return '';
-    const kind = entry.summary.tag;
-    return `<div class="lc-tip" id="lc-tip" role="status" hidden>
-      <button type="button" class="icon-btn lc-tip-close" data-action="lc-tip-close" aria-label="${escapeAttr(t('shell.tip.close'))}">${UI.icon('close')}</button>
-      <p class="lc-tip-title">${UI.icon(ChangesView.ICON[kind])}${escapeHtml(t('shell.tip.title'))}</p>
-      <p class="lc-tip-text">${LatestChanges.html(entry.summary)}</p>
-      <a class="btn primary compact" href="#/changes">${escapeHtml(t('shell.tip.open'))}</a>
-    </div>`;
-  },
-  wireTipCard() {
-    if (UI._tipObserver) { UI._tipObserver.disconnect(); UI._tipObserver = null; }
-    const card = $('#lc-tip');
-    if (!card) return;
-    $('[data-action="lc-tip-close"]', card).addEventListener('click', () => UI.changesSeen());
-    const show = () => {
-      // Put the card so its arrow points at the middle of the link; on a narrow screen the card stays inside the
-      // footer and the arrow (--ax, index.html) moves along the card's edge instead.
-      const footer = $('#footer'), link = $('.footer-link', footer);
-      const mid = link.getBoundingClientRect().left + link.offsetWidth / 2 - footer.getBoundingClientRect().left;
-      const gutter = parseFloat(getComputedStyle(footer).paddingLeft) || 0;
-      card.hidden = false;   // before measuring: a hidden card has no width
-      const left = Math.max(gutter, Math.min(mid - 70, footer.clientWidth - card.offsetWidth - gutter));
-      card.style.left = left + 'px';
-      card.style.setProperty('--ax', Math.max(24, Math.min(mid - left, card.offsetWidth - 24)) + 'px');
-    };
-    if (typeof IntersectionObserver !== 'function') { show(); return; }
-    UI._tipObserver = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { show(); UI._tipObserver.disconnect(); UI._tipObserver = null; }
-    }, { threshold: 0.5 });
-    UI._tipObserver.observe($('#footer'));
   },
 
   /* ---------- Empty state ---------- */
