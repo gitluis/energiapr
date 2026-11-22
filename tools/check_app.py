@@ -1733,11 +1733,11 @@ def check_whats_new(page, base, size, fails):
     page.evaluate("LatestChanges._keep = LatestChanges.entries; LatestChanges.entries = LatestChanges.entries.filter(e => e.version).slice(0, 1)")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(200)
-    for lang, want in (("en", "Showing the last version."), ("es", "Se muestra la última versión.")):
+    for lang, want in (("en", "1 version"), ("es", "1 versión")):
         page.evaluate("l => setLang(l)", lang)
         page.wait_for_timeout(150)
-        if page.inner_text(".lc-note").strip() != want or page.inner_text(".lc-day-count").strip() != {"en": "1 version", "es": "1 versión"}[lang]:
-            bad(f"[{lang}] one version: note {page.inner_text('.lc-note').strip()!r}, count {page.inner_text('.lc-day-count').strip()!r}")
+        if page.inner_text(".lc-title-count").strip() != want or page.inner_text(".lc-day-count").strip() != want:
+            bad(f"[{lang}] one version: title count {page.inner_text('.lc-title-count').strip()!r}, day count {page.inner_text('.lc-day-count').strip()!r}")
     page.evaluate("LatestChanges.entries = LatestChanges._keep; delete LatestChanges._keep; setLang('en')")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
@@ -1793,16 +1793,15 @@ def check_whats_new(page, base, size, fails):
             want = {"en": "1 version" if n == 1 else f"{n} versions", "es": "1 versión" if n == 1 else f"{n} versiones"}[lang]
             if d["count"] != want:
                 bad(f"[{lang}] {d['iso']}: count reads {d['count']!r}, not {want!r}")
-        note = page.inner_text(".lc-note").strip()
-        want_note = {"en": "Showing the last version." if rels == 1 else f"Showing the last {rels} versions.",
-                     "es": "Se muestra la última versión." if rels == 1 else f"Se muestran las últimas {rels} versiones."}[lang]
-        if note != want_note:
-            bad(f"[{lang}] the note reads {note!r}, not {want_note!r}")
-        # the note sits right under the title, where the opening line was, and that line is gone (#185)
-        if page.evaluate("(h => h && h.nextElementSibling && h.nextElementSibling.classList.contains('lc-note'))(document.querySelector('.lc-title'))") is not True:
-            bad(f"[{lang}] the note is not right under the title")
-        if page.evaluate("(n => n.tagName !== 'P' || !!n.querySelector('.flag, svg') || !n.classList.contains('muted'))(document.querySelector('.lc-note'))"):
-            bad(f"[{lang}] the note is not plain grey text (no box, no icon)")
+        # how many versions the page shows: beside the title, in muted text like a day's count; no note line under it (#202)
+        count = page.inner_text(".lc-title .lc-title-count").strip() if page.locator(".lc-title .lc-title-count").count() else None
+        want_count = {"en": "1 version" if rels == 1 else f"{rels} versions", "es": "1 versión" if rels == 1 else f"{rels} versiones"}[lang]
+        if count != want_count:
+            bad(f"[{lang}] the title's count reads {count!r}, not {want_count!r}")
+        if page.evaluate("(h => !h.querySelector('.lc-title-count').classList.contains('muted') || getComputedStyle(h).display !== 'flex')(document.querySelector('.lc-title'))"):
+            bad(f"[{lang}] the count is not muted text in the title's row")
+        if page.locator(".lc-note").count() or any(s in text for s in ("Showing the last", "Se muestra")):
+            bad(f"[{lang}] the note line under the title is still there")
         if page.locator(".lc-sub").count() or any(s in text for s in ("newest to oldest", "del más nuevo al más antiguo")):
             bad(f"[{lang}] the opening line is still on the page")
         cur = page.locator(".lc-rel:has(.lc-live) .lc-ver")
@@ -2024,8 +2023,8 @@ def check_scorecards(page, base, size, fails):
         page.wait_for_timeout(200)
         # order: Back, the cards, then the title and its note
         order = page.evaluate("[...document.querySelector('.lc').children].slice(0, 4).map(e => e.className.split(' ')[0])")
-        if order != ["lc-back", "lc-cards", "lc-title", "lc-note"]:
-            bad(f"[{lang}] the top of the page is {order}, expected Back, the cards, the title, the note")
+        if order[:3] != ["lc-back", "lc-cards", "lc-title"] or "lc-note" in order:
+            bad(f"[{lang}] the top of the page is {order}, expected Back, the cards, then the title with its count")
         cards = page.evaluate("""[...document.querySelectorAll('.lc-card')].map(c => ({
             label: c.querySelector('.lc-card-label').textContent.trim(), value: c.querySelector('.lc-card-value').textContent.trim(),
             sub: c.querySelector('.lc-card-sub').textContent.trim(), icon: !!c.querySelector('.lc-card-label svg'),

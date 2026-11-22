@@ -20,8 +20,7 @@ registerView('changes', {
     return `<div class="lc">
       <button type="button" class="lc-back" data-action="lc-back">${UI.icon('back')}${escapeHtml(t('lc.back'))}</button>
       ${W.cards(LatestChanges.stats())}
-      <h2 class="lc-title">${escapeHtml(t('tab.changes'))}</h2>
-      <p class="lc-note muted">${escapeHtml(n === 1 ? t('lc.note.one') : t('lc.note', { n }))}</p>
+      <h2 class="lc-title">${escapeHtml(t('tab.changes'))}<span class="lc-title-count muted">${escapeHtml(n === 1 ? t('lc.day.one') : t('lc.day.count', { n }))}</span></h2>
       ${preview ? W.preview(preview) : ''}
       ${LatestChanges.days().map(W.day).join('')}
     </div>`;
