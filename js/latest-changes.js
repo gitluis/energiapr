@@ -21,9 +21,9 @@ const LatestChanges = {
   entries: [
     {
       version: null, date: null,
-      summary: { tag: 'new', en: 'Cards at the top of Latest changes: last update, new things and fixes.', es: 'Tarjetas arriba en Últimos cambios: última actualización, novedades y arreglos.' },
+      summary: { tag: 'new', en: 'Cards at the top of Latest changes: last update, new, improved and fixes.', es: 'Tarjetas arriba en Últimos cambios: última actualización, novedades, mejoras y arreglos.' },
       lines: [
-        { tag: 'new', en: 'At the top of **Latest changes**, three cards: when the app was last updated, and how many new things and fixes came out in the last 30 days.', es: 'Arriba en **Últimos cambios**, tres tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades y arreglos salieron en los últimos 30 días.' },
+        { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes came out in the last 30 days.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos salieron en los últimos 30 días.' },
         { tag: 'improved', en: 'The version in use is marked with a green dot. Point at it or tap it to see “Current version (live)”.', es: 'La versión en uso tiene un punto verde. Pasa el cursor por encima o tócalo para ver «Versión actual (en vivo)».' }
       ]
     },
@@ -257,7 +257,8 @@ const LatestChanges = {
     return {
       latest,
       daysAgo: Math.max(0, LatestChanges.daysBetween(latest.date, today)),
-      newCount: lines.filter(l => l.tag === 'new' || l.tag === 'improved').length,
+      newCount: lines.filter(l => l.tag === 'new').length,
+      improvedCount: lines.filter(l => l.tag === 'improved').length,
       fixCount: lines.filter(l => l.tag === 'fixed').length
     };
   },
