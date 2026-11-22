@@ -2003,13 +2003,15 @@ def check_scorecards(page, base, size, fails):
         list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
         LatestChanges.entries = list;
         const at = iso => { const s = LatestChanges.stats(new Date(iso)); return [s.latest.version, s.daysAgo, s.newCount, s.improvedCount, s.fixCount]; };
-        const out = { shown: LatestChanges.shown().length, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
+        const out = { shown: LatestChanges.shown().length, dates: LatestChanges.stats(new Date('2026-03-10T16:00:00Z')).dayCount, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
                       afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
         LatestChanges.entries = [mk('0.1.0', '2026-01-01', ['removed'])];
         out.zero = at('2026-01-02T16:00:00Z');
         LatestChanges.entries = keep;
         return out;
     }""")
+    if rule["dates"] != 3:
+        bad(f"made-up list spans {rule['dates']} dates, expected 3")
     if rule["shown"] != 16:
         bad(f"made-up list shows {rule['shown']} versions, expected 16 (15 and the rest of the 15th's day)")
     if rule["noon"] != ["1.0.0", 0, 12, 2, 2]:
@@ -2024,9 +2026,9 @@ def check_scorecards(page, base, size, fails):
         bad(f"only a Removed line: {rule['zero']}, expected zeros")
 
     words = {
-        "en": {"label": ["Last update", "New", "Improved", "Fixes"], "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
+        "en": {"label": ["Last update", "New", "Improved", "Fixes"], "today": "Today", "yest": "Yesterday", "ago": "5 days ago", "win": "in the last {n} days", "win1": "in the last day",
                "tip": "Current version (live)"},
-        "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
+        "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días", "win": "en los últimos {n} días", "win1": "en el último día",
                "tip": "Versión actual (en vivo)"},
     }
     for lang, w in words.items():
@@ -2045,16 +2047,22 @@ def check_scorecards(page, base, size, fails):
         if [c["icons"] for c in cards] != [1, 1, 1, 1]:
             bad(f"[{lang}] card icons are {[c['icons'] for c in cards]}, expected one each")
         when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
-        if len(cards) == 4 and (cards[0]["value"], cards[0]["sub"]) != (when, f"v{want['v']}"):
-            bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected {when!r} / v{want['v']}")
-        if len(cards) == 4 and [(c["value"], c["sub"]) for c in cards[1:]] != [(str(want["n"]), ""), (str(want["i"]), ""), (str(want["f"]), "")]:
+        if len(cards) == 4 and (cards[0]["value"], cards[0]["sub"]) != (f"v{want['v']}", when):
+            bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected v{want['v']} / {when!r}")
+        ndates = len({e["d"] for e in listed})
+        win = w["win1"] if ndates == 1 else w["win"].replace("{n}", str(ndates))
+        if ndates != page.evaluate("document.querySelectorAll('.lc-day').length"):
+            bad(f"[{lang}] {ndates} dates in the recount, {page.evaluate('document.querySelectorAll(`.lc-day`).length')} date sections on the page")
+        if len(cards) == 4 and [(c["value"], c["sub"]) for c in cards[1:]] != [(str(want["n"]), win), (str(want["i"]), win), (str(want["f"]), win)]:
             bad(f"[{lang}] the count cards read {[(c['value'], c['sub']) for c in cards[1:]]}")
         # the wording for each case, and a zero, from the same card builder
-        for days, word in ((0, w["today"]), (1, w["yest"]), (5, w["ago"])):
-            html = page.evaluate("d => ChangesView.cards({ latest: { version: '1.2.3' }, daysAgo: d, newCount: 0, improvedCount: 0, fixCount: 0 })", days)
-            vals = page.evaluate("h => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.lc-card-value')].map(v => v.textContent.trim()); }", html)
-            if vals != [word, "0", "0", "0"]:
-                bad(f"[{lang}] {days} days ago reads {vals}, expected {[word, '0', '0', '0']}")
+        for days, word, nd in ((0, w["today"], 1), (1, w["yest"], 2), (5, w["ago"], 7)):
+            html = page.evaluate("([d, n]) => ChangesView.cards({ latest: { version: '1.2.3' }, daysAgo: d, newCount: 0, improvedCount: 0, fixCount: 0, dayCount: n })", [days, nd])
+            got_c = page.evaluate("h => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.lc-card')].map(c => [c.querySelector('.lc-card-value').textContent.trim(), c.querySelector('.lc-card-sub').textContent.trim()]); }", html)
+            sub = w["win1"] if nd == 1 else w["win"].replace("{n}", str(nd))
+            exp = [["v1.2.3", word], ["0", sub], ["0", sub], ["0", sub]]
+            if got_c != exp:
+                bad(f"[{lang}] {days} days ago over {nd} dates reads {got_c}, expected {exp}")
         # layout: desktop one row of four; phones, one card with a row per scorecard
         boxes = page.evaluate("[...document.querySelectorAll('.lc-card')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width)]; })")
         row = page.evaluate("(b => Math.round(b.width))(document.querySelector('.lc-cards').getBoundingClientRect())")

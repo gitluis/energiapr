@@ -22,7 +22,7 @@ const LatestChanges = {
       version: null, date: null,
       summary: { tag: 'new', en: 'Cards at the top of Latest changes: last update, new, improved and fixes.', es: 'Tarjetas arriba en Últimos cambios: última actualización, novedades, mejoras y arreglos.' },
       lines: [
-        { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes are in the versions listed below.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos hay en las versiones de abajo.' },
+        { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes came out in the last days listed below.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos salieron en los últimos días de la lista.' },
         { tag: 'improved', en: 'The version in use is marked with a green dot. Point at it or tap it to see “Current version (live)”.', es: 'La versión en uso tiene un punto verde. Pasa el cursor por encima o tócalo para ver «Versión actual (en vivo)».' }
       ]
     },
@@ -244,8 +244,8 @@ const LatestChanges = {
   /** Whole days from one 'YYYY-MM-DD' to a later one. */
   daysBetween(from, to) { return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); },
   /** The scorecards (#202): the newest released version and how many days ago it came out (0 when today, never below 0),
-   *  and the lines tagged New, Improved and Fixed in the versions the page lists (shown()), so every number can be found
-   *  by scrolling. Removed lines, behind-the-scenes notes and a branch's preview don't count. */
+   *  the lines tagged New, Improved and Fixed in the versions the page lists (shown()), so every number can be found
+   *  by scrolling, and how many dates those versions span (days(), the date headings below the cards). Removed lines, behind-the-scenes notes and a branch's preview don't count. */
   stats(now) {
     const today = LatestChanges.todayPR(now);
     const released = LatestChanges.entries.filter(e => e.version && e.date);
@@ -257,7 +257,8 @@ const LatestChanges = {
       daysAgo: Math.max(0, LatestChanges.daysBetween(latest.date, today)),
       newCount: lines.filter(l => l.tag === 'new').length,
       improvedCount: lines.filter(l => l.tag === 'improved').length,
-      fixCount: lines.filter(l => l.tag === 'fixed').length
+      fixCount: lines.filter(l => l.tag === 'fixed').length,
+      dayCount: LatestChanges.days().length
     };
   },
   /** The entry the tip card announces: the version in use; on a branch (whose version is still X.Y.Z) its own preview entry. */
