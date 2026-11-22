@@ -1589,6 +1589,29 @@ def check_blocked_names(fails):
             fails.append(f"[blocked names] {rel}: ad blockers block files named like this (#146)")
 
 
+# Wording that says the bills themselves are kept, when only the numbers read from them are (#206).
+BILLS_KEPT = {
+    "en": re.compile(r"\bbills?\b(?! data)[^.]{0,25}\b(saved|stored|kept)\b|\b(sav|stor|keep)\w*\s+(them|your bills|the bills|bills)\b", re.I),
+    "es": re.compile(r"(?<!datos de )(?<!datos de tus )\bfacturas?\b[^.]{0,25}\b(guardad|almacenad|conservad)\w*|\b(guard|almacen|conserv)\w*\s+(las|tus|las facturas|tus facturas)\b|\blas (guarda|almacena|conserva)\b", re.I),
+}
+# Strings an open pull request already removes; drop each line once it has merged.
+BILLS_KEPT_ALLOWED = {
+    "shell.yoursTip.one", "shell.yoursTip.other",    # the data tag's tooltip, removed by #161
+}
+
+
+def check_bills_kept_wording(page, fails):
+    """No translation says the bills (or the PDFs) are saved, stored or kept: the app keeps only their numbers (#206)."""
+    d = page.evaluate("I18N.dict")
+    for lang, rx in BILLS_KEPT.items():
+        for key, text in sorted((d.get(lang) or {}).items()):
+            if key in BILLS_KEPT_ALLOWED or not isinstance(text, str):
+                continue
+            m = rx.search(text)
+            if m:
+                fails.append(f"[bill data wording] {lang} {key}: {m.group(0)!r} says the bills are kept; say their data or numbers are (#206)")
+
+
 def check_blocked_boot(browser, args, base, fails):
     """A blocked file (an ad blocker) shows the "didn't load" notice instead of a blank page (#146):
     in the visitor's language while the translations load, in both languages when they don't."""
@@ -2290,6 +2313,8 @@ def main():
                 ctx.close()
                 continue
             registered = page.evaluate("Object.keys(Views)")
+            if size == "desktop":
+                check_bills_kept_wording(page, fails)
             charts = page.evaluate("typeof Chart") == "function"
             if not charts:
                 fails.append(f"[{size}] Chart.js did not load")

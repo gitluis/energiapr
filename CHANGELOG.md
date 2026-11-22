@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-22
+
+### Settings
+- **Bill data, not bills** (`js/i18n/settings.js`, `js/i18n/core.js`, `js/latest-changes.js`; #206): five strings said the app keeps or stores "your bills", which reads as if the PDFs were stored; the app keeps only the numbers it reads from them. **Privacy** now says EnergíaPR "keeps only the numbers it reads from them, on this device, and discards the PDFs", and names the button as it reads ("Erase data" / "Borrar datos"); its two sentences on the name, address and account number and on the one-way code are dropped, since the privacy pages (#69) explain them. Erase data's waiting and failed messages say "your bill data" / "los datos de tus facturas"; the storage-blocked toast says "didn't let us save your bill data"; the other-account toast says EnergíaPR "works with" one account at a time. In Spanish, "data" is "datos".
+
+### Docs
+- `docs/DESIGN.md` §5.4: what Settings → Privacy says.
+
+### Technical
+- `tools/check_app.py` (`check_bills_kept_wording`): fails when a translation says the bills are saved, stored or kept, in English or Spanish; "bill data" and "datos de (tus) facturas" pass. The data tag's tooltip is allowed until #161 removes it.
+
+---
+
 ## [0.12.1] — 2026-11-22
 
 ### Header
