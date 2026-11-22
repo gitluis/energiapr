@@ -531,6 +531,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .lc-card-label { grid-column: 1; grid-row: 1; font-size: 13px; }
   .lc-card-sub { grid-column: 1; grid-row: 2; margin-top: 1px; font-size: 13px; }
   .lc-card-value { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 22px; text-align: right; white-space: nowrap; }
+  .lc-card-count { padding-top: 9px; padding-bottom: 9px; }
+  .lc-card-count .lc-card-value { grid-row: 1; }   /* a count has no line under it: label and number on one line */
   .lc-item { flex-direction: column; gap: 6px; }
   .lc-preview { padding: 14px 16px; }   /* after .lc-rel, which would zero the card's side padding */
 }

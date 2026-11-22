@@ -1976,46 +1976,57 @@ def check_scorecards(page, base, size, fails):
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(250)
 
-    # the counts, recounted here from the entries: every version released in the last 30 days (today included), New + Improved and Fixed lines
+    # the counts, recounted here from the entries: the versions the list shows (newest 15, then the rest of that day), New, Improved and Fixed lines
     got = page.evaluate("(s => s && { v: s.latest.version, d: s.daysAgo, n: s.newCount, i: s.improvedCount, f: s.fixCount })(LatestChanges.stats())")
     rel = page.evaluate("LatestChanges.entries.filter(e => e.version && e.date).map(e => ({ v: e.version, d: e.date, tags: e.lines.map(l => l.tag) }))")
     today = datetime.date.fromisoformat(page.evaluate("LatestChanges.todayPR()"))
-    recent = [e for e in rel if 0 <= (today - datetime.date.fromisoformat(e["d"])).days < 30]
+    k = min(15, len(rel))
+    while k < len(rel) and rel[k]["d"] == rel[k - 1]["d"]:
+        k += 1
+    listed = rel[:k]
+    if [e["v"] for e in listed] != page.evaluate("LatestChanges.shown().map(e => e.version)"):
+        bad("the recount's versions differ from the list's")
     want = {"v": rel[0]["v"], "d": max(0, (today - datetime.date.fromisoformat(rel[0]["d"])).days),
-            "n": sum(t == "new" for e in recent for t in e["tags"]), "i": sum(t == "improved" for e in recent for t in e["tags"]),
-            "f": sum(t == "fixed" for e in recent for t in e["tags"])}
+            "n": sum(t == "new" for e in listed for t in e["tags"]), "i": sum(t == "improved" for e in listed for t in e["tags"]),
+            "f": sum(t == "fixed" for e in listed for t in e["tags"])}
     if got != want:
         bad(f"stats are {got}, recounted {want}")
 
-    # the rule on made-up entries and fixed clocks: the window, the Puerto Rico date, Removed / quiet / preview left out, zero
+    # the rule on made-up entries: only the versions listed (the 15th's whole day in, the day before out), Removed / quiet / preview left out,
+    # zero; and Last update on fixed clocks, by the Puerto Rico date
     rule = page.evaluate("""() => {
         const keep = LatestChanges.entries;
         const mk = (v, d, tags) => ({ version: v, date: d, summary: null, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })), quiet: tags.length ? undefined : { en: 'x', es: 'x' } });
-        LatestChanges.entries = [mk(null, null, ['new', 'fixed']), mk('0.3.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.2.9', '2026-03-10', ['improved']),
-                                 mk('0.2.8', '2026-02-09', []), mk('0.2.7', '2026-02-09', ['fixed']), mk('0.2.6', '2026-02-08', ['new', 'fixed'])];
+        const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
+        for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
+        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
+        list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
+        LatestChanges.entries = list;
         const at = iso => { const s = LatestChanges.stats(new Date(iso)); return [s.latest.version, s.daysAgo, s.newCount, s.improvedCount, s.fixCount]; };
-        const out = { noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'), afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
+        const out = { shown: LatestChanges.shown().length, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
+                      afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
         LatestChanges.entries = [mk('0.1.0', '2026-01-01', ['removed'])];
         out.zero = at('2026-01-02T16:00:00Z');
         LatestChanges.entries = keep;
         return out;
     }""")
-    # 2026-02-09 is 29 days before 2026-03-10 (in), 2026-02-08 is 30 (out); 11 PM in Puerto Rico is still the 10th
-    if rule["noon"] != ["0.3.0", 0, 1, 1, 2]:
-        bad(f"same day: {rule['noon']}, expected v0.3.0, today, 1 new, 1 improved, 2 fixes")
-    if rule["lateNight"] != ["0.3.0", 0, 1, 1, 2]:
+    if rule["shown"] != 16:
+        bad(f"made-up list shows {rule['shown']} versions, expected 16 (15 and the rest of the 15th's day)")
+    if rule["noon"] != ["1.0.0", 0, 12, 2, 2]:
+        bad(f"same day: {rule['noon']}, expected v1.0.0, today, 12 new, 2 improved, 2 fixes (the unlisted 0.7.0 and the preview left out)")
+    if rule["lateNight"] != ["1.0.0", 0, 12, 2, 2]:
         bad(f"11:30 PM in Puerto Rico (03:30 UTC next day) counts as the next day: {rule['lateNight']}")
     if rule["afterMidnight"][1] != 1:
         bad(f"12:30 AM in Puerto Rico is not yesterday's release: {rule['afterMidnight']}")
-    if rule["later"] != ["0.3.0", 5, 1, 1, 1]:
-        bad(f"five days later: {rule['later']}, expected 5 days, 1 new, 1 improved, 1 fix (the 0.2.7 fix leaves the window)")
+    if rule["later"] != ["1.0.0", 5, 12, 2, 2]:
+        bad(f"five days later: {rule['later']}, expected 5 days and the same counts (they follow the list, not the clock)")
     if rule["zero"] != ["0.1.0", 1, 0, 0, 0]:
         bad(f"only a Removed line: {rule['zero']}, expected zeros")
 
     words = {
-        "en": {"label": ["Last update", "New", "Improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
+        "en": {"label": ["Last update", "New", "Improved", "Fixes"], "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
                "tip": "Current version (live)"},
-        "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
+        "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
                "tip": "Versión actual (en vivo)"},
     }
     for lang, w in words.items():
@@ -2027,7 +2038,7 @@ def check_scorecards(page, base, size, fails):
             bad(f"[{lang}] the top of the page is {order}, expected Back, the cards, then the title with its count")
         cards = page.evaluate("""[...document.querySelectorAll('.lc-card')].map(c => ({
             label: c.querySelector('.lc-card-label').textContent.trim(), value: c.querySelector('.lc-card-value').textContent.trim(),
-            sub: c.querySelector('.lc-card-sub').textContent.trim(), icon: !!c.querySelector('.lc-card-label svg'),
+            sub: (c.querySelector('.lc-card-sub') || { textContent: '' }).textContent.trim(), icon: !!c.querySelector('.lc-card-label svg'),
             icons: c.querySelectorAll('.lc-card-label svg').length }))""")
         if [c["label"] for c in cards] != w["label"]:
             bad(f"[{lang}] card labels are {[c['label'] for c in cards]}")
@@ -2036,7 +2047,7 @@ def check_scorecards(page, base, size, fails):
         when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
         if len(cards) == 4 and (cards[0]["value"], cards[0]["sub"]) != (when, f"v{want['v']}"):
             bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected {when!r} / v{want['v']}")
-        if len(cards) == 4 and [(c["value"], c["sub"]) for c in cards[1:]] != [(str(want["n"]), w["win"]), (str(want["i"]), w["win"]), (str(want["f"]), w["win"])]:
+        if len(cards) == 4 and [(c["value"], c["sub"]) for c in cards[1:]] != [(str(want["n"]), ""), (str(want["i"]), ""), (str(want["f"]), "")]:
             bad(f"[{lang}] the count cards read {[(c['value'], c['sub']) for c in cards[1:]]}")
         # the wording for each case, and a zero, from the same card builder
         for days, word in ((0, w["today"]), (1, w["yest"]), (5, w["ago"])):

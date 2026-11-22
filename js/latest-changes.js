@@ -17,13 +17,12 @@
 
 const LatestChanges = {
   SHOW: 15,
-  WINDOW: 30,   // the scorecards count the last 30 days, today included (#202)
   entries: [
     {
       version: null, date: null,
       summary: { tag: 'new', en: 'Cards at the top of Latest changes: last update, new, improved and fixes.', es: 'Tarjetas arriba en Últimos cambios: última actualización, novedades, mejoras y arreglos.' },
       lines: [
-        { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes came out in the last 30 days.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos salieron en los últimos 30 días.' },
+        { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes are in the versions listed below.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos hay en las versiones de abajo.' },
         { tag: 'improved', en: 'The version in use is marked with a green dot. Point at it or tap it to see “Current version (live)”.', es: 'La versión en uso tiene un punto verde. Pasa el cursor por encima o tócalo para ver «Versión actual (en vivo)».' }
       ]
     },
@@ -245,15 +244,14 @@ const LatestChanges = {
   /** Whole days from one 'YYYY-MM-DD' to a later one. */
   daysBetween(from, to) { return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); },
   /** The scorecards (#202): the newest released version and how many days ago it came out (0 when today, never below 0),
-   *  and the lines tagged New or Improved, and Fixed, in every version released in the last WINDOW days, today included,
-   *  also those past the versions the list shows. Removed lines, behind-the-scenes notes and a branch's preview don't count. */
+   *  and the lines tagged New, Improved and Fixed in the versions the page lists (shown()), so every number can be found
+   *  by scrolling. Removed lines, behind-the-scenes notes and a branch's preview don't count. */
   stats(now) {
     const today = LatestChanges.todayPR(now);
     const released = LatestChanges.entries.filter(e => e.version && e.date);
     const latest = released[0] || null;
     if (!latest) return null;
-    const recent = released.filter(e => { const d = LatestChanges.daysBetween(e.date, today); return d >= 0 && d < LatestChanges.WINDOW; });
-    const lines = recent.flatMap(e => e.lines);
+    const lines = LatestChanges.shown().flatMap(e => e.lines);
     return {
       latest,
       daysAgo: Math.max(0, LatestChanges.daysBetween(latest.date, today)),

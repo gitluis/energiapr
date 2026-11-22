@@ -48,21 +48,20 @@ const ChangesView = {
   },
 
   /** The scorecards above the title (#202): Last update ("N days ago", the version under it; the list has the date),
-   *  then New, Improved and Fixes (each with its tag's icon), in the last LatestChanges.WINDOW days. Counted from js/latest-changes.js only. */
+   *  then New, Improved and Fixes (each with its tag's icon) in the versions the list shows, with no line under them. Counted from js/latest-changes.js only. */
   cards(s) {
     if (!s) return '';
     const when = s.daysAgo === 0 ? t('lc.card.today') : s.daysAgo === 1 ? t('lc.card.yesterday') : t('lc.card.daysAgo', { n: s.daysAgo });
-    const win = escapeHtml(t('lc.card.window', { n: LatestChanges.WINDOW }));
     const card = (cls, labelHtml, value, sub) => `<div class="lc-card ${cls}">
         <p class="lc-card-label">${labelHtml}</p>
         <p class="lc-card-value">${escapeHtml(value)}</p>
-        <p class="lc-card-sub muted">${sub}</p>
+        ${sub ? `<p class="lc-card-sub muted">${sub}</p>` : ''}
       </div>`;
     return `<section class="lc-cards" aria-label="${escapeAttr(t('lc.cards'))}">
       ${card('lc-card-last', UI.icon('clock') + `<span>${escapeHtml(t('lc.card.last'))}</span>`, when, 'v' + escapeHtml(s.latest.version))}
-      ${card('lc-card-new', UI.icon(ChangesView.ICON.new) + `<span>${escapeHtml(t('lc.tag.new'))}</span>`, String(s.newCount), win)}
-      ${card('lc-card-improved', UI.icon(ChangesView.ICON.improved) + `<span>${escapeHtml(t('lc.tag.improved'))}</span>`, String(s.improvedCount), win)}
-      ${card('lc-card-fixes', UI.icon(ChangesView.ICON.fixed) + `<span>${escapeHtml(t('lc.card.fixes'))}</span>`, String(s.fixCount), win)}
+      ${card('lc-card-new lc-card-count', UI.icon(ChangesView.ICON.new) + `<span>${escapeHtml(t('lc.tag.new'))}</span>`, String(s.newCount))}
+      ${card('lc-card-improved lc-card-count', UI.icon(ChangesView.ICON.improved) + `<span>${escapeHtml(t('lc.tag.improved'))}</span>`, String(s.improvedCount))}
+      ${card('lc-card-fixes lc-card-count', UI.icon(ChangesView.ICON.fixed) + `<span>${escapeHtml(t('lc.card.fixes'))}</span>`, String(s.fixCount))}
     </section>`;
   },
 
