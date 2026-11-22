@@ -48,7 +48,7 @@ const ChangesView = {
   },
 
   /** The scorecards above the title (#202): Last update ("N days ago", the version under it; the list has the date),
-   *  then New + Improved (each tag's icon before its word), and Fixes, in the last LatestChanges.WINDOW days. Counted from js/latest-changes.js only. */
+   *  then New · Improved (each tag's icon before its word), and Fixes, in the last LatestChanges.WINDOW days. Counted from js/latest-changes.js only. */
   cards(s) {
     if (!s) return '';
     const when = s.daysAgo === 0 ? t('lc.card.today') : s.daysAgo === 1 ? t('lc.card.yesterday') : t('lc.card.daysAgo', { n: s.daysAgo });
@@ -60,8 +60,8 @@ const ChangesView = {
       </div>`;
     return `<section class="lc-cards" aria-label="${escapeAttr(t('lc.cards'))}">
       ${card('lc-card-last', UI.icon('clock') + `<span>${escapeHtml(t('lc.card.last'))}</span>`, when, 'v' + escapeHtml(s.latest.version))}
-      ${card('lc-card-new',   // "★ New + ↑ Improved": each tag's icon before its word, the same words as the tags
-        `${UI.icon(ChangesView.ICON.new)}<span>${escapeHtml(t('lc.tag.new'))}</span> <span>+</span> ${UI.icon(ChangesView.ICON.improved)}<span>${escapeHtml(t('lc.tag.improved'))}</span>`, String(s.newCount), win)}
+      ${card('lc-card-new',   // "★ New · ↑ Improved": each tag's icon before its word, the same words as the tags, split by the footer's middle dot
+        `${UI.icon(ChangesView.ICON.new)}<span>${escapeHtml(t('lc.tag.new'))}</span> <span class="lc-card-sep" aria-hidden="true">·</span> ${UI.icon(ChangesView.ICON.improved)}<span>${escapeHtml(t('lc.tag.improved'))}</span>`, String(s.newCount), win)}
       ${card('lc-card-fixes', UI.icon(ChangesView.ICON.fixed) + `<span>${escapeHtml(t('lc.card.fixes'))}</span>`, String(s.fixCount), win)}
     </section>`;
   },

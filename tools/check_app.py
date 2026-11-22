@@ -2013,9 +2013,9 @@ def check_scorecards(page, base, size, fails):
         bad(f"only a Removed line: {rule['zero']}, expected zeros")
 
     words = {
-        "en": {"label": ["Last update", "New + Improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
+        "en": {"label": ["Last update", "New · Improved", "Fixes"], "win": "in the last 30 days", "today": "Today", "yest": "Yesterday", "ago": "5 days ago",
                "tip": "Current version (live)"},
-        "es": {"label": ["Última actualización", "Nuevo + Mejorado", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
+        "es": {"label": ["Última actualización", "Nuevo · Mejorado", "Arreglos"], "win": "en los últimos 30 días", "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días",
                "tip": "Versión actual (en vivo)"},
     }
     for lang, w in words.items():
@@ -2033,9 +2033,9 @@ def check_scorecards(page, base, size, fails):
             bad(f"[{lang}] card labels are {[c['label'] for c in cards]}")
         if [c["icons"] for c in cards] != [1, 2, 1]:
             bad(f"[{lang}] card icons are {[c['icons'] for c in cards]}, expected 1, 2 (star and arrow), 1")
-        # each icon sits right before its own word: star, New, +, arrow, Improved
+        # each icon sits right before its own word: star, New, the footer's middle dot, arrow, Improved
         seq = page.evaluate("[...document.querySelector('.lc-card-new .lc-card-label').children].map(e => e.tagName === 'svg' ? 'icon' : e.textContent.trim())")
-        if seq != ["icon", w["label"][1].split(" + ")[0], "+", "icon", w["label"][1].split(" + ")[1]]:
+        if seq != ["icon", w["label"][1].split(" · ")[0], "·", "icon", w["label"][1].split(" · ")[1]]:
             bad(f"[{lang}] the New + Improved label is laid out {seq}")
         when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
         if len(cards) == 3 and (cards[0]["value"], cards[0]["sub"]) != (when, f"v{want['v']}"):
