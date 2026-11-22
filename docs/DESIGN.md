@@ -179,7 +179,7 @@ Opened from the gear icon, not a tab. Sections, in order:
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
 - **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
 - **Your data**: what is loaded (example bills or the user's own, with the count); **Load example bills**, offered only while nothing is saved (they would replace the user's own bills, and once loaded they are already there; the loader itself refuses with any bills saved, #171); **Add bills** (PDFs only, each reviewed before it is added; any other file is named and turned away, #63); **Erase data**, after a confirmation.
-- **Privacy**: "your bills never leave this browser", and what is and isn't stored.
+- **Privacy**: "your bills never leave this browser"; only the numbers read from them are kept, on this device, the PDFs are discarded, and **Erase data** removes everything. The copy says the bills' data or numbers are kept, never the bills themselves (#206).
 - **About**: the version and the not-affiliated note.
 
 ### 5.5 Latest changes
