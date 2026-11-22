@@ -1638,23 +1638,28 @@ def check_blocked_boot(browser, args, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Preview · PR #N" with it (#144), in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187), "Staging · Showing PR #N · commit abc1234"
+    when a staging deploy wrote data-commit, else "Local Checkout · Showing PR #N", in both languages and levels. data-commit alone shows nothing."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
+    real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
     page.wait_for_selector("#set-level-btn")
-    for pr in ["", "77"]:
+    for pr, commit in [("", ""), ("", "8643329aaaabbbbccccddddeeeeffff000011112"), ("77", ""), ("77", "8643329aaaabbbbccccddddeeeeffff000011112"), ("77", "not-a-sha")]:
         page.evaluate("n => document.documentElement.setAttribute('data-pr', n)", pr)
+        page.evaluate("c => document.documentElement.setAttribute('data-commit', c)", commit)
+        good_commit = commit.startswith("8643329")
         for lang in ["en", "es"]:
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
+                want = ((f"Staging · Showing PR #{pr} · commit 8643329" if good_commit else f"Local Checkout · Showing PR #{pr}")
+                        if pr else f"EnergíaPR v{version}")
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
-                tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
-                if label != want or (not pr and "PR #" in foot):
+                tag = f"[{size} {lang} {level} pr={pr or 'none'} commit={commit or 'none'}]"
+                if label != want or (not pr and ("PR #" in foot or "commit" in foot)):
                     fails.append(f"{tag} footer reads {label!r}, not {want!r}")
                 if (pr and ("EnergíaPR v" in foot or f"v{version}" in label)):
                     fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
@@ -1662,6 +1667,7 @@ def check_pr_label(page, base, size, fails):
                 if want not in about_lines or (not pr and "PR #" in about) or (pr and any(l.startswith("EnergíaPR v") for l in about_lines)):
                     fails.append(f"{tag} Settings → About does not read exactly {want!r}")
     page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
+    page.evaluate("c => c == null ? document.documentElement.removeAttribute('data-commit') : document.documentElement.setAttribute('data-commit', c)", real_commit)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
 
@@ -1912,13 +1918,13 @@ def check_whats_new(page, base, size, fails):
     # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
     if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True or page.locator("#footer .new-dot").count():
         bad("opening the page did not clear the dot")
-    # a pull request's branch: "Preview · PR #N · Latest changes", the preview card, and the dot keyed to the PR
+    # a pull request's branch, served locally: "Local Checkout · Showing PR #N · Latest changes", the preview card, and the dot keyed to the PR
     # a tester who saw the newest version on master
     page.evaluate("v => { document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', v); }", versioned[0]["v"])
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    if page.inner_text("#footer span:first-child").strip() != "Preview · PR #77":
-        bad("branch footer label is not 'Preview · PR #77'")
+    if page.inner_text("#footer span:first-child").strip() != "Local Checkout · Showing PR #77":
+        bad("branch footer label is not 'Local Checkout · Showing PR #77'")
     has_preview = any(not e["v"] for e in entries)
     want_dot = has_preview and entries[0]["n"] > 0   # a quiet preview lights nothing (#196)
     if bool(page.locator("#footer .new-dot").count()) != want_dot:
@@ -2624,7 +2630,7 @@ def main():
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
                 check_row_baselines(page, ".set-card .btn-row", f"[{size} settings]", fails)
-            # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Local Checkout · Showing PR #N" (or, on a staging preview, "Staging · Showing PR #N · commit abc1234") only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if "changes" in registered:

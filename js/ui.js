@@ -199,7 +199,7 @@ const UI = {
   },
 
   renderFooter() {
-    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
+    // Left: the version (or, on a PR branch, "Staging · Showing PR #N · commit …" / "Local Checkout · Showing PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
       $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
