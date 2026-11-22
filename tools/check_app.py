@@ -1890,12 +1890,13 @@ def check_whats_new(page, base, size, fails):
         bad("someone with bills saved from before this feature gets no dot or card")
     if not has_card and page.locator("#lc-tip").count():
         bad("a release with nothing visible shows a tip card")
+    # the card's own checks below run on every release: one with nothing visible gets a stand-in summary for them, put back after
+    if not has_card:
+        page.evaluate("LatestChanges.announced().summary = { tag: 'improved', en: 'Stand-in summary for the check.', es: 'Resumen de prueba para la revisión.' }")
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")
     if not page.locator("#footer .new-dot").count():
         bad("no dot for a returning visitor with an older seen version")
-    if not has_card:
-        pass
-    elif not page.locator("#lc-tip").count():
+    if not page.locator("#lc-tip").count():
         bad("no tip card for a returning visitor")
     else:
         if page.is_visible("#lc-tip") and page.evaluate("document.getElementById('footer').getBoundingClientRect().top > window.innerHeight"):
@@ -1943,6 +1944,8 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
     if page.locator("#lc-tip").count():
         bad("the tip card shows on the review page")
+    if not has_card:
+        page.evaluate("LatestChanges.announced().summary = null")
     # a pull request's branch, served locally: "Local Checkout · Showing PR #N · Latest changes", the preview card, and the dot keyed to the PR
     page.evaluate("document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', appVersion())")
     page.goto(f"{base}#/home")
