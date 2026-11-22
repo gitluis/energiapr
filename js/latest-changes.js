@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.12.4', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'In **Settings → Privacy** and a few messages, the wording now says what is really kept: only the numbers read from your bills, in this browser. The PDFs are discarded.', es: 'En **Configuración → Privacidad** y en algunos mensajes, ahora se dice lo que de verdad se guarda: solo los números que se leen de tus facturas, en este navegador. Los PDF se descartan.' }
       ]
