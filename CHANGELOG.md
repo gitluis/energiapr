@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-22
+## [0.12.3] — 2026-11-22
 
 ### Latest changes
 - **The dot shows only for releases with something visible** (#196; `js/latest-changes.js`, `js/ui.js`): `UI.changesPending` also asks `LatestChanges.visibleSince(seen)`, which looks at every entry from the version in use (on a branch, its preview entry) down to, not including, the version last seen, and is true only when one of them has lines. A release with only behind-the-scenes work (`lines: []`) lights nothing; a visible one released before it, still unseen, does. No seen version, or one not in the list, counts every entry from the one in use down.
