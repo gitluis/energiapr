@@ -4,7 +4,7 @@
  * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed;
  * the version in use carries a green dot ("Current version (live)" in its tooltip). Three scorecards sit above the title (#202). On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
- * version as seen (UI.changesSeen), which clears the footer's dot and the tip card.
+ * version as seen (UI.changesSeen), which clears the footer's dot.
  */
 'use strict';
 
@@ -36,7 +36,7 @@ registerView('changes', {
 
 const ChangesView = {
   TONE: { new: 'info', improved: 'ok', fixed: 'warn', removed: 'neutral' },
-  ICON: { new: 'star', improved: 'up', fixed: 'check', removed: 'minus' },
+  ICON: { new: 'star', improved: 'up', fixed: 'wrench', removed: 'trash' },
 
   /** One tag chip: icon + label, so colour is never the only signal. */
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },

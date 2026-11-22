@@ -199,7 +199,7 @@ const UI = {
   },
 
   renderFooter() {
-    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while there is a release the person hasn't seen (#153).
+    // Left: the version (or, on a PR branch, "Staging · Showing PR #N · commit …" / "Local Checkout · Showing PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
       $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
@@ -208,14 +208,14 @@ const UI = {
     const pending = UI.changesPending();
     const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
     const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>${pending ? UI.tipCard() : ''}`;
-    UI.wireTipCard();
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
   },
 
-  /* ---------- Latest changes: the footer's dot and the one-time tip card (#153) ---------- */
-  /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
+  /* ---------- Latest changes: the footer's dot (#153, #196) ---------- */
+  /** What the dot is keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
   changesKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
-  /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
+  /** True while a release the person hasn't seen has something visible (a release with only behind-the-scenes work doesn't
+   *  count, #196), and only with bills of their own loaded (example bills are a try-out).
    *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
    *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
    *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
@@ -229,49 +229,14 @@ const UI = {
     // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
     // alongside their bills, so Erase data still leaves storage empty.
     if (seen == null && !UI._lcBoot) { lsSet('changesSeen', key); return false; }
-    return seen == null || seen !== key;
+    if (seen === key) return false;
+    return typeof LatestChanges === 'undefined' || LatestChanges.visibleSince(seen);
   },
-  /** The page was read, or the card closed: nothing to point at until the next release. */
+  /** The page was read: nothing to point at until the next release with something visible. */
   changesSeen() {
     if (lsGet('changesSeen', null) === UI.changesKey()) return;
     lsSet('changesSeen', UI.changesKey());
     UI.renderFooter();
-  },
-  /** The card: title, the release's one-line summary with the icon of its main change, See the latest changes and Close. Hidden until
-   *  the footer scrolls into view (wireTipCard). Not on Latest changes itself (the page is the answer) nor on the review page (its Save bar is pinned). */
-  tipCard() {
-    if (State.view === 'changes' || State.view === 'import' || typeof LatestChanges === 'undefined' || typeof ChangesView === 'undefined') return '';
-    const entry = LatestChanges.announced();
-    if (!entry || !entry.summary) return '';
-    const kind = entry.summary.tag;
-    return `<div class="lc-tip" id="lc-tip" role="status" hidden>
-      <button type="button" class="icon-btn lc-tip-close" data-action="lc-tip-close" aria-label="${escapeAttr(t('shell.tip.close'))}">${UI.icon('close')}</button>
-      <p class="lc-tip-title">${UI.icon(ChangesView.ICON[kind])}${escapeHtml(t('shell.tip.title'))}</p>
-      <p class="lc-tip-text">${LatestChanges.html(entry.summary)}</p>
-      <a class="btn primary compact" href="#/changes">${escapeHtml(t('shell.tip.open'))}</a>
-    </div>`;
-  },
-  wireTipCard() {
-    if (UI._tipObserver) { UI._tipObserver.disconnect(); UI._tipObserver = null; }
-    const card = $('#lc-tip');
-    if (!card) return;
-    $('[data-action="lc-tip-close"]', card).addEventListener('click', () => UI.changesSeen());
-    const show = () => {
-      // Put the card so its arrow points at the middle of the link; on a narrow screen the card stays inside the
-      // footer and the arrow (--ax, index.html) moves along the card's edge instead.
-      const footer = $('#footer'), link = $('.footer-link', footer);
-      const mid = link.getBoundingClientRect().left + link.offsetWidth / 2 - footer.getBoundingClientRect().left;
-      const gutter = parseFloat(getComputedStyle(footer).paddingLeft) || 0;
-      card.hidden = false;   // before measuring: a hidden card has no width
-      const left = Math.max(gutter, Math.min(mid - 70, footer.clientWidth - card.offsetWidth - gutter));
-      card.style.left = left + 'px';
-      card.style.setProperty('--ax', Math.max(24, Math.min(mid - left, card.offsetWidth - 24)) + 'px');
-    };
-    if (typeof IntersectionObserver !== 'function') { show(); return; }
-    UI._tipObserver = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { show(); UI._tipObserver.disconnect(); UI._tipObserver = null; }
-    }, { threshold: 0.5 });
-    UI._tipObserver.observe($('#footer'));
   },
 
   /* ---------- Empty state ---------- */
@@ -661,7 +626,8 @@ const UI = {
     const paths = {
       // tabs
       'tab-home': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
-      'tab-consumption': '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.8.7-1.3 1.6-1.5 2.5h-4c-.2-.9-.7-1.8-1.5-2.5z"/>',
+      // Consumption: a plug (prongs, body, cord), so the selected tab never looks like the Explain bulb beside it (#200)
+      'tab-consumption': '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v5"/>',
       'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
@@ -672,7 +638,7 @@ const UI = {
       menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
       search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
-      // Word guide: a book with "Aa" (words), not the Consumption tab's bulb
+      // Word guide: a book with "Aa" (words), not a bulb (the bulb is Explain's)
       words: '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M8.6 11.5l1.8-5 1.8 5M9.2 9.9h2.4"/><path d="M15.6 11.5V9.3a1.2 1.2 0 1 0-1.2 1.2h1.2"/>',
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
       // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
@@ -680,11 +646,12 @@ const UI = {
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
       back: '<path d="M15 6l-6 6 6 6"/>',
       clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',   // Latest changes: Last update (#202)
-      // Latest changes tags (#153): star = New, up arrow = Improved, check = Fixed, minus = Removed
-      star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
+      // Latest changes tags (#153, #198): star = New, up arrow = Improved, wrench = Fixed, trash can = Removed.
+      // Each shape is centred on the 24-unit box, so it sits in the middle of its tag beside the label.
+      star: '<path d="M12 4.35l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16.85l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-      check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-      minus: '<path d="M6 12h12"/>',
+      wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
       lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;

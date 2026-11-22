@@ -41,7 +41,7 @@ I18N.add({
     'lc.tag.improved': 'Mejorado',
     'lc.tag.fixed': 'Arreglado',
     'lc.tag.removed': 'Eliminado',
-    'lc.preview.title': 'Preview of PR #{n}',   // same in both languages, like the footer's "Preview · PR #N" (#144)
+    'lc.preview.title': 'Preview of PR #{n}',   // same in both languages, like the footer's PR label (#144, #187)
     'lc.preview.badge': 'Aún no publicado'
   }
 });
