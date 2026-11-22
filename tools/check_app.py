@@ -1764,11 +1764,11 @@ def check_whats_new(page, base, size, fails):
     page.evaluate("LatestChanges._keep = LatestChanges.entries; LatestChanges.entries = LatestChanges.entries.filter(e => e.version).slice(0, 1)")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(200)
-    for lang, want in (("en", "Showing the last version."), ("es", "Se muestra la última versión.")):
+    for lang, want in (("en", "1 version"), ("es", "1 versión")):
         page.evaluate("l => setLang(l)", lang)
         page.wait_for_timeout(150)
-        if page.inner_text(".lc-note").strip() != want or page.inner_text(".lc-day-count").strip() != {"en": "1 version", "es": "1 versión"}[lang]:
-            bad(f"[{lang}] one version: note {page.inner_text('.lc-note').strip()!r}, count {page.inner_text('.lc-day-count').strip()!r}")
+        if page.inner_text(".lc-title-count").strip() != want or page.inner_text(".lc-day-count").strip() != want:
+            bad(f"[{lang}] one version: title count {page.inner_text('.lc-title-count').strip()!r}, day count {page.inner_text('.lc-day-count').strip()!r}")
     page.evaluate("LatestChanges.entries = LatestChanges._keep; delete LatestChanges._keep; setLang('en')")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
@@ -1824,19 +1824,18 @@ def check_whats_new(page, base, size, fails):
             want = {"en": "1 version" if n == 1 else f"{n} versions", "es": "1 versión" if n == 1 else f"{n} versiones"}[lang]
             if d["count"] != want:
                 bad(f"[{lang}] {d['iso']}: count reads {d['count']!r}, not {want!r}")
-        note = page.inner_text(".lc-note").strip()
-        want_note = {"en": "Showing the last version." if rels == 1 else f"Showing the last {rels} versions.",
-                     "es": "Se muestra la última versión." if rels == 1 else f"Se muestran las últimas {rels} versiones."}[lang]
-        if note != want_note:
-            bad(f"[{lang}] the note reads {note!r}, not {want_note!r}")
-        # the note sits right under the title, where the opening line was, and that line is gone (#185)
-        if page.evaluate("(h => h && h.nextElementSibling && h.nextElementSibling.classList.contains('lc-note'))(document.querySelector('.lc-title'))") is not True:
-            bad(f"[{lang}] the note is not right under the title")
-        if page.evaluate("(n => n.tagName !== 'P' || !!n.querySelector('.flag, svg') || !n.classList.contains('muted'))(document.querySelector('.lc-note'))"):
-            bad(f"[{lang}] the note is not plain grey text (no box, no icon)")
+        # how many versions the page shows: beside the title, in muted text like a day's count; no note line under it (#202)
+        count = page.inner_text(".lc-title .lc-title-count").strip() if page.locator(".lc-title .lc-title-count").count() else None
+        want_count = {"en": "1 version" if rels == 1 else f"{rels} versions", "es": "1 versión" if rels == 1 else f"{rels} versiones"}[lang]
+        if count != want_count:
+            bad(f"[{lang}] the title's count reads {count!r}, not {want_count!r}")
+        if page.evaluate("(h => !h.querySelector('.lc-title-count').classList.contains('muted') || getComputedStyle(h).display !== 'flex')(document.querySelector('.lc-title'))"):
+            bad(f"[{lang}] the count is not muted text in the title's row")
+        if page.locator(".lc-note").count() or any(s in text for s in ("Showing the last", "Se muestra")):
+            bad(f"[{lang}] the note line under the title is still there")
         if page.locator(".lc-sub").count() or any(s in text for s in ("newest to oldest", "del más nuevo al más antiguo")):
             bad(f"[{lang}] the opening line is still on the page")
-        cur = page.locator(".lc-rel:has(.lc-current) .lc-ver")
+        cur = page.locator(".lc-rel:has(.lc-live) .lc-ver")
         if real and (cur.count() != 1 or cur.inner_text().strip() != f"v{version}"):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
@@ -1976,6 +1975,176 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_function("n => State.bills.length === n", arg=len(BILLS))
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
+
+
+def check_scorecards(page, base, size, fails):
+    """The scorecards above the Latest changes title and the current-version dot (#202), in both languages. Leaves the page on Home in English."""
+    import datetime
+
+    def bad(msg):
+        fails.append(f"[{size} scorecards] {msg}")
+
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/changes")
+    page.wait_for_timeout(250)
+    seen = page.evaluate("lsGet('changesSeen', null)")   # showing another version as the one in use marks it seen; put this back at the end
+
+    # the counts, recounted here from the entries: the versions the list shows (newest 15, then the rest of that day), New, Improved and Fixed lines
+    got = page.evaluate("(s => s && { v: s.latest.version, d: s.daysAgo, n: s.newCount, i: s.improvedCount, f: s.fixCount })(LatestChanges.stats())")
+    rel = page.evaluate("LatestChanges.entries.filter(e => e.version && e.date).map(e => ({ v: e.version, d: e.date, tags: e.lines.map(l => l.tag) }))")
+    today = datetime.date.fromisoformat(page.evaluate("LatestChanges.todayPR()"))
+    k = min(15, len(rel))
+    while k < len(rel) and rel[k]["d"] == rel[k - 1]["d"]:
+        k += 1
+    listed = rel[:k]
+    if [e["v"] for e in listed] != page.evaluate("LatestChanges.shown().map(e => e.version)"):
+        bad("the recount's versions differ from the list's")
+    want = {"v": rel[0]["v"], "d": max(0, (today - datetime.date.fromisoformat(rel[0]["d"])).days),
+            "n": sum(t == "new" for e in listed for t in e["tags"]), "i": sum(t == "improved" for e in listed for t in e["tags"]),
+            "f": sum(t == "fixed" for e in listed for t in e["tags"])}
+    if got != want:
+        bad(f"stats are {got}, recounted {want}")
+
+    # the rule on made-up entries: only the versions listed (the 15th's whole day in, the day before out), Removed / quiet / preview left out,
+    # zero; and Last update on fixed clocks, by the Puerto Rico date
+    rule = page.evaluate("""() => {
+        const keep = LatestChanges.entries;
+        const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })), quiet: tags.length ? undefined : { en: 'x', es: 'x' } });
+        const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
+        for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
+        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
+        list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
+        try {
+            LatestChanges.entries = list;
+            const at = iso => { const s = LatestChanges.stats(new Date(iso)); return [s.latest.version, s.daysAgo, s.newCount, s.improvedCount, s.fixCount]; };
+            const out = { shown: LatestChanges.shown().length, dates: LatestChanges.stats(new Date('2026-03-10T16:00:00Z')).dayCount, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
+                          afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
+            LatestChanges.entries = [mk('0.1.0', '2026-01-01', ['removed'])];
+            out.zero = at('2026-01-02T16:00:00Z');
+            return out;
+        } finally {
+            LatestChanges.entries = keep;   // the real entries back even when stats() throws, so later checks aren't run on made-up ones
+        }
+    }""")
+    if rule["dates"] != 3:
+        bad(f"made-up list spans {rule['dates']} dates, expected 3")
+    if rule["shown"] != 16:
+        bad(f"made-up list shows {rule['shown']} versions, expected 16 (15 and the rest of the 15th's day)")
+    if rule["noon"] != ["1.0.0", 0, 12, 2, 2]:
+        bad(f"same day: {rule['noon']}, expected v1.0.0, today, 12 new, 2 improved, 2 fixes (the unlisted 0.7.0 and the preview left out)")
+    if rule["lateNight"] != ["1.0.0", 0, 12, 2, 2]:
+        bad(f"11:30 PM in Puerto Rico (03:30 UTC next day) should still be the release day: {rule['lateNight']}")
+    if rule["afterMidnight"][1] != 1:
+        bad(f"12:30 AM in Puerto Rico is not yesterday's release: {rule['afterMidnight']}")
+    if rule["later"] != ["1.0.0", 5, 12, 2, 2]:
+        bad(f"five days later: {rule['later']}, expected 5 days and the same counts (they follow the list, not the clock)")
+    if rule["zero"] != ["0.1.0", 1, 0, 0, 0]:
+        bad(f"only a Removed line: {rule['zero']}, expected zeros")
+
+    words = {
+        "en": {"label": ["Last update", "New", "Improved", "Fixes"], "today": "Today", "yest": "Yesterday", "ago": "5 days ago", "win": "in the last {n} days", "win1": "in the last day",
+               "tip": "Current version (live)"},
+        "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días", "win": "en los últimos {n} días", "win1": "en el último día",
+               "tip": "Versión actual (en vivo)"},
+    }
+    for lang, w in words.items():
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        # order: Back, the cards, then the title and its note
+        order = page.evaluate("[...document.querySelector('.lc').children].slice(0, 4).map(e => e.className.split(' ')[0])")
+        if order[:3] != ["lc-back", "lc-cards", "lc-title"] or "lc-note" in order:
+            bad(f"[{lang}] the top of the page is {order}, expected Back, the cards, then the title with its count")
+        cards = page.evaluate("""[...document.querySelectorAll('.lc-card')].map(c => ({
+            label: c.querySelector('.lc-card-label').textContent.trim(), value: c.querySelector('.lc-card-value').textContent.trim(),
+            sub: (c.querySelector('.lc-card-sub') || { textContent: '' }).textContent.trim(), icon: !!c.querySelector('.lc-card-label svg'),
+            icons: c.querySelectorAll('.lc-card-label svg').length }))""")
+        if [c["label"] for c in cards] != w["label"]:
+            bad(f"[{lang}] card labels are {[c['label'] for c in cards]}")
+        if [c["icons"] for c in cards] != [1, 1, 1, 1]:
+            bad(f"[{lang}] card icons are {[c['icons'] for c in cards]}, expected one each")
+        when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
+        if len(cards) == 4 and (cards[0]["value"], cards[0]["sub"]) != (f"v{want['v']}", when):
+            bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected v{want['v']} / {when!r}")
+        ndates = len({e["d"] for e in listed})
+        win = w["win1"] if ndates == 1 else w["win"].replace("{n}", str(ndates))
+        if ndates != page.evaluate("document.querySelectorAll('.lc-day').length"):
+            bad(f"[{lang}] {ndates} dates in the recount, {page.evaluate('document.querySelectorAll(`.lc-day`).length')} date sections on the page")
+        if len(cards) == 4 and [(c["value"], c["sub"]) for c in cards[1:]] != [(str(want["n"]), win), (str(want["i"]), win), (str(want["f"]), win)]:
+            bad(f"[{lang}] the count cards read {[(c['value'], c['sub']) for c in cards[1:]]}")
+        # the wording for each case, and a zero, from the same card builder
+        for days, word, nd in ((0, w["today"], 1), (1, w["yest"], 2), (5, w["ago"], 7)):
+            html = page.evaluate("([d, n]) => ChangesView.cards({ latest: { version: '1.2.3' }, daysAgo: d, newCount: 0, improvedCount: 0, fixCount: 0, dayCount: n })", [days, nd])
+            got_c = page.evaluate("h => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.lc-card')].map(c => [c.querySelector('.lc-card-value').textContent.trim(), c.querySelector('.lc-card-sub').textContent.trim()]); }", html)
+            sub = w["win1"] if nd == 1 else w["win"].replace("{n}", str(nd))
+            exp = [["v1.2.3", word], ["0", sub], ["0", sub], ["0", sub]]
+            if got_c != exp:
+                bad(f"[{lang}] {days} days ago over {nd} dates reads {got_c}, expected {exp}")
+        # layout: desktop one row of four; phones, one card with a row per scorecard
+        boxes = page.evaluate("[...document.querySelectorAll('.lc-card')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width)]; })")
+        row = page.evaluate("(b => Math.round(b.width))(document.querySelector('.lc-cards').getBoundingClientRect())")
+        if len(boxes) == 4:
+            if size == "desktop" and not (boxes[0][1] == boxes[1][1] == boxes[2][1] == boxes[3][1]):
+                bad(f"[{lang}] the cards are not in one row: {boxes}")
+            if size != "desktop":
+                # one card, a row per scorecard: full width, stacked, the value on the right of its label on the same row
+                rows_ok = all(abs(b[2] - row) <= 2 for b in boxes) and boxes[0][1] < boxes[1][1] < boxes[2][1] < boxes[3][1]
+                beside = page.evaluate("""[...document.querySelectorAll('.lc-card')].every(c => {
+                    const l = c.querySelector('.lc-card-label').getBoundingClientRect(), v = c.querySelector('.lc-card-value').getBoundingClientRect();
+                    return v.left >= l.right && v.top < l.bottom && v.bottom > l.top; })""")
+                if not rows_ok or not beside:
+                    bad(f"[{lang}] phone layout: {boxes} in a {row} px card; value beside its label: {beside}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            bad(f"[{lang}] the page scrolls sideways")
+
+        # the current-version dot: show it as the version in use, whatever this branch's version is
+        page.evaluate("v => { document.documentElement.dataset.keepVersion = appVersion(); document.documentElement.setAttribute('data-version', v); UI.render(); }", rel[0]["v"])
+        page.wait_for_timeout(200)
+        dots = page.evaluate("[...document.querySelectorAll('.lc-live')].map(d => d.closest('.lc-rel').querySelector('.lc-ver').textContent.trim())")
+        if dots != [f"v{rel[0]['v']}"]:
+            bad(f"[{lang}] the dot is on {dots}, expected v{rel[0]['v']} alone")
+        elif page.locator(".lc-current").count():
+            bad(f"[{lang}] the old Current version pill is still there")
+        else:
+            tip_vis = "(t => !!t && t.getClientRects().length > 0)(document.querySelector('.lc-live .tag-tip'))"
+            if page.evaluate("document.querySelector('.lc-live .sr-only').textContent.trim()") != w["tip"] or page.evaluate("document.querySelector('.lc-live .tag-tip').textContent.trim()") != w["tip"]:
+                bad(f"[{lang}] the dot's name is not {w['tip']!r}")
+            page.mouse.move(5, page.viewport_size["height"] - 5)   # the pointer may still sit where the last language's dot was
+            if page.evaluate(tip_vis):
+                bad(f"[{lang}] the dot's tooltip shows before anything points at it")
+            same_row = page.evaluate("(h => { const v = h.querySelector('.lc-ver').getBoundingClientRect(), d = h.querySelector('.lc-live').getBoundingClientRect(); return Math.abs((v.top + v.bottom) / 2 - (d.top + d.bottom) / 2) <= 2 && d.left > v.right; })(document.querySelector('.lc-live').closest('.lc-head'))")
+            if not same_row:
+                bad(f"[{lang}] the dot is not right after the version number on the same line")
+            if size == "desktop":
+                page.hover(".lc-live")
+                if not page.evaluate(tip_vis):
+                    bad(f"[{lang}] hovering the dot shows no tooltip")
+                page.mouse.move(5, page.viewport_size["height"] - 5)
+                if page.evaluate(tip_vis):
+                    bad(f"[{lang}] the tooltip stays after the pointer leaves")
+            page.click(".lc-live")   # a tap on a phone is a click here (this page has no touch screen)
+            if not page.evaluate(tip_vis):
+                bad(f"[{lang}] tapping the dot shows no tooltip")
+            else:
+                box = page.evaluate("(b => [b.left, b.right, innerWidth])(document.querySelector('.lc-live .tag-tip').getBoundingClientRect())")
+                if box[0] < 0 or box[1] > box[2]:
+                    bad(f"[{lang}] the tooltip runs off the screen: {box}")
+            page.keyboard.press("Escape")
+            if size == "desktop":
+                page.mouse.move(5, page.viewport_size["height"] - 5)
+            if page.evaluate(tip_vis):
+                bad(f"[{lang}] Esc doesn't hide the dot's tooltip")
+            page.evaluate("document.activeElement && document.activeElement.blur()")
+            page.keyboard.press("Shift")
+            page.evaluate("document.querySelector('.lc-live').focus()")
+            if size == "desktop" and not page.evaluate(tip_vis):
+                bad(f"[{lang}] keyboard focus on the dot shows no tooltip")
+            page.evaluate("document.activeElement && document.activeElement.blur()")
+        page.evaluate("() => { document.documentElement.setAttribute('data-version', document.documentElement.dataset.keepVersion); delete document.documentElement.dataset.keepVersion; UI.render(); }")
+        page.wait_for_timeout(150)
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    page.evaluate("v => v == null ? localStorage.removeItem(LS_PREFIX + 'changesSeen') : lsSet('changesSeen', v)", seen)
 
 
 def check_tag_tip(page, tag, fails, touch=False):
@@ -2743,6 +2912,7 @@ def main():
                 check_pr_label(page, base, size, fails)
             if "changes" in registered:
                 check_whats_new(page, base, size, fails)
+                check_scorecards(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             if charts:

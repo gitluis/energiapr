@@ -18,6 +18,13 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.13.0', date: '2026-11-22',
+      lines: [
+        { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes came out in the last days listed below.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos salieron en los últimos días de la lista.' },
+        { tag: 'improved', en: 'The version in use is marked with a green dot. Point at it or tap it to see “Current version (live)”.', es: 'La versión en uso tiene un punto verde. Pasa el cursor por encima o tócalo para ver «Versión actual (en vivo)».' }
+      ]
+    },
+    {
       version: '0.12.6', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'On phones, the numbers at the top of **Home**, **Consumption** and **Readings** take less room, so the charts show sooner.', es: 'En el celular, los números arriba en **Inicio**, **Consumo** y **Lecturas** ocupan menos espacio, así que las gráficas se ven antes.' }
@@ -242,6 +249,30 @@ const LatestChanges = {
   preview() { return LatestChanges.entries.find(e => !e.version) || null; },
   /** The entry for a version, or null. */
   of(version) { return LatestChanges.entries.find(e => e.version === version) || null; },
+  /** Today in Puerto Rico (AST, UTC−4, no daylight saving) as 'YYYY-MM-DD': the clock the entries are dated by. */
+  todayPR(now) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());
+  },
+  /** Whole days from one 'YYYY-MM-DD' to a later one. */
+  daysBetween(from, to) { return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); },
+  /** The scorecards (#202): the newest released version and how many days ago it came out (0 when today, never below 0),
+   *  the lines tagged New, Improved and Fixed in the versions the page lists (shown()), so every number can be found
+   *  by scrolling, and how many dates those versions span (days(), the date headings below the cards). Removed lines, behind-the-scenes notes and a branch's preview don't count. */
+  stats(now) {
+    const today = LatestChanges.todayPR(now);
+    const released = LatestChanges.entries.filter(e => e.version && e.date);
+    const latest = released[0] || null;
+    if (!latest) return null;
+    const lines = LatestChanges.shown().flatMap(e => e.lines);
+    return {
+      latest,
+      daysAgo: Math.max(0, LatestChanges.daysBetween(latest.date, today)),
+      newCount: lines.filter(l => l.tag === 'new').length,
+      improvedCount: lines.filter(l => l.tag === 'improved').length,
+      fixCount: lines.filter(l => l.tag === 'fixed').length,
+      dayCount: LatestChanges.days().length
+    };
+  },
   /** True when a version the person hasn't seen has something visible (#196): an entry with lines, from the one in use (on a
    *  branch, whose version is still X.Y.Z, its own preview entry) down to, but not including, `seen`, the version last seen.
    *  No seen version, or one not in the list (an older one, or a branch's pr#N): every entry from the one in use down.

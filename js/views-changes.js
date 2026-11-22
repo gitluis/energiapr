@@ -2,7 +2,7 @@
  * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the newest
  * LatestChanges.SHOW versions, plus the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
  * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed;
- * the version in use carries a "Current version" tag. On a pull request's
+ * the version in use carries a green dot ("Current version (live)" in its tooltip). Four scorecards sit above the title (#202): Last update, New, Improved and Fixes. On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
  * version as seen (UI.changesSeen), which clears the footer's dot.
  */
@@ -19,8 +19,8 @@ registerView('changes', {
     const n = LatestChanges.shown().length;
     return `<div class="lc">
       <button type="button" class="lc-back" data-action="lc-back">${UI.icon('back')}${escapeHtml(t('lc.back'))}</button>
-      <h2 class="lc-title">${escapeHtml(t('tab.changes'))}</h2>
-      <p class="lc-note muted">${escapeHtml(n === 1 ? t('lc.note.one') : t('lc.note', { n }))}</p>
+      ${W.cards(LatestChanges.stats())}
+      <h2 class="lc-title">${escapeHtml(t('tab.changes'))}<span class="lc-title-count muted">${escapeHtml(n === 1 ? t('lc.day.one') : t('lc.day.count', { n }))}</span></h2>
       ${preview ? W.preview(preview) : ''}
       ${LatestChanges.days().map(W.day).join('')}
     </div>`;
@@ -47,6 +47,26 @@ const ChangesView = {
     return entry.lines.map(l => `<div class="lc-item">${ChangesView.tag(l.tag)}<p>${LatestChanges.html(l)}</p></div>`).join('');
   },
 
+  /** The scorecards above the title (#202): Last update (the version, "N days ago" under it; the list has the date),
+   *  then New, Improved and Fixes (each with its tag's icon) in the versions the list shows, "in the last N days" under
+   *  each, N being the dates the list shows. Counted from js/latest-changes.js only. */
+  cards(s) {
+    if (!s) return '';
+    const when = s.daysAgo === 0 ? t('lc.card.today') : s.daysAgo === 1 ? t('lc.card.yesterday') : t('lc.card.daysAgo', { n: s.daysAgo });
+    const win = escapeHtml(s.dayCount === 1 ? t('lc.card.window.one') : t('lc.card.window', { n: s.dayCount }));
+    const card = (cls, labelHtml, value, sub) => `<div class="lc-card ${cls}">
+        <p class="lc-card-label">${labelHtml}</p>
+        <p class="lc-card-value">${escapeHtml(value)}</p>
+        <p class="lc-card-sub muted">${sub}</p>
+      </div>`;
+    return `<section class="lc-cards" aria-label="${escapeAttr(t('lc.cards'))}">
+      ${card('lc-card-last', UI.icon('clock') + `<span>${escapeHtml(t('lc.card.last'))}</span>`, 'v' + s.latest.version, escapeHtml(when))}
+      ${card('lc-card-new', UI.icon(ChangesView.ICON.new) + `<span>${escapeHtml(t('lc.tag.new'))}</span>`, String(s.newCount), win)}
+      ${card('lc-card-improved', UI.icon(ChangesView.ICON.improved) + `<span>${escapeHtml(t('lc.tag.improved'))}</span>`, String(s.improvedCount), win)}
+      ${card('lc-card-fixes', UI.icon(ChangesView.ICON.fixed) + `<span>${escapeHtml(t('lc.card.fixes'))}</span>`, String(s.fixCount), win)}
+    </section>`;
+  },
+
   /** One day: its date and count as a heading, then that day's versions, newest first. */
   day(d) {
     const count = d.entries.length === 1 ? t('lc.day.one') : t('lc.day.count', { n: d.entries.length });
@@ -61,10 +81,17 @@ const ChangesView = {
     return `<section class="lc-rel" aria-label="${escapeAttr(t('lc.version', { v: entry.version }))}">
       <div class="lc-head">
         <p class="lc-ver">v${escapeHtml(entry.version)}</p>
-        ${current ? `<span class="lc-current"><span class="dot" aria-hidden="true"></span>${escapeHtml(t('lc.current'))}</span>` : ''}
+        ${current ? ChangesView.live() : ''}
       </div>
       <div class="lc-items">${ChangesView.lines(entry)}</div>
     </section>`;
+  },
+
+  /** The version in use (#202): a green dot in a small grey circle after its number. "Current version (live)" shows in a
+   *  tooltip on hover, tap or keyboard focus (tapping and Esc are wired in js/init.js, like the data tag), and screen readers get it from the sr-only text. */
+  live() {
+    const tip = t('lc.currentTip');
+    return `<span class="lc-live" tabindex="0"><span class="dot" aria-hidden="true"></span><span class="sr-only">${escapeHtml(tip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tip)}</span></span>`;
   },
 
   /** The branch's own changes, above the list, titled "Preview of PR #N" in both languages; never on master (tools/check_app.py). */

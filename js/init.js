@@ -31,7 +31,7 @@
     // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):
     // Esc hides the tooltip until it is left (WCAG 1.4.13). A round button counts only while its tooltip is on screen,
     // so in the phone menu (no tooltip there) Esc still closes the menu.
-    const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
+    const tag = $$('.data-tag, .lc-live').find(x => !x.classList.contains('is-shut')
       && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement))
       || $$('.btn.round').find(x => !x.classList.contains('is-shut') && $$('.tag-tip', x).some(t => t.getClientRects().length));
     if (UI._panelOpen) UI.togglePanel(false);
@@ -56,13 +56,13 @@
   });
   // The data tag's count: a tap (or click) on the tag shows or hides it; a tap anywhere else hides it. Hover and keyboard focus show it by CSS.
   document.addEventListener('click', e => {
-    const tag = e.target.closest('.data-tag');
-    $$('.data-tag.is-open').forEach(x => { if (x !== tag) x.classList.remove('is-open'); });
+    const tag = e.target.closest('.data-tag, .lc-live');   // the Latest changes dot works the same way (#202)
+    $$('.data-tag.is-open, .lc-live.is-open').forEach(x => { if (x !== tag) x.classList.remove('is-open'); });
     if (tag) { tag.classList.remove('is-shut'); tag.classList.toggle('is-open'); }
   });
   // After Esc, the tooltip stays hidden until focus leaves the tag or button (or, when it isn't focused, the pointer does).
   const unshut = e => {
-    const tag = e.target.closest && e.target.closest('.data-tag.is-shut, .btn.round.is-shut');
+    const tag = e.target.closest && e.target.closest('.data-tag.is-shut, .lc-live.is-shut, .btn.round.is-shut');
     // A tag or button focused by a click (Explain keeps focus after one) shows no tooltip for that focus, so the pointer leaving is enough.
     if (tag && !tag.contains(e.relatedTarget) && (e.type === 'focusout' || tag !== document.activeElement || !tag.matches(':focus-visible'))) tag.classList.remove('is-shut');
   };
