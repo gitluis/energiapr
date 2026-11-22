@@ -18,6 +18,13 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.12.5', date: '2026-11-22',
+      lines: [
+        { tag: 'improved', en: 'On this page, **Fixed** now shows a wrench and **Removed** a trash can, and every tag’s icon sits in the middle of the tag.', es: 'En esta página, **Arreglado** ahora tiene una llave inglesa y **Eliminado** un zafacón, y el ícono de cada etiqueta queda en el centro.' },
+        { tag: 'improved', en: 'Clearer words for an older change in this list.', es: 'Palabras más claras para un cambio anterior de esta lista.' }
+      ]
+    },
+    {
       version: '0.12.4', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'In **Settings → Privacy** and a few messages, the wording now says what is really kept: only the numbers read from your bills, in this browser. The PDFs are discarded.', es: 'En **Configuración → Privacidad** y en algunos mensajes, ahora se dice lo que de verdad se guarda: solo los números que se leen de tus facturas, en este navegador. Los PDF se descartan.' }
@@ -154,7 +161,7 @@ const LatestChanges = {
     {
       version: '0.9.0', date: '2026-11-18',
       lines: [
-        { tag: 'removed', en: 'Saving your bills to a file and opening that file again. Add your bills as PDFs instead.', es: 'Guardar tus facturas en un archivo y volver a abrirlo. Ahora las facturas se añaden en PDF.' },
+        { tag: 'removed', en: 'The **Export** button in Settings. Add your bill(s) again as PDF.', es: 'El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF.' },
         { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
       ]
     },
