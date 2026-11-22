@@ -25,6 +25,12 @@ const LatestChanges = {
       ]
     },
     {
+      version: '0.12.1', date: '2026-11-22',
+      lines: [
+        { tag: 'improved', en: 'The **Consumption** tab has a new icon: a plug instead of a light bulb, so it no longer looks like the **Explain** button next to it. Explain keeps its bulb.', es: 'La pestaña **Consumo** tiene un ícono nuevo: un enchufe en vez de un bombillo, para que no se confunda con el botón **Explicar** que tiene al lado. Explicar sigue con su bombillo.' }
+      ]
+    },
+    {
       version: '0.12.0', date: '2026-11-21',
       lines: [
         { tag: 'new', en: 'The **Word guide** can be searched: tap the magnifier next to its title and type a few letters. The list shows only the words that match, with the letters you typed highlighted. Capitals and accents don’t matter.', es: 'Ahora puedes buscar en la **Guía de palabras**: toca la lupa junto al título y escribe unas letras. La lista muestra solo las palabras que coinciden, con las letras que escribiste resaltadas. No importan las mayúsculas ni los acentos.' }

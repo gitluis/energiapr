@@ -2343,6 +2343,17 @@ def main():
                         vis = a.query_selector(".tab-label")
                         if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
                             fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
+                    # Consumption's tab is a plug, and no tab draws the bulb: the bulb is Explain's alone (#200)
+                    tab_paths = page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('#tabs .tab')].map(a =>
+                        [a.getAttribute('href'), [...a.querySelectorAll('.ico path')].map(p => p.getAttribute('d'))]))""")
+                    bulb_paths = set(page.evaluate("[...document.querySelectorAll('#level-btn .ico path')].map(p => p.getAttribute('d'))"))
+                    if "M6 7h12v3.5a6 6 0 0 1-12 0z" not in tab_paths.get("#/consumption", []):
+                        fails.append(f"[{size} {lang} {level}] the Consumption tab's icon is not the plug")
+                    for href, ds in tab_paths.items():
+                        if any("A6 6 0 1 1 15.5 14.5" in d for d in ds) or bulb_paths & set(ds):
+                            fails.append(f"[{size} {lang} {level}] tab {href} draws a light bulb, which only Explain uses")
+                    if not any("a6.3 6.3" in d for d in bulb_paths):
+                        fails.append(f"[{size} {lang} {level}] the Explain button lost its bulb")
                     # Explain and Add bills: round icon buttons, Explain first, the names in their labels (#155); Explain reflects the level
                     # (pressed, lit bulb), toggles it, stays white in both states, and switching it moves nothing else in the header
                     want = "true" if level == "detailed" else "false"
