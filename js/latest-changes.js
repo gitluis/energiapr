@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.12.2', date: '2026-11-22',
       summary: null,
       lines: [],
       quiet: { en: 'Behind-the-scenes work: test copies of the app now say whether they are a staging preview or a local copy. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen si son una vista previa de prueba o una copia local. No cambia nada en pantalla.' }
