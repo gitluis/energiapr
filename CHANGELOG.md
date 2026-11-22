@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-22
+## [0.13.0] — 2026-11-22
 
 ### Latest changes
 - **Scorecards above the title** (`js/views-changes.js`, `js/latest-changes.js`, `js/i18n/changes.js`, `index.html`; #202): four cards between **Back** and the title. **Last update** shows the newest released version, with "Today", "Yesterday" or "N days ago" under it (Spanish "Hoy", "Ayer", "Hace N días"), from its date against today in Puerto Rico (`LatestChanges.todayPR`), and no date (the list has it). **New**, **Improved** and **Fixes** ("Nuevo", "Mejorado", "Arreglos", with the tags' own icons) count the New, Improved and Fixed lines in the versions the list shows, so every number can be found by scrolling, with "in the last N days" under each ("en los últimos N días"; "in the last day" for one), N being the dates the list shows (`LatestChanges.stats`, over `LatestChanges.shown` and `days`); Removed lines, behind-the-scenes notes and a branch's preview don't count, and a zero shows 0. Desktop: one row of four; phones: one card with a row per scorecard, label on the left and value on the right, so the list comes up the screen. Counted from the app's own entries only: nothing is fetched. A new `clock` icon (`js/ui.js`); the other three use the New, Improved and Fixed tags' icons. Designed on the **EnergíaPR: Latest changes scorecards** canvas.
