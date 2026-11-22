@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-22
+## [0.12.5] — 2026-11-22
 
 ### Latest changes
 - **v0.9.0's Removed line names the Export button** (`js/latest-changes.js`; #198): it read "Saving your bills to a file and opening that file again." / "Guardar tus facturas en un archivo y volver a abrirlo.", which sounds as if the app kept people's bills somewhere. It never did: the app never keeps or uploads a bill PDF, and the numbers read from a bill stay only in that person's browser. The line meant the **Export (.json)** button in Settings (removed in #63 / #65), which downloaded those numbers to the person's own device. It now reads "The **Export** button in Settings. Add your bill(s) again as PDF." / "El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF." v0.9.0's summary line is unchanged. The page doesn't show v0.9.0 today (it shows the newest 15 versions plus the rest of that day); this version's entry says the older words are clearer.

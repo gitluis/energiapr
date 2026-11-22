@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.12.5', date: '2026-11-22',
       lines: [
         { tag: 'improved', en: 'On this page, **Fixed** now shows a wrench and **Removed** a trash can, and every tag’s icon sits in the middle of the tag.', es: 'En esta página, **Arreglado** ahora tiene una llave inglesa y **Eliminado** un zafacón, y el ícono de cada etiqueta queda en el centro.' },
         { tag: 'improved', en: 'Clearer words for an older change in this list.', es: 'Palabras más claras para un cambio anterior de esta lista.' }
