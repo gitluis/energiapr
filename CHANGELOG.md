@@ -13,7 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **One list of app files** (`tools/collect_app_files.sh`, #183): the copy steps and the guard against a draft version or a leftover pull request number moved out of the production workflow into a script both deploys use, so the two sites can never publish different files. Checked to copy the same files as before, and to refuse `X.Y.Z` and a `data-pr` number.
 
 ### Docs
-- `README.md` (Hosting: production's new names, a **Staging** section and its one-time setup), `CLAUDE.md` §2 and §3, `CONTRIBUTING.md` §7 (App files), `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q9).
+- `README.md` (Hosting: production's new names, a **Staging** section and its one-time setup, including Claude's one service token for staging and, while it's gated, production), `CLAUDE.md` §2 and §3, `CONTRIBUTING.md` §7 (App files), `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q9).
 
 ---
 
