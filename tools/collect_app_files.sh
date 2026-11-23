@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Copies the files the app loads (CONTRIBUTING.md §7, App files) into OUTPUT_DIR for a deploy.
 # Used by .github/workflows/deploy-production.yml and deploy-staging.yml, so the list lives in one place.
+# deploy-staging.yml's APP_FILES pattern names the same files (which pushes and commits change the app): keep both in step.
 # --release: refuse a draft version (X.Y.Z) or a leftover pull request number (data-pr).
 # Never publishes docs, tools, per-month samples or a PDF.
 set -euo pipefail

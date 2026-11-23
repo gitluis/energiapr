@@ -96,7 +96,9 @@
   }
   function start(el) {
     finish(true);
-    current = { el: el, before: marked(el), plain: norm(el.textContent), html: el.innerHTML };
+    // A text edited before keeps its first match: what's on screen now is the earlier edit, which matches no entry.
+    var id = el.getAttribute('data-se-id'), prev = id && data.edits.filter(function (e) { return e.id === id; })[0];
+    current = { el: el, before: marked(el), plain: norm(el.textContent), html: el.innerHTML, prev: prev || null };
     el.setAttribute('contenteditable', 'true');
     el.classList.add('se-editing');
     el.focus();
@@ -130,23 +132,29 @@
     el.classList.remove('se-editing');
     var after = marked(el);
     if (!keep || after === c.before) { if (!keep) el.innerHTML = c.html; return; }
-    var l = lang(), found = match(c.before, c.plain, l), item;
+    var l = lang(), item, p = c.prev;
+    var found = p ? (p.keys.length ? [{ key: p.keys[0], tpl: p.before, vars: p.vars || [] }] : []) : match(c.before, c.plain, l);
     if (found.length) {
       var tpl = toTemplate(after, found[0].vars);
-      item = { keys: found.map(function (f) { return f.key; }), lang: l, page: page(), before: found[0].tpl, after: tpl.text, lost: tpl.lost };
+      item = { keys: p ? p.keys : found.map(function (f) { return f.key; }), lang: p ? p.lang : l, page: page(), before: found[0].tpl,
+               after: tpl.text, lost: tpl.lost, vars: found[0].vars };
     } else {
-      item = { keys: [], lang: l, page: page(), before: c.before, after: after, lost: [], where: describe(el, c.plain) };
+      item = { keys: [], lang: p ? p.lang : l, page: page(), before: p ? p.before : c.before, after: after, lost: [],
+               where: p ? p.where : describe(el, c.plain) };
     }
-    var id = item.keys.length ? item.keys.join('|') + '@' + l : item.page + '@' + l + '@' + item.before;
+    var id = p ? p.id : item.keys.length ? item.keys.join('|') + '@' + l : item.page + '@' + l + '@' + item.before;
     var prev = data.edits.filter(function (e) { return e.id === id; })[0];
     if (prev) { item.before = prev.before; data.edits.splice(data.edits.indexOf(prev), 1); }
     item.id = id;
     if (item.after !== item.before) data.edits.push(item);
+    el.setAttribute('data-se-id', id);
     el.classList.add('se-changed');
     save(); paint();
   }
 
   /* ---------- notes ---------- */
+  /* A note on an icon's or chart label's SVG part belongs to the element holding the SVG. */
+  function noteTarget(el) { return el.closest && el.closest('svg') ? el.closest('svg').parentElement : el; }
   function openNote(el) {
     finish(true);
     popup('<label for="se-note">Note on ' + escapeText(describe(el)) + '</label>' +
@@ -242,7 +250,7 @@
     $('se-copy').addEventListener('click', copy);
     $('se-clear').addEventListener('click', function () {
       finish(false); data = { edits: [], notes: [] }; save(); paint();
-      Array.prototype.forEach.call(document.querySelectorAll('.se-changed, .se-noted'), function (el) { el.classList.remove('se-changed', 'se-noted'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.se-changed, .se-noted'), function (el) { el.classList.remove('se-changed', 'se-noted'); el.removeAttribute('data-se-id'); });
     });
     // While Edit is on, the app's links and buttons don't act: a click edits text, Alt-click adds a note.
     document.addEventListener('click', function (e) {
@@ -250,7 +258,7 @@
       if (current && current.el.contains(e.target)) return;
       e.preventDefault(); e.stopPropagation();
       if (skipClick) { skipClick = false; return; }
-      if (e.altKey) { if (e.target !== document.body) openNote(e.target); return; }
+      if (e.altKey) { if (e.target !== document.body) openNote(noteTarget(e.target)); return; }
       var el = editable(e.target);
       if (el) start(el); else finish(true);
     }, true);
@@ -268,7 +276,8 @@
     // A long press on a phone adds a note.
     document.addEventListener('touchstart', function (e) {
       if (!on || inBar(e.target)) return;
-      var t = e.target;
+      var t = noteTarget(e.target);
+      skipClick = false;   // a long press often fires no click, so the flag must not wait for the next tap
       pressTimer = setTimeout(function () { skipClick = true; openNote(t); }, 600);
     }, { capture: true, passive: true });
     ['touchend', 'touchmove', 'touchcancel'].forEach(function (type) {

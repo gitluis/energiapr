@@ -127,6 +127,16 @@ def editing(page):
     if page.text_content("[data-check=en]") != "Checked text" or page.is_visible("#se-undo"):
         bad("Undo doesn't undo an edit, or stays on screen")
 
+    # Editing the same text again updates its one edit, still matched to its entry.
+    page.click("[data-check=en]")
+    page.keyboard.press("Control+A")
+    page.keyboard.type("Checked text again")
+    page.keyboard.press("Enter")
+    edits = page.evaluate("StagingEdit.data().edits")
+    if not (len(edits) == 1 and edits[0]["keys"] == [key] and edits[0]["after"] == "Checked text again"
+            and edits[0]["before"] == page.evaluate("k => I18N.dict.en[k].trim()", key)):
+        bad(f"editing a text twice doesn't update its one edit for {key}: {edits}")
+
     # An entry with {name} values and **bold**: the new text comes back as an entry.
     page.evaluate("""() => {
         I18N.add({ en: { 'check.staging': 'Hello {name}, **you** have {n} bills' } });
