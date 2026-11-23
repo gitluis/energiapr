@@ -1,6 +1,6 @@
 /* EnergíaPR — ui.js
  * View registry and router, header (tabs, data tag, Add bills, Explain button,
- * gear menu, phone menu), Word guide (the definitions panel), shared components and chart helpers
+ * gear menu), the phones' bottom bar and examples strip, Word guide (the definitions panel), shared components and chart helpers
  * (docs/VISUAL-DESIGN.md §4, §6, §7).
  */
 'use strict';
@@ -9,14 +9,15 @@ const Views = {};
 const TAB_ORDER = ['home', 'consumption', 'readings', 'costs', 'fuel', 'consumers'];
 
 /**
- * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false, oneLevel: true|false, explain: true|false }
+ * def: { render(A) → html, after(A, root)?, tab: true|false, needsData: true|false, oneLevel: true|false, explain: true|false, bottomBar: true|false }
  * render must be synchronous (no async/await inside registerView callbacks, CLAUDE.md §5).
  */
 function registerView(id, def) {
   // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
   // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
   // explain: false hides the header's Explain button on that page only (Latest changes, #153); the setting itself is untouched.
-  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false, explain: true }, def);
+  // bottomBar: false hides the phones' bottom bar on that page (the review page, whose pinned Save bar takes that place, #213).
+  Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false, explain: true, bottomBar: true }, def);
 }
 
 const UI = {
@@ -25,7 +26,6 @@ const UI = {
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
-  _navOpen: false,    // phone menu
 
   /* ---------- Analysis cache ---------- */
   analysis() {
@@ -98,7 +98,6 @@ const UI = {
     // A round icon button (#155): the name is in its label for assistive tech and in a tooltip on hover and keyboard focus.
     const addLabel = t('shell.add');
     const add = State.loaded ? `<button type="button" class="btn primary compact round" data-action="import" aria-label="${escapeAttr(addLabel)}">${UI.icon('plus')}<span class="tag-tip" aria-hidden="true">${escapeHtml(addLabel)}</span></button>` : '';
-    $('#tag-phone').innerHTML = tag;   // phones: shown beside the menu button (index.html, max-width 760 px)
     $('#tabs').innerHTML = tabs;
     $('#tabs').setAttribute('aria-label', t('shell.nav'));
     // Order: tag · divider · Explain · Add bills · gear menu (VISUAL-DESIGN.md §4). With no bills there is nothing to explain, so no Explain;
@@ -110,18 +109,40 @@ const UI = {
       <span class="actions">${explain ? UI.explainButton('level-btn') : ''}${add}</span>
       ${UI.gearMenu()}`;
     const imp = $('[data-action="import"]', $('#controls'));
-    if (imp) imp.addEventListener('click', () => UI.openImport());   // the phone menu closes from the header's click listener (js/init.js)
+    if (imp) imp.addEventListener('click', () => UI.openImport());
     if (explain) UI.wireLevelSwitch($('#level-btn'));
     UI.wireGearMenu();
     $('.brand').setAttribute('aria-label', t('shell.homeLink'));
     $('.brand').classList.toggle('is-holiday', isHolidaySeason());   // Christmas logo, Dec–Jan (#190); same link and name
-    // Phones: tabs and controls fold under a menu button (index.html, max-width 760 px).
-    const nav = $('#nav-toggle');
-    nav.innerHTML = UI.icon(UI._navOpen ? 'close' : 'menu');
-    nav.setAttribute('aria-label', t('shell.menu'));
-    nav.setAttribute('aria-expanded', String(UI._navOpen));
-    $('.header').classList.toggle('is-open', UI._navOpen);
-    $('.header').classList.toggle('has-tag', !!n);   // small phones drop the wordmark only while a tag needs the room (index.html)
+    UI.renderBottomBar();
+    UI.renderStrip(n && example && State.view !== 'import');   // not on the review page, where bills are being added already
+  },
+
+  /** Phones (#213; index.html shows it under 760 px): the page tabs in a bar at the bottom of the screen, each an icon over its
+   *  name. The current page's icon sits in the dark circle the desktop tabs use; on a page that isn't a tab (Settings,
+   *  Latest changes) none is marked. A page registered with bottomBar: false (the review page) has no bar. */
+  renderBottomBar() {
+    const bar = $('#bottom-bar');
+    const view = Views[State.view];
+    const show = !view || view.bottomBar !== false;
+    bar.hidden = !show;
+    document.body.classList.toggle('has-bar', show);
+    bar.setAttribute('aria-label', t('shell.nav'));
+    bar.innerHTML = !show ? '' : TAB_ORDER.filter(id => Views[id] && Views[id].tab).map(id => {
+      const active = State.view === id;
+      return `<a class="bar-tab" href="#/${id}"${active ? ' aria-current="page"' : ''}><span class="bar-ico">${UI.icon('tab-' + id)}</span><span class="bar-name">${escapeHtml(t('tab.' + id))}</span></a>`;
+    }).join('');
+  },
+
+  /** Phones: with no data tag in the header, a slim strip under it says when example bills are loaded, with a link to add
+   *  one's own (index.html hides it on wider screens, where the tag says it). Nothing with the person's own bills, and
+   *  nothing on the review page. */
+  renderStrip(show) {
+    const strip = $('#data-strip');
+    strip.hidden = !show;
+    strip.innerHTML = !show ? '' : `<span class="dot" aria-hidden="true"></span><span>${escapeHtml(t('shell.example'))}</span>
+      <button type="button" class="strip-add" data-action="import">${escapeHtml(t('shell.addYours'))}</button>`;
+    if (show) $('[data-action="import"]', strip).addEventListener('click', () => UI.openImport());
   },
 
   /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb: an outline when off, lit when on.
@@ -147,16 +168,9 @@ const UI = {
     });
   },
 
-  toggleNav(force) {
-    UI._navOpen = force == null ? !UI._navOpen : force;
-    if (UI._navOpen) UI._menuOpen = false;   // the phone menu shows the gear menu's rows itself
-    UI.renderHeader();
-    if (UI._panelOpen) UI.placePanel();   // the header just changed height
-  },
-
   /* ---------- Gear menu: Language, Word guide, Settings ---------- */
   _menuOpen: false,
-  /** The rows the menu holds. Phones (the open phone menu) show them as plain rows; desktop shows them in a popover under the gear. */
+  /** The rows the menu holds: a popover under the gear on desktop, a sheet across the header's width on phones (index.html). */
   gearRows() {
     const lang = v => `<button type="button" data-lang="${v}" lang="${v}" aria-pressed="${State.lang === v}" aria-label="${v === 'en' ? 'English' : 'Español'}">${v.toUpperCase()}</button>`;
     return `
@@ -166,7 +180,7 @@ const UI = {
       <a class="menu-row" href="#/settings"${State.view === 'settings' ? ' aria-current="page"' : ''}>${UI.icon('gear')}<span class="menu-label">${escapeHtml(t('tab.settings'))}</span>${UI.icon('arrow')}</a>`;
   },
   gearMenu() {
-    const open = UI._menuOpen && !UI._navOpen;
+    const open = UI._menuOpen;
     return `<span class="gear-wrap">
       <button type="button" class="icon-btn gear-btn${State.view === 'settings' ? ' is-pressed' : ''}" id="gear-btn" aria-expanded="${open}" aria-controls="gear-menu"
         aria-label="${escapeAttr(t('shell.gearMenu'))}" title="${escapeAttr(t('shell.gearMenu'))}">${UI.icon('gear')}${UI.icon('chevron')}</button>

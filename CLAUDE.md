@@ -133,7 +133,7 @@ energiapr/
     ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months
     ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── db.js             ← IndexedDB layer
-    ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers
+    ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, Word guide), phones' bottom bar and examples strip, chart helpers
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js

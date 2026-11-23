@@ -1753,7 +1753,7 @@ def check_pr_label(page, base, size, fails):
 
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
 # Position and size of everything in the header that is on screen, to prove a switch moves nothing (#155)
-HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn, .header .nav-toggle')]
+HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn')]
   .filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })"""
 VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
@@ -2207,7 +2207,7 @@ def check_scorecards(page, base, size, fails):
 def check_tag_tip(page, tag, fails, touch=False):
     """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
     and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
-    sel = "#tag-phone .data-tag" if page.is_visible("#tag-phone .data-tag") else "#controls .data-tag"
+    sel = "#controls .data-tag"
     away = (5, page.viewport_size["height"] - 5)       # the page's side gutter, nothing to click there
     if not touch:
         page.hover(sel)
@@ -2382,7 +2382,7 @@ HOLIDAY_DATES = [   # (visitor's local time in Puerto Rico, tree logo expected):
 def check_holiday_logo(browser, args, base, fails):
     """Christmas logo (#190): the header shows the mark with a tree from December 1 to January 31 by the visitor's own
     date, and the regular mark the rest of the year. Same link, same name for assistive tech; nothing else changes.
-    In the window the phone header still fits on one line at 390 and 320 px, with the example-bills tag's full label."""
+    In the window the phone header still fits on one line at 390 and 320 px, with the site name (#213)."""
     for when, holiday in HOLIDAY_DATES:
         for width, height in ((1280, 900), (390, 844)):
             errors = []
@@ -2414,18 +2414,20 @@ def check_holiday_logo(browser, args, base, fails):
                         fails.append(f"{tag} [{lang}] a logo drawing is not hidden from assistive tech")
                 page.evaluate("setLang('en')")
                 if holiday and width == 390:
-                    # phones with the example bills loaded: one line, tag full label; at 320 px the mark alone
+                    # phones with the example bills loaded: one line, with the site name and every button inside the screen
                     page.click("[data-action=samples]", timeout=10000)
                     page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
                     for w in (390, 320):
                         page.set_viewport_size({"width": w, "height": height})
-                        for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
+                        for lang in ("en", "es"):
                             page.evaluate(f"setLang('{lang}')")
                             page.wait_for_timeout(100)
                             tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
-                            got = page.evaluate(VISIBLE_TAG_LABEL)
-                            if tall > 60 or got != want or not page.is_visible(".brand .brand-holiday"):
-                                fails.append(f"{tag} [{w} px {lang}] header {tall:.0f} px tall, tag {got!r}, tree logo shown: {page.is_visible('.brand .brand-holiday')}")
+                            name = page.is_visible(".wordmark")
+                            right = page.evaluate("Math.max(...['.brand', '#gear-btn'].map(s => document.querySelector(s).getBoundingClientRect().right))")
+                            overlap = page.evaluate("document.querySelector('.wordmark').getBoundingClientRect().right > document.querySelector('#level-btn').getBoundingClientRect().left")
+                            if tall > 60 or not name or overlap or right > w or not page.is_visible(".brand .brand-holiday"):
+                                fails.append(f"{tag} [{w} px {lang}] header {tall:.0f} px tall, site name shown: {name}, overlapping: {overlap}, right edge {right:.0f}, tree logo shown: {page.is_visible('.brand .brand-holiday')}")
                             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                                 fails.append(f"{tag} [{w} px {lang}] the page scrolls sideways")
                     page.evaluate("setLang('en')")
@@ -2444,6 +2446,119 @@ def check_holiday_logo(browser, args, base, fails):
             fails.append(f"[holiday logo] isHolidaySeason by month is {got}, expected January and December only")
     finally:
         ctx.close()
+
+
+def check_phone_bar(browser, args, base, fails):
+    """Phones (#213): the page tabs sit in a bar at the bottom of the screen and the header keeps the site name. At 390, 360
+    and 320 px, in English and Spanish: one header row (logo and name, Explain, Add bills, gear, in that order) with no data
+    tag; a bar with one item per tab, icon over a name that isn't cut, the current page's icon in the dark circle and
+    marked for assistive tech; tapping an item changes page and leaves the header where it was; a strip under the header
+    only while example bills are loaded, whose link opens the file picker; Settings and Latest changes keep the bar with no
+    item marked (Settings' gear is dark), the review page hides it; the footer clears the bar. At desktop width there is no
+    bar or strip and the tabs stay in the header. Nothing scrolls sideways."""
+    errors = []
+    BAR = """() => {
+      const bar = document.querySelector('#bottom-bar');
+      const shown = !!bar.getClientRects().length;
+      const items = [...bar.querySelectorAll('.bar-tab')].map(a => {
+        const n = a.querySelector('.bar-name'), i = a.querySelector('.bar-ico');
+        return { href: a.getAttribute('href'), name: n.textContent, cut: n.scrollWidth > n.clientWidth + 1,
+                 current: a.getAttribute('aria-current'), fill: getComputedStyle(i).backgroundColor, ico: !!i.querySelector('svg.ico') };
+      });
+      return { shown, top: shown ? bar.getBoundingClientRect().top : null, items };
+    }"""
+    ORDER = """['.brand', '#level-btn', '#controls [data-action=import]', '#gear-btn'].map(s => { const e = document.querySelector(s);
+      return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().left) : null; })"""
+    INK = "rgb(19, 32, 45)"
+    for width in (390, 360, 320, 1280):
+        ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": 844})
+        page.goto(base)
+        page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
+        page.reload()
+        page.click("[data-action=samples]", timeout=10000)
+        page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+        phone = width <= 760
+        tabs = page.evaluate("TAB_ORDER.filter(id => Views[id] && Views[id].tab)")
+        for lang in ("en", "es"):
+            page.evaluate(f"setLang('{lang}')")
+            page.goto(f"{base}#/home")
+            page.wait_for_timeout(250)
+            tag = f"[phone bar {width} px {lang}]"
+            bar = page.evaluate(BAR)
+            strip = page.is_visible("#data-strip")
+            if not phone:
+                if bar["shown"] or strip or not page.is_visible("#tabs") or not page.is_visible("#controls .data-tag"):
+                    fails.append(f"{tag} desktop shows the bar ({bar['shown']}) or the strip ({strip}), or lost its tabs or tag")
+                continue
+            if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60 or not page.is_visible(".wordmark"):
+                fails.append(f"{tag} the header is not one row with the site name")
+            if page.is_visible("#tabs") or page.evaluate("[...document.querySelectorAll('.data-tag')].some(e => e.getClientRects().length)"):
+                fails.append(f"{tag} the header still shows the tabs or a data tag")
+            order = page.evaluate(ORDER)
+            if None in order or order != sorted(order):
+                fails.append(f"{tag} the header is not logo, Explain, Add bills, gear: {order}")
+            names = [page.evaluate(f"t('tab.{i}')") for i in tabs]
+            if not bar["shown"] or [b["href"] for b in bar["items"]] != [f"#/{i}" for i in tabs] or [b["name"] for b in bar["items"]] != names:
+                fails.append(f"{tag} the bar is {bar}, expected {names}")
+            for b in bar["items"]:
+                if b["cut"] or not b["ico"]:
+                    fails.append(f"{tag} the bar's {b['name']!r} is cut off or has no icon")
+                if (b["current"] == "page") != (b["href"] == "#/home") or (b["fill"] == INK) != (b["href"] == "#/home"):
+                    fails.append(f"{tag} the bar marks the wrong page: {b}")
+            # tapping an item changes page; the header doesn't move
+            before = page.evaluate(HEADER_BOXES)
+            page.click("#bottom-bar a[href='#/consumption']")
+            page.wait_for_timeout(250)
+            bar = page.evaluate(BAR)
+            cur = [b["href"] for b in bar["items"] if b["current"] == "page"]
+            if page.evaluate("State.view") != "consumption" or cur != ["#/consumption"]:
+                fails.append(f"{tag} tapping Consumption shows {page.evaluate('State.view')} with {cur} marked")
+            if page.evaluate(HEADER_BOXES) != before:
+                fails.append(f"{tag} the header moved when the page changed")
+            # the strip: example bills only, its link opens the file picker
+            want = {"en": "Example bills Add yours", "es": "Facturas de ejemplo Añade las tuyas"}[lang]
+            got = " ".join(page.inner_text("#data-strip").split()) if strip else None
+            if got != want:
+                fails.append(f"{tag} the examples strip reads {got!r}, expected {want!r}")
+            with page.expect_file_chooser(timeout=3000):
+                page.click("#data-strip [data-action=import]")
+            # the footer clears the bar
+            page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+            page.wait_for_timeout(100)
+            foot = page.evaluate("document.querySelector('#footer').getBoundingClientRect().bottom")
+            if foot > page.evaluate(BAR)["top"] + 0.5:
+                fails.append(f"{tag} the footer ends under the bar ({foot:.0f} > {page.evaluate(BAR)['top']:.0f})")
+            # pages that aren't tabs: Settings and Latest changes keep the bar with nothing marked, the review page has none
+            for view, shown in (("settings", True), ("changes", True), ("import", False)):
+                if view not in page.evaluate("Object.keys(Views)"):
+                    continue
+                page.goto(f"{base}#/{view}")
+                page.wait_for_timeout(250)
+                bar = page.evaluate(BAR)
+                if bar["shown"] != shown or any(b["current"] for b in bar["items"]):
+                    fails.append(f"{tag} on {view} the bar is {'shown' if bar['shown'] else 'hidden'} with {[b['href'] for b in bar['items'] if b['current']]} marked")
+                if view == "settings" and page.evaluate("getComputedStyle(document.querySelector('#gear-btn')).backgroundColor") != INK:
+                    fails.append(f"{tag} the gear is not dark on Settings")
+                if view == "import" and page.is_visible("#data-strip"):
+                    fails.append(f"{tag} the examples strip shows on the review page")
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"{tag} the page scrolls sideways")
+        if phone:
+            # five pages (Costs and Fuel Check, once on master): every name still whole, in both languages
+            page.goto(f"{base}#/home")   # the page checks above end on the review page, which has no bar
+            page.wait_for_timeout(200)
+            page.evaluate("() => { for (const id of ['costs', 'fuel']) if (!Views[id]) registerView(id, { render: () => '' }); }")
+            for lang in ("en", "es"):
+                page.evaluate(f"setLang('{lang}'); UI.renderHeader()")
+                cut = [b["name"] for b in page.evaluate(BAR)["items"] if b["cut"]]
+                if len(page.evaluate(BAR)["items"]) != 5 or cut:
+                    fails.append(f"[phone bar {width} px {lang}] with five pages, names cut off: {cut}")
+            # the person's own bills: no strip
+            page.evaluate("State.source = 'user'; UI.renderHeader()")
+            if page.is_visible("#data-strip"):
+                fails.append(f"[phone bar {width} px] the examples strip shows with the person's own bills")
+        ctx.close()
+    fails += [f"[phone bar] {e}" for e in errors]
 
 
 def check_phone_compact(browser, args, base, fails):
@@ -2645,36 +2760,27 @@ def main():
                             check_page_charts(page, tag, fails, hover_them=size == "desktop", shot=shot)
                         elif shot:
                             page.screenshot(path=shot, full_page=True)
-                    # header: on phones the controls sit under the menu button
-                    # whose data is on screen: exactly one tag visible, on phones beside the menu button with the menu closed
+                    # whose data is on screen: on desktop exactly one tag; on phones no tag, and the examples strip under the header (#213)
                     shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
-                    if shown_tags != 1:
-                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected 1")
-                    # the full label at every width, the count in a tooltip that shows on hover and tap
-                    label = page.evaluate(VISIBLE_TAG_LABEL)
-                    if label != {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]:
-                        fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
-                    if level == "simple":
-                        check_tag_tip(page, f"[{size} {lang}]", fails)
-                    if page.is_visible("#nav-toggle"):
-                        if page.is_visible("#level-btn") or page.is_visible("#defs-btn"):
-                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
-                        if not page.is_visible("#tag-phone .data-tag.is-example"):
-                            fails.append(f"[{size} {lang} {level}] the example-bills tag is hidden with the phone menu closed")
-                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
-                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
-                        page.click("#nav-toggle")
-                        shown_open = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
-                        if shown_open != 1:
-                            fails.append(f"[{size} {lang} {level}] {shown_open} data tags visible with the phone menu open, expected 1")
-                    elif size == "phone":
-                        fails.append(f"[{size} {lang} {level}] no menu button")
-                    # data tag: "Example bills" with an orange ring (a border, no fill), the count on hover
-                    tip = page.text_content(".data-tag.is-example .tag-tip") or ""
-                    if str(len(BILLS)) not in tip:
-                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if shown_tags != (1 if size == "desktop" else 0):
+                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected {1 if size == 'desktop' else 0}")
+                    if size == "desktop":
+                        # the full label, the count in a tooltip that shows on hover and tap
+                        label = page.evaluate(VISIBLE_TAG_LABEL)
+                        if label != {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]:
+                            fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
+                        if level == "simple":
+                            check_tag_tip(page, f"[{size} {lang}]", fails)
+                        # data tag: "Example bills" with an orange ring (a border, no fill), the count on hover
+                        tip = page.text_content(".data-tag.is-example .tag-tip") or ""
+                        if str(len(BILLS)) not in tip:
+                            fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if size == "phone":   # the loop ends on the review page, which has no examples strip
+                        page.goto(f"{base}#/home")
+                        page.wait_for_timeout(200)
+                    ring_of = "#data-strip" if size == "phone" else VISIBLE_TAG
                     ring = page.evaluate("""() => { const d = %s.querySelector('.dot'), c = getComputedStyle(d);
-                        return { border: c.borderTopWidth, fill: c.backgroundColor }; }""" % VISIBLE_TAG)
+                        return { border: c.borderTopWidth, fill: c.backgroundColor }; }""" % (f"document.querySelector('{ring_of}')" if size == "phone" else ring_of))
                     if ring["border"] == "0px" or ring["fill"] not in ("rgba(0, 0, 0, 0)", "transparent"):
                         fails.append(f"[{size} {lang} {level}] the example-bills marker is not a hollow ring ({ring})")
                     if page.locator("#lang-btn, #banner").count():
@@ -2746,23 +2852,27 @@ def main():
                                 fails.append(f"[{size} {lang}] the {name} tooltip stays hidden after the pointer left and came back")
                         page.mouse.move(5, page.viewport_size["height"] - 5)
                     if size == "phone":
-                        wrapped = page.evaluate("[...document.querySelectorAll('.header.is-open .actions .btn')].some(b => b.getBoundingClientRect().height > 48)")
-                        if wrapped:
-                            fails.append(f"[{size} {lang} {level}] a button label wraps in the phone menu")
-                        # no tooltip in the menu, so Esc on a focused round button closes the menu, as on any other control there
-                        page.focus("#level-btn")
-                        page.keyboard.press("Escape")
-                        if page.evaluate("document.querySelector('.header').classList.contains('is-open')"):
-                            fails.append(f"[{size} {lang} {level}] Esc on Explain in the phone menu did not close the menu")
-                            page.keyboard.press("Escape")
-                        page.click("#nav-toggle")   # reopen it for the checks below
-                    # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; on phones the rows sit in the open menu
-                    if size == "desktop":
-                        if not page.is_hidden("#gear-menu"):
-                            fails.append(f"[{size} {lang} {level}] the gear menu is open before the gear is clicked")
-                        page.click("#gear-btn")
-                        if page.is_hidden("#gear-menu") or page.get_attribute("#gear-btn", "aria-expanded") != "true":
-                            fails.append(f"[{size} {lang} {level}] the gear menu did not open")
+                        # phones: one header row, logo and name · Explain · Add bills · gear, each a 44 px circle (#213)
+                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
+                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
+                        if not page.is_visible(".wordmark"):
+                            fails.append(f"[{size} {lang} {level}] the site name is hidden on the phone header")
+                        sizes = page.evaluate("['#level-btn', '#controls [data-action=import]', '#gear-btn'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; })")
+                        if any(w < 44 or h < 44 for w, h in sizes):
+                            fails.append(f"[{size} {lang} {level}] the phone header's buttons are smaller than 44 px: {sizes}")
+                    # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; from the gear on phones too (#213)
+                    if not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] the gear menu is open before the gear is clicked")
+                    page.click("#gear-btn")
+                    if page.is_hidden("#gear-menu") or page.get_attribute("#gear-btn", "aria-expanded") != "true":
+                        fails.append(f"[{size} {lang} {level}] the gear menu did not open")
+                    if size == "phone":
+                        # a sheet across the header's width, every row and the EN | ES switch inside it
+                        box = page.evaluate("""(() => { const m = document.querySelector('#gear-menu').getBoundingClientRect();
+                          const out = [...document.querySelectorAll('#gear-menu .menu-row, #gear-menu .seg')].some(e => e.getBoundingClientRect().right > m.right + 0.5);
+                          return [m.left, m.right, innerWidth, out]; })()""")
+                        if box[0] < 0 or box[1] > box[2] or box[1] - box[0] < box[2] * 0.8 or box[3]:
+                            fails.append(f"[{size} {lang} {level}] the gear menu is not a sheet across the screen with its rows inside ({box})")
                     rows = page.evaluate("[...document.querySelectorAll('#gear-menu .menu-label')].map(e => e.textContent.trim())")
                     if rows != {"en": ["Language", "Word guide", "Settings"], "es": ["Idioma", "Guía de palabras", "Configuración"]}[lang]:
                         fails.append(f"[{size} {lang} {level}] gear menu rows are {rows}")
@@ -2772,32 +2882,31 @@ def main():
                     page.click(f'#gear-menu [data-lang="{flip}"]')
                     if page.evaluate("State.lang") != flip or page.get_attribute("html", "lang") != flip:
                         fails.append(f"[{size} {lang} {level}] the gear menu did not switch to {flip}")
-                    if size == "desktop" and page.is_hidden("#gear-menu"):
+                    if page.is_hidden("#gear-menu"):
                         fails.append(f"[{size} {lang} {level}] the gear menu closed on a language switch")
                     page.click(f'#gear-menu [data-lang="{lang}"]')
                     if page.evaluate("State.lang") != lang:
                         fails.append(f"[{size} {lang} {level}] the gear menu did not switch back to {lang}")
-                    if size == "desktop":
-                        page.keyboard.press("Escape")
-                        if not page.is_hidden("#gear-menu"):
-                            fails.append(f"[{size} {lang} {level}] Esc did not close the gear menu")
-                        page.click("#gear-btn")
-                        page.mouse.click(20, 400)
-                        if not page.is_hidden("#gear-menu"):
-                            fails.append(f"[{size} {lang} {level}] a click outside did not close the gear menu")
-                        page.click("#gear-btn")
+                    page.keyboard.press("Escape")
+                    if not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] Esc did not close the gear menu")
+                    page.click("#gear-btn")
+                    page.mouse.click(5, 400)
+                    if not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] a click outside did not close the gear menu")
+                    page.click("#gear-btn")
                     # Word guide: opens from the menu (which closes), titled "Word guide"; a click inside keeps it, a click outside fades it out, Esc closes it
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] the Word guide did not open")
-                    if size == "desktop" and not page.is_hidden("#gear-menu"):
+                    if not page.is_hidden("#gear-menu"):
                         fails.append(f"[{size} {lang} {level}] the gear menu stayed open behind the Word guide")
                     if page.text_content("#defs-title").strip() != {"en": "Word guide", "es": "Guía de palabras"}[lang]:
                         fails.append(f"[{size} {lang} {level}] the Word guide is titled {page.text_content('#defs-title').strip()!r}")
                     page.click("#defs-panel .def dt >> nth=1")
                     if page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] a click inside closed the Word guide")
-                    page.mouse.click(20, page.viewport_size["height"] - 20)
+                    page.mouse.click(5, page.viewport_size["height"] - 100 if size == "phone" else page.viewport_size["height"] - 20)   # above the phones' bottom bar
                     if page.evaluate("UI._panelOpen"):
                         fails.append(f"[{size} {lang} {level}] a click outside did not close the Word guide")
                     if page.evaluate("!document.querySelector('#defs-panel').classList.contains('is-closing')"):
@@ -2805,8 +2914,8 @@ def main():
                     page.wait_for_timeout(250)
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] the Word guide is still shown after the fade")
-                    # the Word guide closed the phone menu (and the gear menu sits closed on desktop); reopen to reach the row again
-                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    # the gear menu closed behind the Word guide; reopen it to reach the row again
+                    page.click("#gear-btn")
                     page.click("#defs-btn")
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(250)   # it fades out
@@ -2815,7 +2924,7 @@ def main():
                     # Word guide search (#191): a magnifier by the title opens a field under it; the list filters as you type
                     # (term or text, ignoring case and accents), matches are marked, × clears, Esc clears then hides, closing resets it
                     w = f"[{size} {lang} {level}] Word guide search:"
-                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#gear-btn")
                     page.click("#defs-btn")
                     all_rows = page.locator("#defs-list .def").count()
                     if page.is_hidden("#defs-search-btn") or page.is_visible("#defs-q"):
@@ -2882,50 +2991,15 @@ def main():
                     page.wait_for_timeout(250)
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"{w} the third Esc did not close the Word guide")
-                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    page.click("#gear-btn")
                     page.click("#defs-btn")
                     if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
                         fails.append(f"{w} reopening the Word guide did not start with no search")
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(250)
-                    if size == "phone":
-                        page.click("#nav-toggle")
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
-                fails.append(f"[{size}] page scrolls sideways with the header menu open")
-            # Phones: the menu closes on the tab already open, the logo on Home, and Add bills (none of them changes page)
-            if page.is_visible("#nav-toggle"):
-                page.goto(f"{base}#/home")
-                page.wait_for_timeout(200)
-                for what, sel in (("the current tab", "#tabs a.is-active"), ("the logo", ".brand"), ("Add bills", "#controls [data-action=import]")):
-                    if page.get_attribute("#nav-toggle", "aria-expanded") != "true":
-                        page.click("#nav-toggle")
-                    if what == "Add bills":
-                        with page.expect_file_chooser():
-                            page.click(sel)
-                    else:
-                        page.click(sel)
-                    page.wait_for_timeout(100)
-                    if page.get_attribute("#nav-toggle", "aria-expanded") != "false" or page.is_visible("#tabs"):
-                        fails.append(f"[{size}] the phone menu stays open after tapping {what}")
-                    elif not page.evaluate("document.activeElement && document.activeElement.id === 'nav-toggle'"):
-                        fails.append(f"[{size}] focus is not on the menu button after tapping {what}")
-                # Small phones: the full label still fits beside the menu button, with the logo mark alone (no wordmark)
-                page.set_viewport_size({"width": 320, "height": height})
-                for lang, want in (("en", "Example bills"), ("es", "Facturas de ejemplo")):
-                    page.evaluate(f"setLang('{lang}')")
-                    page.wait_for_timeout(100)
-                    tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
-                    label = page.evaluate(VISIBLE_TAG_LABEL)
-                    if tall > 60 or label != want or page.is_visible(".wordmark"):
-                        fails.append(f"[320 px {lang}] header {tall:.0f} px tall, tag {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
-                    check_tag_tip(page, f"[320 px {lang}]", fails)
-                page.evaluate("setLang('en')")
-                page.set_viewport_size({"width": width, "height": height})
-                page.set_viewport_size({"width": 420, "height": height})
-                if not page.is_visible(".wordmark"):
-                    fails.append(f"[{size}] the wordmark is hidden at 420 px (only 400 px and narrower drop it)")
-                page.set_viewport_size({"width": width, "height": height})
+                fails.append(f"[{size}] page scrolls sideways after the header checks")
             # Settings has the same Explain button, and its Language control follows the gear menu
             if "settings" in registered:
                 page.goto(f"{base}#/settings")
@@ -3018,13 +3092,14 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
-        # A touch screen (no hover): tapping the data tag shows the count; a tap elsewhere or Esc hides it.
+        # A touch screen (no hover): tapping the data tag shows the count; a tap elsewhere or Esc hides it. A tablet, since
+        # phones show no tag (#213).
         errors = []
-        ctx, page = open_page(browser, args, errors, viewport={"width": 360, "height": 740}, has_touch=True, is_mobile=True)
+        ctx, page = open_page(browser, args, errors, viewport={"width": 820, "height": 1180}, has_touch=True, is_mobile=True)
         load_samples(page, base)
         page.goto(f"{base}#/home")
         page.wait_for_timeout(300)
-        check_tag_tip(page, "[touch 360 px]", fails, touch=True)
+        check_tag_tip(page, "[touch 820 px]", fails, touch=True)
         fails += [f"[touch] {e}" for e in errors]
         ctx.close()
         # One bill: Readings speaks of "your only bill" in one sentence, never "1 bills", and the latest-bill line
@@ -3116,6 +3191,7 @@ def main():
         check_blocked_boot(browser, args, base, fails)
         check_plus_zoom(browser, args, base, fails)
         check_phone_compact(browser, args, base, fails)
+        check_phone_bar(browser, args, base, fails)
         check_holiday_logo(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
