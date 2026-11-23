@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.13.1', date: '2026-11-23',
+      lines: [
+        { tag: 'fixed', en: 'A bill already on the review page isn\'t listed again when you pick its PDF a second time, and a message says so.', es: 'Una factura que ya está en la página de revisión no se repite cuando escoges su PDF otra vez, y un mensaje te lo dice.' }
+      ]
+    },
+    {
       version: '0.13.0', date: '2026-11-22',
       lines: [
         { tag: 'new', en: 'At the top of **Latest changes**, four cards: when the app was last updated, and how many new things, improvements and fixes came out in the last days listed below.', es: 'Arriba en **Últimos cambios**, cuatro tarjetas: cuándo se actualizó la aplicación por última vez y cuántas novedades, mejoras y arreglos salieron en los últimos días de la lista.' },

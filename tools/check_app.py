@@ -75,6 +75,7 @@ import http.server
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -462,6 +463,55 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # The same PDF picked again while it waits here is dropped, and the toast says so (#166): alone, twice in one
+    # pick, after a fix on its card (the fix stays), and in Spanish. The title and Add count the bill once.
+    copy_path = pathlib.Path(pdf_path).with_name("copy-" + pathlib.Path(pdf_path).name)
+    shutil.copy(pdf_path, copy_path)
+    def repick(paths, want, label):
+        page.evaluate("document.getElementById('toast').textContent = ''")
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("main [data-action=import]")
+        with page.expect_file_chooser() as fc:
+            page.click("main [data-action=import]")
+        fc.value.set_files([str(x) for x in paths])
+        page.wait_for_function("document.getElementById('toast').textContent.trim() !== '' && State.view === 'import'", timeout=20000)
+        page.wait_for_timeout(200)
+        cards, toast = page.locator(".imp-card").count(), page.inner_text("#toast")
+        title, add = page.inner_text("main h2.settings-title"), page.inner_text("[data-action=save]")
+        if cards != 1 or toast.strip() != want or title.strip() not in ("Check this bill before adding it", "Revisa esta factura antes de añadirla") or not re.search(r"\b1\b", add):
+            fails.append(f"{tag} same PDF again ({label}): {cards} cards, title {title!r}, button {add!r}, toast {toast!r}")
+    repick([pdf_path], "You are already reviewing this bill.", "alone")
+    repick([pdf_path, copy_path], "You are already reviewing these bills.", "twice in one pick")
+    page.fill("[data-f='charges.customer.amount']", "7.00")
+    page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
+    repick([pdf_path], "You are already reviewing this bill.", "after a fix")
+    fixed = page.input_value("[data-f='charges.customer.amount']")
+    if fixed not in ("7.00", "7", "7.0"):
+        fails.append(f"{tag} the fix on the card was lost when the same PDF was picked again: {fixed!r}")
+    # A new bill next to one already here: 2 cards, and the toast names only the repeat
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    page.evaluate("document.getElementById('toast').textContent = ''")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files([str(pdf_path), str(ROOT / "samples" / "pdf" / "2025-01.pdf")])
+    page.wait_for_function("document.getElementById('toast').textContent.trim() !== '' && State.view === 'import'", timeout=20000)
+    page.wait_for_timeout(200)
+    if page.locator(".imp-card").count() != 2 or page.inner_text("#toast").strip() != "This bill is already on this page." or "2" not in page.inner_text("[data-action=save]"):
+        fails.append(f"{tag} a new PDF next to a repeat: {page.locator('.imp-card').count()} cards, button {page.inner_text('[data-action=save]')!r}, toast {page.inner_text('#toast')!r}")
+    page.locator(".imp-card").nth(1).locator("[data-remove]").click()
+    page.wait_for_timeout(200)
+    if page.locator(".imp-card").count() != 1:
+        fails.append(f"{tag} removing the second card left {page.locator('.imp-card').count()} cards")
+    page.evaluate("setLang('es')")
+    repick([pdf_path], "Ya estás revisando esta factura.", "Spanish")
+    if shots:
+        page.screenshot(path=str(shots / f"import-repeat-es-{tag.strip('[]').split()[0]}.png"))
+    page.evaluate("setLang('en')")
+    repick([copy_path], "You are already reviewing this bill.", "a copy under another name")
+    if shots:
+        page.screenshot(path=str(shots / f"import-repeat-en-{tag.strip('[]').split()[0]}.png"))
+    copy_path.unlink()
     # The bar stays in view at the bottom while the page is scrolled to its top
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(100)
