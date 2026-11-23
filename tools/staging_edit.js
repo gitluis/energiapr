@@ -2,8 +2,9 @@
  * Added to each staging copy at deploy time by tools/make_staging_site.py (inlined after the bar's buttons); never part of the
  * app, so production never has it. Layout and chart settings: #210.
  *
- * Edit on → hovering outlines text; a click edits it in place (links and buttons don't act while Edit is on); Enter or a click
- * elsewhere keeps it, Esc undoes it. Alt-click, or a long press on a phone, adds a note to any element.
+ * Edit on → hovering outlines text; a click edits it in place (links and buttons don't act while Edit is on); Enter, Keep or a
+ * click elsewhere keeps it, Esc or Undo undoes it (Keep, Undo and Add a note sit just under the text being edited). Alt-click,
+ * or a long press on a phone, adds a note to any element.
  * Each text edit is matched to its English or Spanish entry in the app's text files (I18N.dict, the language on screen):
  * {name} values in the entry come back as {name} in the new text, **bold** comes back as **bold**. Text that matches no
  * entry (bill data, numbers) is kept too, marked as having no entry.
@@ -24,7 +25,7 @@
 
   function $(id) { return document.getElementById(id); }
   function norm(s) { return String(s).replace(/[\s ]+/g, ' ').trim(); }
-  function inBar(el) { return !!(el && el.closest && el.closest('#staging-bar, #se-pop')); }
+  function inBar(el) { return !!(el && el.closest && el.closest('#staging-bar, #se-pop, #se-strip')); }
   function lang() { try { return State.lang; } catch (e) { return document.documentElement.lang || 'en'; } }
   function page() { return location.hash || '#/'; }
 
@@ -100,11 +101,31 @@
     el.classList.add('se-editing');
     el.focus();
     try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+    strip(el);
   }
+  /* Keep, Undo and Add a note, just under the text being edited (a phone has no Enter or Esc to hand). */
+  function strip(el) {
+    var phone = window.matchMedia && matchMedia('(max-width: 760px)').matches;
+    var b = document.createElement('div'), r = el.getBoundingClientRect();
+    b.id = 'se-strip';
+    b.innerHTML = '<button type="button" id="se-keep">' + (phone ? 'Keep' : 'Keep · Enter') + '</button>' +
+                  '<button type="button" id="se-undo">' + (phone ? 'Undo' : 'Undo · Esc') + '</button>' +
+                  '<button type="button" id="se-addnote">Add a note</button>';
+    b.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    b.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 300)) + 'px';
+    document.body.appendChild(b);
+    // mousedown would move the caret out of the text before the click: keep it where it is.
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    $('se-keep').onclick = function () { finish(true); };
+    $('se-undo').onclick = function () { finish(false); };
+    $('se-addnote').onclick = function () { var t = current && current.el; finish(true); if (t) openNote(t); };
+  }
+  function unstrip() { var b = $('se-strip'); if (b) b.remove(); }
   function finish(keep) {
     if (!current) return;
     var c = current, el = c.el;
     current = null;
+    unstrip();
     el.removeAttribute('contenteditable');
     el.classList.remove('se-editing');
     var after = marked(el);
@@ -177,6 +198,9 @@
       out.push('');
     }
     if (!data.edits.length && !data.notes.length) out.push('_No edits or notes._', '');
+    // The site can be in English or Spanish while you edit, and each edit goes to the language on screen.
+    out.push('**Before applying:** check each edit\u2019s Language. If an English (EN) edit looks meant for the Spanish text, ' +
+             'or a Spanish (ES) edit for the English, don\u2019t apply it: flag it in a reply here.');
     return out.join('\n');
   }
   function copy() {
@@ -196,10 +220,9 @@
   function paint() {
     var n = data.edits.length + data.notes.length, btn = $('se-toggle');
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.textContent = on ? 'Editing' : 'Edit';
-    $('se-count').textContent = n === 1 ? '1 change' : n + ' changes';
-    $('se-tools').hidden = !on && n === 0;
-    $('se-hint').hidden = !on;
+    $('se-count').textContent = n === 0 ? 'No changes yet' : n === 1 ? '1 change' : n + ' changes';
+    $('se-tools').hidden = !on;
+    $('se-copy').disabled = $('se-clear').disabled = n === 0;
     document.body.classList.toggle('se-on', on);
   }
   function toggle() {
@@ -263,7 +286,10 @@
       '#se-pop label{font-weight:700}' +
       '#se-pop textarea{font:13px/1.4 ui-monospace,monospace;padding:8px;border:0;border-radius:8px;resize:vertical}' +
       '#se-pop .se-row{display:flex;gap:8px}' +
-      '#se-pop button{height:36px;padding:0 14px;border:0;border-radius:8px;font:inherit;font-weight:700;background:#FFFFFF;color:#13202D}';
+      '#se-pop button{height:36px;padding:0 14px;border:0;border-radius:8px;font:inherit;font-weight:700;background:#FFFFFF;color:#13202D}' +
+      '#se-strip{position:absolute;z-index:2147483646;display:flex;flex-wrap:wrap;gap:6px;font:13px/1.2 system-ui,sans-serif}' +
+      '#se-strip button{height:32px;padding:0 12px;border:1px solid #C3CDD6;border-radius:8px;font:inherit;font-weight:700;background:#FFFFFF;color:#13202D;cursor:pointer}' +
+      '#se-strip #se-keep{background:#1F5C9E;border-color:#1F5C9E;color:#FFFFFF}';
     document.head.appendChild(css);
     paint();
   }

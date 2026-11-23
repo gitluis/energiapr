@@ -1,12 +1,15 @@
 # Staging (#183): dev.mienergiapr.com, behind Cloudflare Access. Every open pull request that changes the app has a folder per
-# commit for its last 2 commits that changed the app (After and Before), dev.mienergiapr.com/pr-<N>/<commit>/, holding that commit's app files
-# (the same files production would get, tools/collect_app_files.sh). tools/make_staging_site.py adds, at deploy time only, a
-# bar with a PR dropdown and a Commit dropdown that switch the whole page, and the commit (data-commit) for the footer's
-# "Staging · Showing PR #N · commit abc1234", and Edit mode (tools/staging_edit.js) to edit text and leave notes. dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens its latest commit.
+# commit for its last 2 commits that changed the app (Current and Previous), dev.mienergiapr.com/pr-<N>/<commit>/, holding that commit's app files
+# (the same files production would get, tools/collect_app_files.sh), and a copy of master as production has it,
+# dev.mienergiapr.com/pr-<N>/live/ (Live). tools/make_staging_site.py adds, at deploy time only, a bar with a PR dropdown and
+# Live | Previous | Current buttons that switch the whole page, the commit (data-commit) for the footer's
+# "Staging · Showing PR #N · commit abc1234" (on Live, data-live: "Staging · Showing Live · commit abc1234"), and Edit mode
+# (tools/staging_edit.js) to edit text and leave notes. dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens its current commit.
 # The whole site is rebuilt and deployed in one go: on a push that changes app files, and whenever the list changes (a pull
 # request opened, closed or merged, reopened, retitled, or moved between draft and ready). A push that changes no app files
-# deploys nothing; a closed pull request's folder is gone on the next deploy. Nothing from master goes here: a merge is a
-# production release (deploy-production.yml). Every response carries a header that keeps search engines out.
+# deploys nothing; a closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for
+# comparing, rebuilt with the rest: a merge closes its pull request, which rebuilds the site, so Live follows master. A merge is
+# still a production release (deploy-production.yml). Every response carries a header that keeps search engines out.
 # Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
 name: Deploy to Staging
 
@@ -66,10 +69,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          KEEP: 2   # commits per pull request in the Commit dropdown: After (latest) and Before
+          KEEP: 2   # commits per pull request: Current (latest) and Previous
+          MASTER: ${{ github.event.repository.default_branch }}
         run: |
           mkdir -p _site src
           echo '[]' > prs.json
+          # Live: master's app files, copied into each pull request's folder by make_staging_site.py.
+          live_sha=$(gh api "repos/$REPO/commits/$MASTER" --jq .sha)
+          live_msg=$(gh api "repos/$REPO/commits/$live_sha" --jq '.commit.message | split("\n")[0]')
+          mkdir -p src/live
+          gh api "repos/$REPO/tarball/$live_sha" | tar -xz -C src/live --strip-components=1
+          (cd src/live && bash ../../ci/tools/collect_app_files.sh ../../_live > /dev/null)
           for n in $(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number'); do
             gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -Eq "$APP_FILES" || continue
             pr=$(gh api "repos/$REPO/pulls/$n" --jq '{number, title, draft, updated: .updated_at}')
@@ -90,7 +100,7 @@ jobs:
             jq --argjson pr "$pr" --slurpfile c commits.json '. + [$pr + {commits: $c[0]}]' prs.json > prs.tmp && mv prs.tmp prs.json
           done
           jq -c '.[] | {number, title, draft, commits: [.commits[].sha[0:7]]}' prs.json
-          python3 ci/tools/make_staging_site.py _site < prs.json
+          python3 ci/tools/make_staging_site.py _site --live _live --live-sha "$live_sha" --live-message "$live_msg" < prs.json
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
       - name: Deploy to Cloudflare Pages
         if: steps.changed.outputs.deploy == 'true'

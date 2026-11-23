@@ -3,9 +3,12 @@
 checkout, and Edit mode (tools/staging_edit.js).
 
 Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files.sh into pr-999/<commit>/, then
-make_staging_site.py), serves it locally and checks: the bar, the footer label, the start page; in Edit mode, a text edit
+make_staging_site.py --live), serves it locally and checks: the bar (Live | Previous | Current, the page kept, a pull request
+with one commit, Live with no Edit and its own footer label, no Production link, its rows at desktop and phone widths, the PR
+list showing numbers only on a phone), the footer label, the start page; in Edit mode, a text edit
 matched to its English and its Spanish entry, an entry with {name} values and **bold**, text with no entry, a note, links not
-acting, the copied comment, Esc, Clear; and that a production copy (--release) has none of it. No network: the app's CDN
+acting, the copied comment and its closing check, Esc and Undo, the count, Clear; and that a production copy (--release) has
+none of it. No network: the app's CDN
 scripts aren't needed for these checks and are refused.
 
   python3 tools/check_staging_site.py [--chrome PATH]
@@ -15,6 +18,7 @@ import functools
 import http.server
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,7 +27,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-A, B = "a" * 40, "b" * 40
+A, B, C = "a" * 40, "b" * 40, "c" * 40   # Current, Previous, and master (Live)
 failures = []
 
 
@@ -38,13 +42,20 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 def build(site):
-    for sha in (A, B):
-        subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(site / "pr-999" / sha[:7])],
+    live = site.parent / "live-src"
+    for folder in (site / ("pr-999/" + A[:7]), site / ("pr-999/" + B[:7]), site / ("pr-998/" + A[:7]), live):
+        subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(folder)],
                        cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        # As on master and on a commit from before the PR number was set: no number, so the deploy writes the PR's own.
+        index = folder / "index.html"
+        index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
     prs = [{"number": 999, "title": "Check | the bar", "draft": False, "updated": "2026-11-23T12:00:00Z",
             "commits": [{"sha": A, "message": "After", "date": "2026-11-23T12:00:00Z"},
-                        {"sha": B, "message": "Before", "date": "2026-11-22T12:00:00Z"}]}]
-    subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site)], input=json.dumps(prs),
+                        {"sha": B, "message": "Before", "date": "2026-11-22T12:00:00Z"}]},
+           {"number": 998, "title": "One commit", "draft": True, "updated": "2026-11-21T12:00:00Z",
+            "commits": [{"sha": A, "message": "Only", "date": "2026-11-21T12:00:00Z"}]}]
+    subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site), "--live", str(live),
+                    "--live-sha", C, "--live-message", "v9.9.9: What production has"], input=json.dumps(prs),
                    text=True, check=True, stdout=subprocess.DEVNULL)
 
 
@@ -66,9 +77,15 @@ def check_production(tmp):
 
 def editing(page):
     """Edit mode on the PR copy, in English then in Spanish."""
+    if page.is_visible("#se-tools"):
+        bad("the Edit row shows while Edit is off")
     page.click("#se-toggle")
     if page.get_attribute("#se-toggle", "aria-pressed") != "true" or page.is_hidden("#se-hint"):
         bad("Edit doesn't switch on, or its hint doesn't show")
+    if page.text_content("#se-toggle").strip() != "Edit":
+        bad(f"Edit on reads {page.text_content('#se-toggle')!r}: its label should stay 'Edit' (its colour shows it's on)")
+    if page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy") or not page.is_disabled("#se-clear"):
+        bad("with no changes, the count isn't 'No changes yet' or Copy changes and Clear aren't greyed out")
 
     # A fixed English text: tag the first leaf in the app whose text is exactly one entry.
     key = page.evaluate("""() => {
@@ -99,6 +116,16 @@ def editing(page):
     page.keyboard.press("Escape")
     if page.text_content("[data-check=en]") != "Checked text" or len(page.evaluate("StagingEdit.data().edits")) != 1:
         bad("Esc doesn't undo an edit")
+
+    # Undo, under the text being edited, does the same; Keep and Add a note sit next to it.
+    page.click("[data-check=en]")
+    page.keyboard.press("Control+A")
+    page.keyboard.type("Not kept either")
+    if not (page.is_visible("#se-keep") and page.is_visible("#se-addnote")):
+        bad("Keep and Add a note don't show under the text being edited")
+    page.click("#se-undo")
+    if page.text_content("[data-check=en]") != "Checked text" or page.is_visible("#se-undo"):
+        bad("Undo doesn't undo an edit, or stays on screen")
 
     # An entry with {name} values and **bold**: the new text comes back as an entry.
     page.evaluate("""() => {
@@ -179,7 +206,7 @@ def editing(page):
     md = page.evaluate("StagingEdit.markdown()")
     for want in ("### Staging edits · PR #999 · commit `aaaaaaa`", "| `" + key + "` | EN | ", "Checked text",
                  "Hi {name}, **you** own {n} bills", "**Text with no entry** (1", "**Notes** (1)", "Shorter, please",
-                 "| ES |" if key_es else "**Text**"):
+                 "| ES |" if key_es else "**Text**", "**Before applying:** check each edit\u2019s Language."):
         if want not in md:
             bad(f"the copied comment has no {want!r}")
     if page.text_content("#se-count") != "5 changes":
@@ -190,14 +217,64 @@ def editing(page):
     page.wait_for_function("State.loaded")
     if len(page.evaluate("StagingEdit.data().edits")) != 4:
         bad("edits aren't kept across a reload")
-    if page.is_hidden("#se-tools"):
-        bad("Copy changes and Clear are hidden while there are changes")
+    page.click("#se-toggle")
+    if page.is_hidden("#se-tools") or page.is_disabled("#se-copy"):
+        bad("Copy changes isn't there while Edit is on and there are changes")
     page.click("#se-clear")
     d = page.evaluate("StagingEdit.data()")
-    if d["edits"] or d["notes"] or not page.is_hidden("#se-tools"):
+    if d["edits"] or d["notes"] or page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy"):
         bad("Clear doesn't empty the list")
+    page.click("#se-toggle")
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
         bad("Edit mode wrote to the app's saved data (localStorage)")
+
+
+def commit_bar(page, here):
+    """Live | Previous | Current: links, oldest first, labels only, the one shown marked, the page kept; no dropdown, no Show
+    after, no Production."""
+    names = page.evaluate("[...document.querySelectorAll('#staging-bar .sb-commit')].map(a => a.className + '|' + (a.getAttribute('aria-current') || '') + '|' + a.textContent)")
+    want = [f"sb-commit sb-{w.lower()}|{'true' if w.lower() == here else ''}|{w}" for w in ("Live", "Previous", "Current")]
+    if names != want:
+        bad(f"on {here}, the commit buttons are {names}, expected {want}")
+    for cls, path in ((".sb-live", "/pr-999/live/"), (".sb-previous", "/pr-999/bbbbbbb/"), (".sb-current", "/pr-999/aaaaaaa/")):
+        if not page.evaluate(f"document.querySelector('{cls}').getAttribute('href') === '{path}' + location.hash"):
+            bad(f"{cls} doesn't go to {path} keeping the page you're on")
+    if "master, commit ccccccc" not in (page.get_attribute(".sb-live", "title") or ""):
+        bad(f"Live's tooltip doesn't name master's commit: {page.get_attribute('.sb-live', 'title')!r}")
+    for gone in ("#staging-commit", "#staging-latest", ".sb-prod", ".sb-old", ".sb-sha"):
+        if page.query_selector(gone):
+            bad(f"the bar still has {gone}")
+    if "Production" in page.text_content("#staging-bar"):
+        bad("the bar still has a Production link")
+
+
+def boxes(page):
+    return page.evaluate("""() => Object.fromEntries([['tag', '.sb-tag'], ['pr', '#staging-pr'], ['live', '.sb-live'],
+        ['previous', '.sb-previous'], ['current', '.sb-current'], ['edit', '#se-toggle']].map(([k, s]) => { const r = document.querySelector(s).getBoundingClientRect();
+        return [k, { top: Math.round(r.top + r.height / 2), left: r.left, right: r.right, h: r.height }]; }))""")
+
+
+def desktop_rows(page):
+    b = boxes(page)
+    if len({b[k]["top"] for k in b}) != 1:
+        bad(f"on desktop the bar isn't one row: {b}")
+    if not b["live"]["right"] <= b["previous"]["left"] < b["previous"]["right"] <= b["current"]["left"] < b["edit"]["left"]:
+        bad("on desktop the order isn't Live, Previous, Current, then Edit at the right")
+
+
+def phone_rows(page, width):
+    b = boxes(page)
+    if not b["tag"]["top"] == b["pr"]["top"] == b["edit"]["top"]:
+        bad(f"at {width} px the STAGING badge, the PR list and Edit aren't on one row")
+    if not (b["live"]["top"] == b["previous"]["top"] == b["current"]["top"] > b["pr"]["top"]):
+        bad(f"at {width} px Live, Previous and Current aren't side by side under the PR list")
+    if min(b[k]["h"] for k in ("pr", "live", "previous", "current", "edit")) < 44:
+        bad(f"at {width} px a control is under 44 px tall")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        bad(f"at {width} px the page scrolls sideways")
+    shown = page.evaluate("[...document.querySelectorAll('#staging-pr option')].map(o => o.textContent)")
+    if shown != ["#999", "#998"] or page.get_attribute("#staging-pr", "title") != "#999 · Check | the bar":
+        bad(f"at {width} px the PR list shows {shown} with the tooltip {page.get_attribute('#staging-pr', 'title')!r}")
 
 
 def main():
@@ -221,10 +298,12 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
 
             page.goto(base + "/")
-            if page.query_selector("#se-toggle"):
-                bad("the start page has Edit mode")
-            if page.locator(".card").count() != 1:
-                bad("the start page doesn't show one card")
+            if page.query_selector("#se-toggle") or page.query_selector(".sb-commits") or page.query_selector(".sb-live"):
+                bad("the start page has Edit mode or commit buttons")
+            if page.locator(".card").count() != 2:
+                bad("the start page doesn't show one card per pull request")
+            if "one tap away in the bar" not in page.text_content("main"):
+                bad("the start page still points to a Commit list")
 
             page.goto(base + "/pr-999/aaaaaaa/#/home")
             page.wait_for_function("State.loaded")
@@ -232,14 +311,45 @@ def main():
             label = page.text_content("#footer")
             if "Staging · Showing PR #999 · commit aaaaaaa" not in label:
                 bad(f"the footer reads {label!r}")
-            if page.get_attribute("#staging-commit", "disabled") is not None or page.is_visible("#staging-latest"):
-                bad("After is not the commit shown, or Show after shows on After")
+            commit_bar(page, "current")
+            desktop_rows(page)
             editing(page)
 
-            page.goto(base + "/pr-999/bbbbbbb/#/home")
+            page.goto(base + "/pr-999/bbbbbbb/#/consumption")
             page.wait_for_function("State.loaded")
-            if not page.is_visible("#staging-latest"):
-                bad("Before has no Show after")
+            commit_bar(page, "previous")
+
+            # Live: master, with the bar for the pull request you came from, no Edit, and its own footer label.
+            page.goto(base + "/pr-999/live/#/consumption")
+            page.wait_for_function("State.loaded")
+            page.evaluate("setLang('en')")
+            commit_bar(page, "live")
+            if page.query_selector("#se-toggle") or page.query_selector("#se-tools") or page.evaluate("typeof StagingEdit") != "undefined":
+                bad("Live has Edit mode")
+            label = page.text_content("#footer")
+            if "Staging · Showing Live · commit ccccccc" not in label:
+                bad(f"Live's footer reads {label!r}")
+            if page.get_attribute("html", "data-pr"):
+                bad("Live's copy carries a PR number")
+
+            page.goto(base + "/pr-998/aaaaaaa/#/home")
+            page.wait_for_function("State.loaded")
+            if page.query_selector(".sb-previous") or not page.query_selector(".sb-current[aria-current]") or not page.query_selector(".sb-live"):
+                bad("a pull request with one commit shows Previous, or not Live | Current")
+            page.goto(base + "/pr-998/live/#/home")
+            page.wait_for_function("State.loaded")
+            if not page.query_selector(".sb-live[aria-current]"):
+                bad("a pull request with one commit has no Live of its own")
+
+            for width in (390, 360):
+                phone = browser.new_context(viewport={"width": width, "height": 844})
+                phone.route("https://**/*", lambda r: r.abort())
+                pp = phone.new_page()
+                pp.on("pageerror", lambda e: errors.append(str(e)))
+                pp.goto(base + "/pr-999/aaaaaaa/#/home")
+                pp.wait_for_function("State.loaded")
+                phone_rows(pp, width)
+                phone.close()
             browser.close()
         httpd.shutdown()
         for e in errors:
