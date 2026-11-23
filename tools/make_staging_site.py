@@ -167,7 +167,7 @@ h1{{margin:0;font-size:28px}}
 <p class="muted">Pick one in the bar above, or below. Each opens at its latest commit (After); the commit before it (Before) is in the Commit list.</p>
 </div>
 {body}
-<p class="muted" style="font-size:13px">Only pull requests that change the app are listed. Saved data is shared across them: use Erase data to start clean.</p>
+<p class="muted" style="font-size:13px">Only pull requests that change the app are listed. Saved data carries over between them.</p>
 </main>
 <script>
 document.querySelectorAll('[data-when]').forEach(function (el) {{
