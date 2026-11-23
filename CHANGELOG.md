@@ -12,6 +12,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-11-23 · #220
+
+### Fixed
+- **Staging deploys are no longer cancelled by runs that deploy nothing** (`.github/workflows/deploy-staging.yml`; #219): `concurrency` moved from the whole workflow to the deploy job. A new `changed` job decides whether the event changes the site (`DEPLOY_STAGING`, a title edit, a push that changes app files), and only when it does does the `staging` job run and take the `staging` slot, where a newer deploy still replaces an older one. Before, a description edit or a push with no app change cancelled a deploy in progress and then deployed nothing.
+
+---
+
 ## [0.13.2] — 2026-11-23
 
 ### Footer

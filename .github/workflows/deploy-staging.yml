@@ -25,19 +25,16 @@ permissions:
 env:
   APP_FILES: '^(index\.html|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
 
-concurrency:
-  group: staging
-  cancel-in-progress: true
-
 jobs:
-  staging:
+  # Does this event change the site? A run that won't deploy stays out of the staging slot below, so it never cancels a deploy
+  # (#219): only the deploy job holds it.
+  changed:
     if: >-
       vars.DEPLOY_STAGING == 'true' && (github.event_name == 'workflow_dispatch' ||
       github.event.action != 'edited' || github.event.changes.title)
     runs-on: ubuntu-latest
-    environment:
-      name: staging
-      url: ${{ github.event.pull_request.number && github.event.pull_request.state == 'open' && format('https://dev.mienergiapr.com/pr-{0}/', github.event.pull_request.number) || 'https://dev.mienergiapr.com' }}
+    outputs:
+      deploy: ${{ steps.changed.outputs.deploy }}
     steps:
       - name: Does this push change app files?
         id: changed
@@ -57,15 +54,26 @@ jobs:
           fi
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           echo "Deploy: $deploy"
+
+  # Every deploy rebuilds the whole site, so a newer one may replace an older one.
+  staging:
+    needs: changed
+    if: needs.changed.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: staging
+      cancel-in-progress: true
+    environment:
+      name: staging
+      url: ${{ github.event.pull_request.number && github.event.pull_request.state == 'open' && format('https://dev.mienergiapr.com/pr-{0}/', github.event.pull_request.number) || 'https://dev.mienergiapr.com' }}
+    steps:
       # The tools come from master, so a branch from before #183 can still be shown.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.changed.outputs.deploy == 'true'
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: ci
           sparse-checkout: tools
       - name: Build the site from every open pull request that changes the app
-        if: steps.changed.outputs.deploy == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -103,7 +111,6 @@ jobs:
           python3 ci/tools/make_staging_site.py _site --live _live --live-sha "$live_sha" --live-message "$live_msg" < prs.json
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
       - name: Deploy to Cloudflare Pages
-        if: steps.changed.outputs.deploy == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
