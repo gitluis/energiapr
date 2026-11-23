@@ -19,6 +19,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.13.1] — 2026-11-23
+
+### Review page
+- **The same PDF picked again is no longer listed twice** (`js/views-import.js`, `ImportView.add` and new `ImportView.repeatKey`, `js/i18n/import.js`; #166): a PDF whose bill is already on the review page (same period, account number as read and content fingerprint, worked out from the figures as read so a fix on the card still matches), or picked twice in one go, is dropped as it is added. Each bill keeps one card, so the title and **Add N bills** count it once, and a fix made on the card stays. A toast says so: "This bill is already on this page." / "Esta factura ya está en esta página." next to new bills, "You are already reviewing this bill." / "Ya estás revisando esta factura." when every PDF was a repeat. Nothing is saved: the key lives only in memory with the card.
+
+### Docs
+- `docs/DESIGN.md` §3.3 (repeats on the review page).
+
+### Technical
+- **Checks** (`tools/check_app.py`, desktop and phone): the same PDF again alone, twice in one pick, under another file name, after a fix on its card (the fix stays) and in Spanish gives one card, a title and button counting 1 and the toast; a new PDF next to a repeat gives two cards and "This bill is already on this page."
+
+---
+
 ## [0.13.0] — 2026-11-22
 
 ### Latest changes
