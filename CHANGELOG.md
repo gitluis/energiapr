@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.13.2] — 2026-11-23
 
 ### Footer
 - **Staging's copy of the live app says so** (`js/core.js` `appLive()` and `appLabel()`, `js/i18n/core.js` `shell.live`, #183): a copy marked `data-live` with its commit (only the staging deploy writes it, for a pull request's **Live**) reads "Staging · Showing Live · commit abc1234" in the footer and Settings → About, in both languages, as staging labels do. Production, a local checkout and a pull request's own copies are unchanged. Latest changes: one behind-the-scenes line.

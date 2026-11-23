@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.13.2', date: '2026-11-23',
       lines: [],
       quiet: { en: 'Behind-the-scenes work: test copies of the live app now say so at the bottom of the page. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la app en vivo ahora lo dicen al final de la página. No cambia nada en pantalla.' }
     },
