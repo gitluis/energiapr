@@ -2034,6 +2034,59 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
 
 
+ICON_LINES = {12: (1.5, 2.0), 14: (2.0,), 16: (1.5,), 20: (1.75,)}   # px (#221); 2 px lines and 14 px only for a plus beside bold letters, checked below
+
+
+def check_icons(page, base, size, fails, registered):
+    """Every icon is drawn at 12, 16 or 20 px with that size's line width (#221), on every page, in both languages,
+    with the gear menu and the Word guide open too."""
+    def bad(msg):
+        fails.append(f"[{size} icons] {msg}")
+    js = """() => [...document.querySelectorAll('svg.ico')].filter(s => s.getClientRects().length).map(s => {
+        const b = s.getBoundingClientRect(), cs = getComputedStyle(s);
+        const where = (s.closest('[class]') && s.parentElement.className) || s.parentElement.tagName;
+        return { w: Math.round(b.width * 100) / 100, h: Math.round(b.height * 100) / 100, sw: parseFloat(cs.strokeWidth), where: String(where).slice(0, 40) };
+    })"""
+    seen = 0
+    for lang in ("en", "es"):
+        page.evaluate(f"setLang('{lang}')")
+        for view in [v for v in ("home", "consumption", "readings", "settings", "changes") if v in registered]:
+            page.goto(f"{base}#/{view}")
+            page.wait_for_timeout(250)
+            states = [None]
+            if size == "desktop":
+                states += ["#gear-btn", "#defs-btn"]
+            else:
+                states += ["#nav-toggle"]
+            for st in states:
+                if st == "#defs-btn":
+                    page.click("#gear-btn")
+                    page.wait_for_timeout(150)
+                    if not page.locator("#defs-btn").count():
+                        continue
+                if st:
+                    page.click(st)
+                    page.wait_for_timeout(200)
+                for ic in page.evaluate(js):
+                    seen += 1
+                    if ic["w"] != ic["h"] or ic["w"] not in ICON_LINES:
+                        bad(f"[{lang} {view}{' ' + st if st else ''}] an icon in {ic['where']!r} is {ic['w']}×{ic['h']} px, not 12, 16 or 20 (14 for a button label's plus)")
+                        continue
+                    if (ic["w"] == 14 or (ic["w"] == 12 and abs(ic["sw"] * ic["w"] / 24 - 2) < .01)) and ic["where"] not in ("btn-label", "btn primary compact", "btn compact primary"):
+                        bad(f"[{lang} {view}] a {ic['w']:g} px icon with a bold line outside a button label: {ic['where']!r}")
+                    line = round(ic["sw"] * ic["w"] / 24, 2)
+                    if not any(abs(line - l) <= 0.01 for l in ICON_LINES[ic["w"]]):
+                        bad(f"[{lang} {view}{' ' + st if st else ''}] a {ic['w']:g} px icon in {ic['where']!r} has a {line} px line, expected {ICON_LINES[ic['w']]}")
+                if st:
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(100)
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(200)
+    if not seen:
+        bad("no icons found to check")
+    page.evaluate("setLang('en')")
+
+
 def check_scorecards(page, base, size, fails):
     """The scorecards above the Latest changes title and the current-version dot (#202), in both languages. Leaves the page on Home in English."""
     import datetime
@@ -2693,9 +2746,9 @@ def main():
                     if "M6 7h12v3.5a6 6 0 0 1-12 0z" not in tab_paths.get("#/consumption", []):
                         fails.append(f"[{size} {lang} {level}] the Consumption tab's icon is not the plug")
                     for href, ds in tab_paths.items():
-                        if any("A6 6 0 1 1 15.5 14.5" in d for d in ds) or bulb_paths & set(ds):
+                        if any("A6 6 0 1 1 15.5 14.5" in d or "A6 6 0 0 0 12 3z" in d for d in ds) or bulb_paths & set(ds):
                             fails.append(f"[{size} {lang} {level}] tab {href} draws a light bulb, which only Explain uses")
-                    if not any("a6.3 6.3" in d for d in bulb_paths):
+                    if not page.evaluate("!!document.querySelector('#level-btn .ico .glass') && !!document.querySelector('#level-btn .ico .ray') && !!document.querySelector('#level-btn .ico .fil')"):
                         fails.append(f"[{size} {lang} {level}] the Explain button lost its bulb")
                     # Explain and Add bills: round icon buttons, Explain first, the names in their labels (#155); Explain reflects the level
                     # (pressed, lit bulb), toggles it, stays white in both states, and switching it moves nothing else in the header
@@ -2970,6 +3023,7 @@ def main():
             if "changes" in registered:
                 check_whats_new(page, base, size, fails)
                 check_scorecards(page, base, size, fails)
+            check_icons(page, base, size, fails, registered)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             if charts:

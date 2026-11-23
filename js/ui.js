@@ -624,35 +624,45 @@ const UI = {
   /* ---------- Components (VISUAL-DESIGN.md §6) ---------- */
   icon(name) {
     const paths = {
+      // Shapes (#221): Tabler Icons (https://tabler.io/icons) unless marked "ours"; ours sit on whole and half units.
+      // Tabler Icons: MIT License, Copyright (c) 2020-2024 Paweł Kuna. Permission is hereby granted, free of charge, to any
+      // person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software
+      // without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute,
+      // sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+      // subject to the following conditions: The above copyright notice and this permission notice shall be included in all
+      // copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+      // EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+      // NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+      // WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+      // OR OTHER DEALINGS IN THE SOFTWARE.
       // tabs
-      'tab-home': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
-      // Consumption: a plug (prongs, body, cord), so the selected tab never looks like the Explain bulb beside it (#200)
-      'tab-consumption': '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v5"/>',
-      'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
-      gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
-      warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
-      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
-      ok: '<circle cx="12" cy="12" r="9"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/>',
-      chevron: '<path d="m6 9 6 6 6-6"/>',
-      plus: '<path d="M12 3v18M3 12h18"/>',
-      menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-      close: '<path d="M6 6l12 12M18 6 6 18"/>',
-      search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
+      'tab-home': '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/>',   // ours
+      'tab-consumption': '<path d="M9 3v4M15 3v4"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v4.5"/>',   // ours
+      'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1"/>',   // ours
+      gear: '<path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
+      warn: '<path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/>',
+      info: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/>',
+      ok: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/>',
+      chevron: '<path d="M6 9l6 6l6 -6"/>',
+      plus: '<path d="M12 4v16M4 12h16"/>',   // ours: ends on whole pixels at 12 px (the bold Add bills plus)
+      menu: '<path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/>',
+      close: '<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>',
+      search: '<path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/>',
       // Word guide: a book with "Aa" (words), not a bulb (the bulb is Explain's)
-      words: '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M8.6 11.5l1.8-5 1.8 5M9.2 9.9h2.4"/><path d="M15.6 11.5V9.3a1.2 1.2 0 1 0-1.2 1.2h1.2"/>',
-      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
+      words: '<path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17z"/><path d="M5 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M8.5 11.5l2-5 2 5M9.3 9.5h2.4"/><path d="M15.5 11.5v-2a1.25 1.25 0 1 0-1.25 1.25h1.25"/>',   // ours
+      globe: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/>',
       // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
-      bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
-      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-      back: '<path d="M15 6l-6 6 6 6"/>',
-      clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',   // Latest changes: Last update (#202)
+      bulb: '<path class="ray" d="M12 1v1.5M4.5 3.5l1 1M19.5 3.5l-1 1M1.5 9.5H3M21 9.5h1.5"/><path class="glass" d="M12 3a6 6 0 0 0-3.5 11c.5.5 1 1 1 2v1h5v-1c0-1 .5-1.5 1-2A6 6 0 0 0 12 3z"/><path class="fil" d="M10.5 12.5l.75-2.5.75 1.5.75-1.5.75 2.5"/><path d="M9.5 19.5h5M10.5 22h3"/>',   // ours
+      arrow: '<path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/>',
+      back: '<path d="M15 6l-6 6l6 6"/>',
+      clock: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>',   // Latest changes: Last update (#202)
       // Latest changes tags (#153, #198): star = New, up arrow = Improved, wrench = Fixed, trash can = Removed.
       // Each shape is centred on the 24-unit box, so it sits in the middle of its tag beside the label.
-      star: '<path d="M12 4.35l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16.85l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
-      up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
-      wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
-      trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
-      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
+      star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/>',
+      up: '<path d="M12 5l0 14"/><path d="M18 11l-6 -6"/><path d="M6 11l6 -6"/>',
+      wrench: '<path d="M17 10h-3v-3l3.5 -3.5a6 6 0 0 0 -8 8l-6 6a2 2 0 0 0 3 3l6 -6a6 6 0 0 0 8 -8l-3.5 3.5"/>',
+      trash: '<path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/>',
+      lock: '<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/>',
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },

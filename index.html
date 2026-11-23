@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.13.2" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -98,7 +98,11 @@ button { font: inherit; color: inherit; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
 .num, .fig { font-variant-numeric: tabular-nums; }
-.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Icons (#221, docs/VISUAL-DESIGN.md §4): drawn on a 24-unit grid at three sizes, each with one line width so lines land on the
+   pixel grid: 12 px (1.5 px line, stroke 3), 16 px (1.5 px, stroke 2.25), 20 px (1.75 px, stroke 2.1). 16 px is the default, for
+   icons in text; 20 px for controls; 12 px for carets. Exceptions sized to bold letters: the plus inside a full-size button's label (14 px, 2 px line) and on the
+   compact Add bills (12 px, 2 px line). */
+.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 .eyebrow { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
@@ -120,7 +124,7 @@ button { font: inherit; color: inherit; }
 /* The link keeps a 44 px hit area; the visible pill inside it is as tall as the logo. */
 .tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 15px; }
 .tab > span { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 9px; border-radius: var(--r-pill); }
-.tab .ico { width: 20px; height: 20px; flex: none; }
+.tab .ico { width: 20px; height: 20px; stroke-width: 2.1; flex: none; }
 .tab:hover > span { background: var(--surface-2); color: var(--ink); }
 .tab.is-active > span { width: 36px; padding: 0; justify-content: center; background: var(--ink); color: var(--on-dark); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; position: relative; }
@@ -140,13 +144,13 @@ button { font: inherit; color: inherit; }
 .data-tag.is-shut .tag-tip { display: none; }   /* hidden with Esc until the tag is left (js/init.js) */
 .btn.compact { min-height: var(--ctl); padding: 0 14px 0 12px; font-size: 14px; gap: 5px; }
 /* The plus fills its box, is as heavy as the bold label, and sits 1 px low to line up with the lowercase letters. */
-.btn.compact .ico, .btn.compact.primary .ico { width: 12px; height: 12px; stroke-width: 4.2; position: relative; top: 1px; }
+.btn.compact .ico, .btn.compact.primary .ico { width: 12px; height: 12px; stroke-width: 4; position: relative; top: 1px; }
 .nav-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .actions { display: inline-flex; align-items: center; gap: 6px; }
 /* Explain: same size as Add bills; white with a grey outline whether off or on. The bulb is an outline when off and lit when on. */
 .btn.explain { background: var(--bg); color: var(--ink-2); border-color: var(--axis); gap: 5px; padding: 0 14px 0 10px; }
 .btn.explain:hover { background: var(--surface-2); color: var(--ink); }
-.btn.explain .ico { width: 17px; height: 17px; stroke-width: 1.8; top: 0; stroke: var(--muted); }
+.btn.explain .ico { width: 16px; height: 16px; stroke-width: 2.25; top: 0; stroke: var(--muted); }
 .btn.explain .ico .glass { fill: var(--bg); }
 .btn.explain .ico .fil { stroke: var(--axis); stroke-width: 1.3; }
 .btn.explain .ico .ray { stroke: transparent; }
@@ -158,8 +162,8 @@ button { font: inherit; color: inherit; }
 .btn.explain[data-lit="true"] .ico .ray { stroke: var(--sun); }
 /* Round icon buttons in the header (#155): Explain (bulb) and Add bills (plus), as wide as they are tall; the name shows in a tooltip on hover and keyboard focus (phones: in the label only) */
 .btn.round { position: relative; width: var(--ctl); min-width: var(--ctl); padding: 0; justify-content: center; gap: 0; }
-.btn.compact.round .ico {   /* beats .btn.compact.primary .ico (Add bills is primary, #154) */ width: 18px; height: 18px; stroke-width: 2.6; top: 0; }
-.btn.explain.round .ico { width: 20px; height: 20px; stroke-width: 1.8; }
+.btn.compact.round .ico {   /* beats .btn.compact.primary .ico (Add bills is primary, #154) */ width: 20px; height: 20px; stroke-width: 2.1; top: 0; }
+.btn.explain.round .ico { width: 20px; height: 20px; stroke-width: 2.1; }
 .btn.round .tag-tip { left: 50%; transform: translateX(-50%); }
 @media (hover: hover) { .btn.round:hover .tag-tip { display: block; } }
 .btn.round:focus-visible .tag-tip { display: block; }
@@ -169,7 +173,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--ink-2);
   cursor: pointer; text-decoration: none; font-weight: 800; font-size: 16px;
 }
-.icon-btn .ico { width: 20px; height: 20px; }
+.icon-btn .ico { width: 20px; height: 20px; stroke-width: 2.1; }
 .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
 .icon-btn[aria-expanded="true"], .icon-btn[aria-pressed="true"], .icon-btn.is-pressed { background: var(--ink); color: var(--on-dark); }
 .icon-btn.soft { background: var(--surface-2); }
@@ -186,7 +190,8 @@ button { font: inherit; color: inherit; }
 /* Gear menu: Language, Word guide, Settings (VISUAL-DESIGN.md §4) */
 .gear-wrap { position: relative; display: inline-flex; }
 .gear-btn { gap: 1px; padding: 0 6px 0 8px; }
-.gear-btn .ico + .ico { width: 14px; height: 14px; stroke-width: 2.4; }
+.gear-btn .ico { width: 20px; height: 20px; stroke-width: 2.1; }
+.gear-btn .ico + .ico { width: 12px; height: 12px; stroke-width: 3; }
 .gear-btn[aria-expanded="true"] .ico + .ico { transform: rotate(180deg); }
 .gear-menu {
   position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 300px; padding: 6px;
@@ -196,8 +201,8 @@ button { font: inherit; color: inherit; }
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-tile);
   background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; text-decoration: none; cursor: default;
 }
-.menu-row .ico { width: 20px; height: 20px; flex: none; color: var(--muted); }
-.menu-row .ico:last-child { width: 16px; height: 16px; margin-left: auto; }
+.menu-row .ico { width: 20px; height: 20px; stroke-width: 2.1; flex: none; color: var(--muted); }
+.menu-row .ico:last-child { width: 16px; height: 16px; stroke-width: 2.25; margin-left: auto; }
 .menu-label { flex: 1; }
 button.menu-row, a.menu-row { cursor: pointer; }
 button.menu-row:hover, a.menu-row:hover { background: var(--surface-2); }
@@ -266,9 +271,10 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 /* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
    It sits inside the label's own line (.btn-label), aligned to the text's baseline, so the plus and the letters round to
    screen pixels together wherever the button lands, in any language, width or zoom (#169, #175). vertical-align raises its
-   bottom from the baseline: half the capitals' height (0.668em in Atkinson Hyperlegible Next) less half the plus's 13px,
-   which centres it on the capitals; the extra 0.25px evens out the rounding at 100–150 % zoom. */
-.btn-label .ico { display: inline-block; width: 13px; height: 13px; stroke-width: 4; vertical-align: calc(0.334em - 6.25px); margin-right: 8px; }
+   bottom from the baseline: half the capitals' height (0.668em in Atkinson Hyperlegible Next) less half the plus's 14px,
+   which centres it on the capitals; the extra -0.05px evens out the rounding from 100 % to 500 % zoom (measured, #221). 14 px with a
+   2 px line (stroke 3.4286): the one icon outside the 12/16/20 rule, sized to the bold letters (12 px can't centre at every zoom). */
+.btn-label .ico { display: inline-block; width: 14px; height: 14px; stroke-width: 3.4286; vertical-align: calc(0.334em - 7.05px); margin-right: 8px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ===== Cards (VISUAL-DESIGN.md §6) ===== */
@@ -312,7 +318,7 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 12px; border-radius: var(--r-pill);
   font-size: 14px; font-weight: 700; line-height: 1.2; text-decoration: none; font-variant-numeric: tabular-nums;
 }
-.chip .ico { width: 15px; height: 15px; }
+.chip .ico { width: 16px; height: 16px; }
 .chip.tone-neutral { background: var(--band); color: var(--ink-2); }
 .chip.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
 .chip.tone-info { background: var(--info-bg); color: var(--info-ink); }
@@ -412,7 +418,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   position: relative; display: inline-flex; align-items: center; justify-content: center; width: var(--ctl); height: var(--ctl);
   padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); cursor: pointer;
 }
-.panel-icon .ico { width: 20px; height: 20px; }
+.panel-icon .ico { width: 20px; height: 20px; stroke-width: 2.1; }
 .panel-icon[aria-pressed="true"] { color: var(--accent); }
 @media (hover: hover) {
   .panel-icon:hover { background: var(--surface-2); color: var(--ink); }
@@ -428,7 +434,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   border: 1px solid var(--axis); border-radius: var(--r-pill); background: var(--bg); color: var(--muted);
 }
 .defs-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--cell); }
-.defs-field .ico { width: 18px; height: 18px; flex: none; }
+.defs-field .ico { width: 16px; height: 16px; flex: none; }
 .defs-field input { flex: 1; min-width: 0; min-height: 40px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--ink); }
 .defs-field input::placeholder { color: var(--muted); }
 .defs-field input::-webkit-search-cancel-button { display: none; }
@@ -503,7 +509,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-cards { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 14px; margin: 6px 0 34px; }
 .lc-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg); }
 .lc-card-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
-.lc-card-label .ico { width: 17px; height: 17px; stroke-width: 2.2; flex: none; }
+.lc-card-label .ico { width: 16px; height: 16px; flex: none; }
 .lc-card-last .ico, .lc-card-new .ico { color: var(--accent); }
 .lc-card-improved .ico { color: var(--ok-ink); }
 .lc-card-fixes .ico { color: var(--warn-ink); }

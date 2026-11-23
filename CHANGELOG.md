@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Shell
+- **Sharper icons across the app** (`js/ui.js` `UI.icon`, `index.html`, #221): every icon is drawn at 12, 16 or 20 px with one line width per size (1.5, 1.5 and 1.75 px), so the lines land on the pixel grid instead of between pixels; before, they came in eight sizes from 12 to 20 px and eight line widths, most of them landing between pixels. Shapes are Tabler Icons (MIT, notice in `js/ui.js`) where one fits, with the Fixed tag's wrench mirrored so its head still points to the upper right; ours (Home house, Consumption plug, Readings dial, Word guide book, Explain bulb, plus) keep their look, redrawn on whole and half units. The plus beside bold letters is 14 px with a 2 px line in a full-size button's label (measured to stay centred on the capitals from 100 % to 500 % zoom) and 12 px with a 2 px line on the compact Add bills. Explain's bulb keeps its off and lit looks. Design: canvas "EnergíaPR: Sharper icons, before and after".
+- **Checks** (`tools/check_app.py`, `check_icons`): every visible icon on Home, Consumption, Readings, Settings and Latest changes, with the gear menu, the Word guide and the phone menu open, in both languages, on desktop and phone, is 12, 16 or 20 px with that size's line (the bold plus's 12 and 14 px only inside a button label); the Explain bulb check looks for its glass, filament and rays instead of one path.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §6 (**Icon**: sizes, line widths, the grid, Tabler first, which icons are ours; the scorecards' icon is 16 px).
+
+---
+
 ## [0.13.2] — 2026-11-23
 
 ### Footer
