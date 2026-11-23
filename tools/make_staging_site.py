@@ -6,6 +6,8 @@ request's last 2 commits that changed the app (After, and Before it) into SITE/p
   it yet), so the footer reads "Staging · Showing PR #N · commit abc1234"; and, right after <body>, the staging bar: a PR
   dropdown and a Commit dropdown that reload the whole page as another pull request (its latest commit) or another commit,
   keeping the page you're on (#/consumption stays #/consumption), labelled After (the latest) and Before (the one before it), with a way back to After from Before;
+  In each copy the bar also has Edit mode (tools/staging_edit.js, inlined): edit the pull request's text in place and leave
+  notes, then copy them as one comment for the pull request;
 - SITE/pr-<N>/index.html: sends you to that pull request's latest commit;
 - SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request.
 
@@ -18,6 +20,7 @@ script; no request at runtime, nothing from another site.
 """
 import html
 import json
+import os
 import re
 import sys
 
@@ -36,6 +39,14 @@ STYLE = """<style>
 #staging-bar select:focus-visible,#staging-bar a:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}
 #staging-bar a{color:#FFFFFF;font-weight:700}
 #staging-bar .sb-prod{margin-left:auto;color:#C9D4DE;font-weight:400}
+#staging-bar button{height:36px;padding:0 14px;font:inherit;font-weight:700;color:#13202D;background:#FFFFFF;border:0;border-radius:8px;cursor:pointer}
+#staging-bar button[aria-pressed="true"]{background:#F4C77A}
+#staging-bar button:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}
+#staging-bar .sb-edit{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#staging-bar #se-tools{display:flex;align-items:center;gap:8px}
+#staging-bar #se-tools[hidden],#staging-bar #se-hint[hidden]{display:none}
+#staging-bar #se-count{color:#C9D4DE}
+#staging-bar #se-hint{flex:1 1 100%;color:#C9D4DE;font-size:13px}
 @media (max-width:760px){#staging-bar .sb-field{flex:1 1 100%}#staging-bar label{flex:0 0 58px}#staging-bar #staging-pr,#staging-bar #staging-commit{width:auto;flex:1 1 auto}}
 </style>"""
 
@@ -50,6 +61,12 @@ SCRIPT = """<script>
   if (latest) latest.href += location.hash;
 })();
 </script>"""
+
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "staging_edit.js"), encoding="utf-8") as _f:
+    EDIT_JS = _f.read()
+if "</script" in EDIT_JS.lower():
+    sys.exit("staging_edit.js must not contain </script")
 
 
 def short(text, n=48):
@@ -83,8 +100,17 @@ def bar(prs, pr=None, sha=None):
         parts.append('<select id="staging-commit">\n' + "\n".join(opts) + "\n</select></span>")
     else:
         parts.append('<select id="staging-commit" disabled><option>Choose a PR first</option></select></span>')
+    if pr:
+        parts.append('<span class="sb-edit"><button type="button" id="se-toggle" aria-pressed="false">Edit</button>'
+                     '<span id="se-tools" hidden><span id="se-count">0 changes</span>'
+                     '<button type="button" id="se-copy">Copy changes</button><button type="button" id="se-clear">Clear</button></span></span>')
     parts.append('<a class="sb-prod" href="https://mienergiapr.com/">Production</a>')
+    if pr:
+        parts.append('<span id="se-hint" hidden>Click text to change it (Enter keeps it, Esc undoes it). '
+                     'Alt-click, or press and hold on a phone, to add a note. Links and buttons don\'t act while Edit is on.</span>')
     parts.append(SCRIPT)
+    if pr:
+        parts.append("<script>\n" + EDIT_JS + "</script>")
     parts.append("</div>")
     return "\n".join(parts)
 

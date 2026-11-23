@@ -1,0 +1,273 @@
+/* Staging Edit mode (#183): edit a pull request's text and leave notes on dev.mienergiapr.com, then copy them as one comment.
+ * Added to each staging copy at deploy time by tools/make_staging_site.py (inlined after the bar's buttons); never part of the
+ * app, so production never has it. Layout and chart settings: #210.
+ *
+ * Edit on → hovering outlines text; a click edits it in place (links and buttons don't act while Edit is on); Enter or a click
+ * elsewhere keeps it, Esc undoes it. Alt-click, or a long press on a phone, adds a note to any element.
+ * Each text edit is matched to its English or Spanish entry in the app's text files (I18N.dict, the language on screen):
+ * {name} values in the entry come back as {name} in the new text, **bold** comes back as **bold**. Text that matches no
+ * entry (bill data, numbers) is kept too, marked as having no entry.
+ * Kept in this tab only (sessionStorage 'staging-edit'), apart from the app's saved data; Clear empties it.
+ * Plain script, no request, nothing from another site. window.StagingEdit is for tools/check_staging_site.py.
+ */
+(function () {
+  'use strict';
+  var STORE = 'staging-edit';
+  var on = false, current = null, noteFor = null, pressTimer = null, skipClick = false, hoverEl = null;
+  var data = load();
+
+  function load() {
+    try { var d = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (d && d.edits && d.notes) return d; } catch (e) {}
+    return { edits: [], notes: [] };
+  }
+  function save() { try { sessionStorage.setItem(STORE, JSON.stringify(data)); } catch (e) {} }
+
+  function $(id) { return document.getElementById(id); }
+  function norm(s) { return String(s).replace(/[\s ]+/g, ' ').trim(); }
+  function inBar(el) { return !!(el && el.closest && el.closest('#staging-bar, #se-pop')); }
+  function lang() { try { return State.lang; } catch (e) { return document.documentElement.lang || 'en'; } }
+  function page() { return location.hash || '#/'; }
+
+  /* An element's text with <strong>/<b> written back as **…**, the way the text files mark bold. */
+  function marked(el) {
+    var c = el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('strong, b'), function (b) { b.replaceWith('**' + b.textContent + '**'); });
+    Array.prototype.forEach.call(c.querySelectorAll('br'), function (b) { b.replaceWith(' '); });
+    return norm(c.textContent);
+  }
+
+  /* ---------- matching text to its entry ---------- */
+  var index = {}, sizes = {};
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function entries(l) {
+    var dict = {};
+    try { dict = I18N.dict[l] || {}; } catch (e) {}
+    var size = Object.keys(dict).length;
+    if (index[l] && sizes[l] === size) return index[l];   // rebuilt when a text file adds entries
+    sizes[l] = size;
+    index[l] = Object.keys(dict).filter(function (k) { return typeof dict[k] === 'string'; }).map(function (k) {
+      var tpl = norm(dict[k]), names = [];
+      var src = esc(tpl).replace(/\\\{(\w+)\\\}/g, function (m, n) { names.push(n); return '(.+?)'; });
+      var lit = tpl.replace(/\{\w+\}/g, '').replace(/\*\*/g, '').replace(/\s/g, '').length;
+      return { key: k, tpl: tpl, names: names, lit: lit, re: new RegExp('^' + src + '$'),
+               plain: new RegExp('^' + src.replace(/\\\*\\\*/g, '') + '$') };
+    }).filter(function (e) { return !e.names.length || e.lit >= 3; });   // '{month}' alone would match any text
+    return index[l];
+  }
+  function match(withBold, plain, l) {
+    var found = [];
+    entries(l).forEach(function (e) {
+      var m = e.re.exec(withBold) || e.plain.exec(plain);
+      if (m) found.push({ key: e.key, tpl: e.tpl, lit: e.lit, vars: e.names.map(function (n, i) { return [n, m[i + 1]]; }) });
+    });
+    var exact = found.filter(function (f) { return !f.vars.length; });   // a fixed text beats a template that also fits
+    if (exact.length) return exact;
+    var most = Math.max.apply(null, found.map(function (f) { return f.lit; }).concat([0]));
+    return found.filter(function (f) { return f.lit === most; });   // and the template with the most fixed words beats the rest
+  }
+  /* The new text as an entry: each {name}'s value on screen goes back to {name}. */
+  function toTemplate(text, vars) {
+    var lost = [];
+    vars.forEach(function (v) {
+      var i = v[1] ? text.indexOf(v[1]) : -1;
+      if (i < 0) lost.push(v[0]); else text = text.slice(0, i) + '{' + v[0] + '}' + text.slice(i + v[1].length);
+    });
+    return { text: text, lost: lost };
+  }
+
+  /* Where an element is, in words: its tag, its text and the heading above it. */
+  function describe(el, was) {
+    var text = was != null ? was : norm(el.textContent), sec = el.closest('section, .card, article, header, footer, main, nav');
+    var h = sec && sec.querySelector('h1, h2, h3, h4');
+    var where = h && h !== el && !el.contains(h) ? ' under "' + short(norm(h.textContent), 40) + '"' : '';
+    return el.tagName.toLowerCase() + (text ? ' "' + short(text, 50) + '"' : '') + where;
+  }
+  function short(s, n) { return s.length <= n ? s : s.slice(0, n - 1) + '…'; }
+
+  /* ---------- editing ---------- */
+  function editable(el) {
+    if (!el || el === document.body || el === document.documentElement || inBar(el)) return null;
+    if (el.closest('svg')) el = el.closest('svg').parentElement;
+    if (el.tagName === 'CANVAS' || !norm(el.textContent)) return null;
+    // A block holding other blocks is not one text: edit the innermost one under the pointer instead.
+    if (el.querySelector('div, p, section, ul, ol, li, table, h1, h2, h3, h4, canvas, input, select, textarea')) return null;
+    return el;
+  }
+  function start(el) {
+    finish(true);
+    current = { el: el, before: marked(el), plain: norm(el.textContent), html: el.innerHTML };
+    el.setAttribute('contenteditable', 'true');
+    el.classList.add('se-editing');
+    el.focus();
+    try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+  }
+  function finish(keep) {
+    if (!current) return;
+    var c = current, el = c.el;
+    current = null;
+    el.removeAttribute('contenteditable');
+    el.classList.remove('se-editing');
+    var after = marked(el);
+    if (!keep || after === c.before) { if (!keep) el.innerHTML = c.html; return; }
+    var l = lang(), found = match(c.before, c.plain, l), item;
+    if (found.length) {
+      var tpl = toTemplate(after, found[0].vars);
+      item = { keys: found.map(function (f) { return f.key; }), lang: l, page: page(), before: found[0].tpl, after: tpl.text, lost: tpl.lost };
+    } else {
+      item = { keys: [], lang: l, page: page(), before: c.before, after: after, lost: [], where: describe(el, c.plain) };
+    }
+    var id = item.keys.length ? item.keys.join('|') + '@' + l : item.page + '@' + l + '@' + item.before;
+    var prev = data.edits.filter(function (e) { return e.id === id; })[0];
+    if (prev) { item.before = prev.before; data.edits.splice(data.edits.indexOf(prev), 1); }
+    item.id = id;
+    if (item.after !== item.before) data.edits.push(item);
+    el.classList.add('se-changed');
+    save(); paint();
+  }
+
+  /* ---------- notes ---------- */
+  function openNote(el) {
+    finish(true);
+    popup('<label for="se-note">Note on ' + escapeText(describe(el)) + '</label>' +
+          '<textarea id="se-note" rows="3"></textarea>' +
+          '<span class="se-row"><button type="button" id="se-save">Add note</button><button type="button" id="se-cancel">Cancel</button></span>');
+    noteFor = el;   // after popup(), which clears it
+    $('se-note').focus();
+    $('se-save').onclick = function () {
+      var text = norm($('se-note').value);
+      if (text) { data.notes.push({ page: page(), lang: lang(), where: describe(noteFor), text: text }); noteFor.classList.add('se-noted'); save(); paint(); }
+      closePop();
+    };
+    $('se-cancel').onclick = closePop;
+  }
+  function escapeText(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function popup(inner) {
+    closePop();
+    var p = document.createElement('div');
+    p.id = 'se-pop';
+    p.setAttribute('role', 'dialog');
+    p.innerHTML = inner;
+    document.body.appendChild(p);
+  }
+  function closePop() { var p = $('se-pop'); if (p) p.remove(); noteFor = null; }
+
+  /* ---------- the comment ---------- */
+  function cell(s) { return String(s).replace(/\|/g, '\\|'); }
+  function markdown() {
+    var root = document.documentElement, pr = root.getAttribute('data-pr'), sha = (root.getAttribute('data-commit') || '').slice(0, 7);
+    var out = ['### Staging edits · PR #' + pr + ' · commit `' + sha + '`', ''];
+    var keyed = data.edits.filter(function (e) { return e.keys.length; }), loose = data.edits.filter(function (e) { return !e.keys.length; });
+    if (keyed.length) {
+      out.push('**Text** (' + keyed.length + ')', '', '| Entry | Language | Before | After |', '| --- | --- | --- | --- |');
+      keyed.forEach(function (e) {
+        var keys = e.keys.map(function (k) { return '`' + k + '`'; }).join(' or ');
+        var after = cell(e.after) + (e.lost.length ? ' (no ' + e.lost.map(function (n) { return '{' + n + '}'; }).join(', ') + ' left)' : '');
+        out.push('| ' + keys + ' | ' + e.lang.toUpperCase() + ' | ' + cell(e.before) + ' | ' + after + ' |');
+      });
+      out.push('');
+    }
+    if (loose.length) {
+      out.push('**Text with no entry** (' + loose.length + ', from the bills or worked out on the page)', '');
+      loose.forEach(function (e) { out.push('- `' + e.page + '` · ' + e.lang.toUpperCase() + ' · ' + e.where + ': "' + e.before + '" → "' + e.after + '"'); });
+      out.push('');
+    }
+    if (data.notes.length) {
+      out.push('**Notes** (' + data.notes.length + ')', '');
+      data.notes.forEach(function (n, i) { out.push((i + 1) + '. `' + n.page + '` · ' + n.lang.toUpperCase() + ' · ' + n.where + ': ' + n.text); });
+      out.push('');
+    }
+    if (!data.edits.length && !data.notes.length) out.push('_No edits or notes._', '');
+    return out.join('\n');
+  }
+  function copy() {
+    finish(true);
+    var text = markdown();
+    var show = function (copied) {
+      popup('<label for="se-out">' + (copied ? 'Copied. Paste it as a comment on the PR.' : 'Copy this and paste it as a comment on the PR.') + '</label>' +
+            '<textarea id="se-out" rows="10" readonly></textarea><span class="se-row"><button type="button" id="se-cancel">Close</button></span>');
+      $('se-out').value = text;
+      $('se-out').select();
+      $('se-cancel').onclick = closePop;
+    };
+    try { navigator.clipboard.writeText(text).then(function () { show(true); }, function () { show(false); }); } catch (e) { show(false); }
+  }
+
+  /* ---------- the bar ---------- */
+  function paint() {
+    var n = data.edits.length + data.notes.length, btn = $('se-toggle');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? 'Editing' : 'Edit';
+    $('se-count').textContent = n === 1 ? '1 change' : n + ' changes';
+    $('se-tools').hidden = !on && n === 0;
+    $('se-hint').hidden = !on;
+    document.body.classList.toggle('se-on', on);
+  }
+  function toggle() {
+    on = !on;
+    if (!on) { finish(true); closePop(); hover(null); }
+    paint();
+  }
+  function hover(el) {
+    if (hoverEl) hoverEl.classList.remove('se-hover');
+    hoverEl = el;
+    if (el) el.classList.add('se-hover');
+  }
+
+  function wire() {
+    if (!$('se-toggle')) return;
+    $('se-toggle').addEventListener('click', toggle);
+    $('se-copy').addEventListener('click', copy);
+    $('se-clear').addEventListener('click', function () {
+      finish(false); data = { edits: [], notes: [] }; save(); paint();
+      Array.prototype.forEach.call(document.querySelectorAll('.se-changed, .se-noted'), function (el) { el.classList.remove('se-changed', 'se-noted'); });
+    });
+    // While Edit is on, the app's links and buttons don't act: a click edits text, Alt-click adds a note.
+    document.addEventListener('click', function (e) {
+      if (!on || inBar(e.target)) return;
+      if (current && current.el.contains(e.target)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (skipClick) { skipClick = false; return; }
+      if (e.altKey) { if (e.target !== document.body) openNote(e.target); return; }
+      var el = editable(e.target);
+      if (el) start(el); else finish(true);
+    }, true);
+    ['submit', 'change', 'input'].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (on && !inBar(e.target) && !(current && current.el.contains(e.target))) { e.stopPropagation(); if (type === 'submit') e.preventDefault(); }
+      }, true);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!current) return;
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); }
+    }, true);
+    document.addEventListener('mouseover', function (e) { if (on && !current) hover(editable(e.target)); }, true);
+    // A long press on a phone adds a note.
+    document.addEventListener('touchstart', function (e) {
+      if (!on || inBar(e.target)) return;
+      var t = e.target;
+      pressTimer = setTimeout(function () { skipClick = true; openNote(t); }, 600);
+    }, { capture: true, passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach(function (type) {
+      document.addEventListener(type, function () { clearTimeout(pressTimer); }, { capture: true, passive: true });
+    });
+    var css = document.createElement('style');
+    css.textContent =
+      'body.se-on .se-hover{outline:2px dashed #1F5C9E;outline-offset:2px;cursor:text}' +
+      '.se-editing{outline:2px solid #1F5C9E!important;outline-offset:2px;background:#FFFFFF}' +
+      '.se-changed{background:#FFF3C4}' +
+      '.se-noted{box-shadow:0 0 0 2px #F4C77A}' +
+      '#se-pop{position:fixed;z-index:2147483647;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));' +
+      'display:flex;flex-direction:column;gap:8px;padding:14px;background:#13202D;color:#FFFFFF;border-radius:12px;' +
+      'box-shadow:0 8px 24px rgba(0,0,0,.25);font:14px/1.4 system-ui,sans-serif}' +
+      '#se-pop label{font-weight:700}' +
+      '#se-pop textarea{font:13px/1.4 ui-monospace,monospace;padding:8px;border:0;border-radius:8px;resize:vertical}' +
+      '#se-pop .se-row{display:flex;gap:8px}' +
+      '#se-pop button{height:36px;padding:0 14px;border:0;border-radius:8px;font:inherit;font-weight:700;background:#FFFFFF;color:#13202D}';
+    document.head.appendChild(css);
+    paint();
+  }
+
+  window.StagingEdit = { markdown: markdown, data: function () { return JSON.parse(JSON.stringify(data)); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})();

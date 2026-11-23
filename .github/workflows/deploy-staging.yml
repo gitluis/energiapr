@@ -2,7 +2,7 @@
 # commit for its last 2 commits that changed the app (After and Before), dev.mienergiapr.com/pr-<N>/<commit>/, holding that commit's app files
 # (the same files production would get, tools/collect_app_files.sh). tools/make_staging_site.py adds, at deploy time only, a
 # bar with a PR dropdown and a Commit dropdown that switch the whole page, and the commit (data-commit) for the footer's
-# "Staging · Showing PR #N · commit abc1234". dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens its latest commit.
+# "Staging · Showing PR #N · commit abc1234", and Edit mode (tools/staging_edit.js) to edit text and leave notes. dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens its latest commit.
 # The whole site is rebuilt and deployed in one go: on a push that changes app files, and whenever the list changes (a pull
 # request opened, closed or merged, reopened, retitled, or moved between draft and ready). A push that changes no app files
 # deploys nothing; a closed pull request's folder is gone on the next deploy. Nothing from master goes here: a merge is a
