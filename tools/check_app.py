@@ -2100,9 +2100,9 @@ def check_scorecards(page, base, size, fails):
 
     words = {
         "en": {"label": ["Last update", "New", "Improved", "Fixes"], "today": "Today", "yest": "Yesterday", "ago": "5 days ago", "win": "in the last {n} days", "win1": "in the last day",
-               "tip": "Current version (live)"},
+               "tip": "Current version (live)", "live": "Live"},
         "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días", "win": "en los últimos {n} días", "win1": "en el último día",
-               "tip": "Versión actual (en vivo)"},
+               "tip": "Versión actual (en vivo)", "live": "En vivo"},
     }
     for lang, w in words.items():
         page.evaluate(f"setLang('{lang}')")
@@ -2153,49 +2153,96 @@ def check_scorecards(page, base, size, fails):
         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
             bad(f"[{lang}] the page scrolls sideways")
 
-        # the current-version dot: show it as the version in use, whatever this branch's version is
+        # the version in use (#214): a green-dot "Live" tag before its pill, no tooltip; shown on the newest version whatever this branch's is
         page.evaluate("v => { document.documentElement.dataset.keepVersion = appVersion(); document.documentElement.setAttribute('data-version', v); UI.render(); }", rel[0]["v"])
         page.wait_for_timeout(200)
         dots = page.evaluate("[...document.querySelectorAll('.lc-live')].map(d => d.closest('.lc-rel').querySelector('.lc-ver').textContent.trim())")
         if dots != [f"v{rel[0]['v']}"]:
-            bad(f"[{lang}] the dot is on {dots}, expected v{rel[0]['v']} alone")
-        elif page.locator(".lc-current").count():
-            bad(f"[{lang}] the old Current version pill is still there")
+            bad(f"[{lang}] Live is on {dots}, expected v{rel[0]['v']} alone")
         else:
-            tip_vis = "(t => !!t && t.getClientRects().length > 0)(document.querySelector('.lc-live .tag-tip'))"
-            if page.evaluate("document.querySelector('.lc-live .sr-only').textContent.trim()") != w["tip"] or page.evaluate("document.querySelector('.lc-live .tag-tip').textContent.trim()") != w["tip"]:
-                bad(f"[{lang}] the dot's name is not {w['tip']!r}")
-            page.mouse.move(5, page.viewport_size["height"] - 5)   # the pointer may still sit where the last language's dot was
-            if page.evaluate(tip_vis):
-                bad(f"[{lang}] the dot's tooltip shows before anything points at it")
-            same_row = page.evaluate("(h => { const v = h.querySelector('.lc-ver').getBoundingClientRect(), d = h.querySelector('.lc-live').getBoundingClientRect(); return Math.abs((v.top + v.bottom) / 2 - (d.top + d.bottom) / 2) <= 2 && d.left > v.right; })(document.querySelector('.lc-live').closest('.lc-head'))")
-            if not same_row:
-                bad(f"[{lang}] the dot is not right after the version number on the same line")
+            live = page.evaluate("""(l => ({ text: [...l.childNodes].filter(n => !(n.classList && n.classList.contains('sr-only'))).map(n => n.textContent).join('').trim(),
+                sr: (l.querySelector('.sr-only') || { textContent: '' }).textContent.trim(), tip: !!l.querySelector('.tag-tip'),
+                focusable: l.hasAttribute('tabindex'), dot: !!l.querySelector('.dot') }))(document.querySelector('.lc-live'))""")
+            if live["text"] != w["live"] or not live["dot"]:
+                bad(f"[{lang}] Live reads {live['text']!r} (dot: {live['dot']}), expected a dot and {w['live']!r}")
+            if live["sr"] != w["tip"]:
+                bad(f"[{lang}] screen readers hear {live['sr']!r} for Live, expected {w['tip']!r}")
+            if live["tip"] or live["focusable"]:
+                bad(f"[{lang}] Live still has a tooltip or takes keyboard focus")
+            page.hover(".lc-live")
+            if page.evaluate("[...document.querySelectorAll('.tag-tip')].some(t => t.closest('.lc') && t.getClientRects().length)"):
+                bad(f"[{lang}] pointing at Live shows a tooltip")
+            page.mouse.move(5, page.viewport_size["height"] - 5)
+        # every behind-the-scenes line ends the same way (#214)
+        end = {"en": "Nothing changes for you.", "es": "No cambia nada para ti."}[lang]
+        quiet_bad = page.evaluate("e => [...document.querySelectorAll('.lc-quiet')].map(q => q.textContent.trim()).filter(t => !t.endsWith(e))", end)
+        if quiet_bad:
+            bad(f"[{lang}] behind-the-scenes lines that don't end {end!r}: {quiet_bad[:2]}")
+        if page.evaluate("ChangesView.ICON.new") != "sparkles":
+            bad(f"[{lang}] New doesn't use the sparkles icon")
+        # the layout (#214), at this width and, on phones, at 360 px too
+        widths = [None] if size == "desktop" else [None, 360]
+        for wpx in widths:
+            if wpx:
+                keep = page.viewport_size
+                page.set_viewport_size({"width": wpx, "height": keep["height"]})
+                page.wait_for_timeout(200)
+            tag = f"[{lang}{' ' + str(wpx) + ' px' if wpx else ''}]"
+            g = page.evaluate("""() => {
+                const r = e => e.getBoundingClientRect(), list = r(document.querySelector('.lc'));
+                const rels = [...document.querySelectorAll('.lc-rel:not(.lc-preview)')].map(s => {
+                    const head = s.querySelector('.lc-head'), ver = s.querySelector('.lc-ver'), live = s.querySelector('.lc-live');
+                    const chips = [...s.querySelectorAll('.lc-item .chip')], ps = [...s.querySelectorAll('.lc-item p, .lc-quiet')], rows = [...s.querySelectorAll('.lc-item, .lc-quiet')];
+                    return { ver: ver.textContent.trim(), quiet: s.classList.contains('is-quiet'), head: r(head), verBox: r(ver), liveBox: live && r(live),
+                        verFont: getComputedStyle(ver).fontSize, liveFont: live && getComputedStyle(live).fontSize,
+                        chips: chips.map(c => ({ b: r(c), font: getComputedStyle(c).fontSize, over: c.scrollWidth > c.clientWidth + 1 })),
+                        ps: ps.map(r), rows: rows.map(r), sec: r(s) };
+                });
+                return { list: { left: list.left, right: list.right }, rels };
+            }""")
+            rels_g = g["rels"]
+            if not rels_g:
+                bad(f"{tag} no versions to check the layout on")
+            odd = [x["ver"] for x in rels_g if not re.fullmatch(r"v\d+\.\d+\.\d+", x["ver"])]
+            if odd:
+                bad(f"{tag} version pills that don't read vX.Y.Z: {odd[:3]}")
+            chips = [c for x in rels_g for c in x["chips"]]
+            ws = {round(c["b"]["width"]) for c in chips}
+            if len(ws) > 1:
+                bad(f"{tag} tags are not one width: {sorted(ws)}")
+            if any(c["over"] for c in chips):
+                bad(f"{tag} a tag's label doesn't fit its width")
+            hs = [x["verBox"]["height"] for x in rels_g] + [c["b"]["height"] for c in chips] + [x["liveBox"]["height"] for x in rels_g if x["liveBox"]]
+            if max(hs) - min(hs) > 0.5:
+                bad(f"{tag} the version pill, Live and the tags are not one height: {min(hs):.1f}–{max(hs):.1f} px")
+            fonts = {x["verFont"] for x in rels_g} | {c["font"] for c in chips} | {x["liveFont"] for x in rels_g if x["liveFont"]}
+            if len(fonts) > 1:
+                bad(f"{tag} the version pill, Live and the tags are not one text size: {sorted(fonts)}")
+            for x in rels_g:
+                if x["liveBox"] and not (x["liveBox"]["right"] <= x["verBox"]["left"] and abs((x["liveBox"]["top"] + x["liveBox"]["bottom"]) / 2 - (x["verBox"]["top"] + x["verBox"]["bottom"]) / 2) <= 1):
+                    bad(f"{tag} v{x['ver']}: Live is not just before its pill, on the same line")
+                if abs(x["head"]["right"] - x["sec"]["right"]) > 1:
+                    bad(f"{tag} {x['ver']}: the version is not on the right ({x['head']['right']:.0f} vs {x['sec']['right']:.0f})")
+                first = x["chips"][0]["b"] if x["chips"] else None
+                if size == "desktop":
+                    if first and abs(x["head"]["top"] - first["top"]) > 1:
+                        bad(f"{tag} {x['ver']}: the version is not level with the first tag")
+                    if any(p_["right"] > x["head"]["left"] - 12 for p_ in x["ps"]):
+                        bad(f"{tag} {x['ver']}: a line runs into the version instead of wrapping before it")
+                else:
+                    if first and (abs((x["head"]["top"] + x["head"]["bottom"]) / 2 - (first["top"] + first["bottom"]) / 2) > 1 or first["right"] > x["head"]["left"]):
+                        bad(f"{tag} {x['ver']}: the version is not on the first tag's row, to its right")
+                    if any(abs(p_["left"] - x["sec"]["left"]) > 1 or abs(p_["right"] - x["sec"]["right"]) > 1 for p_ in x["rows"]) or any(p_["left"] < x["sec"]["left"] - 1 or p_["right"] > x["sec"]["right"] + 1 for p_ in x["ps"]):
+                        bad(f"{tag} {x['ver']}: a line's text is not full width")
+                    if x["quiet"] and x["ps"] and x["ps"][0]["top"] < x["head"]["bottom"]:
+                        bad(f"{tag} {x['ver']}: the behind-the-scenes line runs into the version's row")
             if size == "desktop":
-                page.hover(".lc-live")
-                if not page.evaluate(tip_vis):
-                    bad(f"[{lang}] hovering the dot shows no tooltip")
-                page.mouse.move(5, page.viewport_size["height"] - 5)
-                if page.evaluate(tip_vis):
-                    bad(f"[{lang}] the tooltip stays after the pointer leaves")
-            page.click(".lc-live")   # a tap on a phone is a click here (this page has no touch screen)
-            if not page.evaluate(tip_vis):
-                bad(f"[{lang}] tapping the dot shows no tooltip")
-            else:
-                box = page.evaluate("(b => [b.left, b.right, innerWidth])(document.querySelector('.lc-live .tag-tip').getBoundingClientRect())")
-                if box[0] < 0 or box[1] > box[2]:
-                    bad(f"[{lang}] the tooltip runs off the screen: {box}")
-            page.keyboard.press("Escape")
-            if size == "desktop":
-                page.mouse.move(5, page.viewport_size["height"] - 5)
-            if page.evaluate(tip_vis):
-                bad(f"[{lang}] Esc doesn't hide the dot's tooltip")
-            page.evaluate("document.activeElement && document.activeElement.blur()")
-            page.keyboard.press("Shift")
-            page.evaluate("document.querySelector('.lc-live').focus()")
-            if size == "desktop" and not page.evaluate(tip_vis):
-                bad(f"[{lang}] keyboard focus on the dot shows no tooltip")
-            page.evaluate("document.activeElement && document.activeElement.blur()")
+                lefts = {round(p_["left"]) for x in rels_g if x["chips"] for p_ in x["ps"]}
+                if len(lefts) > 1:
+                    bad(f"{tag} the text after the tags doesn't start in one place: {sorted(lefts)}")
+            if wpx:
+                page.set_viewport_size(keep)
+                page.wait_for_timeout(200)
         page.evaluate("() => { document.documentElement.setAttribute('data-version', document.documentElement.dataset.keepVersion); delete document.documentElement.dataset.keepVersion; UI.render(); }")
         page.wait_for_timeout(150)
     page.evaluate("setLang('en')")
