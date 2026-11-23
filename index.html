@@ -525,7 +525,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .lc-day-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 20px; }
   /* Phones (#214): the number sits on the first tag's row, on the right; each line's text runs full width under its tag.
      A version with only a behind-the-scenes line gives the number that row to itself. */
-  .lc-rel { display: block; position: relative; padding: 18px 0; }
+  .lc-rel { padding: 18px 0; }
+  .lc-rel:not(.lc-preview) { display: block; position: relative; }   /* the preview keeps its own flex column and gap */
   .lc-rel:not(.lc-preview) .lc-head { position: absolute; top: 18px; right: 0; }
   .lc-rel.is-quiet .lc-items { padding-top: 36px; }
   /* Phones: one card with a row per scorecard, the label and its line on the left, the value on the right (#202), like the other pages' phone tiles */

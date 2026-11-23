@@ -2220,7 +2220,7 @@ def check_scorecards(page, base, size, fails):
                 bad(f"{tag} the version pill, Live and the tags are not one text size: {sorted(fonts)}")
             for x in rels_g:
                 if x["liveBox"] and not (x["liveBox"]["right"] <= x["verBox"]["left"] and abs((x["liveBox"]["top"] + x["liveBox"]["bottom"]) / 2 - (x["verBox"]["top"] + x["verBox"]["bottom"]) / 2) <= 1):
-                    bad(f"{tag} v{x['ver']}: Live is not just before its pill, on the same line")
+                    bad(f"{tag} {x['ver']}: Live is not just before its pill, on the same line")
                 if abs(x["head"]["right"] - x["sec"]["right"]) > 1:
                     bad(f"{tag} {x['ver']}: the version is not on the right ({x['head']['right']:.0f} vs {x['sec']['right']:.0f})")
                 first = x["chips"][0]["b"] if x["chips"] else None
