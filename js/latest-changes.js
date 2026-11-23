@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.13.3', date: '2026-11-23',
       lines: [
         { tag: 'improved', en: 'On **Latest changes**, each version\'s number now sits on the right, and the version in use says **Live**. Every line\'s text starts in the same place.', es: 'En **Últimos cambios**, el número de cada versión ahora está a la derecha, y la versión en uso dice **En vivo**. El texto de cada línea empieza en el mismo sitio.' },
         { tag: 'improved', en: '**New** now shows sparkles instead of a star.', es: '**Nuevo** ahora muestra unos destellos en vez de una estrella.' }

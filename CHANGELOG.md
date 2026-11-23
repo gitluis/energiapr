@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.13.3] — 2026-11-23
 
 ### Latest changes
 - **The version on the right, a Live tag, tags of one width** (`js/views-changes.js` `release()` and `live()`, `index.html` changes slot, #214): each version's number is now a grey pill (`vX.Y.Z`) on the right, as tall as the tags and in their type, instead of a left column. On a computer it sits level with the first tag and every line wraps before it; on a phone it sits on the first tag's row and each line's text runs full width under its tag (a version with only a behind-the-scenes line gives it its own row; the "Preview of PR #N" card keeps its own layout there). The version in use shows a green dot and **Live** / **En vivo** before its pill, with no tooltip (screen readers hear "Current version (live)"); the dot's tap and Esc handling left `js/init.js`. Every tag is one width (112 px, the widest in either language), so the text after each starts in the same place.
