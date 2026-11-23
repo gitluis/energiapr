@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.13.1', date: '2026-11-23',
       lines: [
         { tag: 'fixed', en: 'A bill already on the review page isn\'t listed again when you pick its PDF a second time, and a message says so.', es: 'Una factura que ya está en la página de revisión no se repite cuando escoges su PDF otra vez, y un mensaje te lo dice.' }
       ]
