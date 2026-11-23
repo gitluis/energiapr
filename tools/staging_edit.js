@@ -16,6 +16,7 @@
   var STORE = 'staging-edit';
   var on = false, current = null, noteFor = null, pressTimer = null, skipClick = false, hoverEl = null;
   var data = load();
+  var originals = new WeakMap();   // each edited element's markup before its first edit
 
   function load() {
     try { var d = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (d && d.edits && d.notes) return d; } catch (e) {}
@@ -147,6 +148,7 @@
     if (prev) { item.before = prev.before; data.edits.splice(data.edits.indexOf(prev), 1); }
     item.id = id;
     if (item.after !== item.before) data.edits.push(item);
+    if (!originals.has(el)) originals.set(el, c.html);   // the wording before its first edit, for Clear
     el.setAttribute('data-se-id', id);
     el.classList.add('se-changed');
     save(); paint();
@@ -250,7 +252,10 @@
     $('se-copy').addEventListener('click', copy);
     $('se-clear').addEventListener('click', function () {
       finish(false); data = { edits: [], notes: [] }; save(); paint();
-      Array.prototype.forEach.call(document.querySelectorAll('.se-changed, .se-noted'), function (el) { el.classList.remove('se-changed', 'se-noted'); el.removeAttribute('data-se-id'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.se-changed, .se-noted'), function (el) {
+        if (originals.has(el)) { el.innerHTML = originals.get(el); originals.delete(el); }   // the text goes back as well
+        el.classList.remove('se-changed', 'se-noted'); el.removeAttribute('data-se-id');
+      });
     });
     // While Edit is on, the app's links and buttons don't act: a click edits text, Alt-click adds a note.
     document.addEventListener('click', function (e) {
