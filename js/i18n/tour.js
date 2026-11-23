@@ -14,6 +14,8 @@ I18N.add({
     'tour.tag.title': 'Whose bills you’re seeing',
     'tour.tag.text': '“Example bills” means the charts show sample data. Once you add your own, it changes to “Your bills”.',
     'tour.tag.textYours': '“Your bills” means the charts show the bills you added. They stay only in this browser.',
+    'tour.pages.title': 'Your pages',
+    'tour.pages.text': 'Tap a page down here to move between them. The page you’re on is in the dark circle.',
     'tour.gear.title': 'Language and settings',
     'tour.gear.text': 'Switch between English and Spanish, open the Word guide for terms, or change your settings.'
   },
@@ -31,6 +33,8 @@ I18N.add({
     'tour.tag.title': '¿Qué facturas estás viendo?',
     'tour.tag.text': '“Facturas de ejemplo” quiere decir que las gráficas usan datos de muestra. Cuando añadas las tuyas, cambia a “Tus facturas”.',
     'tour.tag.textYours': '“Tus facturas” quiere decir que las gráficas muestran las facturas que añadiste. Se quedan solo en este navegador.',
+    'tour.pages.title': 'Tus páginas',
+    'tour.pages.text': 'Toca una página aquí abajo para moverte entre ellas. La página en la que estás está en el círculo oscuro.',
     'tour.gear.title': 'Idioma y configuración',
     'tour.gear.text': 'Cambia entre inglés y español, abre la Guía de palabras para los términos o ajusta la configuración.'
   }

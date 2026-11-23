@@ -54,7 +54,7 @@ const HomeView = {
         <div class="hero-figs">
           <div class="hero-main"><span class="hero-kwh fig">${escapeHtml(Fmt.num(r.kwh))}</span><span class="hero-unit">${escapeHtml(t('unit.kwh'))}</span></div>
           <div class="hero-side">
-            <div><span class="hero-side-fig fig">${escapeHtml(Fmt.num(r.kwhDay, 1))}</span> <span class="muted">${escapeHtml(t('unit.kwhDay'))}</span></div>
+            <div><span class="hero-side-fig fig">${escapeHtml(Fmt.num(r.kwhDay, 1))}</span> <span class="muted">${escapeHtml(t('unit.kwhDayShort'))}</span></div>
             <div><span class="hero-side-fig fig">${escapeHtml(Fmt.cents(r.allIn))}</span> <span class="muted">${escapeHtml(t('home.simple.centsAllIn'))}</span></div>
           </div>
         </div>

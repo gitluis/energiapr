@@ -1,25 +1,24 @@
 /* EnergíaPR — tour.js: first-visit tips (#157, DESIGN.md §5.6, VISUAL-DESIGN.md §4).
- * One card per control: Add bills, Explain, the data tag, the gear menu. A card shows only when its control can be on screen,
- * so a first visit (the welcome screen, no bills yet) shows Add bills and the gear, and the first time bills are on screen
- * the tour picks up with Explain and the data tag. A visit that already has bills sees all four at once.
- * Desktop: a white card under the control, which gets a blue ring. Phones: a sheet at the bottom of the screen, with the
- * phone menu opened for the controls that live in it.
+ * One card per control. Desktop: Add bills, Explain, the data tag, the gear menu. Phones (#213): Add bills, Explain, the
+ * bottom bar with the pages, the gear menu (phones have no data tag). A card shows only when its control can be on screen,
+ * so a first visit (the welcome screen, no bills yet) shows the cards that need no bills, and the first time bills are on
+ * screen the tour picks up with the rest. A visit that already has bills sees all four at once.
+ * Desktop: a white card under the control, which gets a blue ring. Phones: a sheet just above the bottom bar.
  * Only Done, Skip tips, × and Esc close it: clicks elsewhere and other pages leave it open (hidden on the review page).
  * Saved: lsSet('tourSeen', [step ids]). Done saves the cards just shown; Skip tips, × and Esc save them all.
  * Erase data clears it with every other utility-bills.* key. */
 const Tour = {
   batch: [],         // the steps this run of the tour shows, in order
   step: -1,          // index in batch; -1: not showing
-  _opened: false,    // the tour opened the phone menu, so it closes it again
   _drawn: '',        // what the card shows now (step, language, data), so a re-render keeps focus
   _from: null,       // focus before the tour, given back when it ends
   STEPS: [
     // The welcome card's Add bills first (the screen a first visit sees), else the header's
     { id: 'add', sel: 'main .empty [data-action="import"], #controls [data-action="import"]' },
     { id: 'explain', sel: '#level-btn', bills: true },
-    { id: 'tag', sel: '#tag-phone .data-tag, #controls .data-tag', bills: true },
-    // Phones show the gear menu's rows in the open menu; the ring goes on Settings there
-    { id: 'gear', sel: '#gear-btn, .header.is-open #gear-menu a.menu-row' }
+    { id: 'tag', sel: '#controls .data-tag', bills: true, desktop: true },   // phones show no data tag (#213)
+    { id: 'pages', sel: '#bottom-bar', phone: true },                        // phones: the pages are in the bottom bar (#213)
+    { id: 'gear', sel: '#gear-btn' }
   ],
 
   phone() { return window.matchMedia('(max-width: 760px)').matches; },
@@ -42,7 +41,8 @@ const Tour = {
     if ($('.wn-tip')) return;   // What's new (#153) is showing: one tip at a time
     const seen = Tour.seen();
     const bills = State.bills.length > 0;
-    Tour.batch = Tour.STEPS.filter(s => !seen.includes(s.id) && (bills || !s.bills));
+    const phone = Tour.phone();
+    Tour.batch = Tour.STEPS.filter(s => !seen.includes(s.id) && (bills || !s.bills) && !(phone ? s.desktop : s.phone));
     if (!Tour.batch.length) return;
     Tour._from = document.activeElement;
     Tour.step = 0;
@@ -51,8 +51,6 @@ const Tour = {
   },
 
   show() {
-    // Phones: a control that isn't on screen is in the menu, so open it for the person
-    if (Tour.phone() && !UI._navOpen && !Tour.target(Tour.batch[Tour.step])) { Tour._opened = true; UI.toggleNav(true); }   // re-renders the header, which calls place()
     const el = Tour.target(Tour.batch[Tour.step]);
     if (el && !Tour.phone()) {
       const r = el.getBoundingClientRect();
@@ -83,14 +81,17 @@ const Tour = {
     const ring = $('.tour-ring', box);
     const card = $('.tour-card', box);
     const el = Tour.target(Tour.batch[Tour.step]);
-    // No control on screen for now (e.g. the phone menu was closed): no ring, and the card waits at the bottom
+    // No control on screen for now (e.g. the window was widened past a phone's on a phone-only step): no ring, and the card waits at the bottom
     const sheet = Tour.phone() || !el;
     card.classList.toggle('is-sheet', sheet);
     ring.hidden = !el;
     if (sheet) card.style.left = card.style.top = '';
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const sx = window.scrollX, sy = window.scrollY;
+    // A control in a fixed bar (the phones' bottom bar) stays put as the page scrolls, so its ring is fixed too
+    const fixed = !!el.closest('#bottom-bar');
+    ring.style.position = fixed ? 'fixed' : '';
+    const sx = fixed ? 0 : window.scrollX, sy = fixed ? 0 : window.scrollY;
     const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
     Object.assign(ring.style, {
       left: r.left + sx + 'px', top: r.top + sy + 'px', width: r.width + 'px', height: r.height + 'px',
@@ -140,8 +141,8 @@ const Tour = {
     }));
   },
 
-  /** Ends this run. done: Done on the last card, so the cards not shown yet (Explain and the tag, before bills) still
-   *  come later. Otherwise (Skip tips, ×, Esc) every card is saved as seen. Closes the menu the tour opened and gives focus back. */
+  /** Ends this run. done: Done on the last card, so the cards not shown yet (those that need bills, or the other width's)
+   *  still come later. Otherwise (Skip tips, ×, Esc) every card is saved as seen. Gives focus back. */
   end(done) {
     if (Tour.step < 0) return;
     const ids = done ? Tour.seen().concat(Tour.batch.map(s => s.id)) : Tour.STEPS.map(s => s.id);
@@ -152,9 +153,7 @@ const Tour = {
     Tour.listen(false);
     const box = $('#tour');
     if (box) box.remove();
-    if (Tour._opened && UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }
-    else if (Tour._from && document.contains(Tour._from)) Tour._from.focus();
-    Tour._opened = false;
+    if (Tour._from && document.contains(Tour._from)) Tour._from.focus();
     Tour._from = null;
     if (done) Tour.maybeStart();   // bills arrived while the tour was showing: their cards follow now
   },

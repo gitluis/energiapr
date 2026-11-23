@@ -57,11 +57,11 @@ behind an open question), and Erase data.
 Every account number, name and address used is invented.
 
 First-visit tips (#157, check_tour): a first visit (the welcome screen) shows Add bills, ringing the welcome
-card's button, and the gear; the first time bills are on screen, Explain and the data tag; a visit that already
-has bills, all four. Desktop and phone, both languages; each step's ring sits on its control (the phone's gear
-step on Settings in the open menu, which the tour opens and closes). A click elsewhere and another page keep it
-open, the review page hides it, and it never starts there. Skip tips, × and Esc end every card, also the ones
-still to come; Erase data clears it. Every other check runs with the tips off (open_page).
+card's button, then on phones the pages (the bottom bar, #213), and the gear; the first time bills are on screen,
+Explain and, on desktop, the data tag; a visit that already has bills, all four. Desktop and phone, both languages;
+each step's ring sits on its control, and on phones the card sits above the bottom bar. A click elsewhere and
+another page keep it open, the review page hides it, and it never starts there. Skip tips, × and Esc end every
+card, also the ones still to come; Erase data clears it. Every other check runs with the tips off (open_page).
 
 Blocked files (#146): with an app file blocked the way an ad blocker does it (bill-hash.js, ui.js,
 views-import.js, the shell's translations, core.js), the page shows the "didn't load" notice instead of
@@ -82,6 +82,7 @@ import http.server
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -469,6 +470,55 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
             if shots:
                 page.screenshot(path=str(shots / f"import-{lang}-{level}-{tag.strip('[]').split()[0]}.png"), full_page=True)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # The same PDF picked again while it waits here is dropped, and the toast says so (#166): alone, twice in one
+    # pick, after a fix on its card (the fix stays), and in Spanish. The title and Add count the bill once.
+    copy_path = pathlib.Path(pdf_path).with_name("copy-" + pathlib.Path(pdf_path).name)
+    shutil.copy(pdf_path, copy_path)
+    def repick(paths, want, label):
+        page.evaluate("document.getElementById('toast').textContent = ''")
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("main [data-action=import]")
+        with page.expect_file_chooser() as fc:
+            page.click("main [data-action=import]")
+        fc.value.set_files([str(x) for x in paths])
+        page.wait_for_function("document.getElementById('toast').textContent.trim() !== '' && State.view === 'import'", timeout=20000)
+        page.wait_for_timeout(200)
+        cards, toast = page.locator(".imp-card").count(), page.inner_text("#toast")
+        title, add = page.inner_text("main h2.settings-title"), page.inner_text("[data-action=save]")
+        if cards != 1 or toast.strip() != want or title.strip() not in ("Check this bill before adding it", "Revisa esta factura antes de añadirla") or not re.search(r"\b1\b", add):
+            fails.append(f"{tag} same PDF again ({label}): {cards} cards, title {title!r}, button {add!r}, toast {toast!r}")
+    repick([pdf_path], "You are already reviewing this bill.", "alone")
+    repick([pdf_path, copy_path], "You are already reviewing these bills.", "twice in one pick")
+    page.fill("[data-f='charges.customer.amount']", "7.00")
+    page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
+    repick([pdf_path], "You are already reviewing this bill.", "after a fix")
+    fixed = page.input_value("[data-f='charges.customer.amount']")
+    if fixed not in ("7.00", "7", "7.0"):
+        fails.append(f"{tag} the fix on the card was lost when the same PDF was picked again: {fixed!r}")
+    # A new bill next to one already here: 2 cards, and the toast names only the repeat
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("main [data-action=import]")
+    page.evaluate("document.getElementById('toast').textContent = ''")
+    with page.expect_file_chooser() as fc:
+        page.click("main [data-action=import]")
+    fc.value.set_files([str(pdf_path), str(ROOT / "samples" / "pdf" / "2025-01.pdf")])
+    page.wait_for_function("document.getElementById('toast').textContent.trim() !== '' && State.view === 'import'", timeout=20000)
+    page.wait_for_timeout(200)
+    if page.locator(".imp-card").count() != 2 or page.inner_text("#toast").strip() != "This bill is already on this page." or "2" not in page.inner_text("[data-action=save]"):
+        fails.append(f"{tag} a new PDF next to a repeat: {page.locator('.imp-card').count()} cards, button {page.inner_text('[data-action=save]')!r}, toast {page.inner_text('#toast')!r}")
+    page.locator(".imp-card").nth(1).locator("[data-remove]").click()
+    page.wait_for_timeout(200)
+    if page.locator(".imp-card").count() != 1:
+        fails.append(f"{tag} removing the second card left {page.locator('.imp-card').count()} cards")
+    page.evaluate("setLang('es')")
+    repick([pdf_path], "Ya estás revisando esta factura.", "Spanish")
+    if shots:
+        page.screenshot(path=str(shots / f"import-repeat-es-{tag.strip('[]').split()[0]}.png"))
+    page.evaluate("setLang('en')")
+    repick([copy_path], "You are already reviewing this bill.", "a copy under another name")
+    if shots:
+        page.screenshot(path=str(shots / f"import-repeat-en-{tag.strip('[]').split()[0]}.png"))
+    copy_path.unlink()
     # The bar stays in view at the bottom while the page is scrolled to its top
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(100)
@@ -1599,6 +1649,29 @@ def check_blocked_names(fails):
             fails.append(f"[blocked names] {rel}: ad blockers block files named like this (#146)")
 
 
+# Wording that says the bills themselves are kept, when only the numbers read from them are (#206).
+BILLS_KEPT = {
+    "en": re.compile(r"\bbills?\b(?! data)[^.]{0,25}\b(saved|stored|kept)\b|\b(sav|stor|keep)\w*\s+(them|your bills|the bills|bills)\b", re.I),
+    "es": re.compile(r"(?<!datos de )(?<!datos de tus )\bfacturas?\b[^.]{0,25}\b(guardad|almacenad|conservad)\w*|\b(guard|almacen|conserv)\w*\s+(las|tus|las facturas|tus facturas)\b|\blas (guarda|almacena|conserva)\b", re.I),
+}
+# Strings an open pull request already removes; drop each line once it has merged.
+BILLS_KEPT_ALLOWED = {
+    "shell.yoursTip.one", "shell.yoursTip.other",    # the data tag's tooltip, removed by #161
+}
+
+
+def check_bills_kept_wording(page, fails):
+    """No translation says the bills (or the PDFs) are saved, stored or kept: the app keeps only their numbers (#206)."""
+    d = page.evaluate("I18N.dict")
+    for lang, rx in BILLS_KEPT.items():
+        for key, text in sorted((d.get(lang) or {}).items()):
+            if key in BILLS_KEPT_ALLOWED or not isinstance(text, str):
+                continue
+            m = rx.search(text)
+            if m:
+                fails.append(f"[bill data wording] {lang} {key}: {m.group(0)!r} says the bills are kept; say their data or numbers are (#206)")
+
+
 def check_blocked_boot(browser, args, base, fails):
     """A blocked file (an ad blocker) shows the "didn't load" notice instead of a blank page (#146):
     in the visitor's language while the translations load, in both languages when they don't."""
@@ -1648,51 +1721,64 @@ def check_blocked_boot(browser, args, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; exactly "Preview · PR #N" with it (#144), in both languages and levels."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187), "Staging · Showing PR #N · commit abc1234"
+    when a staging deploy wrote data-commit, else "Local Checkout · Showing PR #N", in both languages and levels. data-commit alone shows nothing;
+    with data-live too (staging's copy of master, #183), "Staging · Showing Live · commit abc1234"."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
+    real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
+    real_live = page.evaluate("document.documentElement.getAttribute('data-live')")
+    sha = "8643329aaaabbbbccccddddeeeeffff000011112"
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
     page.wait_for_selector("#set-level-btn")
-    for pr in ["", "77"]:
+    for pr, commit, live in [("", "", False), ("", sha, False), ("77", "", False), ("77", sha, False), ("77", "not-a-sha", False),
+                             ("", sha, True), ("", "", True), ("", "not-a-sha", True), ("77", sha, True)]:
         page.evaluate("n => document.documentElement.setAttribute('data-pr', n)", pr)
+        page.evaluate("c => document.documentElement.setAttribute('data-commit', c)", commit)
+        page.evaluate("l => l ? document.documentElement.setAttribute('data-live', 'true') : document.documentElement.removeAttribute('data-live')", live)
+        good_commit = commit.startswith("8643329")
+        shows_live = live and good_commit and not pr
         for lang in ["en", "es"]:
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = f"Preview · PR #{pr}" if pr else f"EnergíaPR v{version}"
+                want = ((f"Staging · Showing PR #{pr} · commit 8643329" if good_commit else f"Local Checkout · Showing PR #{pr}")
+                        if pr else "Staging · Showing Live · commit 8643329" if shows_live else f"EnergíaPR v{version}")
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
-                tag = f"[{size} {lang} {level} pr={pr or 'none'}]"
-                if label != want or (not pr and "PR #" in foot):
+                tag = f"[{size} {lang} {level} pr={pr or 'none'} commit={commit or 'none'} live={live}]"
+                if label != want or (not pr and ("PR #" in foot or ("commit" in foot and not shows_live))):
                     fails.append(f"{tag} footer reads {label!r}, not {want!r}")
-                if (pr and ("EnergíaPR v" in foot or f"v{version}" in label)):
+                if ((pr or shows_live) and ("EnergíaPR v" in foot or f"v{version}" in label)):
                     fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
                 about_lines = [l.strip() for l in about.splitlines()]
-                if want not in about_lines or (not pr and "PR #" in about) or (pr and any(l.startswith("EnergíaPR v") for l in about_lines)):
+                if want not in about_lines or (not pr and "PR #" in about) or ((pr or shows_live) and any(l.startswith("EnergíaPR v") for l in about_lines)):
                     fails.append(f"{tag} Settings → About does not read exactly {want!r}")
     page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
+    page.evaluate("c => c == null ? document.documentElement.removeAttribute('data-commit') : document.documentElement.setAttribute('data-commit', c)", real_commit)
+    page.evaluate("l => l == null ? document.documentElement.removeAttribute('data-live') : document.documentElement.setAttribute('data-live', l)", real_live)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
 
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
 # Position and size of everything in the header that is on screen, to prove a switch moves nothing (#155)
-HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn, .header .nav-toggle')]
+HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn')]
   .filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })"""
-VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; const t = e && [...e.querySelectorAll('.tag-text')].find(x => x.getClientRects().length); return t ? t.textContent : null; }})()"
+VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
 TAG_TIP_BOX = f"""(() => {{ const e = {VISIBLE_TAG}; const t = e && e.querySelector('.tag-tip');
   if (!t || !t.getClientRects().length) return null; const b = t.getBoundingClientRect();
   return {{ left: b.left, right: b.right, text: t.textContent, vw: innerWidth }}; }})()"""
 
 
 def check_whats_new(page, base, size, fails):
-    """The Latest changes page, the footer link, the dot and the tip card (#153), in both languages. Leaves the sample bills loaded."""
+    """The Latest changes page, the footer link and the dot (#153, #196), in both languages. Leaves the sample bills loaded."""
     def bad(msg):
         fails.append(f"[{size} latest-changes] {msg}")
 
     version = page.evaluate("appVersion()")
     samples = page.evaluate("State.bills")   # put back at the end (the page reloads meanwhile)
-    entries = page.evaluate("LatestChanges.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length, s: !!e.summary, tag: e.summary && e.summary.tag }))")
+    entries = page.evaluate("LatestChanges.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length }))")
     versioned = [e for e in entries if e["v"]]
     n_shown = min(15, len(versioned))   # the newest 15, plus the rest of the 15th's day (#185)
     while n_shown < len(versioned) and versioned[n_shown]["d"] == versioned[n_shown - 1]["d"]:
@@ -1708,26 +1794,28 @@ def check_whats_new(page, base, size, fails):
     # an unversioned entry left on master shows up above: the version commit bumps index.html, so the newest versioned entry no longer matches
     if any(not e["v"] for e in entries[1:]):
         bad("an unversioned entry that isn't the newest")
-    tags = page.evaluate("[...new Set(LatestChanges.entries.flatMap(e => e.lines.map(l => l.tag).concat(e.summary ? [e.summary.tag] : [])))]")
+    tags = page.evaluate("[...new Set(LatestChanges.entries.flatMap(e => e.lines.map(l => l.tag)))]")
     if any(t not in ("new", "improved", "fixed", "removed") for t in tags):
         bad(f"unknown tags {tags}")
     if page.evaluate("LatestChanges.entries.filter(e => e.version).some(e => !/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date || ''))"):
         bad("a versioned entry without an ISO date")
     if page.evaluate("LatestChanges.entries.some(e => !e.lines.length && !(e.quiet && e.quiet.en && e.quiet.es))"):
         bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
-    if page.evaluate("LatestChanges.entries.some(e => e.lines.some(l => !l.en || !l.es) || (e.summary && (!e.summary.en || !e.summary.es)))"):
+    if page.evaluate("LatestChanges.entries.some(e => 'summary' in e)"):
+        bad("an entry still has a summary (it was only for the tip card, removed in #196)")
+    if page.evaluate("LatestChanges.entries.some(e => e.lines.some(l => !l.en || !l.es))"):
         bad("a line without both languages")
 
     # the rule itself, on made-up entries (#185): 15, plus the rest of the 15th's day; fewer than 15 all show; one version, singular note
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d) => ({ version: v, date: d, summary: null, lines: [], quiet: { en: 'x', es: 'x' } });
+        const mk = (v, d) => ({ version: v, date: d, lines: [], quiet: { en: 'x', es: 'x' } });
         const run = list => { LatestChanges.entries = list; const r = { n: LatestChanges.shown().length, days: LatestChanges.days().map(d => d.entries.length) }; return r; };
         const many = [];
         for (let i = 0; i < 20; i++) many.push(mk('0.0.' + (20 - i), i < 13 ? '2026-01-02' : '2026-01-01'));   // 15th falls on the second day, which has 7
         const out = { many: run(many), few: run(many.slice(0, 8)), exact: run(many.slice(0, 15)),
                       edge: run(many.slice(0, 13).concat([mk('0.0.7', '2026-01-01'), mk('0.0.6', '2026-01-01'), mk('0.0.5', '2025-12-31')])),
-                      draft: run([{ version: null, date: null, summary: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
+                      draft: run([{ version: null, date: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
         LatestChanges.entries = keep;
         return out;
     }""")
@@ -1743,11 +1831,11 @@ def check_whats_new(page, base, size, fails):
     page.evaluate("LatestChanges._keep = LatestChanges.entries; LatestChanges.entries = LatestChanges.entries.filter(e => e.version).slice(0, 1)")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(200)
-    for lang, want in (("en", "Showing the last version."), ("es", "Se muestra la última versión.")):
+    for lang, want in (("en", "1 version"), ("es", "1 versión")):
         page.evaluate("l => setLang(l)", lang)
         page.wait_for_timeout(150)
-        if page.inner_text(".lc-note").strip() != want or page.inner_text(".lc-day-count").strip() != {"en": "1 version", "es": "1 versión"}[lang]:
-            bad(f"[{lang}] one version: note {page.inner_text('.lc-note').strip()!r}, count {page.inner_text('.lc-day-count').strip()!r}")
+        if page.inner_text(".lc-title-count").strip() != want or page.inner_text(".lc-day-count").strip() != want:
+            bad(f"[{lang}] one version: title count {page.inner_text('.lc-title-count').strip()!r}, day count {page.inner_text('.lc-day-count').strip()!r}")
     page.evaluate("LatestChanges.entries = LatestChanges._keep; delete LatestChanges._keep; setLang('en')")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
@@ -1803,19 +1891,18 @@ def check_whats_new(page, base, size, fails):
             want = {"en": "1 version" if n == 1 else f"{n} versions", "es": "1 versión" if n == 1 else f"{n} versiones"}[lang]
             if d["count"] != want:
                 bad(f"[{lang}] {d['iso']}: count reads {d['count']!r}, not {want!r}")
-        note = page.inner_text(".lc-note").strip()
-        want_note = {"en": "Showing the last version." if rels == 1 else f"Showing the last {rels} versions.",
-                     "es": "Se muestra la última versión." if rels == 1 else f"Se muestran las últimas {rels} versiones."}[lang]
-        if note != want_note:
-            bad(f"[{lang}] the note reads {note!r}, not {want_note!r}")
-        # the note sits right under the title, where the opening line was, and that line is gone (#185)
-        if page.evaluate("(h => h && h.nextElementSibling && h.nextElementSibling.classList.contains('lc-note'))(document.querySelector('.lc-title'))") is not True:
-            bad(f"[{lang}] the note is not right under the title")
-        if page.evaluate("(n => n.tagName !== 'P' || !!n.querySelector('.flag, svg') || !n.classList.contains('muted'))(document.querySelector('.lc-note'))"):
-            bad(f"[{lang}] the note is not plain grey text (no box, no icon)")
+        # how many versions the page shows: beside the title, in muted text like a day's count; no note line under it (#202)
+        count = page.inner_text(".lc-title .lc-title-count").strip() if page.locator(".lc-title .lc-title-count").count() else None
+        want_count = {"en": "1 version" if rels == 1 else f"{rels} versions", "es": "1 versión" if rels == 1 else f"{rels} versiones"}[lang]
+        if count != want_count:
+            bad(f"[{lang}] the title's count reads {count!r}, not {want_count!r}")
+        if page.evaluate("(h => !h.querySelector('.lc-title-count').classList.contains('muted') || getComputedStyle(h).display !== 'flex')(document.querySelector('.lc-title'))"):
+            bad(f"[{lang}] the count is not muted text in the title's row")
+        if page.locator(".lc-note").count() or any(s in text for s in ("Showing the last", "Se muestra")):
+            bad(f"[{lang}] the note line under the title is still there")
         if page.locator(".lc-sub").count() or any(s in text for s in ("newest to oldest", "del más nuevo al más antiguo")):
             bad(f"[{lang}] the opening line is still on the page")
-        cur = page.locator(".lc-rel:has(.lc-current) .lc-ver")
+        cur = page.locator(".lc-rel:has(.lc-live) .lc-ver")
         if real and (cur.count() != 1 or cur.inner_text().strip() != f"v{version}"):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
@@ -1831,8 +1918,6 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the preview card shows on master")
         if page.locator("#level-btn").count():
             bad(f"[{lang}] Explain shows on the page")
-        if page.locator("#lc-tip").count():
-            bad(f"[{lang}] the tip card shows on the page itself")
         if page.get_attribute("#footer .footer-link", "aria-current") != "page":
             bad(f"[{lang}] the footer link is not marked current on the page")
         if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
@@ -1857,7 +1942,7 @@ def check_whats_new(page, base, size, fails):
         if page.evaluate("State.view") != "readings":
             bad(f"[{lang}] Back went to {page.evaluate('State.view')!r}, not readings")
 
-    # the dot and the card: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version.
+    # the dot: nothing for a first-time visitor or with example bills; once for someone with own bills and an older seen version.
     # They run with the number the page was served with, as a real visit does: a reload brings it back, and the seen key
     # (the version on master, pr#N on a branch) must be the same before and after it (#178)
     page.evaluate("pr => document.documentElement.setAttribute('data-pr', pr)", served_pr)
@@ -1865,91 +1950,74 @@ def check_whats_new(page, base, size, fails):
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
     page.evaluate("localStorage.removeItem('utility-bills.changesSeen'); UI.renderFooter()")
-    if page.locator("#footer .new-dot").count() or page.locator("#lc-tip").count():
-        bad("a first-time visitor (example bills) gets the dot or the card")
+    if page.locator("#footer .new-dot").count():
+        bad("a first-time visitor (example bills) gets the dot")
     if page.evaluate("lsGet('changesSeen', null)") is not None:
         bad("a first-time visitor's seen version is written (Erase data would never leave storage empty)")
     # first bills added this session: still nothing to catch up on
     page.evaluate("() => UI.setBills(State.bills.slice(-3), 'user')")
     page.wait_for_selector(".data-tag.is-yours", state="attached")
     page.evaluate("UI.renderFooter()")
-    if page.locator("#footer .new-dot").count() or page.locator("#lc-tip").count():
-        bad("someone who added their first bills this session gets the dot or the card")
+    if page.locator("#footer .new-dot").count():
+        bad("someone who added their first bills this session gets the dot")
     # their next visit, same version: still nothing, since the version they started on counts as seen (#168)
     if page.evaluate("lsGet('changesSeen', null)") != page.evaluate("UI.changesKey()"):
         bad("first bills this session don't save the version as seen")
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
-    if page.locator("#footer .new-dot").count() or page.locator("#lc-tip").count():
-        bad("someone who added their first bills on this version gets the dot or the card on their next visit")
+    if page.locator("#footer .new-dot").count():
+        bad("someone who added their first bills on this version gets the dot on their next visit")
     # bills already saved when the app opens, nothing seen yet (from before this feature): once
     page.evaluate("localStorage.removeItem('utility-bills.changesSeen')")
     page.reload()
     page.wait_for_function("State.loaded && State.bills.length === 3")
     page.wait_for_timeout(200)
-    if not page.locator("#footer .new-dot").count() or not page.locator("#lc-tip").count():
-        bad("someone with bills saved from before this feature gets no dot or card")
+    if not page.locator("#footer .new-dot").count():
+        bad("someone with bills saved from before this feature gets no dot")
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")
     if not page.locator("#footer .new-dot").count():
         bad("no dot for a returning visitor with an older seen version")
-    if not page.locator("#lc-tip").count():
-        bad("no tip card for a returning visitor")
-    else:
-        if page.is_visible("#lc-tip") and page.evaluate("document.getElementById('footer').getBoundingClientRect().top > window.innerHeight"):
-            bad("the tip card shows before the footer is in view")
-        page.evaluate("document.getElementById('footer').scrollIntoView()")
-        page.wait_for_timeout(400)
-        if not page.is_visible("#lc-tip"):
-            bad("the tip card stays hidden with the footer in view")
-        else:
-            tip = page.inner_text("#lc-tip")
-            summary = page.evaluate("(LatestChanges.announced() || {}).summary")
-            if summary:
-                if summary["en"].replace("**", "") not in tip:
-                    bad(f"the tip card does not carry the release's summary: {tip!r}")
-                icons = {"new": "star", "improved": "up", "fixed": "check", "removed": "minus"}
-                have = page.evaluate("[...document.querySelectorAll('#lc-tip .lc-tip-title svg path')].map(p => p.getAttribute('d')).join('|')")
-                want = page.evaluate(f"(() => {{ const d = document.createElement('div'); d.innerHTML = UI.icon('{icons[summary['tag']]}'); return [...d.querySelectorAll('path')].map(p => p.getAttribute('d')).join('|'); }})()")
-                if have != want:
-                    bad(f"the tip card's icon is not the {summary['tag']} icon")
-            elif tip:
-                bad("a tip card for a release with no summary")
-            # the card points at the link
-            ax = page.evaluate("parseFloat(getComputedStyle(document.getElementById('lc-tip')).getPropertyValue('--ax')) + document.getElementById('lc-tip').getBoundingClientRect().left")
-            mid = page.evaluate("(r => r.left + r.width / 2)(document.querySelector('#footer .footer-link').getBoundingClientRect())")
-            if abs(ax - mid) > 2:
-                bad(f"the tip card's arrow is {ax - mid:.0f} px off the link")
-            if not page.evaluate("(r => r.right <= window.innerWidth && r.left >= 0)(document.getElementById('lc-tip').getBoundingClientRect())"):
-                bad("the tip card runs off the screen")
-            page.click("#lc-tip [data-action=lc-tip-close]")
-            page.wait_for_timeout(200)
-            if page.locator("#lc-tip").count() or page.locator("#footer .new-dot").count():
-                bad("closing the card leaves the card or the dot")
-            if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True:
-                bad("closing the card did not mark the version seen")
-    # opening the page clears them too
+    if page.locator("#lc-tip").count() or page.evaluate("typeof UI.tipCard !== 'undefined' || typeof LatestChanges.announced !== 'undefined'"):
+        bad("the tip card is still there (removed in #196)")
+    # only releases with something visible light it (#196), on made-up entries: from the version in use down to the one seen
+    got = page.evaluate("""() => {
+        const keep = LatestChanges.entries, ver = document.documentElement.getAttribute('data-version');
+        const mk = (v, n) => ({ version: v, date: '2026-01-01', lines: n ? [{ tag: 'new', en: 'x', es: 'x' }] : [], quiet: { en: 'x', es: 'x' } });
+        const dot = () => { UI.renderFooter(); return document.querySelectorAll('#footer .new-dot').length > 0; };
+        document.documentElement.setAttribute('data-version', '9.9.3');
+        LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 1), mk('9.9.0', 0)];
+        const out = {};
+        for (const seen of ['9.9.2', '9.9.0', '0.0.1']) { lsSet('changesSeen', seen); out[seen] = dot(); }
+        LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 0)];
+        lsSet('changesSeen', '9.9.0'); out.allQuiet = dot();
+        document.documentElement.setAttribute('data-version', '9.9.2');
+        LatestChanges.entries = [mk('9.9.3', 1), mk('9.9.2', 1), mk('9.9.1', 1)];
+        lsSet('changesSeen', '9.9.3'); out.newerSeen = dot();
+        LatestChanges.entries = keep; document.documentElement.setAttribute('data-version', ver);
+        lsSet('changesSeen', '0.0.1'); UI.renderFooter();
+        return out;
+    }""")
+    if got != {"9.9.2": False, "9.9.0": True, "0.0.1": True, "allQuiet": False, "newerSeen": False}:
+        bad(f"the dot with quiet and visible releases: {got}, expected only an unseen visible release to light it")
+    # opening the page clears it
     page.evaluate("lsSet('changesSeen', '0.0.1'); UI.renderFooter()")
     page.click("#footer .footer-link")
     page.wait_for_timeout(300)
     # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
     if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True or page.locator("#footer .new-dot").count():
         bad("opening the page did not clear the dot")
-    # the review page never shows the card
-    page.evaluate("lsSet('changesSeen', '0.0.1')")
-    page.goto(f"{base}#/import")
-    page.wait_for_timeout(200)
-    if page.locator("#lc-tip").count():
-        bad("the tip card shows on the review page")
-    # a pull request's branch: "Preview · PR #N · Latest changes", the preview card, and the dot keyed to the PR
-    page.evaluate("document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', appVersion())")
+    # a pull request's branch, served locally: "Local Checkout · Showing PR #N · Latest changes", the preview card, and the dot keyed to the PR
+    # a tester who saw the newest version on master
+    page.evaluate("v => { document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', v); }", versioned[0]["v"])
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    if page.inner_text("#footer span:first-child").strip() != "Preview · PR #77":
-        bad("branch footer label is not 'Preview · PR #77'")
+    if page.inner_text("#footer span:first-child").strip() != "Local Checkout · Showing PR #77":
+        bad("branch footer label is not 'Local Checkout · Showing PR #77'")
     has_preview = any(not e["v"] for e in entries)
-    if has_preview and not page.locator("#footer .new-dot").count():
-        bad("on a branch with its own entry, the dot does not show for a tester who saw the master version")
+    want_dot = has_preview and entries[0]["n"] > 0   # a quiet preview lights nothing (#196)
+    if bool(page.locator("#footer .new-dot").count()) != want_dot:
+        bad(f"on a branch, for a tester who saw the master version, the dot shows={not want_dot}, expected {want_dot}")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(200)
     if bool(page.locator(".lc-preview").count()) != has_preview:
@@ -1976,16 +2044,186 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
 
 
-def check_tag_tip(page, tag, fails, touch=False, name=None):
-    """The data tag's full name shows on hover (or tap, on a touch screen), stays inside the screen,
+def check_scorecards(page, base, size, fails):
+    """The scorecards above the Latest changes title and the current-version dot (#202), in both languages. Leaves the page on Home in English."""
+    import datetime
+
+    def bad(msg):
+        fails.append(f"[{size} scorecards] {msg}")
+
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/changes")
+    page.wait_for_timeout(250)
+    seen = page.evaluate("lsGet('changesSeen', null)")   # showing another version as the one in use marks it seen; put this back at the end
+
+    # the counts, recounted here from the entries: the versions the list shows (newest 15, then the rest of that day), New, Improved and Fixed lines
+    got = page.evaluate("(s => s && { v: s.latest.version, d: s.daysAgo, n: s.newCount, i: s.improvedCount, f: s.fixCount })(LatestChanges.stats())")
+    rel = page.evaluate("LatestChanges.entries.filter(e => e.version && e.date).map(e => ({ v: e.version, d: e.date, tags: e.lines.map(l => l.tag) }))")
+    today = datetime.date.fromisoformat(page.evaluate("LatestChanges.todayPR()"))
+    k = min(15, len(rel))
+    while k < len(rel) and rel[k]["d"] == rel[k - 1]["d"]:
+        k += 1
+    listed = rel[:k]
+    if [e["v"] for e in listed] != page.evaluate("LatestChanges.shown().map(e => e.version)"):
+        bad("the recount's versions differ from the list's")
+    want = {"v": rel[0]["v"], "d": max(0, (today - datetime.date.fromisoformat(rel[0]["d"])).days),
+            "n": sum(t == "new" for e in listed for t in e["tags"]), "i": sum(t == "improved" for e in listed for t in e["tags"]),
+            "f": sum(t == "fixed" for e in listed for t in e["tags"])}
+    if got != want:
+        bad(f"stats are {got}, recounted {want}")
+
+    # the rule on made-up entries: only the versions listed (the 15th's whole day in, the day before out), Removed / quiet / preview left out,
+    # zero; and Last update on fixed clocks, by the Puerto Rico date
+    rule = page.evaluate("""() => {
+        const keep = LatestChanges.entries;
+        const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })), quiet: tags.length ? undefined : { en: 'x', es: 'x' } });
+        const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
+        for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
+        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
+        list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
+        try {
+            LatestChanges.entries = list;
+            const at = iso => { const s = LatestChanges.stats(new Date(iso)); return [s.latest.version, s.daysAgo, s.newCount, s.improvedCount, s.fixCount]; };
+            const out = { shown: LatestChanges.shown().length, dates: LatestChanges.stats(new Date('2026-03-10T16:00:00Z')).dayCount, noon: at('2026-03-10T16:00:00Z'), lateNight: at('2026-03-11T03:30:00Z'),
+                          afterMidnight: at('2026-03-11T04:30:00Z'), later: at('2026-03-15T16:00:00Z') };
+            LatestChanges.entries = [mk('0.1.0', '2026-01-01', ['removed'])];
+            out.zero = at('2026-01-02T16:00:00Z');
+            return out;
+        } finally {
+            LatestChanges.entries = keep;   // the real entries back even when stats() throws, so later checks aren't run on made-up ones
+        }
+    }""")
+    if rule["dates"] != 3:
+        bad(f"made-up list spans {rule['dates']} dates, expected 3")
+    if rule["shown"] != 16:
+        bad(f"made-up list shows {rule['shown']} versions, expected 16 (15 and the rest of the 15th's day)")
+    if rule["noon"] != ["1.0.0", 0, 12, 2, 2]:
+        bad(f"same day: {rule['noon']}, expected v1.0.0, today, 12 new, 2 improved, 2 fixes (the unlisted 0.7.0 and the preview left out)")
+    if rule["lateNight"] != ["1.0.0", 0, 12, 2, 2]:
+        bad(f"11:30 PM in Puerto Rico (03:30 UTC next day) should still be the release day: {rule['lateNight']}")
+    if rule["afterMidnight"][1] != 1:
+        bad(f"12:30 AM in Puerto Rico is not yesterday's release: {rule['afterMidnight']}")
+    if rule["later"] != ["1.0.0", 5, 12, 2, 2]:
+        bad(f"five days later: {rule['later']}, expected 5 days and the same counts (they follow the list, not the clock)")
+    if rule["zero"] != ["0.1.0", 1, 0, 0, 0]:
+        bad(f"only a Removed line: {rule['zero']}, expected zeros")
+
+    words = {
+        "en": {"label": ["Last update", "New", "Improved", "Fixes"], "today": "Today", "yest": "Yesterday", "ago": "5 days ago", "win": "in the last {n} days", "win1": "in the last day",
+               "tip": "Current version (live)"},
+        "es": {"label": ["Última actualización", "Nuevo", "Mejorado", "Arreglos"], "today": "Hoy", "yest": "Ayer", "ago": "Hace 5 días", "win": "en los últimos {n} días", "win1": "en el último día",
+               "tip": "Versión actual (en vivo)"},
+    }
+    for lang, w in words.items():
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        # order: Back, the cards, then the title and its note
+        order = page.evaluate("[...document.querySelector('.lc').children].slice(0, 4).map(e => e.className.split(' ')[0])")
+        if order[:3] != ["lc-back", "lc-cards", "lc-title"] or "lc-note" in order:
+            bad(f"[{lang}] the top of the page is {order}, expected Back, the cards, then the title with its count")
+        cards = page.evaluate("""[...document.querySelectorAll('.lc-card')].map(c => ({
+            label: c.querySelector('.lc-card-label').textContent.trim(), value: c.querySelector('.lc-card-value').textContent.trim(),
+            sub: (c.querySelector('.lc-card-sub') || { textContent: '' }).textContent.trim(), icon: !!c.querySelector('.lc-card-label svg'),
+            icons: c.querySelectorAll('.lc-card-label svg').length }))""")
+        if [c["label"] for c in cards] != w["label"]:
+            bad(f"[{lang}] card labels are {[c['label'] for c in cards]}")
+        if [c["icons"] for c in cards] != [1, 1, 1, 1]:
+            bad(f"[{lang}] card icons are {[c['icons'] for c in cards]}, expected one each")
+        when = w["today"] if want["d"] == 0 else w["yest"] if want["d"] == 1 else w["ago"].replace("5", str(want["d"]))
+        if len(cards) == 4 and (cards[0]["value"], cards[0]["sub"]) != (f"v{want['v']}", when):
+            bad(f"[{lang}] Last update reads {cards[0]['value']!r} / {cards[0]['sub']!r}, expected v{want['v']} / {when!r}")
+        ndates = len({e["d"] for e in listed})
+        win = w["win1"] if ndates == 1 else w["win"].replace("{n}", str(ndates))
+        if ndates != page.evaluate("document.querySelectorAll('.lc-day').length"):
+            bad(f"[{lang}] {ndates} dates in the recount, {page.evaluate('document.querySelectorAll(`.lc-day`).length')} date sections on the page")
+        if len(cards) == 4 and [(c["value"], c["sub"]) for c in cards[1:]] != [(str(want["n"]), win), (str(want["i"]), win), (str(want["f"]), win)]:
+            bad(f"[{lang}] the count cards read {[(c['value'], c['sub']) for c in cards[1:]]}")
+        # the wording for each case, and a zero, from the same card builder
+        for days, word, nd in ((0, w["today"], 1), (1, w["yest"], 2), (5, w["ago"], 7)):
+            html = page.evaluate("([d, n]) => ChangesView.cards({ latest: { version: '1.2.3' }, daysAgo: d, newCount: 0, improvedCount: 0, fixCount: 0, dayCount: n })", [days, nd])
+            got_c = page.evaluate("h => { const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.lc-card')].map(c => [c.querySelector('.lc-card-value').textContent.trim(), c.querySelector('.lc-card-sub').textContent.trim()]); }", html)
+            sub = w["win1"] if nd == 1 else w["win"].replace("{n}", str(nd))
+            exp = [["v1.2.3", word], ["0", sub], ["0", sub], ["0", sub]]
+            if got_c != exp:
+                bad(f"[{lang}] {days} days ago over {nd} dates reads {got_c}, expected {exp}")
+        # layout: desktop one row of four; phones, one card with a row per scorecard
+        boxes = page.evaluate("[...document.querySelectorAll('.lc-card')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width)]; })")
+        row = page.evaluate("(b => Math.round(b.width))(document.querySelector('.lc-cards').getBoundingClientRect())")
+        if len(boxes) == 4:
+            if size == "desktop" and not (boxes[0][1] == boxes[1][1] == boxes[2][1] == boxes[3][1]):
+                bad(f"[{lang}] the cards are not in one row: {boxes}")
+            if size != "desktop":
+                # one card, a row per scorecard: full width, stacked, the value on the right of its label on the same row
+                rows_ok = all(abs(b[2] - row) <= 2 for b in boxes) and boxes[0][1] < boxes[1][1] < boxes[2][1] < boxes[3][1]
+                beside = page.evaluate("""[...document.querySelectorAll('.lc-card')].every(c => {
+                    const l = c.querySelector('.lc-card-label').getBoundingClientRect(), v = c.querySelector('.lc-card-value').getBoundingClientRect();
+                    return v.left >= l.right && v.top < l.bottom && v.bottom > l.top; })""")
+                if not rows_ok or not beside:
+                    bad(f"[{lang}] phone layout: {boxes} in a {row} px card; value beside its label: {beside}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            bad(f"[{lang}] the page scrolls sideways")
+
+        # the current-version dot: show it as the version in use, whatever this branch's version is
+        page.evaluate("v => { document.documentElement.dataset.keepVersion = appVersion(); document.documentElement.setAttribute('data-version', v); UI.render(); }", rel[0]["v"])
+        page.wait_for_timeout(200)
+        dots = page.evaluate("[...document.querySelectorAll('.lc-live')].map(d => d.closest('.lc-rel').querySelector('.lc-ver').textContent.trim())")
+        if dots != [f"v{rel[0]['v']}"]:
+            bad(f"[{lang}] the dot is on {dots}, expected v{rel[0]['v']} alone")
+        elif page.locator(".lc-current").count():
+            bad(f"[{lang}] the old Current version pill is still there")
+        else:
+            tip_vis = "(t => !!t && t.getClientRects().length > 0)(document.querySelector('.lc-live .tag-tip'))"
+            if page.evaluate("document.querySelector('.lc-live .sr-only').textContent.trim()") != w["tip"] or page.evaluate("document.querySelector('.lc-live .tag-tip').textContent.trim()") != w["tip"]:
+                bad(f"[{lang}] the dot's name is not {w['tip']!r}")
+            page.mouse.move(5, page.viewport_size["height"] - 5)   # the pointer may still sit where the last language's dot was
+            if page.evaluate(tip_vis):
+                bad(f"[{lang}] the dot's tooltip shows before anything points at it")
+            same_row = page.evaluate("(h => { const v = h.querySelector('.lc-ver').getBoundingClientRect(), d = h.querySelector('.lc-live').getBoundingClientRect(); return Math.abs((v.top + v.bottom) / 2 - (d.top + d.bottom) / 2) <= 2 && d.left > v.right; })(document.querySelector('.lc-live').closest('.lc-head'))")
+            if not same_row:
+                bad(f"[{lang}] the dot is not right after the version number on the same line")
+            if size == "desktop":
+                page.hover(".lc-live")
+                if not page.evaluate(tip_vis):
+                    bad(f"[{lang}] hovering the dot shows no tooltip")
+                page.mouse.move(5, page.viewport_size["height"] - 5)
+                if page.evaluate(tip_vis):
+                    bad(f"[{lang}] the tooltip stays after the pointer leaves")
+            page.click(".lc-live")   # a tap on a phone is a click here (this page has no touch screen)
+            if not page.evaluate(tip_vis):
+                bad(f"[{lang}] tapping the dot shows no tooltip")
+            else:
+                box = page.evaluate("(b => [b.left, b.right, innerWidth])(document.querySelector('.lc-live .tag-tip').getBoundingClientRect())")
+                if box[0] < 0 or box[1] > box[2]:
+                    bad(f"[{lang}] the tooltip runs off the screen: {box}")
+            page.keyboard.press("Escape")
+            if size == "desktop":
+                page.mouse.move(5, page.viewport_size["height"] - 5)
+            if page.evaluate(tip_vis):
+                bad(f"[{lang}] Esc doesn't hide the dot's tooltip")
+            page.evaluate("document.activeElement && document.activeElement.blur()")
+            page.keyboard.press("Shift")
+            page.evaluate("document.querySelector('.lc-live').focus()")
+            if size == "desktop" and not page.evaluate(tip_vis):
+                bad(f"[{lang}] keyboard focus on the dot shows no tooltip")
+            page.evaluate("document.activeElement && document.activeElement.blur()")
+        page.evaluate("() => { document.documentElement.setAttribute('data-version', document.documentElement.dataset.keepVersion); delete document.documentElement.dataset.keepVersion; UI.render(); }")
+        page.wait_for_timeout(150)
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    page.evaluate("v => v == null ? localStorage.removeItem(LS_PREFIX + 'changesSeen') : lsSet('changesSeen', v)", seen)
+
+
+def check_tag_tip(page, tag, fails, touch=False):
+    """The data tag's count shows on hover (or tap, on a touch screen), stays inside the screen,
     and hides on a tap elsewhere and on Esc. Leaves the tooltip hidden."""
-    sel = "#tag-phone .data-tag" if page.is_visible("#tag-phone .data-tag") else "#controls .data-tag"
+    sel = "#controls .data-tag"
     away = (5, page.viewport_size["height"] - 5)       # the page's side gutter, nothing to click there
     if not touch:
         page.hover(sel)
         box = page.evaluate(TAG_TIP_BOX)
-        if not box or (name and box["text"] != name):
-            fails.append(f"{tag} hovering the data tag shows {box and box['text']!r}, not {name!r}")
+        if not box or str(len(BILLS)) not in box["text"]:
+            fails.append(f"{tag} hovering the data tag shows {box and box['text']!r}, not the count")
         elif box["left"] < 0 or box["right"] > box["vw"]:
             fails.append(f"{tag} the data tag's tooltip runs off the screen ({box['left']:.0f}–{box['right']:.0f} of {box['vw']} px)")
         page.mouse.move(*away)
@@ -2042,9 +2280,11 @@ TOUR_RING_JS = """() => {
     const a = ring.getBoundingClientRect(), b = el.getBoundingClientRect();
     off = Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
   }
+  const bar = document.querySelector('#bottom-bar');
   return { step: Tour.batch[Tour.step].id, count: box.querySelector('.tour-count').textContent, off, hidden: box.hidden,
-           onCard: !!(el && el.closest('main .empty')), settingsRow: !!(el && el.matches('a.menu-row')),
-           sheet: card.classList.contains('is-sheet'), title: box.querySelector('#tour-title').textContent, nav: UI._navOpen };
+           onCard: !!(el && el.closest('main .empty')), onBar: !!(el && el.id === 'bottom-bar'),
+           sheet: card.classList.contains('is-sheet'), title: box.querySelector('#tour-title').textContent,
+           overBar: bar.getClientRects().length ? card.getBoundingClientRect().bottom - bar.getBoundingClientRect().top : null };
 }"""
 
 
@@ -2066,22 +2306,27 @@ def tour_steps(page, tag, fails, steps, size, lang, total=None):
             fails.append(f"{tag} step {i + 1}: {'no ' if size == 'phone' else ''}bottom sheet")
         if step == "add" and not got["onCard"] and page.query_selector("main .empty"):
             fails.append(f"{tag} the Add bills step doesn't ring the welcome card's button")
-        if size == "phone" and step in ("explain", "gear") and not got["nav"]:
-            fails.append(f"{tag} step {i + 1} ({step}): the phone menu is closed")
-        if size == "phone" and step == "gear" and not got["settingsRow"]:
-            fails.append(f"{tag} the gear step doesn't ring Settings in the menu")
-        if size == "phone" and step == "add" and got["onCard"] and got["nav"]:
-            fails.append(f"{tag} the menu opened for the welcome card's Add bills")
+        if size == "phone" and step == "pages":
+            if not got["onBar"]:
+                fails.append(f"{tag} the pages step doesn't ring the bottom bar")
+            page.evaluate("window.scrollTo(0, 400)")       # the bar is fixed: its ring stays on it as the page scrolls
+            page.wait_for_timeout(100)
+            moved = page.evaluate(TOUR_RING_JS)
+            if moved["off"] is None or moved["off"] > 1:
+                fails.append(f"{tag} the pages step's ring left the bar when the page scrolled ({moved['off']})")
+            page.evaluate("window.scrollTo(0, 0)")
+        if size == "phone" and (got["overBar"] is None or got["overBar"] > 0.5):
+            fails.append(f"{tag} step {i + 1} ({step}): the card covers the bottom bar ({got['overBar']})")
         page.click("#tour [data-tour=next]")
         page.wait_for_timeout(150)
     return True
 
 
 def check_tour(browser, args, base, fails):
-    """First-visit tips: on a first visit (the welcome screen) Add bills and the gear; the first time bills are on
-    screen, Explain and the data tag; a visit that already has bills, all four. Each step rings its control. Only
-    Done, Skip tips, × and Esc close it: clicks elsewhere and other pages don't, and the review page hides it.
-    Phones open the menu for the controls in it and close it at the end. Erase data clears it."""
+    """First-visit tips: on a first visit (the welcome screen) Add bills, on phones the pages, and the gear; the first
+    time bills are on screen, Explain and, on desktop, the data tag; a visit that already has bills, all four. Each
+    step rings its control; on phones the card sits above the bottom bar. Only Done, Skip tips, × and Esc close it:
+    clicks elsewhere and other pages don't, and the review page hides it. Erase data clears it."""
     for size, opts in [("desktop", {"viewport": {"width": 1280, "height": 900}}),
                        ("phone", {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True})]:
         for lang in ["en", "es"]:
@@ -2092,17 +2337,20 @@ def check_tour(browser, args, base, fails):
                 page.goto(f"{base}#/home")
                 page.wait_for_selector("#tour .tour-card", timeout=5000)
                 page.wait_for_timeout(200)
-                if tour_steps(page, f"{tag} welcome", fails, ["add", "gear"], size, lang):
-                    state = page.evaluate("[!!document.querySelector('#tour'), UI._navOpen, lsGet('tourSeen', [])]")
-                    if state != [False, False, ["add", "gear"]]:
-                        fails.append(f"{tag} after the welcome tips: shown, menu open, saved = {state}")
+                welcome = ["add", "pages", "gear"] if size == "phone" else ["add", "gear"]
+                if tour_steps(page, f"{tag} welcome", fails, welcome, size, lang):
+                    state = page.evaluate("[!!document.querySelector('#tour'), lsGet('tourSeen', [])]")
+                    if state != [False, welcome]:
+                        fails.append(f"{tag} after the welcome tips: shown, saved = {state}")
                 page.click("main .empty [data-action=samples]")
                 page.wait_for_selector("#tour .tour-card", timeout=5000)
                 page.wait_for_timeout(200)
-                if tour_steps(page, f"{tag} with bills", fails, ["explain", "tag"], size, lang):
-                    state = page.evaluate("[!!document.querySelector('#tour'), UI._navOpen, lsGet('tourSeen', [])]")
-                    if state != [False, False, ["add", "explain", "tag", "gear"]]:
-                        fails.append(f"{tag} after Done: shown, menu open, saved = {state}")
+                later = ["explain"] if size == "phone" else ["explain", "tag"]
+                if tour_steps(page, f"{tag} with bills", fails, later, size, lang):
+                    state = page.evaluate("[!!document.querySelector('#tour'), lsGet('tourSeen', [])]")
+                    want = ["add", "explain", "pages", "gear"] if size == "phone" else ["add", "explain", "tag", "gear"]
+                    if state != [False, want]:
+                        fails.append(f"{tag} after Done: shown, saved = {state}")
                 page.reload()
                 page.wait_for_function("State.loaded && State.bills.length > 0")
                 page.wait_for_timeout(300)
@@ -2147,6 +2395,24 @@ def check_tour(browser, args, base, fails):
         fails.append(f"{tag} could not be checked ({first_line(e)})")
     fails += [f"{tag} {e}" for e in errors]
     ctx.close()
+    # The same on a phone: all four, the pages card ringing the bottom bar.
+    tag = "[tour phone with bills]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, tour=True, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    try:
+        page.goto(f"{base}#/import")
+        page.wait_for_function("State.loaded")
+        page.evaluate("b => UI.setBills(b, 'sample')", BILLS)
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#tour .tour-card", timeout=5000)
+        page.wait_for_timeout(200)
+        tour_steps(page, tag, fails, ["add", "explain", "pages", "gear"], "phone", "en")
+        if page.query_selector("#tour"):
+            fails.append(f"{tag} still shown after Done")
+    except PlaywrightError as e:
+        fails.append(f"{tag} could not be checked ({first_line(e)})")
+    fails += [f"{tag} {e}" for e in errors]
+    ctx.close()
     # Skip tips, × and Esc on the welcome screen end every card, also the ones that would come with bills.
     for how in ["skip", "close", "esc"]:
         tag = f"[tour desktop {how}]"
@@ -2160,7 +2426,7 @@ def check_tour(browser, args, base, fails):
             else:
                 page.click(f"#tour [data-tour={how}]")
             page.wait_for_timeout(150)
-            if page.query_selector("#tour") or page.evaluate("lsGet('tourSeen', []).length") != 4:
+            if page.query_selector("#tour") or page.evaluate("lsGet('tourSeen', []).length") != page.evaluate("Tour.STEPS.length"):
                 fails.append(f"{tag} didn't end the tips for good")
             page.click("main .empty [data-action=samples]")
             page.wait_for_function("n => State.bills.length === n", arg=len(BILLS))
@@ -2288,6 +2554,279 @@ PLUS_ZOOMS = (1, 1.25, 1.5, 1.75, 2, 3, 5)   # browser zoom, 100 % to 500 % (#17
 PLUS_TOLERANCE = 0.7   # CSS px: the plus and the letters each round to a screen pixel, so up to about half of one either way
 
 
+HOLIDAY_DATES = [   # (visitor's local time in Puerto Rico, tree logo expected): the edges of the window (#190)
+    ("2026-11-30T23:59:00-04:00", False),
+    ("2026-12-01T00:01:00-04:00", True),
+    ("2027-01-31T23:59:00-04:00", True),
+    ("2027-02-01T00:01:00-04:00", False),
+]
+
+
+def check_holiday_logo(browser, args, base, fails):
+    """Christmas logo (#190): the header shows the mark with a tree from December 1 to January 31 by the visitor's own
+    date, and the regular mark the rest of the year. Same link, same name for assistive tech; nothing else changes.
+    In the window the phone header still fits on one line at 390 and 320 px, with the site name (#213)."""
+    for when, holiday in HOLIDAY_DATES:
+        for width, height in ((1280, 900), (390, 844)):
+            errors = []
+            tag = f"[holiday logo {when[:10]} {width}px]"
+            ctx = None
+            try:
+                ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": height}, timezone_id="America/Puerto_Rico")
+                page.clock.set_fixed_time(when)
+                page.goto(base)
+                page.wait_for_selector(".brand[aria-label]", state="attached")
+                shown = page.evaluate("""() => ['.brand-mark', '.brand-holiday'].map(s => {
+                    const e = document.querySelector('.brand ' + s); return !!(e && e.getClientRects().length); })""")
+                if shown != [not holiday, holiday]:
+                    fails.append(f"{tag} shows {'the tree logo' if shown[1] else 'the regular logo' if shown[0] else 'no logo'}, expected {'the tree logo' if holiday else 'the regular logo'}")
+                if page.evaluate("isHolidaySeason()") != holiday:
+                    fails.append(f"{tag} isHolidaySeason() is {not holiday}")
+                if holiday:
+                    box = page.evaluate("(() => { const b = document.querySelector('.brand .brand-holiday').getBoundingClientRect(); return [b.width, b.height]; })()")
+                    if abs(box[1] - 30) > 0.5 or not 39 <= box[0] <= 42:
+                        fails.append(f"{tag} the tree logo is {box[0]:.1f}×{box[1]:.1f} px, expected about 40×30")
+                # the logo stays one link with the same name, in both languages
+                for lang in ("en", "es"):
+                    page.evaluate(f"setLang('{lang}')")
+                    page.wait_for_timeout(50)
+                    label = page.get_attribute(".brand", "aria-label")
+                    if label != page.evaluate("t('shell.homeLink')") or page.get_attribute(".brand", "href") != "#/home":
+                        fails.append(f"{tag} [{lang}] the logo link reads {label!r}")
+                    if page.locator(".brand svg[aria-hidden=true]").count() != 2:
+                        fails.append(f"{tag} [{lang}] a logo drawing is not hidden from assistive tech")
+                page.evaluate("setLang('en')")
+                if holiday and width == 390:
+                    # phones with the example bills loaded: one line, with the site name and every button inside the screen
+                    page.click("[data-action=samples]", timeout=10000)
+                    page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+                    for w in (390, 320):
+                        page.set_viewport_size({"width": w, "height": height})
+                        for lang in ("en", "es"):
+                            page.evaluate(f"setLang('{lang}')")
+                            page.wait_for_timeout(100)
+                            tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
+                            name = page.is_visible(".wordmark")
+                            right = page.evaluate("Math.max(...['.brand', '#gear-btn'].map(s => document.querySelector(s).getBoundingClientRect().right))")
+                            overlap = page.evaluate("document.querySelector('.wordmark').getBoundingClientRect().right > document.querySelector('#level-btn').getBoundingClientRect().left")
+                            if tall > 60 or not name or overlap or right > w or not page.is_visible(".brand .brand-holiday"):
+                                fails.append(f"{tag} [{w} px {lang}] header {tall:.0f} px tall, site name shown: {name}, overlapping: {overlap}, right edge {right:.0f}, tree logo shown: {page.is_visible('.brand .brand-holiday')}")
+                            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                                fails.append(f"{tag} [{w} px {lang}] the page scrolls sideways")
+                    page.evaluate("setLang('en')")
+            except PlaywrightError as e:
+                fails.append(f"{tag} {first_line(e)}")
+            finally:
+                if ctx:
+                    ctx.close()
+            fails += [f"{tag} {e}" for e in errors]
+    # every month: December and January only
+    ctx, page = open_page(browser, args, [], viewport={"width": 1280, "height": 900})
+    try:
+        page.goto(base)
+        got = page.evaluate("[...Array(12).keys()].map(m => isHolidaySeason(new Date(2026, m, 15)))")
+        if got != [m in (0, 11) for m in range(12)]:
+            fails.append(f"[holiday logo] isHolidaySeason by month is {got}, expected January and December only")
+    finally:
+        ctx.close()
+
+
+def check_phone_bar(browser, args, base, fails):
+    """Phones (#213): the page tabs sit in a bar at the bottom of the screen and the header keeps the site name. At 390, 360
+    and 320 px, in English and Spanish: one header row (logo and name, Explain, Add bills, gear, in that order) with no data
+    tag; a bar with one item per tab, icon over a name that isn't cut, the current page's icon in the dark circle and
+    marked for assistive tech; tapping an item changes page and leaves the header where it was; a strip under the header
+    only while example bills are loaded, whose link opens the file picker; Settings and Latest changes keep the bar with no
+    item marked (Settings' gear is dark), the review page hides it; the footer clears the bar. At desktop width there is no
+    bar or strip and the tabs stay in the header. Nothing scrolls sideways."""
+    errors = []
+    BAR = """() => {
+      const bar = document.querySelector('#bottom-bar');
+      const shown = !!bar.getClientRects().length;
+      const items = [...bar.querySelectorAll('.bar-tab')].map(a => {
+        const n = a.querySelector('.bar-name'), i = a.querySelector('.bar-ico');
+        return { href: a.getAttribute('href'), name: n.textContent, cut: n.scrollWidth > n.clientWidth + 1,
+                 current: a.getAttribute('aria-current'), fill: getComputedStyle(i).backgroundColor, ico: !!i.querySelector('svg.ico') };
+      });
+      return { shown, top: shown ? bar.getBoundingClientRect().top : null, items };
+    }"""
+    ORDER = """['.brand', '#level-btn', '#controls [data-action=import]', '#gear-btn'].map(s => { const e = document.querySelector(s);
+      return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().left) : null; })"""
+    INK = "rgb(19, 32, 45)"
+    for width in (390, 360, 320, 1280):
+        ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": 844})
+        page.goto(base)
+        page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
+        page.reload()
+        page.click("[data-action=samples]", timeout=10000)
+        page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+        phone = width <= 760
+        tabs = page.evaluate("TAB_ORDER.filter(id => Views[id] && Views[id].tab)")
+        for lang in ("en", "es"):
+            page.evaluate(f"setLang('{lang}')")
+            page.goto(f"{base}#/home")
+            page.wait_for_timeout(250)
+            tag = f"[phone bar {width} px {lang}]"
+            bar = page.evaluate(BAR)
+            strip = page.is_visible("#data-strip")
+            if not phone:
+                if bar["shown"] or strip or not page.is_visible("#tabs") or not page.is_visible("#controls .data-tag"):
+                    fails.append(f"{tag} desktop shows the bar ({bar['shown']}) or the strip ({strip}), or lost its tabs or tag")
+                continue
+            if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60 or not page.is_visible(".wordmark"):
+                fails.append(f"{tag} the header is not one row with the site name")
+            if page.is_visible("#tabs") or page.evaluate("[...document.querySelectorAll('.data-tag')].some(e => e.getClientRects().length)"):
+                fails.append(f"{tag} the header still shows the tabs or a data tag")
+            order = page.evaluate(ORDER)
+            if None in order or order != sorted(order):
+                fails.append(f"{tag} the header is not logo, Explain, Add bills, gear: {order}")
+            names = [page.evaluate(f"t('tab.{i}')") for i in tabs]
+            if not bar["shown"] or [b["href"] for b in bar["items"]] != [f"#/{i}" for i in tabs] or [b["name"] for b in bar["items"]] != names:
+                fails.append(f"{tag} the bar is {bar}, expected {names}")
+            for b in bar["items"]:
+                if b["cut"] or not b["ico"]:
+                    fails.append(f"{tag} the bar's {b['name']!r} is cut off or has no icon")
+                if (b["current"] == "page") != (b["href"] == "#/home") or (b["fill"] == INK) != (b["href"] == "#/home"):
+                    fails.append(f"{tag} the bar marks the wrong page: {b}")
+            # tapping an item changes page; the header doesn't move
+            before = page.evaluate(HEADER_BOXES)
+            page.click("#bottom-bar a[href='#/consumption']")
+            page.wait_for_timeout(250)
+            bar = page.evaluate(BAR)
+            cur = [b["href"] for b in bar["items"] if b["current"] == "page"]
+            if page.evaluate("State.view") != "consumption" or cur != ["#/consumption"]:
+                fails.append(f"{tag} tapping Consumption shows {page.evaluate('State.view')} with {cur} marked")
+            if page.evaluate(HEADER_BOXES) != before:
+                fails.append(f"{tag} the header moved when the page changed")
+            # the strip: example bills only, its link opens the file picker
+            want = {"en": "Example bills Add yours", "es": "Facturas de ejemplo Añade las tuyas"}[lang]
+            got = " ".join(page.inner_text("#data-strip").split()) if strip else None
+            if got != want:
+                fails.append(f"{tag} the examples strip reads {got!r}, expected {want!r}")
+            with page.expect_file_chooser(timeout=3000):
+                page.click("#data-strip [data-action=import]")
+            # the footer clears the bar
+            page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+            page.wait_for_timeout(100)
+            foot = page.evaluate("document.querySelector('#footer').getBoundingClientRect().bottom")
+            if foot > page.evaluate(BAR)["top"] + 0.5:
+                fails.append(f"{tag} the footer ends under the bar ({foot:.0f} > {page.evaluate(BAR)['top']:.0f})")
+            # pages that aren't tabs: Settings and Latest changes keep the bar with nothing marked, the review page has none
+            for view, shown in (("settings", True), ("changes", True), ("import", False)):
+                if view not in page.evaluate("Object.keys(Views)"):
+                    continue
+                page.goto(f"{base}#/{view}")
+                page.wait_for_timeout(250)
+                bar = page.evaluate(BAR)
+                if bar["shown"] != shown or any(b["current"] for b in bar["items"]):
+                    fails.append(f"{tag} on {view} the bar is {'shown' if bar['shown'] else 'hidden'} with {[b['href'] for b in bar['items'] if b['current']]} marked")
+                if view == "settings" and page.evaluate("getComputedStyle(document.querySelector('#gear-btn')).backgroundColor") != INK:
+                    fails.append(f"{tag} the gear is not dark on Settings")
+                if view == "import" and page.is_visible("#data-strip"):
+                    fails.append(f"{tag} the examples strip shows on the review page")
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                fails.append(f"{tag} the page scrolls sideways")
+        if phone:
+            # five pages (Costs and Fuel Check, once on master): every name still whole, in both languages
+            page.goto(f"{base}#/home")   # the page checks above end on the review page, which has no bar
+            page.wait_for_timeout(200)
+            page.evaluate("() => { for (const id of ['costs', 'fuel']) if (!Views[id]) registerView(id, { render: () => '' }); }")
+            for lang in ("en", "es"):
+                page.evaluate(f"setLang('{lang}'); UI.renderHeader()")
+                cut = [b["name"] for b in page.evaluate(BAR)["items"] if b["cut"]]
+                if len(page.evaluate(BAR)["items"]) != 5 or cut:
+                    fails.append(f"[phone bar {width} px {lang}] with five pages, names cut off: {cut}")
+            # the person's own bills: no strip
+            page.evaluate("State.source = 'user'; UI.renderHeader()")
+            if page.is_visible("#data-strip"):
+                fails.append(f"[phone bar {width} px] the examples strip shows with the person's own bills")
+        ctx.close()
+    fails += [f"[phone bar] {e}" for e in errors]
+
+
+def check_phone_compact(browser, args, base, fails):
+    """Phones use less room above the first chart (#208). At 390 and 360 px, in English and Spanish, Explain off and
+    on: a page's tiles are one card, each label and number on one line (the number never wraps); Home's flags are one
+    block; Total due puts its amount under the date; the bill card shows kWh a day and ¢ per kWh in two columns; next
+    to a number, "kWh/day" with Explain off and "kWh a day" with it on. At desktop width the tiles stay in a row and the
+    flags apart. Nothing scrolls sideways."""
+    errors = []
+    LAYOUT = """() => {
+      const r = e => e.getBoundingClientRect();
+      const out = {};
+      const tiles = document.querySelector('main .tiles');
+      if (tiles) {
+        const cs = getComputedStyle(tiles);
+        out.tiles = { gap: cs.rowGap, border: cs.borderTopWidth, rows: [...tiles.querySelectorAll('.tile')].map(t => {
+          const l = r(t.querySelector('.tile-label')), v = r(t.querySelector('.tile-value'));
+          const fs = parseFloat(getComputedStyle(t.querySelector('.tile-value')).fontSize);
+          return { label: t.querySelector('.tile-label').textContent, sameLine: v.top < l.bottom && l.top < v.bottom,
+                   oneLine: v.height < fs * 1.7, top: r(t).top, unit: (t.querySelector('.unit') || {}).textContent || '' };
+        }) };
+      }
+      const flags = [...document.querySelectorAll('main .flags .flag')].map(f => r(f));
+      out.flagGaps = flags.slice(1).map((f, i) => Math.round(f.top - flags[i].bottom));
+      const side = document.querySelector('main .hero-side');
+      if (side) out.side = { display: getComputedStyle(side).display, tops: [...side.children].map(c => Math.round(r(c).top)),
+                             units: [...side.querySelectorAll('.muted')].map(m => m.textContent) };
+      const card = document.querySelector('main .total-card');
+      if (card) out.total = { eyebrowBottom: r(card.querySelector('.eyebrow')).bottom, figTop: r(card.querySelector('.total-fig')).top };
+      out.sideways = document.documentElement.scrollWidth > window.innerWidth + 1;
+      return out;
+    }"""
+    for width in (390, 360, 1280):
+        ctx, page = open_page(browser, args, errors, viewport={"width": width, "height": 844})
+        page.goto(base)
+        page.evaluate("localStorage.clear(); indexedDB.deleteDatabase('utility_bills_db')")
+        page.reload()
+        page.click("[data-action=samples]", timeout=10000)
+        page.wait_for_function("n => State.bills.length === n", arg=len(BILLS), timeout=10000)
+        phone = width < 520
+        for lang in ("en", "es"):
+            for level in ("simple", "detailed"):
+                page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+                short, full = ("kWh/day", "kWh a day") if lang == "en" else ("kWh/día", "kWh al día")
+                for view in ("home", "consumption", "readings"):
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(300)
+                    tag = f"[compact {width}px {lang} {level} {view}]"
+                    got = page.evaluate(LAYOUT)
+                    if got["sideways"]:
+                        fails.append(f"{tag} page scrolls sideways")
+                    t = got.get("tiles")
+                    if t:
+                        rows = t["rows"]
+                        if phone:
+                            if t["gap"] != "0px" or t["border"] in ("0px", ""):
+                                fails.append(f"{tag} tiles are not one card (gap {t['gap']}, border {t['border']})")
+                            for row in rows:
+                                if not row["sameLine"] or not row["oneLine"]:
+                                    fails.append(f"{tag} tile {row['label']!r}: label and number not on one line")
+                        elif len({round(row['top']) for row in rows[:4]}) != 1:
+                            fails.append(f"{tag} desktop tiles are not in one row")
+                        if view == "consumption":
+                            units = [row["unit"] for row in rows if "day" in row["unit"] or "día" in row["unit"]]
+                            want = full if level == "detailed" else short
+                            if not units or any(u != want for u in units):
+                                fails.append(f"{tag} per-day units {units}, expected {want!r}")
+                    gaps = got["flagGaps"]
+                    if gaps and phone and any(abs(g) > 1 for g in gaps):
+                        fails.append(f"{tag} flags are not one block (gaps {gaps})")
+                    if gaps and not phone and all(abs(g) <= 1 for g in gaps) and level == "detailed":
+                        fails.append(f"{tag} desktop flags lost their gaps")
+                    side = got.get("side")
+                    if side:
+                        if side["units"][:1] != [short]:
+                            fails.append(f"{tag} bill card unit {side['units'][:1]}, expected {short!r}")
+                        if phone and (side["display"] != "grid" or len(set(side["tops"])) != 1):
+                            fails.append(f"{tag} bill card's kWh a day and ¢ per kWh are not side by side ({side})")
+                    tot = got.get("total")
+                    if tot and phone and tot["figTop"] < tot["eyebrowBottom"] - 1:
+                        fails.append(f"{tag} Total due's amount is not under its date")
+        ctx.close()
+    fails += [f"[compact] {e}" for e in errors]
+
+
 def check_plus_zoom(browser, args, base, fails):
     """The plus on Add bills, on the welcome card and in Settings, at browser zoom from 100 % to 500 %, in English and
     Spanish, at desktop and phone width (#175): its ink centred on the label's capitals within PLUS_TOLERANCE.
@@ -2370,6 +2909,8 @@ def main():
                 ctx.close()
                 continue
             registered = page.evaluate("Object.keys(Views)")
+            if size == "desktop":
+                check_bills_kept_wording(page, fails)
             charts = page.evaluate("typeof Chart") == "function"
             if not charts:
                 fails.append(f"[{size}] Chart.js did not load")
@@ -2402,39 +2943,27 @@ def main():
                             check_page_charts(page, tag, fails, hover_them=size == "desktop", shot=shot)
                         elif shot:
                             page.screenshot(path=shot, full_page=True)
-                    # header: on phones the controls sit under the menu button
-                    # whose data is on screen: exactly one tag visible, on phones beside the menu button with the menu closed
+                    # whose data is on screen: on desktop exactly one tag; on phones no tag, and the examples strip under the header (#213)
                     shown_tags = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
-                    if shown_tags != 1:
-                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected 1")
-                    # the full label at 400 px and wider, the short one below (#156); the full name in a tooltip that shows on hover and tap
-                    full = {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]
-                    brief = {"en": "Examples", "es": "Ejemplos"}[lang]
-                    label = page.evaluate(VISIBLE_TAG_LABEL)
-                    if label != (full if width >= 400 else brief):
-                        fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
-                    if level == "simple":
-                        check_tag_tip(page, f"[{size} {lang}]", fails, name=full)
-                    if page.is_visible("#nav-toggle"):
-                        if page.is_visible("#level-btn") or page.is_visible("#defs-btn"):
-                            fails.append(f"[{size} {lang} {level}] header controls show before the phone menu is opened")
-                        if not page.is_visible("#tag-phone .data-tag.is-example"):
-                            fails.append(f"[{size} {lang} {level}] the example-bills tag is hidden with the phone menu closed")
-                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
-                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
-                        page.click("#nav-toggle")
-                        shown_open = page.evaluate("[...document.querySelectorAll('.data-tag')].filter(e => e.getClientRects().length).length")
-                        if shown_open != 1:
-                            fails.append(f"[{size} {lang} {level}] {shown_open} data tags visible with the phone menu open, expected 1")
-                    elif size == "phone":
-                        fails.append(f"[{size} {lang} {level}] no menu button")
-                    # data tag: "Example bills" with an orange ring (a border, no fill); the tooltip and the screen-reader text are the name alone (#156)
-                    tip = page.text_content(".data-tag.is-example .tag-tip") or ""
-                    sr = page.text_content(".data-tag.is-example .sr-only") or ""
-                    if tip != full or sr != full:
-                        fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}, screen-reader text {sr!r}")
+                    if shown_tags != (1 if size == "desktop" else 0):
+                        fails.append(f"[{size} {lang} {level}] {shown_tags} data tags visible, expected {1 if size == 'desktop' else 0}")
+                    if size == "desktop":
+                        # the full label, the count in a tooltip that shows on hover and tap
+                        label = page.evaluate(VISIBLE_TAG_LABEL)
+                        if label != {"en": "Example bills", "es": "Facturas de ejemplo"}[lang]:
+                            fails.append(f"[{size} {lang} {level}] the data tag reads {label!r}")
+                        if level == "simple":
+                            check_tag_tip(page, f"[{size} {lang}]", fails)
+                        # data tag: "Example bills" with an orange ring (a border, no fill), the count on hover
+                        tip = page.text_content(".data-tag.is-example .tag-tip") or ""
+                        if str(len(BILLS)) not in tip:
+                            fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
+                    if size == "phone":   # the loop ends on the review page, which has no examples strip
+                        page.goto(f"{base}#/home")
+                        page.wait_for_timeout(200)
+                    ring_of = "#data-strip" if size == "phone" else VISIBLE_TAG
                     ring = page.evaluate("""() => { const d = %s.querySelector('.dot'), c = getComputedStyle(d);
-                        return { border: c.borderTopWidth, fill: c.backgroundColor }; }""" % VISIBLE_TAG)
+                        return { border: c.borderTopWidth, fill: c.backgroundColor }; }""" % (f"document.querySelector('{ring_of}')" if size == "phone" else ring_of))
                     if ring["border"] == "0px" or ring["fill"] not in ("rgba(0, 0, 0, 0)", "transparent"):
                         fails.append(f"[{size} {lang} {level}] the example-bills marker is not a hollow ring ({ring})")
                     if page.locator("#lang-btn, #banner").count():
@@ -2446,6 +2975,17 @@ def main():
                         vis = a.query_selector(".tab-label")
                         if not has_ico or (active and vis) or (not active and not vis) or (active and not a.query_selector(".sr-only")):
                             fails.append(f"[{size} {lang} {level}] tab {a.get_attribute('href')} is not icon + name / icon only when active")
+                    # Consumption's tab is a plug, and no tab draws the bulb: the bulb is Explain's alone (#200)
+                    tab_paths = page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('#tabs .tab')].map(a =>
+                        [a.getAttribute('href'), [...a.querySelectorAll('.ico path')].map(p => p.getAttribute('d'))]))""")
+                    bulb_paths = set(page.evaluate("[...document.querySelectorAll('#level-btn .ico path')].map(p => p.getAttribute('d'))"))
+                    if "M6 7h12v3.5a6 6 0 0 1-12 0z" not in tab_paths.get("#/consumption", []):
+                        fails.append(f"[{size} {lang} {level}] the Consumption tab's icon is not the plug")
+                    for href, ds in tab_paths.items():
+                        if any("A6 6 0 1 1 15.5 14.5" in d for d in ds) or bulb_paths & set(ds):
+                            fails.append(f"[{size} {lang} {level}] tab {href} draws a light bulb, which only Explain uses")
+                    if not any("a6.3 6.3" in d for d in bulb_paths):
+                        fails.append(f"[{size} {lang} {level}] the Explain button lost its bulb")
                     # Explain and Add bills: round icon buttons, Explain first, the names in their labels (#155); Explain reflects the level
                     # (pressed, lit bulb), toggles it, stays white in both states, and switching it moves nothing else in the header
                     want = "true" if level == "detailed" else "false"
@@ -2495,23 +3035,27 @@ def main():
                                 fails.append(f"[{size} {lang}] the {name} tooltip stays hidden after the pointer left and came back")
                         page.mouse.move(5, page.viewport_size["height"] - 5)
                     if size == "phone":
-                        wrapped = page.evaluate("[...document.querySelectorAll('.header.is-open .actions .btn')].some(b => b.getBoundingClientRect().height > 48)")
-                        if wrapped:
-                            fails.append(f"[{size} {lang} {level}] a button label wraps in the phone menu")
-                        # no tooltip in the menu, so Esc on a focused round button closes the menu, as on any other control there
-                        page.focus("#level-btn")
-                        page.keyboard.press("Escape")
-                        if page.evaluate("document.querySelector('.header').classList.contains('is-open')"):
-                            fails.append(f"[{size} {lang} {level}] Esc on Explain in the phone menu did not close the menu")
-                            page.keyboard.press("Escape")
-                        page.click("#nav-toggle")   # reopen it for the checks below
-                    # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; on phones the rows sit in the open menu
-                    if size == "desktop":
-                        if not page.is_hidden("#gear-menu"):
-                            fails.append(f"[{size} {lang} {level}] the gear menu is open before the gear is clicked")
-                        page.click("#gear-btn")
-                        if page.is_hidden("#gear-menu") or page.get_attribute("#gear-btn", "aria-expanded") != "true":
-                            fails.append(f"[{size} {lang} {level}] the gear menu did not open")
+                        # phones: one header row, logo and name · Explain · Add bills · gear, each a 44 px circle (#213)
+                        if page.evaluate("document.querySelector('.header').getBoundingClientRect().height") > 60:
+                            fails.append(f"[{size} {lang} {level}] the phone header wraps onto a second line")
+                        if not page.is_visible(".wordmark"):
+                            fails.append(f"[{size} {lang} {level}] the site name is hidden on the phone header")
+                        sizes = page.evaluate("['#level-btn', '#controls [data-action=import]', '#gear-btn'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; })")
+                        if any(w < 44 or h < 44 for w, h in sizes):
+                            fails.append(f"[{size} {lang} {level}] the phone header's buttons are smaller than 44 px: {sizes}")
+                    # gear menu: Language (EN | ES, the current one pressed), Word guide, Settings; from the gear on phones too (#213)
+                    if not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] the gear menu is open before the gear is clicked")
+                    page.click("#gear-btn")
+                    if page.is_hidden("#gear-menu") or page.get_attribute("#gear-btn", "aria-expanded") != "true":
+                        fails.append(f"[{size} {lang} {level}] the gear menu did not open")
+                    if size == "phone":
+                        # a sheet across the header's width, every row and the EN | ES switch inside it
+                        box = page.evaluate("""(() => { const m = document.querySelector('#gear-menu').getBoundingClientRect();
+                          const out = [...document.querySelectorAll('#gear-menu .menu-row, #gear-menu .seg')].some(e => e.getBoundingClientRect().right > m.right + 0.5);
+                          return [m.left, m.right, innerWidth, out]; })()""")
+                        if box[0] < 0 or box[1] > box[2] or box[1] - box[0] < box[2] * 0.8 or box[3]:
+                            fails.append(f"[{size} {lang} {level}] the gear menu is not a sheet across the screen with its rows inside ({box})")
                     rows = page.evaluate("[...document.querySelectorAll('#gear-menu .menu-label')].map(e => e.textContent.trim())")
                     if rows != {"en": ["Language", "Word guide", "Settings"], "es": ["Idioma", "Guía de palabras", "Configuración"]}[lang]:
                         fails.append(f"[{size} {lang} {level}] gear menu rows are {rows}")
@@ -2521,32 +3065,31 @@ def main():
                     page.click(f'#gear-menu [data-lang="{flip}"]')
                     if page.evaluate("State.lang") != flip or page.get_attribute("html", "lang") != flip:
                         fails.append(f"[{size} {lang} {level}] the gear menu did not switch to {flip}")
-                    if size == "desktop" and page.is_hidden("#gear-menu"):
+                    if page.is_hidden("#gear-menu"):
                         fails.append(f"[{size} {lang} {level}] the gear menu closed on a language switch")
                     page.click(f'#gear-menu [data-lang="{lang}"]')
                     if page.evaluate("State.lang") != lang:
                         fails.append(f"[{size} {lang} {level}] the gear menu did not switch back to {lang}")
-                    if size == "desktop":
-                        page.keyboard.press("Escape")
-                        if not page.is_hidden("#gear-menu"):
-                            fails.append(f"[{size} {lang} {level}] Esc did not close the gear menu")
-                        page.click("#gear-btn")
-                        page.mouse.click(20, 400)
-                        if not page.is_hidden("#gear-menu"):
-                            fails.append(f"[{size} {lang} {level}] a click outside did not close the gear menu")
-                        page.click("#gear-btn")
+                    page.keyboard.press("Escape")
+                    if not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] Esc did not close the gear menu")
+                    page.click("#gear-btn")
+                    page.mouse.click(5, 400)
+                    if not page.is_hidden("#gear-menu"):
+                        fails.append(f"[{size} {lang} {level}] a click outside did not close the gear menu")
+                    page.click("#gear-btn")
                     # Word guide: opens from the menu (which closes), titled "Word guide"; a click inside keeps it, a click outside fades it out, Esc closes it
                     page.click("#defs-btn")
                     if page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] the Word guide did not open")
-                    if size == "desktop" and not page.is_hidden("#gear-menu"):
+                    if not page.is_hidden("#gear-menu"):
                         fails.append(f"[{size} {lang} {level}] the gear menu stayed open behind the Word guide")
                     if page.text_content("#defs-title").strip() != {"en": "Word guide", "es": "Guía de palabras"}[lang]:
                         fails.append(f"[{size} {lang} {level}] the Word guide is titled {page.text_content('#defs-title').strip()!r}")
                     page.click("#defs-panel .def dt >> nth=1")
                     if page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] a click inside closed the Word guide")
-                    page.mouse.click(20, page.viewport_size["height"] - 20)
+                    page.mouse.click(5, page.viewport_size["height"] - 100 if size == "phone" else page.viewport_size["height"] - 20)   # above the phones' bottom bar
                     if page.evaluate("UI._panelOpen"):
                         fails.append(f"[{size} {lang} {level}] a click outside did not close the Word guide")
                     if page.evaluate("!document.querySelector('#defs-panel').classList.contains('is-closing')"):
@@ -2554,49 +3097,92 @@ def main():
                     page.wait_for_timeout(250)
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] the Word guide is still shown after the fade")
-                    # the Word guide closed the phone menu (and the gear menu sits closed on desktop); reopen to reach the row again
-                    page.click("#nav-toggle" if size == "phone" else "#gear-btn")
+                    # the gear menu closed behind the Word guide; reopen it to reach the row again
+                    page.click("#gear-btn")
                     page.click("#defs-btn")
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(250)   # it fades out
                     if not page.is_hidden("#defs-panel"):
                         fails.append(f"[{size} {lang} {level}] Esc did not close the Word guide")
-                    if size == "phone":
-                        page.click("#nav-toggle")
+                    # Word guide search (#191): a magnifier by the title opens a field under it; the list filters as you type
+                    # (term or text, ignoring case and accents), matches are marked, × clears, Esc clears then hides, closing resets it
+                    w = f"[{size} {lang} {level}] Word guide search:"
+                    page.click("#gear-btn")
+                    page.click("#defs-btn")
+                    all_rows = page.locator("#defs-list .def").count()
+                    if page.is_hidden("#defs-search-btn") or page.is_visible("#defs-q"):
+                        fails.append(f"{w} the magnifier is missing or the field shows before it is clicked")
+                    if page.get_attribute("#defs-search-btn", "aria-label") != {"en": "Search", "es": "Buscar"}[lang]:
+                        fails.append(f"{w} the magnifier is labelled {page.get_attribute('#defs-search-btn', 'aria-label')!r}")
+                    # the magnifier and the × are plain icons: no circle at rest, a light grey one on hover (desktop)
+                    bg = "(s) => getComputedStyle(document.querySelector(s)).backgroundColor"
+                    for sel in ("#defs-search-btn", "#defs-close"):
+                        if page.evaluate(bg, sel) not in ("rgba(0, 0, 0, 0)", "transparent"):
+                            fails.append(f"{w} {sel} has a circle at rest ({page.evaluate(bg, sel)})")
+                        if size == "desktop":
+                            page.hover(sel)
+                            if page.evaluate(bg, sel) != "rgb(242, 245, 247)":
+                                fails.append(f"{w} {sel} is not light grey on hover ({page.evaluate(bg, sel)})")
+                    if size == "desktop":
+                        page.mouse.move(5, 5)
+                    page.click("#defs-search-btn")
+                    if page.is_hidden("#defs-q") or page.get_attribute("#defs-search-btn", "aria-pressed") != "true":
+                        fails.append(f"{w} the field did not open")
+                    if not page.evaluate("document.activeElement && document.activeElement.id === 'defs-q'"):
+                        fails.append(f"{w} the cursor is not in the field")
+                    if page.get_attribute("#defs-q", "placeholder") != {"en": "Search words", "es": "Buscar palabras"}[lang]:
+                        fails.append(f"{w} the field's placeholder is {page.get_attribute('#defs-q', 'placeholder')!r}")
+                    if page.evaluate("document.querySelector('#defs-title').getBoundingClientRect().bottom > document.querySelector('#defs-q').getBoundingClientRect().top"):
+                        fails.append(f"{w} the field is not under the title")
+                    fold = "s => Array.from(s, c => c.normalize('NFD')[0].toLowerCase()).join('')"
+                    for q in ({"en": ["rider", "KWH"], "es": ["clausula", "KWH"]}[lang]):
+                        page.fill("#defs-q", "")
+                        page.type("#defs-q", q)
+                        n = page.locator("#defs-list .def").count()
+                        ok = page.evaluate(f"(q) => {{ const f = {fold}; return [...document.querySelectorAll('#defs-list .def')].every(d => f(d.textContent).includes(f(q))); }}", q)
+                        marks = page.locator("#defs-list mark").count()
+                        count = page.text_content("#defs-list .defs-count") if page.locator("#defs-list .defs-count").count() else ""
+                        if not (0 < n < all_rows) or not ok or not marks or not count.startswith(str(n) + " "):
+                            fails.append(f"{w} typing {q!r} shows {n} of {all_rows} terms, all matching: {ok}, {marks} marks, count {count!r}")
+                    if not page.is_visible("#defs-clear"):
+                        fails.append(f"{w} the field's × did not show with text in it")
+                    page.click("#defs-clear")
+                    if page.input_value("#defs-q") != "" or page.locator("#defs-list .def").count() != all_rows or page.is_hidden("#defs-q"):
+                        fails.append(f"{w} the field's × did not clear the search and keep the field open")
+                    page.type("#defs-q", "xyzq")
+                    none = page.text_content("#defs-list .defs-none-title") if page.locator("#defs-list .defs-none-title").count() else ""
+                    if none != {"en": "No words match “xyzq”", "es": "Ninguna palabra coincide con “xyzq”"}[lang]:
+                        fails.append(f"{w} no matches reads {none!r}")
+                    page.click("#defs-list [data-action=defs-clear]")
+                    if not page.evaluate("UI._panelOpen") or page.input_value("#defs-q") != "" or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} Clear search did not clear the search inside an open Word guide")
+                    page.type("#defs-q", "kwh")
+                    page.keyboard.press("Escape")
+                    if page.input_value("#defs-q") != "" or page.is_hidden("#defs-q") or not page.evaluate("UI._panelOpen"):
+                        fails.append(f"{w} the first Esc did not just clear the text")
+                    page.keyboard.press("Escape")
+                    if page.is_visible("#defs-q") or not page.evaluate("UI._panelOpen") or page.get_attribute("#defs-search-btn", "aria-pressed") != "false":
+                        fails.append(f"{w} the second Esc did not just hide the field")
+                    page.click("#defs-search-btn")
+                    page.type("#defs-q", "kwh")
+                    page.click("#defs-search-btn")
+                    if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} the magnifier did not hide the field and clear the search")
+                    page.click("#defs-search-btn")
+                    page.type("#defs-q", "kwh")
+                    page.keyboard.press("Escape"); page.keyboard.press("Escape"); page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
+                    if not page.is_hidden("#defs-panel"):
+                        fails.append(f"{w} the third Esc did not close the Word guide")
+                    page.click("#gear-btn")
+                    page.click("#defs-btn")
+                    if page.is_visible("#defs-q") or page.locator("#defs-list .def").count() != all_rows:
+                        fails.append(f"{w} reopening the Word guide did not start with no search")
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(250)
 
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
-                fails.append(f"[{size}] page scrolls sideways with the header menu open")
-            # Phones: the menu closes on the tab already open, the logo on Home, and Add bills (none of them changes page)
-            if page.is_visible("#nav-toggle"):
-                page.goto(f"{base}#/home")
-                page.wait_for_timeout(200)
-                for what, sel in (("the current tab", "#tabs a.is-active"), ("the logo", ".brand"), ("Add bills", "#controls [data-action=import]")):
-                    if page.get_attribute("#nav-toggle", "aria-expanded") != "true":
-                        page.click("#nav-toggle")
-                    if what == "Add bills":
-                        with page.expect_file_chooser():
-                            page.click(sel)
-                    else:
-                        page.click(sel)
-                    page.wait_for_timeout(100)
-                    if page.get_attribute("#nav-toggle", "aria-expanded") != "false" or page.is_visible("#tabs"):
-                        fails.append(f"[{size}] the phone menu stays open after tapping {what}")
-                    elif not page.evaluate("document.activeElement && document.activeElement.id === 'nav-toggle'"):
-                        fails.append(f"[{size}] focus is not on the menu button after tapping {what}")
-                # Narrow phones (#156): the tag reads its short name, the wordmark stays, the header keeps one line; the tooltip has the full name
-                for w, short in ((320, True), (360, True), (399, True), (400, False), (420, False)):
-                    page.set_viewport_size({"width": w, "height": height})
-                    for lang, full, brief in (("en", "Example bills", "Examples"), ("es", "Facturas de ejemplo", "Ejemplos")):
-                        page.evaluate(f"setLang('{lang}')")
-                        page.wait_for_timeout(100)
-                        tall = page.evaluate("document.querySelector('.header').getBoundingClientRect().height")
-                        label = page.evaluate(VISIBLE_TAG_LABEL)
-                        if tall > 60 or label != (brief if short else full) or not page.is_visible(".wordmark"):
-                            fails.append(f"[{w} px {lang}] header {tall:.0f} px tall, tag {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
-                        if w in (320, 420):
-                            check_tag_tip(page, f"[{w} px {lang}]", fails, name=full)
-                page.evaluate("setLang('en')")
-                page.set_viewport_size({"width": width, "height": height})
+                fails.append(f"[{size}] page scrolls sideways after the header checks")
             # Settings has the same Explain button, and its Language control follows the gear menu
             if "settings" in registered:
                 page.goto(f"{base}#/settings")
@@ -2635,11 +3221,12 @@ def main():
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
                 check_row_baselines(page, ".set-card .btn-row", f"[{size} settings]", fails)
-            # pull request number (#121, #144): footer and Settings → About show "Preview · PR #N" only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Local Checkout · Showing PR #N" (or, on a staging preview, "Staging · Showing PR #N · commit abc1234") only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if "changes" in registered:
                 check_whats_new(page, base, size, fails)
+                check_scorecards(page, base, size, fails)
             if size == "desktop" and charts:
                 check_consumption_timeline(page, base, fails)
             if charts:
@@ -2650,7 +3237,7 @@ def main():
             tip = page.text_content(".data-tag.is-yours .tag-tip") or ""
             label = page.get_attribute("#controls [data-action=import]", "aria-label")
             cls = page.get_attribute("#controls [data-action=import]", "class")
-            if tip != "Your bills" or label != "Add bills" or "primary" not in cls:
+            if "3 bills" not in tip or label != "Add bills" or "primary" not in cls:
                 fails.append(f"[{size}] own-bills header: tip {tip!r}, button {label!r} ({cls})")
             page.evaluate("UI.setBills([], null)")
             page.wait_for_selector(".data-tag", state="detached")
@@ -2666,20 +3253,10 @@ def main():
             check_plus_centred(page, "main .empty [data-action=import]", f"[{size} welcome]", fails)
             if page.locator("#level-btn").count():
                 fails.append(f"[{size}] empty header shows Explain with nothing to explain")
-            if size == "phone":   # the wordmark stays on a small phone: with the person's own bills (short tag "Bills") and with none
+            if size == "phone":   # no tag, so the wordmark stays even on a small phone
                 page.set_viewport_size({"width": 320, "height": height})
                 if not page.is_visible(".wordmark"):
                     fails.append("[320 px] the wordmark is hidden with no bills loaded")
-                page.evaluate("b => UI.setBills(b.slice(-3), 'user')", BILLS)
-                page.wait_for_selector(".data-tag.is-yours", state="attached")
-                for lang, brief in (("en", "Bills"), ("es", "Facturas")):
-                    page.evaluate(f"setLang('{lang}')")
-                    page.wait_for_timeout(100)
-                    label = page.evaluate(VISIBLE_TAG_LABEL)
-                    if label != brief or not page.is_visible(".wordmark"):
-                        fails.append(f"[320 px {lang}] own-bills tag reads {label!r}, wordmark shown: {page.is_visible('.wordmark')}")
-                page.evaluate("setLang('en'); UI.setBills([], null)")
-                page.wait_for_selector(".data-tag", state="detached")
                 page.set_viewport_size({"width": width, "height": height})
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             if "import" in registered:
@@ -2698,13 +3275,14 @@ def main():
                 fails.append(f"[{size}] missing translations: {', '.join(sorted(missing))}")
             fails += [f"[{size}] {e}" for e in errors]
             ctx.close()
-        # A touch screen (no hover): tapping the data tag shows the count; a tap elsewhere or Esc hides it.
+        # A touch screen (no hover): tapping the data tag shows the count; a tap elsewhere or Esc hides it. A tablet, since
+        # phones show no tag (#213).
         errors = []
-        ctx, page = open_page(browser, args, errors, viewport={"width": 360, "height": 740}, has_touch=True, is_mobile=True)
+        ctx, page = open_page(browser, args, errors, viewport={"width": 820, "height": 1180}, has_touch=True, is_mobile=True)
         load_samples(page, base)
         page.goto(f"{base}#/home")
         page.wait_for_timeout(300)
-        check_tag_tip(page, "[touch 360 px]", fails, touch=True)
+        check_tag_tip(page, "[touch 820 px]", fails, touch=True)
         fails += [f"[touch] {e}" for e in errors]
         ctx.close()
         # One bill: Readings speaks of "your only bill" in one sentence, never "1 bills", and the latest-bill line
@@ -2796,6 +3374,9 @@ def main():
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
         check_plus_zoom(browser, args, base, fails)
+        check_phone_compact(browser, args, base, fails)
+        check_phone_bar(browser, args, base, fails)
+        check_holiday_logo(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 
