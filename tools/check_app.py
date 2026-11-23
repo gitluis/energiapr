@@ -485,8 +485,9 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.fill("[data-f='charges.customer.amount']", "7.00")
     page.locator("[data-f='charges.customer.amount']").dispatch_event("change")
     repick([pdf_path], "You are already reviewing this bill.", "after a fix")
-    if page.input_value("[data-f='charges.customer.amount']") not in ("7.00", "7", "7.0"):
-        fails.append(f"{tag} the fix on the card was lost when the same PDF was picked again: {page.input_value("[data-f='charges.customer.amount']")!r}")
+    fixed = page.input_value("[data-f='charges.customer.amount']")
+    if fixed not in ("7.00", "7", "7.0"):
+        fails.append(f"{tag} the fix on the card was lost when the same PDF was picked again: {fixed!r}")
     # A new bill next to one already here: 2 cards, and the toast names only the repeat
     page.goto(f"{base}#/settings")
     page.wait_for_selector("main [data-action=import]")
