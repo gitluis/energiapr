@@ -17,6 +17,133 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.13.0] — 2026-11-22
+
+### Latest changes
+- **Scorecards above the title** (`js/views-changes.js`, `js/latest-changes.js`, `js/i18n/changes.js`, `index.html`; #202): four cards between **Back** and the title. **Last update** shows the newest released version, with "Today", "Yesterday" or "N days ago" under it (Spanish "Hoy", "Ayer", "Hace N días"), from its date against today in Puerto Rico (`LatestChanges.todayPR`), and no date (the list has it). **New**, **Improved** and **Fixes** ("Nuevo", "Mejorado", "Arreglos", with the tags' own icons) count the New, Improved and Fixed lines in the versions the list shows, so every number can be found by scrolling, with "in the last N days" under each ("en los últimos N días"; "in the last day" for one), N being the dates the list shows (`LatestChanges.stats`, over `LatestChanges.shown` and `days`); Removed lines, behind-the-scenes notes and a branch's preview don't count, and a zero shows 0. Desktop: one row of four; phones: one card with a row per scorecard, label on the left and value on the right, so the list comes up the screen. Counted from the app's own entries only: nothing is fetched. A new `clock` icon (`js/ui.js`); the other three use the New, Improved and Fixed tags' icons. Designed on the **EnergíaPR: Latest changes scorecards** canvas.
+- **The version count sits beside the title** (`js/views-changes.js`, `index.html`; #202): "Showing the last N versions." under the title is gone; the title reads **Latest changes** with "N versions" / "N versiones" beside it in muted text, the same words and look as each day's count. `lc.note` and `lc.note.one` are removed.
+- **Spacing** (`index.html`; #202): 34 px between the cards and the title (28 px on phones); the line over each day is 1.5 px (was 2 px), still darker than the 1 px lines between versions.
+- **The version in use is a green dot** (`js/views-changes.js`, `js/init.js`, `index.html`; #202): the "Current version" pill becomes a small grey circle with a green dot right after the version number. "Current version (live)" / "Versión actual (en vivo)" shows in a tooltip on hover, tap or keyboard focus, and Esc hides it until it's left, the same as the header's data tag (`js/init.js` handles both); screen readers get it from sr-only text. `lc.current` is replaced by `lc.currentTip`.
+
+### Docs
+- `docs/DESIGN.md` §5.5 and `docs/VISUAL-DESIGN.md` (Latest changes scorecards, current-version dot).
+
+### Technical
+- `tools/check_app.py` (`check_scorecards`): the cards' order and wording in both languages at desktop and phone width; their counts against the entries; Last update on fixed clocks (today, yesterday, N days, and the Puerto Rico date near midnight UTC); a zero; the phone layout; and the current-version dot (on the version in use only, its tooltip by hover, tap, focus and Esc, its sr-only name).
+
+---
+
+## [0.12.6] — 2026-11-22
+
+### Phones
+- **Tiles are one card with a row each** (#208; `index.html`): under 520 px, a page's tiles (Consumption, Readings) lose their own borders and gaps and sit in one bordered card, a thin line between rows, the label on the left and the figure on the right at 20 px; a tile's extra line (Readings' "Send a reading before…", Consumption's Trend) runs full width under its row. With the example bills, everything below moves up about 220 px. Desktop and tablet unchanged.
+- **Home's flags are one block, Total due is shorter, the bill card has two columns** (#208; Home's CSS slot and the shared flag CSS): the flags keep their tone and icon, one row each; Total due puts its amount and its line on one row under the date (the line drops under the amount when it doesn't fit); "kWh a day" and "¢ per kWh" sit side by side, each figure over its label. Home moves up 65–120 px. The import page's per-bill warnings are a flags block too, so they join the same way; a flag outside a block (Readings' "no cases" note, the import page's privacy note, the "didn't load" alert) keeps its rounded corners.
+- **"kWh/day" next to a number with Explain off** (#208; `unit.kwhDayShort` in `js/i18n/core.js`, `js/views-consumption.js`, `js/views-home.js`): "kWh/día" in Spanish. With Explain on, the tiles keep "kWh a day"; chart titles, legends, tooltips and tables keep the full words either way. The Word guide's entry reads "kWh a day (kWh/day)" / "kWh al día (kWh/día)", so the short form can be looked up.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §6 (stat tile, flag, total-due card), §8.1 (hero) and §9 (phones, units).
+
+### Technical
+- `tools/check_app.py`: `check_phone_compact` at 390, 360 and 1280 px, both languages, Explain off and on, on Home, Consumption and Readings: tiles one card with each label and figure on one line, flags one block, Total due's amount under its date, the bill card in two columns, "kWh/day" only with Explain off, desktop tiles in a row and flags apart, no sideways scroll.
+
+---
+
+## [0.12.5] — 2026-11-22
+
+### Latest changes
+- **v0.9.0's Removed line names the Export button** (`js/latest-changes.js`; #198): it read "Saving your bills to a file and opening that file again." / "Guardar tus facturas en un archivo y volver a abrirlo.", which sounds as if the app kept people's bills somewhere. It never did: the app never keeps or uploads a bill PDF, and the numbers read from a bill stay only in that person's browser. The line meant the **Export (.json)** button in Settings (removed in #63 / #65), which downloaded those numbers to the person's own device. It now reads "The **Export** button in Settings. Add your bill(s) again as PDF." / "El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF." v0.9.0's summary line is unchanged. The page doesn't show v0.9.0 today (it shows the newest 15 versions plus the rest of that day); this version's entry says the older words are clearer.
+- **New icons for Fixed and Removed, every tag icon centred** (`js/ui.js`, `js/views-changes.js`; #198, decided by @gitluis on the Latest changes scorecards canvas): **Fixed** shows a wrench instead of a check, and **Removed** a trash can instead of a minus, on the page's tags. Both are new in-repo drawings in the app's stroke style. The star (New) sat about half a pixel high because its shape wasn't centred on its 24-unit box; it's moved down to the middle. All four shapes now centre on the box, so each sits in the middle of its tag. The unused `check` and `minus` icons are gone.
+
+### Docs
+- `docs/VISUAL-DESIGN.md`: the Latest changes tag's icons (wrench, trash can) and their centring.
+
+---
+
+## [0.12.4] — 2026-11-22
+
+### Settings
+- **Bill data, not bills** (`js/i18n/settings.js`, `js/i18n/core.js`, `js/latest-changes.js`; #206): five strings said the app keeps or stores "your bills", which reads as if the PDFs were stored; the app keeps only the numbers it reads from them. **Privacy** now says EnergíaPR "keeps only the numbers it reads from them, on this device, and discards the PDFs", and names the button as it reads ("Erase data" / "Borrar datos"); its two sentences on the name, address and account number and on the one-way code are dropped, since the privacy pages (#69) explain them. Erase data's waiting and failed messages say "your bill data" / "los datos de tus facturas"; the storage-blocked toast says "didn't let us save your bill data"; the other-account toast says EnergíaPR "works with" one account at a time. In Spanish, "data" is "datos".
+
+### Docs
+- `docs/DESIGN.md` §5.4: what Settings → Privacy says.
+
+### Technical
+- `tools/check_app.py` (`check_bills_kept_wording`): fails when a translation says the bills are saved, stored or kept, in English or Spanish; "bill data" and "datos de (tus) facturas" pass. The data tag's tooltip is allowed until #161 removes it.
+
+---
+
+## [0.12.3] — 2026-11-22
+
+### Latest changes
+- **The dot shows only for releases with something visible** (#196; `js/latest-changes.js`, `js/ui.js`): `UI.changesPending` also asks `LatestChanges.visibleSince(seen)`, which looks at every entry from the version in use (on a branch, its preview entry) down to, not including, the version last seen, and is true only when one of them has lines. A release with only behind-the-scenes work (`lines: []`) lights nothing; a visible one released before it, still unseen, does. No seen version, or one not in the list, counts every entry from the one in use down.
+- **The tip card is removed** (#196; `js/ui.js`, `js/i18n/core.js`, `index.html`): `UI.tipCard`, `UI.wireTipCard`, its observer, the `.lc-tip*` CSS and the `shell.tip.*` strings are gone, and with them every entry's `summary` (it was only for the card) and `LatestChanges.announced()`. Opening the page still clears the dot; nothing else is saved, so Erase data is unchanged.
+
+### Docs
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` §4 and §6, `CONTRIBUTING.md` §7, `CLAUDE.md` §3 and `/draft-pr` step 2: entries have no `summary`, the dot only for releases with visible lines, no tip card.
+
+### Technical
+- `tools/check_app.py`: no entry has a `summary`; no tip card anywhere; on made-up entries (a quiet version in use, a quiet one, a visible one, a quiet one), the dot is off when only quiet versions are unseen, on when the visible one is, on with a seen version not in the list, and off when every unseen version is quiet; on a branch the dot shows for a tester who saw `master`'s newest version only when the branch's entry has lines.
+
+---
+
+## [0.12.2] — 2026-11-22
+
+### Footer and Settings
+- **The PR label says where you are** (`appLabel()` in `js/core.js`, `shell.preview`, `shell.commit`, `shell.local` in `js/i18n/core.js`; #187): on a pull request's branch the footer and Settings → About said `Preview · PR #N`. On its staging preview (#183) they now read `Staging · Showing PR #N · commit abc1234`, the commit the preview was built from, so a tester can tell it shows the latest push; the commit comes from a `data-commit` attribute that only the staging deploy writes into the copy it uploads, never committed. Anywhere else, such as a local server, they read `Local Checkout · Showing PR #N`. The same in English and Spanish, as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` (Footer), `CONTRIBUTING.md` §4 (Drafts).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the footer and About checks expect both labels (staging with a commit, local without), and ignore a commit without a PR number or one that isn't a commit hash. The Latest changes check no longer expects a tip card for a release with nothing visible (no summary, only its behind-the-scenes note): the app shows the dot but has nothing for the card to say, and this is the first such release since the page was added.
+
+---
+
+## [0.12.1] — 2026-11-22
+
+### Header
+- **The Consumption tab is a plug** (`js/ui.js`, `js/latest-changes.js`; #200): its icon was a light bulb, the same picture as the **Explain** button, and the selected tab shows only its icon in the ink pill, so on Consumption two bulbs sat side by side. The `tab-consumption` icon is now a plug (two prongs, a body and a cord), in the desktop tabs and the phone menu; Explain keeps its bulb, off and on. Chosen on the design canvas "EnergíaPR: Consumption tab icon" (option A) over a wall outlet, a lightning bolt, rising bars and an electric meter.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: the tabs are a house, a plug and a dial; the light bulb belongs to Explain alone.
+
+### Technical
+- `tools/check_app.py`: the Consumption tab draws the plug, no tab draws a bulb, and the Explain button still does, on every page checked, desktop and phone, English and Spanish, both levels.
+
+---
+
+## 2026-11-21 · #195
+
+### Workflow
+- **`/review-qa` puts the version in the PR's title before merging** (`.claude/skills/review-qa/SKILL.md`, #194): #192 was merged with its version set in the files but not in its title, so its merge commit on `master` has no version. Step 5's version commit already followed `CONTRIBUTING.md` §4, but its own list named only the file changes. It now retitles the PR `vX.Y.Z: <short title>` and replaces **Suggested version** in the same step, and step 6 doesn't merge until the title, read back from GitHub, starts with that version (a PR with no app change keeps no version in its title).
+- **Its comments end with the session link only, or the report says where they don't** (`CLAUDE.md` §0): #192's approval comment ended with a "Generated by Claude Code" line. The session's GitHub connection adds it on every save, and saving again adds it back, so it can't always be removed from a session. The skill now reads each comment and description back, tries once to remove such a line, and, when it stays, lists it in the report for @gitluis to delete by hand.
+- **`CLAUDE.md` §0 says the same for everything Claude posts**: it said to replace such a line the next time a description is edited, which doesn't stick from a session. It now says to try once, then tell @gitluis where the line is.
+
+---
+
+## [0.12.0] — 2026-11-21
+
+### Word guide
+- **Search the Word guide** (#191; `js/ui.js`, `js/i18n/core.js`, `index.html`): the Word guide's × is now a plain icon too (it had a grey circle), with the same grey circle on hover as the magnifier (`.panel-icon`). A plain magnifier right of the title (grey circle and a "Search" tooltip on hover, blue while open, light blue hover then) opens a search field under the title with the cursor in it. The list filters as you type, on each term's name and sentence, ignoring capitals and accents (`UI.foldText`), with the matches marked (`UI.markText`) and a count line; no matches show a message and **Clear search**. The field's × clears the text; the magnifier again clears and hides the field; in the field Esc clears, then hides it, and the next Esc closes the Word guide. Closing the Word guide resets the search, which is never saved, so Erase data is unchanged. The panel's head and list are redrawn in place, and a click on a control the panel just redrew no longer counts as a click outside it (`js/init.js`). New strings in English and Spanish (`defs.search`, `defs.searchField`, `defs.clearSearch`, `defs.count`, `defs.none`, `defs.noneHint`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §3 and `docs/DESIGN.md` §1: the Word guide's search.
+
+### Technical
+- `tools/check_app.py`: the magnifier and its label; the field opens under the title with the cursor in it and its placeholder; typing filters (two words per language, one in capitals, one without its accent in Spanish), every row shown matches, matches are marked and the count is right; the field's ×, no matches and Clear search (the Word guide stays open); Esc clears, then hides the field, then closes the Word guide; the magnifier hides the field and clears the search; reopening the Word guide starts with no search. Desktop and phone, English and Spanish, both levels.
+
+---
+
+## [0.11.5] — 2026-11-21
+
+### Header
+- **Christmas logo in December and January** (`index.html`, `js/core.js`, `js/ui.js`, `js/latest-changes.js`; #190): from December 1 to January 31, by the visitor's own date, the header's logo has a small decorated tree standing on its right, as tall as the mark; on February 1 it goes back to the plain mark by itself, so nothing has to be switched on or off by hand and it returns every year. The design is **Tree · Current** from the agreed canvas: the mark unchanged, with a tree (gold star, two garlands, red, gold and white ornaments, a white outline where it overlaps the circle). Both drawings sit in the logo link; `isHolidaySeason(date)` (December or January) sets `.brand.is-holiday` when the header renders, and CSS shows one or the other. The link, its name for assistive technology and the rest of the header are unchanged. The mark is about 40 px wide instead of 30 during the season; the phone header still fits on one line at 390 and 320 px with the example-bills tag's full label. Six colour tokens for the tree, used by the logo only (`docs/VISUAL-DESIGN.md` §4 and §5.1).
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_holiday_logo`): with the browser's clock fixed in Puerto Rico's time zone, the regular logo shows at 23:59 on November 30 and from 00:01 on February 1, the tree logo at 00:01 on December 1 and at 23:59 on January 31, at desktop and phone width; the tree logo is 30 px tall and about 40 px wide; the logo link keeps its address and name in English and Spanish with both drawings hidden from assistive tech; in the season the phone header stays on one line at 390 and 320 px in both languages with the tag's full label and no sideways scroll; and `isHolidaySeason` is true for January and December only. Without the switch in `js/ui.js` it fails 16 ways.
+
+---
+
 ## [0.11.4] — 2026-11-21
 
 ### Latest changes
