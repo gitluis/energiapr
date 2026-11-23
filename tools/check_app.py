@@ -1712,35 +1712,42 @@ def check_blocked_boot(browser, args, base, fails):
 
 def check_pr_label(page, base, size, fails):
     """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187), "Staging · Showing PR #N · commit abc1234"
-    when a staging deploy wrote data-commit, else "Local Checkout · Showing PR #N", in both languages and levels. data-commit alone shows nothing."""
+    when a staging deploy wrote data-commit, else "Local Checkout · Showing PR #N", in both languages and levels. data-commit alone shows nothing;
+    with data-live too (staging's copy of master, #183), "Staging · Showing Live · commit abc1234"."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
+    real_live = page.evaluate("document.documentElement.getAttribute('data-live')")
+    sha = "8643329aaaabbbbccccddddeeeeffff000011112"
     version = page.evaluate("appVersion()")
     page.goto(f"{base}#/settings")
     page.wait_for_selector("#set-level-btn")
-    for pr, commit in [("", ""), ("", "8643329aaaabbbbccccddddeeeeffff000011112"), ("77", ""), ("77", "8643329aaaabbbbccccddddeeeeffff000011112"), ("77", "not-a-sha")]:
+    for pr, commit, live in [("", "", False), ("", sha, False), ("77", "", False), ("77", sha, False), ("77", "not-a-sha", False),
+                             ("", sha, True), ("", "", True), ("", "not-a-sha", True), ("77", sha, True)]:
         page.evaluate("n => document.documentElement.setAttribute('data-pr', n)", pr)
         page.evaluate("c => document.documentElement.setAttribute('data-commit', c)", commit)
+        page.evaluate("l => l ? document.documentElement.setAttribute('data-live', 'true') : document.documentElement.removeAttribute('data-live')", live)
         good_commit = commit.startswith("8643329")
+        shows_live = live and good_commit and not pr
         for lang in ["en", "es"]:
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
                 want = ((f"Staging · Showing PR #{pr} · commit 8643329" if good_commit else f"Local Checkout · Showing PR #{pr}")
-                        if pr else f"EnergíaPR v{version}")
+                        if pr else "Staging · Showing Live · commit 8643329" if shows_live else f"EnergíaPR v{version}")
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
-                tag = f"[{size} {lang} {level} pr={pr or 'none'} commit={commit or 'none'}]"
-                if label != want or (not pr and ("PR #" in foot or "commit" in foot)):
+                tag = f"[{size} {lang} {level} pr={pr or 'none'} commit={commit or 'none'} live={live}]"
+                if label != want or (not pr and ("PR #" in foot or ("commit" in foot and not shows_live))):
                     fails.append(f"{tag} footer reads {label!r}, not {want!r}")
-                if (pr and ("EnergíaPR v" in foot or f"v{version}" in label)):
+                if ((pr or shows_live) and ("EnergíaPR v" in foot or f"v{version}" in label)):
                     fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
                 about_lines = [l.strip() for l in about.splitlines()]
-                if want not in about_lines or (not pr and "PR #" in about) or (pr and any(l.startswith("EnergíaPR v") for l in about_lines)):
+                if want not in about_lines or (not pr and "PR #" in about) or ((pr or shows_live) and any(l.startswith("EnergíaPR v") for l in about_lines)):
                     fails.append(f"{tag} Settings → About does not read exactly {want!r}")
     page.evaluate("n => n == null ? document.documentElement.removeAttribute('data-pr') : document.documentElement.setAttribute('data-pr', n)", real)
     page.evaluate("c => c == null ? document.documentElement.removeAttribute('data-commit') : document.documentElement.setAttribute('data-commit', c)", real_commit)
+    page.evaluate("l => l == null ? document.documentElement.removeAttribute('data-live') : document.documentElement.setAttribute('data-live', l)", real_live)
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
 

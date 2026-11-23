@@ -198,11 +198,16 @@ function appPr() { const n = document.documentElement.getAttribute('data-pr') ||
 /** The commit a staging preview was built from, short (#187). Never in the repository: the staging deploy writes data-commit
  *  into the copy of index.html it uploads, so it's empty on master, on production and in a local checkout. */
 function appCommit() { const c = document.documentElement.getAttribute('data-commit') || ''; return /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : ''; }
+/** A copy of master on staging, shown by a pull request's **Live** button (#183): the staging deploy writes data-live into it,
+ *  with its commit. Never in the repository, so false on production and in a local checkout. */
+function appLive() { return document.documentElement.hasAttribute('data-live'); }
 /** "EnergíaPR v0.7.15" on master. On a pull request's branch, where the version is set only before merging (#144), the PR
  *  instead (#187): "Staging · Showing PR #N · commit abc1234" on its staging preview (the deploy wrote the commit), so a tester
- *  can tell it shows the latest push; "Local Checkout · Showing PR #N" anywhere else, such as a local server. */
+ *  can tell it shows the latest push; "Local Checkout · Showing PR #N" anywhere else, such as a local server. On staging's copy
+ *  of master (Live, #183): "Staging · Showing Live · commit abc1234". */
 function appLabel() {
   const pr = appPr(), commit = appCommit();
+  if (!pr && commit && appLive()) return t('shell.live') + ' · ' + t('shell.commit', { sha: commit });
   if (!pr) return 'EnergíaPR v' + appVersion();
   if (!commit) return t('shell.local', { n: pr });
   return t('shell.preview', { n: pr }) + ' · ' + t('shell.commit', { sha: commit });
