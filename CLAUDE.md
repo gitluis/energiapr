@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.13.1 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, and the app opens with an ad blocker on.
+**Current version:** v0.13.2 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, and the app opens with an ad blocker on.
 
 ---
 
@@ -65,7 +65,7 @@ Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the 
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | A first visit opens in Spanish when the browser's first language is Spanish, in English otherwise (`browserLang()` in `js/core.js`); the choice made in the header's gear menu or in Settings is saved and wins after that. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-pages.yml` publishes `master` on every merge, but only the app files (`CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. Live at **mienergiapr.com** since 2026-11-19; the repository variable `DEPLOY_PAGES` switches the deploy on or off (`README.md`, Hosting). The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-production.yml` publishes `master` on every merge, but only the app files (`tools/collect_app_files.sh`, `CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. Live at **mienergiapr.com** since 2026-11-19; the repository variable `DEPLOY_PRODUCTION` switches the deploy on or off (`README.md`, Hosting). **Staging** (#183, `.github/workflows/deploy-staging.yml`, switched by `DEPLOY_STAGING`): dev.mienergiapr.com (Cloudflare Pages) holds every open pull request that changes the app, its last 2 commits that changed the app (Current and Previous) each in `/pr-<N>/<commit>/` and a copy of `master` as production has it (Live) in `/pr-<N>/live/`, with a bar to choose the pull request and Live | Previous | Current and the footer reading "Staging · Showing PR #N · commit abc1234" (on Live, `data-live`: "Staging · Showing Live · commit abc1234", `appLabel()` in `js/core.js`) and **Edit mode** in the bar (not on Live), to edit the PR's text in place and leave notes, copied as one comment for the PR (`tools/staging_edit.js`; layout and charts: #210) (all added at deploy time by `tools/make_staging_site.py`, never committed); rebuilt on each push that changes app files and when the list of pull requests changes. It always sits behind its own Cloudflare Access sign-in; `master` goes there only as Live, rebuilt with the rest. The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -86,7 +86,8 @@ energiapr/
 │   ├── ISSUE_TEMPLATE/   ← Issue forms: bug.yml, feature.yml, task.yml; config.yml turns blank issues off
 │   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
 │   └── workflows/
-│       ├── deploy-pages.yml ← Publishes the app files to GitHub Pages on each merge to `master` (§2)
+│       ├── deploy-production.yml ← Publishes the app files to production (GitHub Pages) on each merge to `master` (§2)
+│       ├── deploy-staging.yml ← Staging (§2): dev.mienergiapr.com, every open PR that changes the app and master as Live, switched from a bar (Cloudflare Pages)
 │       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs (§0)
@@ -117,6 +118,10 @@ energiapr/
 │   ├── check_bill_hash.js ← Node: js/bill-hash.js (hashing, account keys, intake, duplicates)
 │   ├── check_history_local.js ← Node + a local pdfjs-dist: the page-4 history parser on the owner's own bills, pass/fail only (never run in CI, never on committed files)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (PDF only)
+│   ├── collect_app_files.sh ← Copies the app files for a deploy (both deploy workflows; `--release` refuses a draft version or a PR number)
+│   ├── make_staging_site.py ← Finishes the staging site: the bar (PR, Live | Previous | Current, Edit) and the commit in each copy, each PR's Live, and the start page (run by `deploy-staging.yml`)
+│   ├── staging_edit.js   ← Staging Edit mode: edit a PR's text, leave notes, copy them as one comment (inlined by make_staging_site.py; never served by production)
+│   ├── check_staging_site.py ← Playwright: builds a throwaway staging site from the checkout; the bar, Live, the footer label and Edit mode
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 └── js/
@@ -210,6 +215,7 @@ node tools/check_parser.js       # parser vs the samples rendered as text (layou
 node tools/check_bill_hash.js    # hashing, account keys, what intake drops, duplicates
 node tools/check_history_local.js --pdfjs DIR bill.pdf …  # owner only, on real bills kept outside the repo: page-4 history, pass/fail per file
 python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
+python3 tools/check_staging_site.py  # staging bar, footer label and Edit mode, on a throwaway site; --chrome PATH
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
 ```
 

@@ -18,6 +18,11 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.13.2', date: '2026-11-23',
+      lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the live app now say so at the bottom of the page. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la app en vivo ahora lo dicen al final de la página. No cambia nada en pantalla.' }
+    },
+    {
       version: '0.13.1', date: '2026-11-23',
       lines: [
         { tag: 'fixed', en: 'A bill already on the review page isn\'t listed again when you pick its PDF a second time, and a message says so.', es: 'Una factura que ya está en la página de revisión no se repite cuando escoges su PDF otra vez, y un mensaje te lo dice.' }
