@@ -1,8 +1,9 @@
 /* EnergíaPR — views-changes.js: Latest changes (DESIGN.md §5.5, #153). Opened from the footer link, not a tab.
  * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the newest
  * LatestChanges.SHOW versions, plus the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
- * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed;
- * the version in use carries a green dot ("Current version (live)" in its tooltip). Four scorecards sit above the title (#202): Last update, New, Improved and Fixes. On a pull request's
+ * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed
+ * and its number in a grey pill on the right (#214); the version in use adds a green-dot "Live" tag before the pill.
+ * Four scorecards sit above the title (#202): Last update, New, Improved and Fixes. On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
  * version as seen (UI.changesSeen), which clears the footer's dot.
  */
@@ -36,7 +37,7 @@ registerView('changes', {
 
 const ChangesView = {
   TONE: { new: 'info', improved: 'ok', fixed: 'warn', removed: 'neutral' },
-  ICON: { new: 'star', improved: 'up', fixed: 'wrench', removed: 'trash' },
+  ICON: { new: 'sparkles', improved: 'up', fixed: 'wrench', removed: 'trash' },
 
   /** One tag chip: icon + label, so colour is never the only signal. */
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },
@@ -76,22 +77,25 @@ const ChangesView = {
     </section>`;
   },
 
+  /** One version (#214): its lines, then its number in a grey pill (and Live, when it's the version in use) on the right.
+   *  Desktop: the pill sits in its own column, level with the first tag, and every line wraps before it. Phones: it sits
+   *  on the first tag's row, on the right, and each line's text runs full width under its tag; a version with only a
+   *  behind-the-scenes line keeps that row for the pill (index.html, .lc-rel.is-quiet). */
   release(entry) {
     const current = entry.version === appVersion();
-    return `<section class="lc-rel" aria-label="${escapeAttr(t('lc.version', { v: entry.version }))}">
-      <div class="lc-head">
-        <p class="lc-ver">v${escapeHtml(entry.version)}</p>
-        ${current ? ChangesView.live() : ''}
-      </div>
+    return `<section class="lc-rel${entry.lines.length ? '' : ' is-quiet'}" aria-label="${escapeAttr(t('lc.version', { v: entry.version }))}">
       <div class="lc-items">${ChangesView.lines(entry)}</div>
+      <div class="lc-head">
+        ${current ? ChangesView.live() : ''}
+        <span class="lc-ver">v${escapeHtml(entry.version)}</span>
+      </div>
     </section>`;
   },
 
-  /** The version in use (#202): a green dot in a small grey circle after its number. "Current version (live)" shows in a
-   *  tooltip on hover, tap or keyboard focus (tapping and Esc are wired in js/init.js, like the data tag), and screen readers get it from the sr-only text. */
+  /** The version in use (#214, was a dot with a tooltip in #202): a green dot and "Live", no tooltip. Screen readers
+   *  hear "Current version (live)" instead of the bare word. */
   live() {
-    const tip = t('lc.currentTip');
-    return `<span class="lc-live" tabindex="0"><span class="dot" aria-hidden="true"></span><span class="sr-only">${escapeHtml(tip)}</span><span class="tag-tip" aria-hidden="true">${escapeHtml(tip)}</span></span>`;
+    return `<span class="lc-live"><span class="dot" aria-hidden="true"></span><span aria-hidden="true">${escapeHtml(t('lc.live'))}</span><span class="sr-only">${escapeHtml(t('lc.currentTip'))}</span></span>`;
   },
 
   /** The branch's own changes, above the list, titled "Preview of PR #N" in both languages; never on master (tools/check_app.py). */
