@@ -92,9 +92,32 @@ const Calc = {
     e.edited = true;
     return e;
   },
-  /** Every bill with its edits applied (State.bills, State.billOverrides). */
+  /**
+   * Bills a later bill corrects (adjustments[]), by id → the correcting bill. Their kWh and charges come from that
+   * correction (Calc.rows), so edits to those can't show: the editor locks them and Calc.editedBills ignores them.
+   * The match is the one Calc.rows uses.
+   */
+  correctedBy(bills) {
+    const out = {};
+    bills.forEach(c => (c.adjustments || []).forEach(adj => {
+      const t = bills.find(b => b.id === adj.replacesBillId) || bills.find(b => b.period.start === adj.periodStart);
+      if (t && t.id !== c.id) out[t.id] = c;
+    }));
+    return out;
+  },
+  /** Paths a correction replaces: kWh and the whole charges block. */
+  lockedByCorrection(path) { return path === 'kwh' || path.indexOf('charges.') === 0; },
+  /** ov without the paths a correction replaces (the bill is corrected), or ov itself. */
+  liveEdits(ov, corrected) {
+    if (!ov || !corrected) return ov;
+    const out = {};
+    Object.keys(ov).forEach(p => { if (!Calc.lockedByCorrection(p)) out[p] = ov[p]; });
+    return out;
+  },
+  /** Every bill with its edits applied (State.bills, State.billOverrides). On a corrected bill, only the edits that show. */
   editedBills(bills, overrides) {
-    return bills.map(b => Calc.applyEdits(b, overrides && overrides[b.id]));
+    const corr = overrides && Object.keys(overrides).length ? Calc.correctedBy(bills) : {};
+    return bills.map(b => Calc.applyEdits(b, Calc.liveEdits(overrides && overrides[b.id], corr[b.id])));
   },
 
   /** Lines of a charges block, in bill order. */

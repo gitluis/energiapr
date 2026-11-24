@@ -1698,6 +1698,33 @@ def check_edit(page, base, fails, tag="[edit]", shots=None):
     if ov(tid) or json.loads(page.evaluate(stored_raw, tid))[1] is not None:
         bad("replacing the bill kept its old edits")
 
+    # A month a later bill corrected: kWh and charges are locked with a note; the rest can still be edited; stored
+    # edits to the locked fields never show and don't mark the row Edited.
+    corr_id = BILLS[16]["adjustments"][0]["replacesBillId"]
+    page.goto(base + "#/edit?bill=" + corr_id)
+    page.wait_for_selector(".imp-card")
+    locked = page.evaluate("""() => Array.from(document.querySelectorAll('.imp-card [data-f]')).filter(el => el.readOnly || el.disabled).map(el => el.getAttribute('data-f'))""")
+    must = ["kwh", "charges.current", "charges.customer.amount", "charges.consumption.kwh", "charges.clauses.0.amount", "charges.clauses.0.label"]
+    if any(p not in locked for p in must) or any(p in locked for p in ["period.days", "meter.readingType", "period.due"]):
+        bad(f"a corrected month locks the wrong fields: {locked}")
+    if page.query_selector(".imp-card [data-add-line], .imp-card [data-add-tier2], .imp-card [data-remove-line]"):
+        bad("a corrected month can still add or remove lines")
+    corr_month = page.evaluate("Fmt.monthYearLong(State.bills.find(b => b.id === %s).period.end.slice(0, 7))" % json.dumps(BILLS[16]["id"]))
+    if f"Your {corr_month} bill corrected this month, so its kWh and charges come from that correction." not in page.inner_text(".imp-card"):
+        bad("a corrected month has no note saying why kWh and charges are locked")
+    page.evaluate("id => { State.billOverrides = Object.assign({}, State.billOverrides, { [id]: { kwh: 1 } }); }", corr_id)
+    if page.evaluate("id => { const r = UI.analysis().rows.find(x => x.id === id); return r.edited || r.kwh === 1; }", corr_id):
+        bad("a stored edit to a corrected month's kWh shows, or marks the row Edited")
+    page.goto(base + "#/edit?bill=" + corr_id)
+    page.wait_for_selector(".imp-card")
+    days0 = page.evaluate("id => State.bills.find(b => b.id === id).period.days", corr_id)
+    set_field("period.days", days0 + 1)
+    page.click("[data-action=edit-save]")
+    page.wait_for_function("location.hash.indexOf('#/home') === 0")
+    if ov(corr_id) != {"kwh": 1, "period.days": days0 + 1} or not page.evaluate("id => UI.analysis().rows.find(x => x.id === id).edited", corr_id):
+        bad(f"a corrected month's other fields don't save as edits, or the hidden kWh edit was dropped: {ov(corr_id)}")
+    page.evaluate("id => UI.saveEdits(id, null)", corr_id)
+
     # Both languages and levels read without gaps.
     page.goto(base + "#/edit?bill=" + tid)
     page.wait_for_selector(".imp-card")

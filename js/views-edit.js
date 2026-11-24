@@ -22,13 +22,23 @@ const EditView = {
     return State.source === 'user' && id ? State.bills.find(b => b.id === id) || null : null;
   },
 
+  /** The later bill that corrects this one (Calc.correctedBy), or null: its kWh and charges are locked. */
+  corrector(orig) { return Calc.correctedBy(State.bills)[orig.id] || null; },
+
+  /** The saved edits that show: on a corrected bill, not those to its kWh and charges. */
+  saved(orig) { return Calc.liveEdits(State.billOverrides[orig.id], EditView.corrector(orig)); },
+
+  /** The edits the draft makes, as Save would store them. */
+  edits(orig, d) { return Calc.liveEdits(Calc.diffEdits(orig, ImportView.finish(d)), EditView.corrector(orig)); },
+
   /** Starts (or keeps) the draft for the bill in the address. A different bill, or none yet: a fresh copy. */
   draft(orig) {
     if (!EditView.d || EditView.d.id !== orig.id) {
-      const shown = Calc.applyEdits(orig, State.billOverrides[orig.id]);
+      const ov = EditView.saved(orig);
+      const shown = Calc.applyEdits(orig, ov);
       const bill = JSON.parse(JSON.stringify(shown));
       delete bill.edited;
-      EditView.d = { key: 'e', id: orig.id, bill, warnings: EditView.parseWarnings(orig, State.billOverrides[orig.id]) };
+      EditView.d = { key: 'e', id: orig.id, bill, warnings: EditView.parseWarnings(orig, ov) };
     }
     return EditView.d;
   },
@@ -50,12 +60,13 @@ const EditView = {
         <div class="btn-row"><a class="btn" href="#/home">${escapeHtml(t('edit.back'))}</a></div></section>`;
     }
     const d = EditView.draft(orig);
-    const n = Calc.countEdits(orig, Calc.diffEdits(orig, ImportView.finish(d)));
+    const n = Calc.countEdits(orig, EditView.edits(orig, d));
+    const by = EditView.corrector(orig);
     const top = n ? `<div class="edit-strip"><span>${escapeHtml(t('edit.changed', { n }))}</span>
         <button type="button" class="btn compact" data-action="reset">${UI.icon('undo')}${escapeHtml(t('edit.reset'))}</button></div>` : '';
     return `<a class="back-link" href="#/home">${UI.icon('arrow')}${escapeHtml(t('edit.back'))}</a>
       <h2 class="settings-title">${escapeHtml(t('edit.title'))}</h2>
-      <div class="imp">${ImportView.card(d, 0, { edit: { orig, changed: n > 0, top } })}</div>
+      <div class="imp">${ImportView.card(d, 0, { edit: { orig, changed: n > 0, top, correctedBy: by ? EditView.month(by) : null } })}</div>
       <div class="imp-actions">
         <div class="btn-row">
           <button type="button" class="btn primary" data-action="edit-save">${escapeHtml(t('edit.save'))}</button>
@@ -84,12 +95,18 @@ const EditView = {
     const edited = ImportView.finish(d);
     edited.id = orig.id;   // the dates are locked, so this is the same bill
     if (!Calc.isBill(edited)) { UI.toast(t('import.needFields'), 'warn', 7000); return; }
-    const ov = Calc.diffEdits(orig, edited);
+    const live = Calc.liveEdits(Calc.diffEdits(orig, edited), EditView.corrector(orig));
+    const ov = Object.assign({}, live);
+    // Edits saved earlier to a corrected month's kWh and charges stay stored: they apply again if the correction goes.
+    if (EditView.corrector(orig)) {
+      const was = State.billOverrides[orig.id] || {};
+      Object.keys(was).forEach(p => { if (Calc.lockedByCorrection(p)) ov[p] = was[p]; });
+    }
     EditView._busy = true;
     UI.saveEdits(orig.id, ov).then(ok => {
       EditView._busy = false;
       if (!ok) return;
-      UI.toast(t(Object.keys(ov).length ? 'edit.saved' : 'edit.savedNone', { month: EditView.month(orig) }), 'ok');
+      UI.toast(t(Object.keys(live).length ? 'edit.saved' : 'edit.savedNone', { month: EditView.month(orig) }), 'ok');
       EditView.d = null;
       UI.go('home');
     }, () => { EditView._busy = false; });
@@ -99,7 +116,7 @@ const EditView = {
   reset() {
     const orig = EditView.stored(), d = EditView.d;
     if (!orig || !d) return;
-    const n = Calc.countEdits(orig, Calc.diffEdits(orig, ImportView.finish(d)));
+    const n = Calc.countEdits(orig, EditView.edits(orig, d));
     UI.ask({ text: t('edit.reset.ask', { month: EditView.month(orig), n }), yes: t('edit.reset.yes'), no: t('edit.reset.no') }).then(yes => {
       if (!yes) return;
       const done = State.billOverrides[orig.id] ? UI.saveEdits(orig.id, null) : Promise.resolve(true);

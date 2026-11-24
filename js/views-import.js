@@ -101,6 +101,8 @@ const ImportView = {
     const hint = key => isDetailed() ? `<p class="card-sub">${escapeHtml(t(key))}</p>` : '';
     const f = (path, label, type, extra) => ImportView.field(d, path, label, type, extra, edit);
     const lock = edit ? ' readonly aria-readonly="true"' : '';
+    // A month a later bill corrected (#79): its kWh and charges come from that correction, so they are locked too.
+    const fixed = edit && edit.correctedBy ? lock : '';
     return `<section class="card imp-card" data-draft="${d.key}">
       <div class="card-head"><div><h2 class="card-title">${escapeHtml(title)}</h2>${file}</div><div class="chips">${chips.join('')}</div></div>
       ${edit && edit.top ? edit.top : ''}
@@ -110,15 +112,16 @@ const ImportView = {
       <div class="imp-grid">
         ${f('period.start', t('import.f.start'), 'date', lock)}${f('period.end', t('import.f.end'), 'date', lock)}${f('period.days', t('import.f.days'), 'int')}
         ${f('period.issued', t('import.f.issued'), 'date')}${f('period.due', t('import.f.due'), 'date')}
-        ${f('kwh', t('import.f.kwh'), 'int')}${f('meter.prev', t('import.f.prev'), 'int')}${f('meter.curr', t('import.f.curr'), 'int')}
+        ${f('kwh', t('import.f.kwh'), 'int', fixed)}${f('meter.prev', t('import.f.prev'), 'int')}${f('meter.curr', t('import.f.curr'), 'int')}
         ${f('meter.readingType', t('import.f.readingType'), 'reading')}
       </div>
       ${edit ? `<p class="muted small imp-lock-note">${escapeHtml(t('edit.datesLocked'))}</p>` : ''}
 
       <h3 class="imp-h">${escapeHtml(t('import.sec.charges'))}</h3>${hint('import.sec.charges.hint')}
+      ${fixed ? `<p class="muted small imp-lock-note">${escapeHtml(t('edit.correctedLocked', { by: edit.correctedBy }))}</p>` : ''}
       ${ImportView.linesTable(d, edit)}
       <div class="imp-grid imp-grid-2">
-        ${f('charges.current', t('import.f.current'), 'money')}
+        ${f('charges.current', t('import.f.current'), 'money', fixed)}
         <div class="field"><span class="field-label">${escapeHtml(t('import.sum', { sum: Fmt.money(rec.sum) }))}</span>
           ${rec.ok ? UI.chip(t('import.addsUp'), 'ok', { icon: 'ok' }) : UI.chip(t('import.notAddsUp', { sum: Fmt.money(rec.sum) }), 'warn', { icon: 'warn' })}</div>
       </div>
@@ -161,27 +164,28 @@ const ImportView = {
 
   linesTable(d, edit) {
     const b = d.bill, ch = b.charges;
+    const fixed = !!(edit && edit.correctedBy);   // a corrected month: the lines are locked, none added or removed
     const changed = path => {
       if (!edit) return false;
       const o = ImportView.get(edit.orig, path), v = ImportView.get(b, path);
       return JSON.stringify(o == null ? null : o) !== JSON.stringify(v == null ? null : v);
     };
     const cell = (path, type) => `<input ${type === 'text' ? 'type="text"' : type === 'rate' ? 'type="number" step="0.000001" inputmode="decimal"' : type === 'int' ? 'type="number" step="1" inputmode="numeric"' : 'type="number" step="0.01" inputmode="decimal"'}
-      id="f-${d.key}-${path.replace(/\./g, '-')}" class="cell-${type}${changed(path) ? ' is-changed' : ''}" data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(ImportView.get(b, path), type))}" aria-label="${escapeAttr(path)}">`;
+      id="f-${d.key}-${path.replace(/\./g, '-')}" class="cell-${type}${changed(path) ? ' is-changed' : ''}" data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(ImportView.get(b, path), type))}" aria-label="${escapeAttr(path)}"${fixed ? ' readonly aria-readonly="true"' : ''}>`;
     const rows = [[escapeHtml(t('import.line.customer')), '', '', cell('charges.customer.amount', 'money'), '']];
     rows.push([escapeHtml(t('import.line.tier1')), cell('charges.consumption.kwh', 'int'), cell('charges.consumption.rate', 'rate'), cell('charges.consumption.amount', 'money'), '']);
     if (ch.consumptionAdd) rows.push([escapeHtml(t('import.line.tier2')), cell('charges.consumptionAdd.kwh', 'int'), cell('charges.consumptionAdd.rate', 'rate'), cell('charges.consumptionAdd.amount', 'money'), '']);
     ch.clauses.forEach((c, k) => {
       const p = 'charges.clauses.' + k + '.';
-      rows.push([cell(p + 'label', 'text'), cell(p + 'kwh', 'int'), cell(p + 'rate', 'rate'), cell(p + 'amount', 'money'),
+      rows.push([cell(p + 'label', 'text'), cell(p + 'kwh', 'int'), cell(p + 'rate', 'rate'), cell(p + 'amount', 'money'), fixed ? '' :
         `<button type="button" class="icon-btn soft" data-remove-line="${d.key}:${k}" aria-label="${escapeAttr(t('import.line.remove'))}" title="${escapeAttr(t('import.line.remove'))}">×</button>`]);
     });
     const cols = [{ label: t('import.col.line') }, { label: t('import.col.kwh'), num: true }, { label: t('import.col.rate'), num: true }, { label: t('import.col.amount'), num: true }, { label: '' }];
-    return `<div class="imp-lines">${UI.table(cols, rows)}
-      <div class="btn-row">
+    return `<div class="imp-lines${fixed ? ' is-locked' : ''}">${UI.table(cols, rows)}
+      ${fixed ? '' : `<div class="btn-row">
         ${ch.consumptionAdd ? '' : `<button type="button" class="pill-btn" data-add-tier2="${d.key}">${escapeHtml(t('import.line.addTier2'))}</button>`}
         <button type="button" class="pill-btn" data-add-line="${d.key}">${escapeHtml(t('import.line.add'))}</button>
-      </div></div>`;
+      </div>`}</div>`;
   },
 
   warnText(w) {

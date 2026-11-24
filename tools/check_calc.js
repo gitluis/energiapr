@@ -143,6 +143,13 @@ check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derive
   const rows = Calc.analyze(Calc.editedBills(bills, { [b0.id]: ov })).rows;
   const r = rows.find(x => x.id === b0.id);
   check('analysis reads the edited kWh and marks the row', r.kwh === b0.kwh + 20 && r.edited && rows.filter(x => x.edited).length === 1);
+  // A month a later bill corrected: its kWh and charges come from the correction, so edits to them are ignored.
+  const corrector = bills.find(b => (b.adjustments || []).length);
+  const cid = corrector.adjustments[0].replacesBillId;
+  check('correctedBy finds the month a later bill corrects', (Calc.correctedBy(bills)[cid] || {}).id === corrector.id && !Calc.correctedBy(bills)[corrector.id]);
+  const cb = Calc.editedBills(bills, { [cid]: { kwh: 1, 'charges.current': 1, 'period.days': 40 } }).find(b => b.id === cid);
+  check('on a corrected month, only edits outside kWh and charges apply', cb.edited && cb.period.days === 40 && cb.kwh !== 1 && cb.charges.current !== 1);
+  check('a corrected month with only kWh edits is not marked edited', !Calc.analyze(Calc.editedBills(bills, { [cid]: { kwh: 1 } })).rows.find(r => r.id === cid).edited);
   check('unknown paths in stored edits are ignored', Calc.applyEdits(b0, { 'period.start': '1999-01-01' }).period.start === b0.period.start);
 }
 
