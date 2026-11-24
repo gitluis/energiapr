@@ -301,10 +301,14 @@ const HomeView = {
    * The question names what else changes: a month this bill corrects goes back to its original figures; a month a
    * later bill corrected keeps the corrected figures (Calc.rows rebuilds it from that correction).
    */
-  deleteQuestion(A, row) {
+  deleteQuestion(rows, row) {
     const month = Fmt.monthYearLong(row.ym);
-    const corrects = A.rows.filter(x => x.corrected && x.corrected.byId === row.id && x.id !== row.id);
-    if (corrects.length) return t('home.del.askCorrects', { month, target: HomeView.list(corrects.map(x => Fmt.monthYearLong(x.ym))) });
+    const corrects = rows.filter(x => x.corrected && x.corrected.byId === row.id && x.id !== row.id);
+    const names = list => HomeView.list(list.map(x => Fmt.monthYearLong(x.ym)));
+    // A corrected month whose own bill is gone (a stand-in) has no original figures to go back to: it goes too.
+    const gone = corrects.filter(x => x.standIn), back = corrects.filter(x => !x.standIn);
+    if (back.length) return t('home.del.askCorrects', { month, target: names(back) }) + (gone.length ? ' ' + t('home.del.alsoGone', { target: names(gone) }) : '');
+    if (gone.length) return t('home.del.askCorrectsGone', { month, target: names(gone) });
     if (row.corrected && row.corrected.byId !== row.id) return t('home.del.askCorrected', { month, by: Fmt.monthYearLong(row.corrected.byEnd.slice(0, 7)) });
     return t('home.del.ask', { month });
   },

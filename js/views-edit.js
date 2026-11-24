@@ -116,10 +116,14 @@ const EditView = {
   remove() {
     const orig = EditView.stored();
     if (!orig) return;
-    const A = UI.analysis();
-    const row = A.rows.find(r => r.id === orig.id);
+    const row = Calc.rows(State.bills).find(r => r.id === orig.id);
     if (!row) return;
-    UI.removeBill(orig.id, { month: Fmt.monthYearLong(row.ym), text: HomeView.deleteQuestion(A, row) }).then(ok => {
+    // The question is worked out when it shows, from the bills then: an import queued ahead may change them (#50).
+    const text = () => {
+      const rows = Calc.rows(State.bills);
+      return HomeView.deleteQuestion(rows, rows.find(x => x.id === row.id) || row);
+    };
+    UI.removeBill(orig.id, { month: Fmt.monthYearLong(row.ym), text }).then(ok => {
       if (!ok) return;
       EditView.d = null;
       if (State.bills.length) UI.go('home');

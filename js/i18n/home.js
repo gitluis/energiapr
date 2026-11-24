@@ -79,8 +79,10 @@ I18N.add({
     'home.del.ask': "Delete your {month} bill? This can't be undone.",
     'home.del.askCorrected': "Delete your {month} bill? Your {by} bill corrected this month, so the corrected figures stay. This can't be undone.",
     'home.del.askCorrects': "Delete your {month} bill? It also corrects your {target} bill, which will go back to its original figures. This can't be undone.",
+    'home.del.askCorrectsGone': "Delete your {month} bill? It also holds the corrected figures for {target}, whose own bill is already deleted, so that month goes too. This can't be undone.",
+    'home.del.alsoGone': 'It also holds the corrected figures for {target}, whose own bill is already deleted, so that month goes too.',
     'home.del.yes': 'Delete',
-    'home.del.no': 'Keep it',
+    'home.del.no': 'Cancel',
     'home.del.done': 'Deleted the {month} bill.',
     'home.del.last': 'Deleted the {month} bill. There are no bills left.'
   },
@@ -164,8 +166,10 @@ I18N.add({
     'home.del.ask': '¿Borrar tu factura de {month}? Esto no se puede deshacer.',
     'home.del.askCorrected': '¿Borrar tu factura de {month}? Tu factura de {by} corrigió este mes, así que se quedan las cifras corregidas. Esto no se puede deshacer.',
     'home.del.askCorrects': '¿Borrar tu factura de {month}? Esta factura también corrige tu factura de {target}, que volverá a sus cifras originales. Esto no se puede deshacer.',
+    'home.del.askCorrectsGone': '¿Borrar tu factura de {month}? Esta factura también tiene las cifras corregidas de {target}, cuya factura ya borraste, así que ese mes también se va. Esto no se puede deshacer.',
+    'home.del.alsoGone': 'También tiene las cifras corregidas de {target}, cuya factura ya borraste, así que ese mes también se va.',
     'home.del.yes': 'Borrar',
-    'home.del.no': 'Dejarla',
+    'home.del.no': 'Cancelar',
     'home.del.done': 'Se borró la factura de {month}.',
     'home.del.last': 'Se borró la factura de {month}. No quedan facturas.'
   }
