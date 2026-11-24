@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-11-24 · #233
 
 ### Fixed
 - **Staging builds again on branches from before the icon files** (`tools/collect_app_files.sh`; #232): since #228, the script copied `favicon.ico` and `icons/` unconditionally, and staging builds every open pull request with master's copy of it, so the first branch without them stopped every staging deploy. It now copies them when they're there; `--release` still refuses a copy without them.
