@@ -19,8 +19,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The review card serves both pages** (`js/views-import.js`): `ImportView.card(d, i, { edit })`, `ImportView.wire(root, list)` and `ImportView.finish(d)`.
 - **Routing** (`UI.route`, `UI.param`): an address may carry a value after the page (`#/edit?bill=…`).
 - **Icons**: `lock`, `pencil`, `undo`.
+- **Rider codes** (`ParserLuma.lineCode` in `js/parser-luma.js`): the review card's save (`ImportView.finish`) gives a line its code by the parser's own rule (only a "Cláusula …" line takes one from its label), so a line nobody changed never reads as an edit. A malformed address after `?` gives no value instead of an error (`UI.param`).
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (Edit, and Delete moved into the editor).
 - **Docs**: `docs/DESIGN.md` §4 (the user's edits) and §5.1, `docs/VISUAL-DESIGN.md` §8.1, `CLAUDE.md` §3, §4 and §6.
-- **Checks**: `tools/check_calc.js` (only changed fields kept, the bill as read untouched, subtotals and adds-up worked out again, the row marked); `tools/check_app.py` `check_edit`, desktop and phone (example bills, Edit → editor, locked dates, "On the bill", Cancel, Save, storage apart and mirrored, reload, Reset asks, Keep my changes, a total that doesn't add up, same and reissued PDF, both languages and levels, no sideways scroll, delete drops the edits). `check_delete` now deletes from the editor and checks the table has no trash can.
+- **Checks**: `tools/check_parser.js` (`lineCode`); `tools/check_calc.js` (only changed fields kept, the bill as read untouched, subtotals and adds-up worked out again, the row marked); `tools/check_app.py` `check_edit`, desktop and phone (example bills, Edit → editor, locked dates, "On the bill", Cancel, Save, storage apart and mirrored, reload, Reset asks, Keep my changes, a total that doesn't add up, same and reissued PDF, both languages and levels, no sideways scroll, delete drops the edits). `check_delete` now deletes from the editor and checks the table has no trash can.
 
 ---
 

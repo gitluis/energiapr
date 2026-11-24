@@ -313,7 +313,7 @@ const ImportView = {
     }
     if (path && /^charges\.clauses\.\d+\.label$/.test(path)) {
       const c = ImportView.get(b, path.replace(/\.label$/, ''));
-      if (c) c.code = ParserLuma.clauseCode(c.label || '');
+      if (c) c.code = ParserLuma.lineCode(c.label);
     }
     const t2 = ch.consumptionAdd && ch.consumptionAdd.amount != null ? ch.consumptionAdd.amount : 0;
     ch.serviceSubtotal = Calc.round2((+ch.customer.amount || 0) + (+ch.consumption.amount || 0) + t2);
@@ -322,14 +322,14 @@ const ImportView = {
   },
 
   /* ---------- Save ---------- */
-  /** A draft's bill as it will be stored: id, days, empty lines dropped, clause codes from the labels. */
+  /** A draft's bill as it will be stored: id, days, empty lines dropped, clause codes from the labels as the parser gives them. */
   finish(d) {
     const b = JSON.parse(JSON.stringify(d.bill));
     b.id = 'bill_' + b.period.start;
     if (b.period.days == null) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end);
     if (b.charges.consumptionAdd && b.charges.consumptionAdd.amount == null && !b.charges.consumptionAdd.kwh) delete b.charges.consumptionAdd;
     b.charges.clauses = b.charges.clauses.filter(c => c.amount != null || c.rate != null);
-    b.charges.clauses.forEach(c => { c.code = ParserLuma.clauseCode(c.label || ''); });
+    b.charges.clauses.forEach(c => { c.code = ParserLuma.lineCode(c.label); });   // the parser's rule, so an unchanged line keeps its code
     b.warnings = d.warnings.slice();   // what the parser couldn't find stays on the record; UI.addBills adds reconciliation
     if (b.balance && b.balance.total == null) b.balance = null;
     return b;

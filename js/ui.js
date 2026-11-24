@@ -47,7 +47,8 @@ const UI = {
   param(name) {
     const q = (window.location.hash || '').split('?')[1] || '';
     const m = q.split('&').map(kv => kv.split('=')).find(kv => kv[0] === name);
-    return m ? decodeURIComponent(m[1] || '') : null;
+    if (!m) return null;
+    try { return decodeURIComponent(m[1] || ''); } catch (e) { return null; }   // a malformed address: no value
   },
   go(id) { window.location.hash = '#/' + id; },
 
