@@ -230,7 +230,26 @@ def editing(page):
     page.click("#se-toggle")
     if page.is_hidden("#se-tools") or page.is_disabled("#se-copy"):
         bad("Copy changes isn't there while Edit is on and there are changes")
+    # A text edited now goes back to its own wording on Clear (#215), not only out of the list.
+    was = page.evaluate("""() => {
+        for (const el of document.querySelectorAll('#main *, #footer *'))
+          if (!el.children.length && el.textContent.trim().length > 3 && el.offsetParent && !el.closest('#staging-bar')) {
+            el.setAttribute('data-check', 'clear'); return el.innerHTML;
+          }
+        return null;
+    }""")
+    if was is None:
+        bad("after the reload, no text on the page to edit before Clear")
+    else:
+        page.click("[data-check=clear]")
+        page.keyboard.press("Control+A")
+        page.keyboard.type("Cleared later")
+        page.keyboard.press("Enter")
+        if page.evaluate("document.querySelector('[data-check=clear]').textContent") != "Cleared later":
+            bad("the text picked to check Clear wasn't edited")
     page.click("#se-clear")
+    if was is not None and page.evaluate("document.querySelector('[data-check=clear]').innerHTML") != was:
+        bad("Clear leaves the edited text on the page instead of its original wording")
     d = page.evaluate("StagingEdit.data()")
     if d["edits"] or d["notes"] or page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy"):
         bad("Clear doesn't empty the list")
