@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.13.5" data-pr="">
+<html lang="en" data-version="0.14.0" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -268,6 +268,9 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .btn:hover { background: var(--surface-2); color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-dark); }
+/* A delete's action button (UI.ask with danger, #70): red, second, after a plain Cancel */
+.btn.destructive { background: var(--danger-ink); border-color: var(--danger-ink); color: var(--on-dark); }
+.btn.destructive:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
 /* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
    It sits inside the label's own line (.btn-label), aligned to the text's baseline, so the plus and the letters round to
    screen pixels together wherever the button lands, in any language, width or zoom (#169, #175). vertical-align raises its
@@ -603,6 +606,12 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .level-detailed .total-line { font-weight: 400; }
 .total-line.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
 .total-line.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
+/* Delete one bill: a small trash can right after the bill's month, the months padded so the icons line up. */
+.bill-cell { display: inline-flex; align-items: center; gap: 4px; }
+.bill-name { min-width: 5.2em; }
+.del-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; color: var(--muted); }
+.del-btn .ico { width: 16px; height: 16px; }
+.del-btn:hover, .del-btn:focus-visible { background: var(--warn-bg); color: var(--warn-ink); }
 /* Phones (#208): kWh a day and ¢ per kWh side by side, each number over its label; Total due puts the amount and its pill on one line under the date */
 @media (max-width: 520px) {
   .hero-figs { row-gap: 14px; }
