@@ -12,6 +12,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.13.4] — 2026-11-24
+
+### Changed
+- **Shorter footer on test copies** (`js/i18n/core.js`, `js/core.js` `appLabel()`; #225): **Staging · PR #N · abc1234** on staging, **Staging · Live · abc1234** on Live, and **Local · PR #N · abc1234** in a local checkout, whose commit is read once at boot from its own `.git` (`readLocalCommit()`, the only request for a file outside the app, and only on a local checkout of a branch; **Local · PR #N** when it can't be read, as on `file://`). Production still shows **EnergíaPR vX.Y.Z**.
+- **Staging bar: a PR box you can type in, and a Commit list of the last 5** (`tools/make_staging_site.py`, `tools/staging_prs.py`, `.github/workflows/deploy-staging.yml`; #225), as designed on the staging design canvas (V5):
+  - **No Staging badge:** the work-zone stripe marks staging.
+  - **PR box:** lists every open pull request, lowest number first, with a Ready (green), Draft (grey) or No app change (greyed, dashed) pill and the one you're on ticked. A number matches the start of PR numbers, a word matches titles (capitals and accents ignored); ↑ ↓, Enter and Esc work. On a phone the closed box shows the number only. Start page cards use the same pills.
+  - **Every open pull request is listed,** including those with no app change: their commits show `master` as Live has it, with a note saying so, and no Edit.
+  - **Commit list** replaces Previous | Current: the pull request's last 5 commits, newest first, greyed when they change no app files ("Set PR number" commits included). A greyed commit holds the app it shares with the newest older commit that changes it, a blue note says so, and its footer names it, so `/review-qa` finds the pull request's latest commit (#211). The latest commit is marked Latest, plus "behind · N" or "conflicts" when it isn't up to date with `master`. A pull request still opens at its newest commit that changes the app.
+  - **Live** is the last row of the Commit list, under a line: master's commit, "master" and a green Live pill. Picked, the Commit picker shows them and the PR box shows its placeholder; Edit is greyed out on Live. The list's top line reads "Last 5 commits + live (master)", and there's no line at its bottom.
+  - **Edit:** a simpler, thinner pencil, amber while Edit is on.
+  - A picked PR and a picked commit get a blue border; every switch keeps the page you're on.
+- **Deploys:** every push to a pull request now rebuilds staging (each one adds a commit to its list), not only pushes that change app files. Each commit that changes the app is built once, and a commit with no app change gets a copy of the build it shares.
+
+### Technical
+- **`tools/staging_prs.py`** (new) lists the pull requests, their last 5 commits, which change the app, the app the others share, behind (GitHub's compare) and conflicts (GitHub's mergeable flag). `make_staging_site.py` takes `--builds` (one folder per commit that changes the app).
+- **Bridge:** until this merges, this pull request's own staging runs take the tools from its branch, since `master` doesn't have `tools/staging_prs.py` yet.
+- **Checks** (`tools/check_staging_site.py`): the start page's cards and pills; the PR box (every PR on focus, a number, a title word, no match, Esc, Enter keeping the page); the Commit list (greyed rows, Latest and behind or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest commit that changes the app; a commit and a pull request with no app change (footer, note, no Edit on the latter); Live (picked from the Commit list, master in the picker, the PR box empty, Edit greyed out, its footer); the bar's order on desktop and its two rows at 390 and 360 px.
+
+### Docs
+- `README.md` (Hosting, Staging) and `CLAUDE.md` §2 and §3.
+
+---
+
+## 2026-11-23 · #217
+
+### Fixed
+- **Staging Edit mode: Clear puts the original text back** (`tools/staging_edit.js`; #215): Clear emptied the list and removed the highlights but left the edited wording on the page until a reload. Each edited text now keeps its markup from before its first edit, and Clear restores it.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): after a reload, a text is edited and Clear must bring back its original wording.
+
+---
+
 ## [0.13.3] — 2026-11-23
 
 ### Latest changes
