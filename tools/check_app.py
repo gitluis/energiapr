@@ -2509,11 +2509,13 @@ def check_holiday_logo(browser, args, base, fails):
 ICONS = {"icon": ("icons/icon.svg", "image/svg+xml"), "icon ico": ("favicon.ico", None), "apple-touch-icon": ("icons/apple-touch-icon.png", None)}
 ICON_FACE = {"light": (0x13, 0x20, 0x2D), "dark": (0xFF, 0xFF, 0xFF)}   # --ink face in light browsers, white in dark ones
 ICON_NEEDLE = {"light": (0xFF, 0xFF, 0xFF), "dark": (0x13, 0x20, 0x2D)}
+ICON_RING = ICON_NEEDLE   # the thin ring round the face is the face's opposite colour, like the needle
 
 
 def check_icons(browser, args, base, fails):
     """The page links the logo mark as its tab icon (SVG, then .ico) and home-screen icon; each loads, the .ico holds
-    16, 32 and 48 px, the PNG is 180 px square, and the SVG swaps face and needle on a dark browser (#227)."""
+    16, 32 and 48 px, the PNG is 180 px square, and the SVG swaps face, needle and the ring round the face on a dark
+    browser (#227). The SVG is drawn on a mid-grey page, so a ring in either colour shows against it."""
     root = base.rsplit("/", 1)[0]
     errors = []
     ctx, page = open_page(browser, args, errors, viewport={"width": 320, "height": 320})
@@ -2540,13 +2542,18 @@ def check_icons(browser, args, base, fails):
         wh = (int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big"))
         if wh != (180, 180):
             fails.append(f"[icons] apple-touch-icon.png is {wh}, expected (180, 180)")
-        # the SVG drawn at 320 px in each colour scheme: a face pixel below the needle, and the needle's hub
+        # the SVG drawn at 320 px on a grey page in each colour scheme: a face pixel below the needle, the needle's hub,
+        # and the ring at the top edge (radius 15 of 16)
         for scheme in ("light", "dark"):
             page.emulate_media(color_scheme=scheme)
-            page.goto(f"{root}/{ICONS['icon'][0]}")
+            page.goto(base)
+            page.set_content(f'<style>html,body{{margin:0;background:#808080}}img{{display:block}}</style>'
+                             f'<img src="{root}/{ICONS["icon"][0]}" width="320" height="320">')
+            page.wait_for_function("document.images[0].complete && document.images[0].naturalWidth > 0")
             w, _, px = png_pixels(page.screenshot())
-            face, hub = px[int(w * 0.85)][w // 2], px[int(w * 17 / 32)][w // 2]
-            for what, have, expect in (("face", face, ICON_FACE[scheme]), ("needle", hub, ICON_NEEDLE[scheme])):
+            face, hub, ring = px[int(w * 0.85)][w // 2], px[int(w * 17 / 32)][w // 2], px[int(w / 32)][w // 2]
+            for what, have, expect in (("face", face, ICON_FACE[scheme]), ("needle", hub, ICON_NEEDLE[scheme]),
+                                       ("ring", ring, ICON_RING[scheme])):
                 if any(abs(a - b) > 8 for a, b in zip(have[:3], expect)):
                     fails.append(f"[icons] {scheme} browser: the tab icon's {what} is {have[:3]}, expected {expect}")
     except PlaywrightError as e:
