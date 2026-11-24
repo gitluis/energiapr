@@ -87,7 +87,7 @@ energiapr/
 │   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
 │   └── workflows/
 │       ├── deploy-production.yml ← Publishes the app files to production (GitHub Pages) on each merge to `master` (§2)
-│       ├── deploy-staging.yml ← Staging (§2): dev.mienergiapr.com, every open PR that changes the app and master as Live, switched from a bar (Cloudflare Pages)
+│       ├── deploy-staging.yml ← Staging (§2): dev.mienergiapr.com, every open PR (its last 5 commits) and master as Live, switched from a bar (Cloudflare Pages)
 │       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs (§0)
