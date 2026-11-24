@@ -1,15 +1,17 @@
-# Staging (#183): dev.mienergiapr.com, behind Cloudflare Access. Every open pull request that changes the app has a folder per
-# commit for its last 2 commits that changed the app (Current and Previous), dev.mienergiapr.com/pr-<N>/<commit>/, holding that commit's app files
-# (the same files production would get, tools/collect_app_files.sh), and a copy of master as production has it,
-# dev.mienergiapr.com/pr-<N>/live/ (Live). tools/make_staging_site.py adds, at deploy time only, a bar with a PR dropdown and
-# Live | Previous | Current buttons that switch the whole page, the commit (data-commit) for the footer's
-# "Staging · Showing PR #N · commit abc1234" (on Live, data-live: "Staging · Showing Live · commit abc1234"), and Edit mode
-# (tools/staging_edit.js) to edit text and leave notes. dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens its current commit.
-# The whole site is rebuilt and deployed in one go: on a push that changes app files, and whenever the list changes (a pull
-# request opened, closed or merged, reopened, retitled, or moved between draft and ready). A push that changes no app files
-# deploys nothing; a closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for
-# comparing, rebuilt with the rest: a merge closes its pull request, which rebuilds the site, so Live follows master. A merge is
-# still a production release (deploy-production.yml). Every response carries a header that keeps search engines out.
+# Staging (#183, #225): dev.mienergiapr.com, behind Cloudflare Access. Every open pull request has a folder per commit for
+# its last 5 commits, dev.mienergiapr.com/pr-<N>/<commit>/ (tools/staging_prs.py lists them): a commit that changes the app
+# holds its own app files (the same files production would get, tools/collect_app_files.sh); one that doesn't (a "Set PR
+# number" or CHANGELOG-only commit, or any commit of a pull request with no app change) holds the app it shares, so the
+# footer still names it and /review-qa finds the pull request's latest commit. Each pull request also gets a copy of master
+# as production has it, dev.mienergiapr.com/pr-<N>/live/ (Live). tools/make_staging_site.py adds, at deploy time only, a bar
+# with a PR box you can type in, a Commit list, Live and Edit mode (tools/staging_edit.js), and the commit (data-commit)
+# for the footer's "Staging · PR #N · abc1234" (on Live, data-live: "Staging · Live · abc1234").
+# dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens the newest commit that changes the app.
+# The whole site is rebuilt and deployed in one go: on every push to a pull request (each one adds a commit to its list) and
+# whenever the list changes (a pull request opened, closed or merged, reopened, retitled, or moved between draft and ready).
+# A closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for comparing, rebuilt
+# with the rest: a merge closes its pull request, which rebuilds the site, so Live follows master. A merge is still a
+# production release (deploy-production.yml). Every response carries a header that keeps search engines out.
 # Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
 name: Deploy to Staging
 
@@ -26,8 +28,8 @@ env:
   APP_FILES: '^(index\.html|favicon\.ico$|icons/|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
 
 jobs:
-  # Does this event change the site? A run that won't deploy stays out of the staging slot below, so it never cancels a deploy
-  # (#219): only the deploy job holds it.
+  # Does this event change the site? A run that won't deploy (an edit that doesn't change the title) stays out of the
+  # staging slot below, so it never cancels a deploy (#219): only the deploy job holds it.
   changed:
     if: >-
       vars.DEPLOY_STAGING == 'true' && (github.event_name == 'workflow_dispatch' ||
@@ -36,24 +38,11 @@ jobs:
     outputs:
       deploy: ${{ steps.changed.outputs.deploy }}
     steps:
-      - name: Does this push change app files?
+      - name: Does this event change the site?
         id: changed
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          ACTION: ${{ github.event.action }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.event.pull_request.head.sha }}
         run: |
-          # Only a push can leave the site as it was: anything else changes the list of pull requests.
-          # A force-push whose old commit is gone counts as changing app files.
-          deploy=true
-          if [ "$ACTION" = "synchronize" ]; then
-            files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[].filename' 2>/dev/null) || files="index.html"
-            printf '%s\n' "$files" | grep -Eq "$APP_FILES" || deploy=false
-          fi
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
-          echo "Deploy: $deploy"
+          # Every push adds a commit to its pull request's list, and anything else here changes the list of pull requests.
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
 
   # Every deploy rebuilds the whole site, so a newer one may replace an older one.
   staging:
@@ -73,42 +62,40 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           path: ci
           sparse-checkout: tools
-      - name: Build the site from every open pull request that changes the app
+      # Bridge for #225 only: its own runs use this workflow before master has the tools it calls. Once #225 is merged,
+      # master has tools/staging_prs.py and this step does nothing.
+      - name: Tools this workflow needs, if master doesn't have them yet
+        if: github.event.pull_request.head.sha
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ ! -f ci/tools/staging_prs.py ]; then
+            git -C ci fetch --depth 1 origin "$HEAD"
+            git -C ci checkout FETCH_HEAD -- tools
+            echo "Using the pull request's own tools: master doesn't have tools/staging_prs.py yet"
+          fi
+      - name: Build the site from every open pull request
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          KEEP: 2   # commits per pull request: Current (latest) and Previous
           MASTER: ${{ github.event.repository.default_branch }}
         run: |
-          mkdir -p _site src
-          echo '[]' > prs.json
+          mkdir -p _site _builds src
           # Live: master's app files, copied into each pull request's folder by make_staging_site.py.
           live_sha=$(gh api "repos/$REPO/commits/$MASTER" --jq .sha)
           live_msg=$(gh api "repos/$REPO/commits/$live_sha" --jq '.commit.message | split("\n")[0]')
           mkdir -p src/live
           gh api "repos/$REPO/tarball/$live_sha" | tar -xz -C src/live --strip-components=1
           (cd src/live && bash ../../ci/tools/collect_app_files.sh ../../_live > /dev/null)
-          for n in $(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number'); do
-            gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[].filename' | grep -Eq "$APP_FILES" || continue
-            pr=$(gh api "repos/$REPO/pulls/$n" --jq '{number, title, draft, updated: .updated_at}')
-            # Its last $KEEP commits that changed app files, newest first; the "Set PR number" commit only labels the draft.
-            echo '[]' > commits.json
-            gh api --paginate "repos/$REPO/pulls/$n/commits?per_page=100" \
-              --jq '.[] | {sha, message: .commit.message, date: .commit.committer.date} | @base64' | tac > list.txt
-            while read -r row && [ "$(jq length commits.json)" -lt "$KEEP" ]; do
-              c=$(base64 -d <<< "$row")
-              sha=$(jq -r .sha <<< "$c")
-              jq -r .message <<< "$c" | head -1 | grep -q '^Set PR number' && continue
-              gh api "repos/$REPO/commits/$sha" --jq '.files[].filename' | grep -Eq "$APP_FILES" || continue
-              mkdir -p "src/$sha"
-              gh api "repos/$REPO/tarball/$sha" | tar -xz -C "src/$sha" --strip-components=1
-              (cd "src/$sha" && bash ../../ci/tools/collect_app_files.sh "../../_site/pr-$n/${sha:0:7}" > /dev/null)
-              jq --argjson c "$c" '. + [$c]' commits.json > c.tmp && mv c.tmp commits.json
-            done < list.txt
-            jq --argjson pr "$pr" --slurpfile c commits.json '. + [$pr + {commits: $c[0]}]' prs.json > prs.tmp && mv prs.tmp prs.json
-          done
-          jq -c '.[] | {number, title, draft, commits: [.commits[].sha[0:7]]}' prs.json
-          python3 ci/tools/make_staging_site.py _site --live _live --live-sha "$live_sha" --live-message "$live_msg" < prs.json
+          # Each open pull request's last 5 commits, and the commits that change the app among them (or that a commit with
+          # no app change shares its app with), built once each.
+          python3 ci/tools/staging_prs.py builds.txt > prs.json
+          while read -r sha; do
+            mkdir -p "src/$sha"
+            gh api "repos/$REPO/tarball/$sha" | tar -xz -C "src/$sha" --strip-components=1
+            (cd "src/$sha" && bash ../../ci/tools/collect_app_files.sh "../../_builds/${sha:0:7}" > /dev/null)
+          done < builds.txt
+          python3 ci/tools/make_staging_site.py _site --builds _builds --live _live --live-sha "$live_sha" --live-message "$live_msg" < prs.json
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
