@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #217
+## 2026-11-23 · #217
 
 ### Fixed
 - **Staging Edit mode: Clear puts the original text back** (`tools/staging_edit.js`; #215): Clear emptied the list and removed the highlights but left the edited wording on the page until a reload. Each edited text now keeps its markup from before its first edit, and Clear restores it.
