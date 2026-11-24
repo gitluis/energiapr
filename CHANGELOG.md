@@ -19,6 +19,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-11-24 · #212
+
+### Workflow
+- **`/review-qa` checks the PR's staging copy** (`.claude/skills/review-qa/SKILL.md`, step 4, **Staging copy**; #211): for a PR that changes the app, it opens `dev.mienergiapr.com/pr-<N>/<commit>/` for the PR's latest commit with the Cloudflare Access token the session's environment sends, and checks that it loads with no console errors from dev.mienergiapr.com itself (errors from other hosts are listed, not counted) and that the footer reads "Staging · PR #N · <commit>" for this PR and commit. One row of the QA table: pass, fail, or skipped with the reason (no app change, staging off, no token in the session, a deploy failure outside the PR).
+
+---
+
 ## [0.13.4] — 2026-11-24
 
 ### Changed
