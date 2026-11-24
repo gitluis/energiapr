@@ -11,7 +11,7 @@ registerView('home', {
       H.billsTable(A)
     ].join('');
   },
-  after(A) { HomeView.drawChart(A); }
+  after(A, root) { HomeView.drawChart(A); HomeView.wireDelete(A, root); }
 });
 
 const HomeView = {
@@ -262,8 +262,9 @@ const HomeView = {
       { label: t('unit.kwhDay'), num: true }, { label: t('home.col.reading') }, { label: t('home.col.charges'), num: true },
       { label: t('home.col.cents'), num: true }
     ];
+    const canDelete = HomeView.canDelete();
     const rows = A.rows.slice().reverse().map(r => [
-      escapeHtml(Fmt.monthYear(r.ym)),
+      canDelete ? `<span class="bill-cell"><span class="bill-name">${escapeHtml(Fmt.monthYear(r.ym))}</span>${HomeView.deleteButton(r)}</span>` : escapeHtml(Fmt.monthYear(r.ym)),
       escapeHtml(Fmt.num(r.days)),
       escapeHtml(Fmt.num(r.kwh)),
       escapeHtml(Fmt.num(r.kwhDay, 1)),
@@ -274,5 +275,44 @@ const HomeView = {
     ]);
     const note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
     return UI.expander('home-bills', t('home.table.show'), t('home.table.hide'), UI.table(cols, rows) + note);
+  },
+
+  /* ---------- Deleting one bill ---------- */
+  /** Only the user's own bills, never example bills (State.source 'sample'). */
+  canDelete() { return State.source === 'user'; },
+
+  /** A stand-in row has no stored bill behind it (its figures live in a later bill's correction): no button. */
+  deleteButton(r) {
+    if (r.standIn) return '';
+    const month = Fmt.monthYearLong(r.ym);
+    return `<button type="button" class="icon-btn soft del-btn" data-delete-bill="${escapeAttr(r.id)}" aria-label="${escapeAttr(t('home.del.label', { month }))}" title="${escapeAttr(t('home.del.label', { month }))}">${UI.icon('trash')}</button>`;
+  },
+
+  /**
+   * The question names what else changes: a month this bill corrects goes back to its original figures; a month a
+   * later bill corrected keeps the corrected figures (Calc.rows rebuilds it from that correction).
+   */
+  deleteQuestion(rows, row) {
+    const month = Fmt.monthYearLong(row.ym);
+    const corrects = rows.filter(x => x.corrected && x.corrected.byId === row.id && x.id !== row.id);
+    const names = list => HomeView.list(list.map(x => Fmt.monthYearLong(x.ym)));
+    // A corrected month whose own bill is gone (a stand-in) has no original figures to go back to: it goes too.
+    const gone = corrects.filter(x => x.standIn), back = corrects.filter(x => !x.standIn);
+    if (back.length) return t('home.del.askCorrects', { month, target: names(back) }) + (gone.length ? ' ' + t('home.del.alsoGone', { target: names(gone) }) : '');
+    if (gone.length) return t('home.del.askCorrectsGone', { month, target: names(gone) });
+    if (row.corrected && row.corrected.byId !== row.id) return t('home.del.askCorrected', { month, by: Fmt.monthYearLong(row.corrected.byEnd.slice(0, 7)) });
+    return t('home.del.ask', { month });
+  },
+
+  wireDelete(A, root) {
+    $$('[data-delete-bill]', root).forEach(b => b.addEventListener('click', () => {
+      const row = A.rows.find(x => x.id === b.getAttribute('data-delete-bill'));
+      // The question is worked out when it shows, from the bills then: an import queued ahead may change them.
+      const text = () => {
+        const rows = Calc.rows(State.bills);
+        return HomeView.deleteQuestion(rows, rows.find(x => x.id === row.id) || row);
+      };
+      if (row) UI.removeBill(row.id, { month: Fmt.monthYearLong(row.ym), text });
+    }));
   }
 };
