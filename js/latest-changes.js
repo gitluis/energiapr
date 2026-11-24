@@ -9,7 +9,7 @@
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), lines (what the user notices; empty when
  * nothing visible changed, and then the footer's dot doesn't light for it, #196), quiet (only when lines is empty: one line on the behind-the-scenes work, ending
- * "Nothing changes on screen."). tag: new | improved | fixed | removed.
+ * "Nothing changes for you."). tag: new | improved | fixed | removed.
  * Plain words, for the person using the app, in English and Spanish; no file names, no issue numbers. **x** is bold.
  */
 'use strict';
@@ -28,9 +28,27 @@ const LatestChanges = {
       ]
     },
     {
+      version: '0.13.5', date: '2026-11-24',
+      lines: [
+        { tag: 'fixed', en: 'The browser tab, your bookmarks and your phone\'s home screen now show the EnergíaPR logo instead of a blank icon.', es: 'La pestaña del navegador, tus marcadores y la pantalla de inicio de tu celular ahora muestran el logo de EnergíaPR en vez de un ícono en blanco.' }
+      ]
+    },
+    {
+      version: '0.13.4', date: '2026-11-24',
+      lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which one they are in fewer words at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen cuál son con menos palabras al final de la página. No cambia nada para ti.' }
+    },
+    {
+      version: '0.13.3', date: '2026-11-23',
+      lines: [
+        { tag: 'improved', en: 'On **Latest changes**, each version\'s number now sits on the right, and the version in use says **Live**. Every line\'s text starts in the same place.', es: 'En **Últimos cambios**, el número de cada versión ahora está a la derecha, y la versión en uso dice **En vivo**. El texto de cada línea empieza en el mismo sitio.' },
+        { tag: 'improved', en: '**New** now shows sparkles instead of a star.', es: '**Nuevo** ahora muestra unos destellos en vez de una estrella.' }
+      ]
+    },
+    {
       version: '0.13.2', date: '2026-11-23',
       lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the live app now say so at the bottom of the page. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la app en vivo ahora lo dicen al final de la página. No cambia nada en pantalla.' }
+      quiet: { en: 'Behind-the-scenes work: test copies of the live app now say so at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app en vivo ahora lo dicen al final de la página. No cambia nada para ti.' }
     },
     {
       version: '0.13.1', date: '2026-11-23',
@@ -74,7 +92,7 @@ const LatestChanges = {
     {
       version: '0.12.2', date: '2026-11-22',
       lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say whether they are a staging preview or a local copy. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen si son una vista previa de prueba o una copia local. No cambia nada en pantalla.' }
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now say whether they are a staging preview or a local copy. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen si son una vista previa de prueba o una copia local. No cambia nada para ti.' }
     },
     {
       version: '0.12.1', date: '2026-11-22',
@@ -200,7 +218,7 @@ const LatestChanges = {
       ]
     },
     { version: '0.8.3', date: '2026-11-18', lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which change they preview. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora dicen qué cambio muestran. No cambia nada en pantalla.' } },
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which change they preview. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora dicen qué cambio muestran. No cambia nada para ti.' } },
     {
       version: '0.8.2', date: '2026-11-18',
       lines: [
@@ -208,7 +226,7 @@ const LatestChanges = {
       ]
     },
     { version: '0.8.1', date: '2026-11-18', lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now show the number of the change being tested. Nothing changes on screen.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora muestran el número del cambio que se prueba. No cambia nada en pantalla.' } },
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now show the number of the change being tested. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora muestran el número del cambio que se prueba. No cambia nada para ti.' } },
     {
       version: '0.8.0', date: '2026-11-18',
       lines: [
@@ -232,7 +250,7 @@ const LatestChanges = {
       ]
     },
     { version: '0.7.14', date: '2026-11-17', lines: [],
-      quiet: { en: 'Behind-the-scenes work: unused code was removed. Nothing changes on screen.', es: 'Mejoras internas: se quitó código que ya no se usaba. No cambia nada en pantalla.' } },
+      quiet: { en: 'Behind-the-scenes work: unused code was removed. Nothing changes for you.', es: 'Mejoras internas: se quitó código que ya no se usaba. No cambia nada para ti.' } },
     {
       version: '0.7.13', date: '2026-11-15',
       lines: [
@@ -242,9 +260,9 @@ const LatestChanges = {
       ]
     },
     { version: '0.7.12', date: '2026-11-15', lines: [],
-      quiet: { en: 'Behind-the-scenes work: the project\'s internal docs now describe what the app does today. Nothing changes on screen.', es: 'Mejoras internas: los documentos internos del proyecto ahora describen lo que la aplicación hace hoy. No cambia nada en pantalla.' } },
+      quiet: { en: 'Behind-the-scenes work: the project\'s internal docs now describe what the app does today. Nothing changes for you.', es: 'Mejoras internas: los documentos internos del proyecto ahora describen lo que la aplicación hace hoy. No cambia nada para ti.' } },
     { version: '0.7.11', date: '2026-11-14', lines: [],
-      quiet: { en: 'Behind-the-scenes work: new internal rules for how changes are planned and reviewed. Nothing changes on screen.', es: 'Mejoras internas: nuevas reglas internas para planificar y revisar los cambios. No cambia nada en pantalla.' } }
+      quiet: { en: 'Behind-the-scenes work: new internal rules for how changes are planned and reviewed. Nothing changes for you.', es: 'Mejoras internas: nuevas reglas internas para planificar y revisar los cambios. No cambia nada para ti.' } }
   ],
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */

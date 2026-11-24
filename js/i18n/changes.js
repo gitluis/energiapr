@@ -2,7 +2,8 @@
 I18N.add({
   en: {
     'lc.back': 'Back',
-    'lc.currentTip': 'Current version (live)',
+    'lc.live': 'Live',
+    'lc.currentTip': 'Current version (live)',   // read by screen readers with Live (#214)
     'lc.cards': 'Summary',
     'lc.card.last': 'Last update',
     'lc.card.today': 'Today',
@@ -12,7 +13,7 @@ I18N.add({
     'lc.card.window': 'in the last {n} days',
     'lc.card.window.one': 'in the last day',
     'lc.version': 'Version {v}',
-    'lc.quiet': 'Behind-the-scenes work. Nothing changes on screen.',
+    'lc.quiet': 'Behind-the-scenes work. Nothing changes for you.',
     'lc.day.count': '{n} versions',
     'lc.day.one': '1 version',
     'lc.tag.new': 'New',
@@ -24,6 +25,7 @@ I18N.add({
   },
   es: {
     'lc.back': 'Volver',
+    'lc.live': 'En vivo',
     'lc.currentTip': 'Versión actual (en vivo)',
     'lc.cards': 'Resumen',
     'lc.card.last': 'Última actualización',
@@ -34,7 +36,7 @@ I18N.add({
     'lc.card.window': 'en los últimos {n} días',
     'lc.card.window.one': 'en el último día',
     'lc.version': 'Versión {v}',
-    'lc.quiet': 'Mejoras internas. No cambia nada en pantalla.',
+    'lc.quiet': 'Mejoras internas. No cambia nada para ti.',
     'lc.day.count': '{n} versiones',
     'lc.day.one': '1 versión',
     'lc.tag.new': 'Nuevo',
