@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.13.5', date: '2026-11-24',
       lines: [
         { tag: 'fixed', en: 'The browser tab, your bookmarks and your phone\'s home screen now show the EnergíaPR logo instead of a blank icon.', es: 'La pestaña del navegador, tus marcadores y la pantalla de inicio de tu celular ahora muestran el logo de EnergíaPR en vez de un ícono en blanco.' }
       ]

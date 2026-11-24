@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-24
+## [0.13.5] — 2026-11-24
 
 ### Shell
 - **The logo in the browser tab, bookmarks and phones' home screens** (`icons/icon.svg`, `favicon.ico`, `icons/apple-touch-icon.png`, three `<link>` tags in `index.html`; #227): the site had no icon, so browsers showed a blank one. The tab icon is the header's plain logo mark (never the Christmas one); the SVG swaps face and needle on a dark browser (white face, ink needle, the same sun arc) so it stays visible on dark tabs. `favicon.ico` (16, 32, 48 px) is for browsers that don't take an SVG and for anything that asks for `/favicon.ico`; the 180 px home-screen icon is the mark on a white tile. Relative paths, so `file://` and staging work too.
