@@ -189,8 +189,50 @@ function setDetailLevel(level) {
   lsSet('detailLevel', State.detailLevel);
   Bus.emit('settings');
 }
+/** Christmas logo (#190): December and January, by the visitor's own date. */
+function isHolidaySeason(date) { const m = (date || new Date()).getMonth(); return m === 11 || m === 0; }
+
 function appVersion() { return document.documentElement.getAttribute('data-version') || ''; }
 /** The open pull request's number while testing its branch (#121); empty on master. Set by /draft-pr, cleared by the version commit. */
 function appPr() { const n = document.documentElement.getAttribute('data-pr') || ''; return /^\d+$/.test(n) ? n : ''; }
-/** "EnergíaPR v0.7.15" on master; "Preview · PR #N" alone on a pull request's branch (#144), since its version is set only before merging. */
-function appLabel() { const pr = appPr(); return pr ? t('shell.preview', { n: pr }) : 'EnergíaPR v' + appVersion(); }
+/** The commit a staging preview was built from, short (#187). Never in the repository: the staging deploy writes data-commit
+ *  into the copy of index.html it uploads, so it's empty on master, on production and in a local checkout. */
+function appCommit() { const c = document.documentElement.getAttribute('data-commit') || ''; return /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : ''; }
+/** A copy of master on staging, shown by a pull request's **Live** button (#183): the staging deploy writes data-live into it,
+ *  with its commit. Never in the repository, so false on production and in a local checkout. */
+function appLive() { return document.documentElement.hasAttribute('data-live'); }
+/** The commit of a local checkout (#225): read once at boot from the checkout's own .git folder by readLocalCommit(), into
+ *  data-local-commit. Empty on file:// (browsers block it), on staging and production (no .git is ever deployed) and on master. */
+function appLocalCommit() { const c = document.documentElement.getAttribute('data-local-commit') || ''; return /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : ''; }
+/** On a pull request's branch served from a local checkout (data-pr set, no data-commit from a staging deploy), reads the
+ *  checked-out commit from .git/HEAD (and the branch's ref, loose or packed) and calls done() once it's known. The only request
+ *  for a file outside the app (#225), and only there: staging and production never have data-pr without data-commit. */
+function readLocalCommit(done) {
+  if (!appPr() || appCommit() || !/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return;
+  const get = path => fetch('.git/' + path, { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.text() : '');
+  get('HEAD').then(head => {
+    head = head.trim();
+    if (/^[0-9a-f]{40}$/.test(head)) return head;
+    const ref = (head.match(/^ref: (refs\/[\w.\/-]+)$/) || [])[1];
+    if (!ref) return '';
+    return get(ref).then(sha => sha.trim() || get('packed-refs').then(packed => {
+      const line = packed.split('\n').find(l => l.endsWith(' ' + ref));
+      return line ? line.split(' ')[0] : '';
+    }));
+  }).then(sha => {
+    if (!/^[0-9a-f]{40}$/.test(sha || '')) return;
+    document.documentElement.setAttribute('data-local-commit', sha);
+    done();
+  }).catch(() => {});
+}
+/** "EnergíaPR v0.7.15" on master. On a pull request's branch, where the version is set only before merging (#144), the PR
+ *  instead (#187, #225): "Staging · PR #N · abc1234" on its staging preview (the deploy wrote the commit), so a tester can tell
+ *  it shows the latest push; "Local · PR #N · abc1234" in a local checkout (the commit read from its .git, or "Local · PR #N"
+ *  when it can't be). On staging's copy of master (Live, #183): "Staging · Live · abc1234". */
+function appLabel() {
+  const pr = appPr(), commit = appCommit();
+  if (!pr && commit && appLive()) return t('shell.live') + ' · ' + t('shell.commit', { sha: commit });
+  if (!pr) return 'EnergíaPR v' + appVersion();
+  if (!commit) { const local = appLocalCommit(); return t('shell.local', { n: pr }) + (local ? ' · ' + t('shell.commit', { sha: local }) : ''); }
+  return t('shell.preview', { n: pr }) + ' · ' + t('shell.commit', { sha: commit });
+}
