@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-24
+## [0.13.4] — 2026-11-24
 
 ### Changed
 - **Shorter footer on test copies** (`js/i18n/core.js`, `js/core.js` `appLabel()`; #225): **Staging · PR #N · abc1234** on staging, **Staging · Live · abc1234** on Live, and **Local · PR #N · abc1234** in a local checkout, whose commit is read once at boot from its own `.git` (`readLocalCommit()`, the only request for a file outside the app, and only on a local checkout of a branch; **Local · PR #N** when it can't be read, as on `file://`). Production still shows **EnergíaPR vX.Y.Z**.
