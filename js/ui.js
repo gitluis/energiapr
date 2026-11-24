@@ -453,7 +453,7 @@ const UI = {
     const gen = UI._gen;
     const run = UI._importing.then(() => {
       if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
-      return UI.ask({ text: typeof opts.text === 'function' ? opts.text() : opts.text, yes: t('home.del.yes'), no: t('home.del.no') }).then(yes => {
+      return UI.ask({ text: typeof opts.text === 'function' ? opts.text() : opts.text, yes: t('home.del.yes'), no: t('home.del.no'), danger: true }).then(yes => {
         if (!yes || UI.stale(gen)) return false;
         const left = State.bills.filter(b => b.id !== id);
         if (!left.length) State.salt = null;
@@ -478,7 +478,8 @@ const UI = {
   },
 
   /**
-   * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
+   * One question, two answers. o: { text, yes, no, danger } → Promise<boolean> (true = yes). danger (a delete): the
+   * safe answer comes first as a plain button and the action second in red, so nothing invites the action (#70).
    * Esc or closing the dialog counts as no, so the safe answer goes in `no`. Without <dialog>, the browser's
    * confirm box asks o.text (OK = yes), so the question should read well with OK and Cancel too.
    */
@@ -493,11 +494,10 @@ const UI = {
     // A question already open: keep what is stored. Not reached from the app (UI.addBills and UI.removeBill are the callers,
     // and both are queued); kept as a guard so a second question can never replace the first one's text or buttons.
     if (d.open) return Promise.resolve(false);
+    const yes = `<button type="button" class="btn ${o.danger ? 'destructive' : 'primary'}" data-ask="yes">${escapeHtml(o.yes)}</button>`;
+    const no = `<button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>`;
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
-      <div class="btn-row">
-        <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
-        <button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>
-      </div>`;
+      <div class="btn-row">${o.danger ? no + yes : yes + no}</div>`;
     return new Promise(resolve => {
       d.returnValue = '';
       $$('[data-ask]', d).forEach(b => b.addEventListener('click', () => d.close(b.getAttribute('data-ask'))));

@@ -1183,6 +1183,8 @@ def check_import(page, base, fails):
     question = page.inner_text("#ask")
     if "has changed since you added it" not in question or re.search(r"\{\w+\}", question):
         bad(f"question reads {question!r}")
+    if page.evaluate("Array.from(document.querySelectorAll('#ask [data-ask]')).map(b => b.getAttribute('data-ask') + ':' + b.className).join(' ')") != "yes:btn primary no:btn":
+        bad("the Replace it? question no longer has its blue Replace first")
     page.keyboard.press("Escape")
     page.evaluate("window.__imp")
     if page.evaluate(now) != was:
@@ -1421,6 +1423,15 @@ def check_delete(page, base, fails, tag="[delete]"):
     text = ask_text(middle)
     if month not in text or "can't be undone" not in text:
         bad(f"the question doesn't name {month!r}: {text!r}")
+    # Cancel first, plain and focused; Delete second, red; no blue button (#70).
+    btns = page.evaluate("""() => Array.from(document.querySelectorAll('#ask [data-ask]')).map(b => ({
+        a: b.getAttribute('data-ask'), t: b.textContent.trim(), cls: b.className, bg: getComputedStyle(b).backgroundColor,
+        focus: b === document.activeElement }))""")
+    red = page.evaluate("() => { const s = document.createElement('span'); s.style.color = 'var(--danger-ink)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }")
+    if [b["a"] for b in btns] != ["no", "yes"] or [b["t"] for b in btns] != ["Cancel", "Delete"]:
+        bad(f"the delete question's buttons read {[(b['a'], b['t']) for b in btns]}, not Cancel then Delete")
+    elif btns[1]["bg"] != red or "primary" in btns[0]["cls"] + btns[1]["cls"] or not btns[0]["focus"]:
+        bad(f"the delete question's buttons look wrong: {btns}, red {red}")
     answer("no")
     if page.evaluate("State.bills.length") != len(mine):
         bad("Keep it deleted the bill")
@@ -1499,6 +1510,8 @@ def check_delete(page, base, fails, tag="[delete]"):
     last = page.evaluate("State.bills[0].id")
     if "no se puede deshacer" not in ask_text(last).lower():
         bad("the Spanish question is missing")
+    if page.evaluate("Array.from(document.querySelectorAll('#ask [data-ask]')).map(b => b.textContent.trim()).join('/')") != "Cancelar/Borrar":
+        bad("the Spanish buttons don't read Cancelar, then Borrar")
     answer("yes")
     if page.evaluate("State.bills.length") != 0 or page.evaluate("State.salt") is not None or page.evaluate("State.source") is not None:
         bad("the last delete left bills, a source or a salt")
