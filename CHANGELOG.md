@@ -22,6 +22,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.13.5] — 2026-11-24
+
+### Shell
+- **The logo in the browser tab, bookmarks and phones' home screens** (`icons/icon.svg`, `favicon.ico`, `icons/apple-touch-icon.png`, three `<link>` tags in `index.html`; #227): the site had no icon, so browsers showed a blank one. The tab icon is the header's plain logo mark (never the Christmas one); the SVG swaps face and needle on a dark browser (white face, ink needle, the same sun arc) so it stays visible on dark tabs, and a thin ring in the face's opposite colour goes round it, so the circle also reads on a dark private window while the browser's theme is light (the icon follows the theme, not the window). `favicon.ico` (16, 32, 48 px) is for browsers that don't take an SVG and for anything that asks for `/favicon.ico`; the 180 px home-screen icon is the mark on a white tile. Relative paths, so `file://` and staging work too.
+
+### Technical
+- **Deploys and tags** (`tools/collect_app_files.sh`, `APP_FILES` in `.github/workflows/deploy-staging.yml`, `APP_FILES` and `APP_FOLDERS` in `tools/tag_versions.py`): `favicon.ico` and `icons/` are app files, published with the app.
+- **Checks** (`tools/check_app.py`): the page links the SVG, the .ico and the home-screen icon in that order and each loads; the .ico holds 16, 32 and 48 px; the PNG is 180 px square; the SVG draws an ink face, white needle and white ring in a light browser and the reverse in a dark one, drawn on a grey page so the ring shows; the new files' names pass the ad-block name check.
+
+### Docs
+- `CONTRIBUTING.md` §7 (App files, and the lists to keep in step), `README.md` (Hosting), `CLAUDE.md` §3 (tree) and §5 (the icon files are the one place colours are written out), `docs/VISUAL-DESIGN.md` (Logo: tab and home-screen icon).
+
+---
+
 ## 2026-11-24 · #231
 
 ### Workflow

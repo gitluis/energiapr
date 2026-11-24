@@ -21,8 +21,8 @@ if [ "${2:-}" = "--release" ]; then
 fi
 
 mkdir -p "$out/samples"
-cp index.html "$out/"
-cp -R js fonts reference fuel-prices "$out/"
+cp index.html favicon.ico "$out/"
+cp -R js fonts icons reference fuel-prices "$out/"
 cp samples/bills.json "$out/samples/"
 find "$out" -name .gitkeep -delete
 if find "$out" -iname '*.pdf' | grep -q .; then
