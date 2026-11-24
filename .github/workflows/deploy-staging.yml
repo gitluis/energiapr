@@ -23,7 +23,7 @@ permissions:
   pull-requests: read
 
 env:
-  APP_FILES: '^(index\.html|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
+  APP_FILES: '^(index\.html|favicon\.ico$|icons/|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
 
 jobs:
   # Does this event change the site? A run that won't deploy stays out of the staging slot below, so it never cancels a deploy

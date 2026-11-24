@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'fixed', en: 'The browser tab, your bookmarks and your phone\'s home screen now show the EnergíaPR logo instead of a blank icon.', es: 'La pestaña del navegador, tus marcadores y la pantalla de inicio de tu celular ahora muestran el logo de EnergíaPR en vez de un ícono en blanco.' }
+      ]
+    },
+    {
       version: '0.13.3', date: '2026-11-23',
       lines: [
         { tag: 'improved', en: 'On **Latest changes**, each version\'s number now sits on the right, and the version in use says **Live**. Every line\'s text starts in the same place.', es: 'En **Últimos cambios**, el número de cada versión ahora está a la derecha, y la versión en uso dice **En vivo**. El texto de cada línea empieza en el mismo sitio.' },

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<!-- EnergíaPR's tab icon (#227): the header's logo mark (index.html .brand-mark). An icon file can't read the page's
+     CSS variables, so the colours are written out: #13202D is the ink token, #F2B53A the sun token, #FFFFFF the bg token.
+     Dark browsers get the face and needle swapped, so the dark circle doesn't vanish on a dark tab.
+     No double hyphen in this comment: XML forbids it, and the icon would not load. -->
+<style>
+.face { fill: #13202D; } .needle { fill: #FFFFFF; stroke: #FFFFFF; }
+@media (prefers-color-scheme: dark) { .face { fill: #FFFFFF; } .needle { fill: #13202D; stroke: #13202D; } }
+</style>
+<circle class="face" cx="16" cy="16" r="15"/>
+<path d="M7.5 20.5 A9.5 9.5 0 1 1 24.5 20.5" fill="none" stroke="#F2B53A" stroke-width="3" stroke-linecap="round"/>
+<path class="needle" d="M16 17 L21.5 10.5" stroke-width="2.4" stroke-linecap="round"/>
+<circle class="needle" cx="16" cy="17" r="2.2" stroke-width="0"/>
+</svg>

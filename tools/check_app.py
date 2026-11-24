@@ -1630,8 +1630,8 @@ BLOCKED_TEXT = {
 
 def check_blocked_names(fails):
     """No file the site serves (CONTRIBUTING.md §7) has a name ad-block lists match (#146)."""
-    served = [ROOT / "index.html", ROOT / "samples" / "bills.json"]
-    for d in ["js", "fonts", "reference", "fuel-prices"]:
+    served = [ROOT / "index.html", ROOT / "favicon.ico", ROOT / "samples" / "bills.json"]
+    for d in ["js", "fonts", "icons", "reference", "fuel-prices"]:
         served += [f for f in (ROOT / d).rglob("*") if f.is_file()]
     for f in served:
         rel = f.relative_to(ROOT).as_posix()
@@ -2493,6 +2493,57 @@ def check_holiday_logo(browser, args, base, fails):
         ctx.close()
 
 
+# Tab and home-screen icons (#227): what index.html links, and the colours the tab icon draws in light and dark browsers.
+ICONS = {"icon": ("icons/icon.svg", "image/svg+xml"), "icon ico": ("favicon.ico", None), "apple-touch-icon": ("icons/apple-touch-icon.png", None)}
+ICON_FACE = {"light": (0x13, 0x20, 0x2D), "dark": (0xFF, 0xFF, 0xFF)}   # --ink face in light browsers, white in dark ones
+ICON_NEEDLE = {"light": (0xFF, 0xFF, 0xFF), "dark": (0x13, 0x20, 0x2D)}
+
+
+def check_icons(browser, args, base, fails):
+    """The page links the logo mark as its tab icon (SVG, then .ico) and home-screen icon; each loads, the .ico holds
+    16, 32 and 48 px, the PNG is 180 px square, and the SVG swaps face and needle on a dark browser (#227)."""
+    root = base.rsplit("/", 1)[0]
+    errors = []
+    ctx, page = open_page(browser, args, errors, viewport={"width": 320, "height": 320})
+    try:
+        page.goto(base)
+        links = page.evaluate("""[...document.querySelectorAll('link[rel=icon], link[rel=apple-touch-icon]')].map(l =>
+            [l.rel, l.getAttribute('href'), l.getAttribute('type'), l.getAttribute('sizes')])""")
+        got = [(rel, href) for rel, href, _, _ in links]
+        want = [("icon", ICONS["icon"][0]), ("icon", ICONS["icon ico"][0]), ("apple-touch-icon", ICONS["apple-touch-icon"][0])]
+        if got != want:
+            fails.append(f"[icons] index.html links {got}, expected {want}")
+        if links and links[0][2] != "image/svg+xml":
+            fails.append(f"[icons] the SVG icon link has type {links[0][2]!r}, expected image/svg+xml")
+        for href in [w[1] for w in want]:
+            r = page.request.get(f"{root}/{href}")
+            if r.status != 200:
+                fails.append(f"[icons] {href} returns {r.status}")
+        ico = (ROOT / "favicon.ico").read_bytes()
+        count = int.from_bytes(ico[4:6], "little")
+        sizes = sorted((ico[6 + 16 * i] or 256) for i in range(count))
+        if ico[:4] != b"\x00\x00\x01\x00" or sizes != [16, 32, 48]:
+            fails.append(f"[icons] favicon.ico holds sizes {sizes}, expected [16, 32, 48]")
+        png = (ROOT / ICONS["apple-touch-icon"][0]).read_bytes()
+        wh = (int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big"))
+        if wh != (180, 180):
+            fails.append(f"[icons] apple-touch-icon.png is {wh}, expected (180, 180)")
+        # the SVG drawn at 320 px in each colour scheme: a face pixel below the needle, and the needle's hub
+        for scheme in ("light", "dark"):
+            page.emulate_media(color_scheme=scheme)
+            page.goto(f"{root}/{ICONS['icon'][0]}")
+            w, _, px = png_pixels(page.screenshot())
+            face, hub = px[int(w * 0.85)][w // 2], px[int(w * 17 / 32)][w // 2]
+            for what, have, expect in (("face", face, ICON_FACE[scheme]), ("needle", hub, ICON_NEEDLE[scheme])):
+                if any(abs(a - b) > 8 for a, b in zip(have[:3], expect)):
+                    fails.append(f"[icons] {scheme} browser: the tab icon's {what} is {have[:3]}, expected {expect}")
+    except PlaywrightError as e:
+        fails.append(f"[icons] {first_line(e)}")
+    finally:
+        ctx.close()
+    fails += [f"[icons] {err}" for err in errors]
+
+
 def check_phone_compact(browser, args, base, fails):
     """Phones use less room above the first chart (#208). At 390 and 360 px, in English and Spanish, Explain off and
     on: a page's tiles are one card, each label and number on one line (the number never wraps); Home's flags are one
@@ -3164,6 +3215,7 @@ def main():
         check_plus_zoom(browser, args, base, fails)
         check_phone_compact(browser, args, base, fails)
         check_holiday_logo(browser, args, base, fails)
+        check_icons(browser, args, base, fails)
         browser.close()
     httpd.shutdown()
 

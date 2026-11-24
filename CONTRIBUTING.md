@@ -151,7 +151,7 @@ Only @gitluis changes repository settings; any change to a ruleset is recorded h
 - **Feature name** — what changed and why, referencing affected files.
 ```
 
-**App files:** what the app loads: `index.html`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too. `tools/collect_app_files.sh` copies exactly these for both deploys (production and staging), so a new file or folder the app loads is added to every list: here, in that script, and in `APP_FILES` in `.github/workflows/deploy-staging.yml` (which decides whether a push changes the app).
+**App files:** what the app loads: `index.html`, `favicon.ico`, `icons/`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`. A pull request that changes any of them gets a version, even when it changes other files too. `tools/collect_app_files.sh` copies exactly these for both deploys (production and staging), so a new file or folder the app loads is added to every list: here, in that script, in `APP_FILES` in `.github/workflows/deploy-staging.yml` (which decides whether a push changes the app), and in `APP_FILES` and `APP_FOLDERS` in `tools/tag_versions.py` (which decides whether a merge needs a version).
 
 **No version:** a pull request that changes no app files, such as docs, `CONTRIBUTING.md`, `CLAUDE.md`, `README.md`, skills, `.github/` (templates and workflows), `tools/` or samples the app doesn't load, gets no version and no tag. Its entry is headed with the merge date and its number instead, with no square brackets, so it's never read as a version:
 

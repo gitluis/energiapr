@@ -101,6 +101,8 @@ energiapr/
 │   ├── OPEN-QUESTIONS.md ← Owner decisions (dated) + what is still open
 │   └── BILL-FORMATS.md   ← Utility profiles (v1: LUMA, formats F1/F2), public tariff rates only
 ├── fonts/                ← Self-hosted Atkinson Hyperlegible Next + Mono (woff2, OFL licence file)
+├── favicon.ico           ← Tab icon for browsers that don't take an SVG (16, 32, 48 px), the logo mark (#227)
+├── icons/                ← icon.svg (tab icon; swaps colours on dark browsers) and apple-touch-icon.png (phones' home screens)
 ├── fuel-prices/          ← Empty (`.gitkeep` only)
 ├── reference/            ← Cited reference numbers (each row has source + date)
 │   └── household-kwh.js  ← Benchmark consumption: EIA 2023–24 average per PR home, ≈460 kWh a month (JS so `file://` works)
@@ -176,7 +178,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - Charts always inside `setTimeout(…, 0)` after the view renders; destroy on re-render.
 - `lsSet`/`lsGet` for persistence; never `localStorage` directly.
 - No `async/await` inside `registerView` callbacks; async work (pdf.js, IndexedDB) lives in handlers.
-- No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors: use the CSS variables listed in `docs/VISUAL-DESIGN.md` §5.1.
+- No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors: use the CSS variables listed in `docs/VISUAL-DESIGN.md` §5.1. The one exception is the icon files (`favicon.ico`, `icons/`): they can't read CSS variables, so `icons/icon.svg` writes the hex values out and names each token in a comment (without a double hyphen, which XML comments forbid).
 
 ---
 
