@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Checks the staging site's own parts (#183) in a headless browser: tools/make_staging_site.py on a site built from this
+"""Checks the staging site's own parts (#183, #225) in a headless browser: tools/make_staging_site.py on a site built from this
 checkout, and Edit mode (tools/staging_edit.js).
 
-Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files.sh into pr-999/<commit>/, then
-make_staging_site.py --live), serves it locally and checks: the bar (Live | Previous | Current, the page kept, a pull request
-with one commit, Live with no Edit and its own footer label, no Production link, its rows at desktop and phone widths, the PR
-list showing numbers only on a phone), the footer label, the start page; in Edit mode, a text edit
-matched to its English and its Spanish entry, an entry with {name} values and **bold**, text with no entry, a note, links not
-acting, the copied comment and its closing check, Esc and Undo, the count, Clear; and that a production copy (--release) has
-none of it. No network: the app's CDN
-scripts aren't needed for these checks and are refused.
+Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files.sh into BUILDS/<commit>/ for each commit
+that changes the app, then make_staging_site.py --builds --live), serves it locally and checks: the start page (a card per
+pull request, lowest number first, with Ready, Draft or No app change); the PR box (every pull request on focus, a number
+matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
+number only on a phone); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
+behind · N or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest
+commit that changes the app; a commit with no app change (its own footer, the blue note, the app it shares); a pull request
+with no app change (no Edit, the note naming Live); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
+out, its own footer); the bar's rows at desktop and phone widths; in Edit mode, a text edit matched to its English and its Spanish
+entry, an entry with {name} values and **bold**, text with no entry, a note, links not acting, the copied comment and its
+closing check, Esc and Undo, the count, Clear; and that a production copy (--release) has none of it. No network: the app's
+CDN scripts aren't needed for these checks and are refused.
 
   python3 tools/check_staging_site.py [--chrome PATH]
 """
@@ -27,7 +31,9 @@ import threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-A, B, C = "a" * 40, "b" * 40, "c" * 40   # Current, Previous, and master (Live)
+# A and B change the app, C is master (Live), D changes no app files (it shares A's app), E and F belong to a pull request
+# with no app change.
+A, B, C, D, E, F = ("a" * 40, "b" * 40, "c" * 40, "d" * 40, "e" * 40, "f" * 40)
 failures = []
 
 
@@ -42,21 +48,25 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 def build(site):
-    live = site.parent / "live-src"
-    for folder in (site / ("pr-999/" + A[:7]), site / ("pr-999/" + B[:7]), site / ("pr-998/" + A[:7]), live):
+    builds, live = site.parent / "builds", site.parent / "live-src"
+    for folder in (builds / A[:7], builds / B[:7], live):
         subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(folder)],
                        cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
         # As on master and on a commit from before the PR number was set: no number, so the deploy writes the PR's own.
         index = folder / "index.html"
         index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
-    prs = [{"number": 999, "title": "Check | the bar", "draft": False, "updated": "2026-11-23T12:00:00Z",
-            "commits": [{"sha": A, "message": "After", "date": "2026-11-23T12:00:00Z"},
-                        {"sha": B, "message": "Before", "date": "2026-11-22T12:00:00Z"}]},
-           {"number": 998, "title": "One commit", "draft": True, "updated": "2026-11-21T12:00:00Z",
-            "commits": [{"sha": A, "message": "Only", "date": "2026-11-21T12:00:00Z"}]}]
-    subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site), "--live", str(live),
-                    "--live-sha", C, "--live-message", "v9.9.9: What production has"], input=json.dumps(prs),
-                   text=True, check=True, stdout=subprocess.DEVNULL)
+    c = lambda sha, msg, day, app, same=None: {"sha": sha, "message": msg, "date": f"2026-11-{day}T16:00:00Z", "app": app, "same": same}
+    prs = [{"number": 999, "title": "Check | the bar", "draft": False, "updated": "2026-11-23T12:00:00Z", "app": True,
+            "behind": 3, "conflict": False,
+            "commits": [c(D, "Set PR number #999", 23, False, A), c(A, "After", 23, True), c(B, "Before", 22, True)]},
+           {"number": 998, "title": "One commit", "draft": True, "updated": "2026-11-21T12:00:00Z", "app": True,
+            "behind": 0, "conflict": True, "commits": [c(A, "Only", 21, True)]},
+           {"number": 997, "title": "Docs only", "draft": False, "updated": "2026-11-20T12:00:00Z", "app": False,
+            "behind": None, "conflict": None,
+            "commits": [c(E, "CHANGELOG entry", 20, False), c(F, "Docs", 19, False)]}]
+    subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site), "--builds", str(builds),
+                    "--live", str(live), "--live-sha", C, "--live-message", "v9.9.9: What production has"],
+                   input=json.dumps(prs), text=True, check=True, stdout=subprocess.DEVNULL)
 
 
 def check_production(tmp):
@@ -258,52 +268,91 @@ def editing(page):
         bad("Edit mode wrote to the app's saved data (localStorage)")
 
 
-def commit_bar(page, here):
-    """Live | Previous | Current: links, oldest first, labels only, the one shown marked, the page kept; no dropdown, no Show
-    after, no Production."""
-    names = page.evaluate("[...document.querySelectorAll('#staging-bar .sb-commit')].map(a => a.className + '|' + (a.getAttribute('aria-current') || '') + '|' + a.textContent)")
-    want = [f"sb-commit sb-{w.lower()}|{'true' if w.lower() == here else ''}|{w}" for w in ("Live", "Previous", "Current")]
-    if names != want:
-        bad(f"on {here}, the commit buttons are {names}, expected {want}")
-    for cls, path in ((".sb-live", "/pr-999/live/"), (".sb-previous", "/pr-999/bbbbbbb/"), (".sb-current", "/pr-999/aaaaaaa/")):
-        if not page.evaluate(f"document.querySelector('{cls}').getAttribute('href') === '{path}' + location.hash"):
-            bad(f"{cls} doesn't go to {path} keeping the page you're on")
-    if "master, commit ccccccc" not in (page.get_attribute(".sb-live", "title") or ""):
-        bad(f"Live's tooltip doesn't name master's commit: {page.get_attribute('.sb-live', 'title')!r}")
-    for gone in ("#staging-commit", "#staging-latest", ".sb-prod", ".sb-old", ".sb-sha"):
-        if page.query_selector(gone):
-            bad(f"the bar still has {gone}")
-    if "Production" in page.text_content("#staging-bar"):
-        bad("the bar still has a Production link")
+def wait(page):
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en')")
 
 
-def boxes(page):
-    return page.evaluate("""() => Object.fromEntries([['tag', '.sb-tag'], ['pr', '#staging-pr'], ['live', '.sb-live'],
-        ['previous', '.sb-previous'], ['current', '.sb-current'], ['edit', '#se-toggle']].map(([k, s]) => { const r = document.querySelector(s).getBoundingClientRect();
+def footer(page, want, where):
+    label = page.text_content("#footer")
+    if want not in label:
+        bad(f"{where}: the footer reads {label!r}, expected {want!r}")
+
+
+def pr_box(page, base):
+    """The PR box: every pull request on focus, numbers matching the start of PR numbers, words matching titles."""
+    rows = lambda: page.evaluate("[...document.querySelectorAll('#staging-prs .sb-row')].map(r => r.querySelector('.sb-num').textContent + '|' + r.querySelector('.sb-pill').textContent + '|' + r.className.includes('sb-grey'))")
+    if page.input_value("#staging-pr") != "#999 · Check | the bar":
+        bad(f"the closed PR box reads {page.input_value('#staging-pr')!r}")
+    page.click("#staging-pr")
+    want = ["#997|No app change|true", "#998|Draft|false", "#999|Ready|false"]
+    if page.is_hidden("#staging-prs") or rows() != want:
+        bad(f"on focus the PR list shows {rows()}, expected {want}")
+    if "3 open PRs" not in page.text_content("#staging-prs .sb-head"):
+        bad("the PR list doesn't count the open PRs")
+    if not page.query_selector("#sb-pr-999 .sb-tick svg"):
+        bad("the PR you're on isn't ticked")
+    page.fill("#staging-pr", "998")
+    if [r.split("|")[0] for r in rows()] != ["#998"]:
+        bad(f"typing 998 shows {rows()}")
+    page.fill("#staging-pr", "#99")
+    if len(rows()) != 3:
+        bad(f"typing #99 doesn't match the start of every PR number: {rows()}")
+    page.fill("#staging-pr", "commit")
+    if [r.split("|")[0] for r in rows()] != ["#998"] or not page.query_selector("#staging-prs mark"):
+        bad(f"typing a word from a title shows {rows()}, or doesn't mark it")
+    page.fill("#staging-pr", "xyz")
+    if "No open PR matches" not in page.text_content("#staging-prs"):
+        bad("no match doesn't say so")
+    page.keyboard.press("Escape")
+    if page.is_visible("#staging-prs") or page.input_value("#staging-pr") != "#999 · Check | the bar":
+        bad("Esc doesn't close the PR list and put the PR back")
+    page.click("#staging-pr")
+    page.keyboard.type("998")
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/pr-998/aaaaaaa/#/consumption")
+    wait(page)
+
+
+def commit_list(page, here, n=999):
+    """The Commit list: the last commits as links, newest first, greyed when they change no app files, the one shown ticked."""
+    page.click("#staging-commit")
+    if page.is_hidden("#staging-commits"):
+        bad("the Commit list doesn't open")
+    got = page.evaluate("""() => [...document.querySelectorAll('#staging-commits a')].map(a => [a.getAttribute('href'),
+        a.className.includes('sb-grey'), a.hasAttribute('aria-current'), [...a.querySelectorAll('.sb-pill, .sb-livepill')].map(p => p.textContent).join(',')])""")
+    page.keyboard.press("Escape")
+    return got
+
+
+def rows_at(page):
+    return page.evaluate("""() => Object.fromEntries([['pr', '#staging-pr'], ['commit', '#staging-commit'],
+        ['edit', '#se-toggle']].filter(([k, s]) => document.querySelector(s)).map(([k, s]) => { const r = document.querySelector(s).getBoundingClientRect();
         return [k, { top: Math.round(r.top + r.height / 2), left: r.left, right: r.right, h: r.height }]; }))""")
 
 
 def desktop_rows(page):
-    b = boxes(page)
+    b = rows_at(page)
     if len({b[k]["top"] for k in b}) != 1:
         bad(f"on desktop the bar isn't one row: {b}")
-    if not b["live"]["right"] <= b["previous"]["left"] < b["previous"]["right"] <= b["current"]["left"] < b["edit"]["left"]:
-        bad("on desktop the order isn't Live, Previous, Current, then Edit at the right")
+    if not b["pr"]["right"] < b["commit"]["left"] < b["commit"]["right"] < b["edit"]["left"]:
+        bad("on desktop the order isn't PR, Commit, then Edit at the right")
+    if page.query_selector("#staging-bar .sb-tag") or "STAGING" in page.text_content("#staging-bar").upper().split("PR")[0]:
+        bad("the bar still has a Staging badge")
 
 
 def phone_rows(page, width):
-    b = boxes(page)
-    if not b["tag"]["top"] == b["pr"]["top"] == b["edit"]["top"]:
-        bad(f"at {width} px the STAGING badge, the PR list and Edit aren't on one row")
-    if not (b["live"]["top"] == b["previous"]["top"] == b["current"]["top"] > b["pr"]["top"]):
-        bad(f"at {width} px Live, Previous and Current aren't side by side under the PR list")
-    if min(b[k]["h"] for k in ("pr", "live", "previous", "current", "edit")) < 44:
+    b = rows_at(page)
+    if not (b["commit"]["top"] == b["edit"]["top"] > b["pr"]["top"]):
+        bad(f"at {width} px Commit and Edit aren't side by side under the PR box: {b}")
+    if not b["commit"]["right"] < b["edit"]["left"]:
+        bad(f"at {width} px the second row isn't Commit, Edit")
+    if min(b[k]["h"] for k in b) < 44:
         bad(f"at {width} px a control is under 44 px tall")
     if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
         bad(f"at {width} px the page scrolls sideways")
-    shown = page.evaluate("[...document.querySelectorAll('#staging-pr option')].map(o => o.textContent)")
-    if shown != ["#999", "#998"] or page.get_attribute("#staging-pr", "title") != "#999 · Check | the bar":
-        bad(f"at {width} px the PR list shows {shown} with the tooltip {page.get_attribute('#staging-pr', 'title')!r}")
+    if page.input_value("#staging-pr") != "#999" or page.get_attribute("#staging-pr", "title") != "#999 · Check | the bar":
+        bad(f"at {width} px the PR box reads {page.input_value('#staging-pr')!r}")
 
 
 def main():
@@ -327,48 +376,86 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
 
             page.goto(base + "/")
-            if page.query_selector("#se-toggle") or page.query_selector(".sb-commits") or page.query_selector(".sb-live"):
-                bad("the start page has Edit mode or commit buttons")
-            if page.locator(".card").count() != 2:
-                bad("the start page doesn't show one card per pull request")
-            if "one tap away in the bar" not in page.text_content("main"):
-                bad("the start page still points to a Commit list")
+            if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
+                bad("the start page has Edit mode, a Commit list or Live")
+            cards = page.evaluate("[...document.querySelectorAll('.card')].map(c => c.querySelector('.num').textContent + '|' + c.querySelector('.sb-pill').textContent)")
+            if cards != ["#997|No app change", "#998|Draft", "#999|Ready"]:
+                bad(f"the start page's cards are {cards}")
 
-            page.goto(base + "/pr-999/aaaaaaa/#/home")
-            page.wait_for_function("State.loaded")
-            page.evaluate("setLang('en')")
-            label = page.text_content("#footer")
-            if "Staging · Showing PR #999 · commit aaaaaaa" not in label:
-                bad(f"the footer reads {label!r}")
-            commit_bar(page, "current")
+            # A pull request opens at its newest commit that changes the app, on the page you asked for.
+            page.goto(base + "/pr-999/#/home")
+            page.wait_for_url("**/pr-999/aaaaaaa/#/home")
+            wait(page)
+            footer(page, "Staging · PR #999 · aaaaaaa", "PR #999")
+            got = commit_list(page, "aaaaaaa")
+            want = [["/pr-999/ddddddd/#/home", True, False, "Latest,behind · 3"], ["/pr-999/aaaaaaa/#/home", False, True, ""],
+                    ["/pr-999/bbbbbbb/#/home", False, False, ""], ["/pr-999/live/#/home", False, False, "Live"]]
+            if got != want:
+                bad(f"the Commit list is {got}, expected {want}")
+            if page.query_selector(".sb-note"):
+                bad("a commit that changes the app shows the no-app-change note")
+            if page.text_content("#staging-commits .sb-head") != "Last 3 commits + live (master)":
+                bad(f"the Commit list's top line reads {page.text_content('#staging-commits .sb-head')!r}")
+            if not page.query_selector("#staging-commits .sb-sep + a[href^='/pr-999/live/']") or page.query_selector(".sb-live, .sb-foot"):
+                bad("Live isn't the last row of the Commit list, under a line, or there's still a Live button or a bottom line")
             desktop_rows(page)
             editing(page)
 
-            page.goto(base + "/pr-999/bbbbbbb/#/consumption")
-            page.wait_for_function("State.loaded")
-            commit_bar(page, "previous")
+            # A commit with no app change: its own footer, greyed in the list, the blue note naming the app it shares.
+            page.goto(base + "/pr-999/ddddddd/#/consumption")
+            wait(page)
+            footer(page, "Staging · PR #999 · ddddddd", "a commit with no app change")
+            note = page.text_content(".sb-note") or ""
+            if "ddddddd changes no app files, so this is the same app as aaaaaaa." not in note:
+                bad(f"the note on a commit with no app change reads {note!r}")
+            if "sb-grey" not in (page.get_attribute("#staging-commit", "class") or "") or not page.query_selector("#se-toggle"):
+                bad("a commit with no app change isn't greyed in the Commit button, or has no Edit")
+            if page.get_attribute("html", "data-pr") != "999":
+                bad("a commit with no app change doesn't carry the PR's number")
 
-            # Live: master, with the bar for the pull request you came from, no Edit, and its own footer label.
-            page.goto(base + "/pr-999/live/#/consumption")
-            page.wait_for_function("State.loaded")
-            page.evaluate("setLang('en')")
-            commit_bar(page, "live")
-            if page.query_selector("#se-toggle") or page.query_selector("#se-tools") or page.evaluate("typeof StagingEdit") != "undefined":
-                bad("Live has Edit mode")
-            label = page.text_content("#footer")
-            if "Staging · Showing Live · commit ccccccc" not in label:
-                bad(f"Live's footer reads {label!r}")
+            # Live, picked from the Commit list: master's commit in the picker with the Live pill, the PR box empty, Edit greyed out.
+            page.click("#staging-commit")
+            page.click("#staging-commits a[href^='/pr-999/live/']")
+            page.wait_for_url("**/pr-999/live/#/consumption")
+            wait(page)
+            face = page.text_content("#staging-commit") or ""
+            if not ("ccccccc" in face and "master" in face and "Live" in face):
+                bad(f"on Live the Commit picker reads {face!r}")
+            if page.input_value("#staging-pr") != "" or "sb-has-pr" in (page.get_attribute("#staging-bar", "class") or ""):
+                bad(f"on Live the PR box reads {page.input_value('#staging-pr')!r}, not its placeholder")
+            if not page.is_disabled("#se-toggle") or page.query_selector("#se-tools") or page.evaluate("typeof StagingEdit") != "undefined":
+                bad("on Live Edit isn't greyed out, or Edit mode is there")
+            footer(page, "Staging · Live · ccccccc", "Live")
             if page.get_attribute("html", "data-pr"):
                 bad("Live's copy carries a PR number")
+            got = commit_list(page, "", 999)
+            if [g[2] for g in got] != [False, False, False, True]:
+                bad(f"on Live the Live row isn't the one ticked: {got}")
+            page.click("#staging-commit")
+            page.click("#staging-commits a[href^='/pr-999/ddddddd/']")
+            page.wait_for_url("**/pr-999/ddddddd/#/consumption")
+            wait(page)
 
-            page.goto(base + "/pr-998/aaaaaaa/#/home")
-            page.wait_for_function("State.loaded")
-            if page.query_selector(".sb-previous") or not page.query_selector(".sb-current[aria-current]") or not page.query_selector(".sb-live"):
-                bad("a pull request with one commit shows Previous, or not Live | Current")
-            page.goto(base + "/pr-998/live/#/home")
-            page.wait_for_function("State.loaded")
-            if not page.query_selector(".sb-live[aria-current]"):
-                bad("a pull request with one commit has no Live of its own")
+            # The PR box, ending on #998: a pull request with one commit, which conflicts with master.
+            page.goto(base + "/pr-999/aaaaaaa/#/consumption")
+            wait(page)
+            pr_box(page, base)
+            got = commit_list(page, "aaaaaaa", 998)
+            if got != [["/pr-998/aaaaaaa/#/consumption", False, True, "Latest,conflicts"], ["/pr-998/live/#/consumption", False, False, "Live"]]:
+                bad(f"#998's Commit list is {got}")
+
+            # A pull request with no app change: listed, no Edit, the note naming Live.
+            page.goto(base + "/pr-997/#/home")
+            page.wait_for_url("**/pr-997/eeeeeee/#/home")
+            wait(page)
+            footer(page, "Staging · PR #997 · eeeeeee", "a PR with no app change")
+            if page.query_selector("#se-toggle") or page.evaluate("typeof StagingEdit") != "undefined":
+                bad("a PR with no app change has Edit mode")
+            if "same app as Live (ccccccc)" not in (page.text_content(".sb-note") or ""):
+                bad(f"a PR with no app change's note reads {page.text_content('.sb-note')!r}")
+            got = commit_list(page, "eeeeeee", 997)
+            if [g[1] for g in got] != [True, True, False]:
+                bad(f"a PR with no app change's commits aren't all greyed: {got}")
 
             for width in (390, 360):
                 phone = browser.new_context(viewport={"width": width, "height": 844})
@@ -378,6 +465,10 @@ def main():
                 pp.goto(base + "/pr-999/aaaaaaa/#/home")
                 pp.wait_for_function("State.loaded")
                 phone_rows(pp, width)
+                pp.click("#staging-commit")
+                box = pp.evaluate("(() => { const r = document.querySelector('#staging-commits').getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()")
+                if not (box[0] >= 0 and box[1] <= box[2]):
+                    bad(f"at {width} px the Commit list runs off the screen: {box}")
                 phone.close()
             browser.close()
         httpd.shutdown()

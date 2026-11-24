@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Lists what the staging site shows (#225), for deploy-staging.yml: every open pull request with its last 5 commits, newest
+first, and which of them change the app. Writes the JSON that tools/make_staging_site.py reads to stdout, and to BUILDS the
+commits whose app files must be built, one 40-character commit per line.
+
+For each pull request: whether it changes app files at all ("app"); how many commits it is behind master ("behind", from
+GitHub's compare) and whether merging it would conflict ("conflict", from GitHub's mergeable flag: null while GitHub hasn't
+worked it out yet); and for each commit, whether it changes the app ("app": its files match APP_FILES, and it isn't a
+"Set PR number" commit, which only labels the draft) and, for one that doesn't, which commit's app it shows ("same": the
+newest older commit of the pull request that changes the app, even one older than the 5 listed, or null when none does:
+Live then).
+
+Needs the GitHub CLI (gh) and GH_TOKEN; reads APP_FILES, REPO and MASTER from the environment.
+
+  python3 tools/staging_prs.py BUILDS > prs.json
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+KEEP = 5
+
+
+def api(path, jq=None, paginate=False):
+    cmd = ["gh", "api"] + (["--paginate"] if paginate else []) + [path] + (["--jq", jq] if jq else [])
+    out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    return out
+
+
+def lines(text):
+    return [line for line in text.splitlines() if line.strip()]
+
+
+def main():
+    builds_file = sys.argv[1]
+    repo, master = os.environ["REPO"], os.environ["MASTER"]
+    app_files = re.compile(os.environ["APP_FILES"])
+    changes_app = lambda files: any(app_files.search(f) for f in files)
+    builds, prs = [], []
+    for n in lines(api(f"repos/{repo}/pulls?state=open&per_page=100", ".[].number", paginate=True)):
+        pr = json.loads(api(f"repos/{repo}/pulls/{n}"))
+        pr_app = changes_app(lines(api(f"repos/{repo}/pulls/{n}/files?per_page=100", ".[].filename", paginate=True)))
+        try:
+            behind = int(api(f"repos/{repo}/compare/{master}...{pr['head']['sha']}", ".behind_by").strip())
+        except (subprocess.CalledProcessError, ValueError):
+            behind = None
+        mergeable = pr.get("mergeable")
+        everything = [json.loads(x) for x in lines(api(f"repos/{repo}/pulls/{n}/commits?per_page=100",
+                                                         ".[] | {sha, message: .commit.message, date: .commit.committer.date} | tojson",
+                                                         paginate=True))]
+        everything.reverse()   # newest first
+        commits, waiting = [], []
+        for c in everything:
+            if len(commits) >= KEEP and not waiting:
+                break
+            app = (pr_app and not c["message"].startswith("Set PR number")
+                   and changes_app(lines(api(f"repos/{repo}/commits/{c['sha']}", ".files[].filename"))))
+            if app:
+                for w in waiting:   # the commits with no app change above it show this one's app
+                    w["same"] = c["sha"]
+                waiting = []
+                if c["sha"] not in builds:
+                    builds.append(c["sha"])
+            if len(commits) < KEEP:
+                entry = {"sha": c["sha"], "message": c["message"], "date": c["date"], "app": app, "same": None}
+                commits.append(entry)
+                if not app and pr_app:
+                    waiting.append(entry)
+            if not pr_app and len(commits) >= KEEP:
+                break
+        prs.append({"number": pr["number"], "title": pr["title"], "draft": pr["draft"], "updated": pr["updated_at"],
+                    "app": pr_app, "behind": behind, "conflict": None if mergeable is None else not mergeable,
+                    "commits": commits})
+        print(f"#{pr['number']}: " + " ".join(c["sha"][:7] + ("" if c["app"] else "~") for c in commits)
+              + ("" if pr_app else " (no app change)") + f", behind {behind}, mergeable {mergeable}", file=sys.stderr)
+    with open(builds_file, "w") as f:
+        f.write("".join(s + "\n" for s in builds))
+    json.dump(prs, sys.stdout)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
-"""Finishes the staging site, dev.mienergiapr.com (#183), after deploy-staging.yml has copied the app files of each open pull
-request's last 2 commits that changed the app (Current, and Previous before it) into SITE/pr-<N>/<commit>/, and master's into a
-folder of its own (tools/collect_app_files.sh, 7-character commit):
+"""Finishes the staging site, dev.mienergiapr.com (#183, #225), after deploy-staging.yml has copied the app files of every
+commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character commit) and master's into a folder of its own:
 
-- in each copy's index.html: the commit on the <html> tag (data-commit) and the PR number (data-pr, when the commit didn't set
-  it yet), so the footer reads "Staging · Showing PR #N · commit abc1234"; and, right after <body>, the staging bar: a PR
-  dropdown that reloads the whole page as another pull request (its current commit), and three buttons, Live | Previous |
-  Current, that reload it at master as production has it, at the commit before the latest, or at the latest, all keeping the
-  page you're on (#/consumption stays #/consumption). A pull request with one commit has Live | Current;
-  in each copy the bar also has Edit mode (tools/staging_edit.js, inlined): edit the pull request's text in place and leave
-  notes, then copy them as one comment for the pull request;
+- SITE/pr-<N>/<commit>/ for each of an open pull request's last 5 commits, newest first. A commit that changes the app gets
+  its own build; one that doesn't (a "Set PR number" or CHANGELOG-only commit, say) gets a copy of the app it shares: the
+  newest older commit of the pull request that changes the app, or master as Live has it when none does (a pull request with
+  no app change). Each copy's <html> tag gets the commit you picked (data-commit) and the PR number (data-pr, when the commit
+  didn't set it yet), so the footer reads "Staging · PR #N · abc1234", that commit, even when it changes no
+  app files (so /review-qa finds the pull request's latest commit);
+- right after <body> in each copy, the staging bar: a PR box you can type in (a number matches the start of PR numbers, a
+  word matches titles) listing every open pull request, lowest number first, with Ready, Draft or No app change; a Commit
+  list of the pull request's last 5 commits, greyed when they change no app files, the latest marked "behind · N" or
+  "conflicts" when it isn't up to date with master, then, under a line, Live (master as production has it, with a green
+  Live pill); a blue note when the commit shown changes no app files; and Edit mode (tools/staging_edit.js, inlined), greyed
+  out on Live and left out on a pull request with no app change. On Live the PR box shows its placeholder. Every switch keeps the page
+  you're on (#/consumption stays #/consumption);
 - SITE/pr-<N>/live/: a copy of master (--live), one per pull request so its bar knows which pull request you came from; its
-  <html> tag gets data-commit and data-live, so the footer reads "Staging · Showing Live · commit abc1234". No Edit mode there;
-- SITE/pr-<N>/index.html: sends you to that pull request's current commit;
+  <html> tag gets data-commit and data-live, so the footer reads "Staging · Live · abc1234";
+- SITE/pr-<N>/index.html: sends you to that pull request's newest commit that changes the app (its latest, when none does);
 - SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request.
 
 The bar is added here, at deploy time, never in the repository: the app's own code doesn't change and production never has it.
-Input on stdin: a JSON array of the open pull requests that change the app, each {"number", "title", "draft", "updated"
-(ISO 8601), "commits": [{"sha" (40 characters), "message", "date"}, ...] newest first}. Plain HTML, CSS and a few lines of
+Input on stdin: a JSON array of the open pull requests, each {"number", "title", "draft", "updated" (ISO 8601), "app"
+(whether the pull request changes app files), "behind" (commits behind master, or null), "conflict" (true, false or null:
+not known yet), "commits": [{"sha" (40 characters), "message", "date", "app", "same" (for a commit with no app change: the
+40-character commit whose app it shows, or null for Live)}, ...] newest first, at most 5}. Plain HTML, CSS and a few lines of
 script; no request at runtime, nothing from another site.
 
-  python3 tools/make_staging_site.py SITE [--live DIR --live-sha SHA --live-message TEXT] < prs.json
+  python3 tools/make_staging_site.py SITE --builds DIR --live DIR --live-sha SHA [--live-message TEXT] < prs.json
 """
 import argparse
+import datetime
 import html
 import json
 import os
@@ -30,28 +38,72 @@ import re
 import shutil
 import sys
 
+KEEP = 5   # commits listed per pull request
+
 STYLE = """<style>
 #staging-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px 14px;background:#F2F5F7;color:#13202D;
   font:14px/1.3 'Atkinson Hyperlegible Next',system-ui,sans-serif}
 #staging-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;
   background:repeating-linear-gradient(-45deg,#F4C77A 0 10px,#13202D 10px 20px)}
-#staging-bar .sb-tag{order:0;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;background:#FFFFFF;color:#1F5C9E;
-  border:1px solid #1F5C9E;border-radius:999px;padding:1px 8px}
-#staging-bar label{font-weight:700}
-#staging-bar .sb-field{order:1;display:flex;align-items:center;gap:8px;min-width:0}
-#staging-bar select{min-width:0;height:36px;padding:0 10px;font:inherit;color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px}
-#staging-bar #staging-pr{width:380px}
-#staging-bar .sb-commits{order:1;display:flex;gap:4px}
-#staging-bar .sb-commit{display:flex;align-items:center;justify-content:center;min-width:0;height:36px;box-sizing:border-box;padding:0 14px;
-  font-weight:700;text-decoration:none;color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px}
-#staging-bar .sb-live[aria-current]{background:#2E7D4F;border-color:#2E7D4F;color:#FFFFFF}
-#staging-bar .sb-previous[aria-current]{background:#F4C77A;border-color:#C98A1F}
-#staging-bar .sb-current[aria-current]{background:#1F5C9E;border-color:#1F5C9E;color:#FFFFFF}
-#staging-bar button{height:36px;padding:0 14px;font:inherit;font-weight:700;color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px;cursor:pointer}
+#staging-bar *{box-sizing:border-box}
+#staging-bar label,#staging-bar .sb-word{font-weight:700}
+#staging-bar .sb-field{order:1;position:relative;display:flex;align-items:center;gap:8px;min-width:0}
+#staging-bar .sb-box{position:relative;display:flex;align-items:center;width:360px;min-width:0}
+#staging-bar #staging-pr{width:100%;min-width:0;height:36px;padding:0 34px 0 10px;font:inherit;color:#13202D;background:#FFFFFF;
+  border:1px solid #C3CDD6;border-radius:8px;text-overflow:ellipsis}
+#staging-bar #staging-pr::placeholder{color:#6B7A88}
+#staging-bar.sb-has-pr #staging-pr,#staging-bar #staging-pr[aria-expanded="true"]{border-color:#1F5C9E}
+#staging-bar .sb-noapp #staging-pr{color:#6B7A88}
+#staging-bar .sb-chev{position:absolute;right:2px;top:2px;bottom:2px;width:30px;display:flex;align-items:center;justify-content:center;
+  padding:0;color:#4A5866;background:transparent;border:0;border-radius:6px;cursor:pointer}
+#staging-bar .sb-pop{position:absolute;z-index:1000;top:calc(100% + 6px);left:0;display:flex;flex-direction:column;background:#FFFFFF;
+  border:1px solid #C3CDD6;border-radius:10px;box-shadow:0 6px 20px rgba(19,32,45,.16);overflow:hidden}
+#staging-bar .sb-pop[hidden]{display:none}
+#staging-bar #staging-prs{width:540px}
+#staging-bar #staging-commits{width:460px}
+#staging-bar .sb-head{padding:8px 12px;font-size:12px;color:#4A5866;border-bottom:1px solid #E3E9EE}
+#staging-bar .sb-list{max-height:330px;overflow-y:auto}
+#staging-bar .sb-row{display:flex;align-items:center;gap:10px;min-height:38px;padding:6px 12px;font-size:14px;color:#13202D;
+  text-decoration:none;cursor:pointer}
+#staging-bar .sb-row:hover,#staging-bar .sb-row.sb-hi,#staging-bar .sb-row:focus{background:#E8F0F9;outline:none}
+#staging-bar .sb-row.sb-grey{color:#6B7A88}
+#staging-bar .sb-num,#staging-bar .sb-sha{flex:0 0 auto;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace}
+#staging-bar .sb-num{min-width:40px}
+#staging-bar .sb-sha{font-weight:700}
+#staging-bar .sb-num b{color:#1F5C9E}
+#staging-bar .sb-title,#staging-bar .sb-msg{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#staging-bar .sb-title mark{font-weight:700;color:#13202D;background:#FFF1D2;border-radius:3px}
+#staging-bar .sb-when{flex:0 0 auto;font-size:12px;color:#4A5866}
+#staging-bar .sb-tick{flex:0 0 auto;width:16px;display:flex;color:#1F5C9E}
+#staging-bar .sb-pill{flex:0 0 auto;font-size:12px;font-weight:600;border-radius:999px;padding:0 7px;white-space:nowrap;border:1px solid}
+#staging-bar .sb-none{margin:0;padding:14px 12px;font-size:14px;color:#4A5866}
+.sb-ready{color:#1E6B3F;background:#EEF8F1;border-color:#6DB58A !important}
+.sb-draft{color:#4A5866;background:#FFFFFF;border-color:#C3CDD6 !important}
+.sb-noapp-pill{color:#4A5866;background:#F7F9FA;border-color:#A9B6C2 !important;border-style:dashed !important}
+.sb-latest{color:#1F5C9E;background:#FFFFFF;border-color:#9DBBDC !important}
+.sb-behind{color:#7A4B00;background:#FFF4DE;border-color:#C98A1F !important}
+.sb-conflict{color:#8E1F1F;background:#FDECEC;border-color:#D46A6A !important}
+#staging-bar .sb-commits{order:1;display:flex;align-items:center;gap:8px;min-width:0}
+#staging-bar .sb-cfield{position:relative;display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+#staging-bar #staging-commit{display:flex;align-items:center;gap:8px;width:300px;min-width:0;height:36px;padding:0 8px 0 10px;font:inherit;
+  text-align:left;color:#13202D;background:#FFFFFF;border:1px solid #1F5C9E;border-radius:8px;cursor:pointer}
+#staging-bar #staging-commit > svg{flex:0 0 auto;margin-left:auto;color:#4A5866}
+#staging-bar #staging-commit.sb-grey .sb-sha,#staging-bar #staging-commit.sb-grey .sb-msg{color:#6B7A88}
+#staging-bar button{font:inherit;font-weight:700;color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px;cursor:pointer}
 #staging-bar button:disabled{color:#8A99A8;cursor:default}
-#staging-bar #se-toggle{order:1;margin-left:auto;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+#staging-bar .sb-livepill{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#1D5E33;
+  background:#E5F4EA;border-radius:999px;padding:1px 8px 1px 7px;white-space:nowrap}
+#staging-bar .sb-livepill::before{content:"";width:7px;height:7px;border-radius:999px;background:#2E9150}
+#staging-bar .sb-sep{display:block;height:1px;margin:2px 0;background:#D6DEE5}
+#staging-bar #se-toggle{order:1;margin-left:auto;height:36px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
 #staging-bar #se-toggle[aria-pressed="true"]{background:#13202D;border-color:#13202D;color:#FFFFFF}
-#staging-bar select:focus-visible,#staging-bar a:focus-visible,#staging-bar button:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}
+#staging-bar #se-toggle[aria-pressed="true"] svg{color:#F4C77A}
+#staging-bar #se-toggle:disabled{color:#8A99A8;background:#F7F9FA;border-color:#E3E9EE}
+#staging-bar #se-tools button{height:36px;padding:0 14px}
+#staging-bar .sb-note{order:3;flex:1 1 100%;display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;font-size:13px;
+  color:#13202D;background:#FFFFFF;border:1px dashed #1F5C9E;border-radius:8px}
+#staging-bar .sb-note svg{flex:0 0 auto;margin-top:1px;color:#1F5C9E}
+#staging-bar select:focus-visible,#staging-bar a:focus-visible,#staging-bar button:focus-visible,#staging-bar input:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}
 #staging-bar #se-tools{order:4;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:8px;border-top:1px solid #D6DEE5}
 #staging-bar #se-tools[hidden]{display:none}
 #staging-bar #se-count{order:0;font-weight:700}
@@ -61,12 +113,17 @@ STYLE = """<style>
 #staging-bar .sb-phone{display:none}
 @media (max-width:760px){
   #staging-bar{padding:10px 12px 16px}
-  #staging-bar select,#staging-bar .sb-commit,#staging-bar button{height:44px}
-  #staging-bar .sb-field{flex:1 1 0}
-  #staging-bar #staging-pr{width:auto;flex:1 1 auto}
-  #staging-bar #se-toggle{order:1;margin-left:0;padding:0 10px}
-  #staging-bar .sb-commits{order:2;flex:1 1 100%}
-  #staging-bar .sb-commit{flex:1 1 0;padding:0 4px;font-size:13px}
+  #staging-bar .sb-field{flex:1 1 100%}
+  #staging-bar .sb-box{width:auto;flex:1 1 auto}
+  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-toggle,#staging-bar #se-tools button{height:44px}
+  #staging-bar .sb-commits{order:2;flex:1 1 170px}
+  #staging-bar .sb-cfield{flex:1 1 auto}
+  #staging-bar #staging-commit{width:auto;flex:1 1 auto;font-size:13px}
+  #staging-bar #staging-commit .sb-msg:not(.sb-keep){display:none}
+  #staging-bar #se-toggle{order:2;margin-left:0;padding:0 10px;font-size:13px}
+  #staging-bar .sb-pop{position:fixed;top:auto;left:12px;right:12px;width:auto !important}
+  #staging-bar .sb-list{max-height:300px}
+  #staging-bar .sb-row{min-height:44px}
   #staging-bar .sb-desk{display:none}
   #staging-bar .sb-phone{display:inline}
   #staging-bar #se-hint{order:0;flex:1 1 100%}
@@ -74,34 +131,124 @@ STYLE = """<style>
 }
 </style>"""
 
+# The bar's script: the PR box (filter, keys, pick) and the Commit list (open, keys), plus the page kept on every link.
 SCRIPT = """<script>
 (function () {
-  var pr = document.getElementById('staging-pr');
-  pr.addEventListener('change', function () { if (pr.value) location.href = '/pr-' + pr.value + '/' + location.hash; });
-  // On a phone the list shows only each pull request's number; the full "#N · title" is the list's tooltip.
+  var bar = document.getElementById('staging-bar');
+  var data = JSON.parse(document.getElementById('staging-data').textContent);
+  var input = document.getElementById('staging-pr'), pop = document.getElementById('staging-prs');
+  var list = pop.querySelector('.sb-list'), head = pop.querySelector('.sb-head');
   var phone = window.matchMedia ? matchMedia('(max-width: 760px)') : null;
-  function labels() {
-    Array.prototype.forEach.call(pr.options, function (o) {
-      if (!o.hasAttribute('data-full')) o.setAttribute('data-full', o.textContent);
-      o.textContent = phone && phone.matches && o.value ? '#' + o.value : o.getAttribute('data-full');
-    });
-    pr.title = pr.options[pr.selectedIndex] ? pr.options[pr.selectedIndex].getAttribute('data-full') : '';
+  var rows = [], hi = 0, open = false;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\u2019/g, "'"); }
+  function label(p) { return phone && phone.matches ? '#' + p.n : '#' + p.n + ' \\u00b7 ' + p.t; }
+  function closed() { input.value = data.pr && !data.live ? label(data.prs.filter(function (p) { return p.n === data.pr; })[0]) : ''; }
+  function go(n) { location.href = '/pr-' + n + '/' + location.hash; }
+  function search(q) {
+    var raw = q.trim().replace(/^#/, '');
+    if (!raw) return data.prs.map(function (p) { return { p: p }; });
+    if (/^\\d+$/.test(raw)) return data.prs.filter(function (p) { return String(p.n).indexOf(raw) === 0; }).map(function (p) { return { p: p, num: raw.length }; });
+    var n = norm(raw);
+    return data.prs.map(function (p) { return { p: p, at: norm(p.t).indexOf(n), len: raw.length }; }).filter(function (m) { return m.at >= 0; });
   }
-  labels();
-  if (phone && phone.addEventListener) phone.addEventListener('change', labels);
-  // Live, Previous and Current keep the page you're on (#/consumption stays #/consumption).
-  var links = document.querySelectorAll('#staging-bar .sb-commit');
+  function pill(p) { return !p.a ? '<span class="sb-pill sb-noapp-pill">No app change</span>' : p.d ? '<span class="sb-pill sb-draft">Draft</span>' : '<span class="sb-pill sb-ready">Ready</span>'; }
+  function draw() {
+    var q = input.value;
+    rows = search(open ? q : '');
+    if (hi >= rows.length) hi = Math.max(rows.length - 1, 0);
+    head.textContent = !q.trim() ? rows.length + ' open PRs \\u00b7 lowest number first' : rows.length === 1 ? '1 match' : rows.length + ' matches';
+    list.innerHTML = rows.length ? rows.map(function (m, i) {
+      var p = m.p, num = String(p.n), t = p.t;
+      var numHtml = m.num ? '<b>' + num.slice(0, m.num) + '</b>' + num.slice(m.num) : num;
+      var tHtml = m.at >= 0 && m.len ? esc(t.slice(0, m.at)) + '<mark>' + esc(t.slice(m.at, m.at + m.len)) + '</mark>' + esc(t.slice(m.at + m.len)) : esc(t);
+      return '<div class="sb-row' + (p.a ? '' : ' sb-grey') + (i === hi ? ' sb-hi' : '') + '" role="option" id="sb-pr-' + p.n + '" data-n="' + p.n +
+        '" aria-selected="' + (i === hi) + '"' + (p.a ? '' : ' title="No app change in this PR: it shows the app as Live has it"') + '>' +
+        '<span class="sb-num">#' + numHtml + '</span><span class="sb-title">' + tHtml + '</span>' + pill(p) +
+        '<span class="sb-tick">' + (p.n === data.pr && !data.live ? '<svg role="img" aria-label="Showing now" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</span></div>';
+    }).join('') : '<p class="sb-none">No open PR matches \\u201c' + esc(q.trim()) + '\\u201d. Try its number.</p>';
+    input.setAttribute('aria-activedescendant', rows[hi] ? 'sb-pr-' + rows[hi].p.n : '');
+    var r = list.querySelector('.sb-hi');
+    if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+  }
+  function show(yes) {
+    open = yes;
+    pop.hidden = !yes;
+    input.setAttribute('aria-expanded', yes ? 'true' : 'false');
+    if (yes) { closeCommits(); place(pop, input); }
+  }
+  // On a phone the lists are fixed under the field, full width.
+  function place(el, under) {
+    if (!(phone && phone.matches)) { el.style.top = ''; return; }
+    el.style.top = (under.getBoundingClientRect().bottom + 6) + 'px';
+  }
+  input.addEventListener('focus', function () {
+    input.value = '';
+    var at = 0; data.prs.forEach(function (p, i) { if (p.n === data.pr) at = i; });
+    hi = at; show(true); draw();
+  });
+  input.addEventListener('input', function () { hi = 0; if (!open) show(true); draw(); });
+  input.addEventListener('blur', function () { show(false); closed(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) show(true); hi = Math.min(hi + 1, rows.length - 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (open && rows[hi]) go(rows[hi].p.n); }
+    else if (e.key === 'Escape') { show(false); closed(); input.blur(); }
+  });
+  list.addEventListener('mousedown', function (e) {
+    var r = e.target.closest('.sb-row'); if (!r) return;
+    e.preventDefault(); go(r.getAttribute('data-n'));
+  });
+  list.addEventListener('mousemove', function (e) {
+    var r = e.target.closest('.sb-row'); if (!r) return;
+    var i = Array.prototype.indexOf.call(list.children, r);
+    if (i !== hi) { hi = i; draw(); }
+  });
+  document.getElementById('staging-chev').addEventListener('mousedown', function (e) {
+    e.preventDefault();
+    if (open) { input.blur(); } else { input.focus(); }
+  });
+  closed();
+  if (phone && phone.addEventListener) phone.addEventListener('change', function () { if (!open) closed(); });
+
+  // The Commit list: a button and the PR's last 5 commits as links.
+  var cbtn = document.getElementById('staging-commit'), cpop = document.getElementById('staging-commits');
+  function closeCommits() { if (cbtn) { cpop.hidden = true; cbtn.setAttribute('aria-expanded', 'false'); } }
+  if (cbtn) {
+    var links = cpop.querySelectorAll('a');
+    cbtn.addEventListener('click', function () {
+      var opening = cpop.hidden;
+      closeCommits();
+      if (opening) { cpop.hidden = false; cbtn.setAttribute('aria-expanded', 'true'); place(cpop, cbtn); (cpop.querySelector('[aria-current]') || links[0]).focus(); }
+    });
+    cpop.addEventListener('keydown', function (e) {
+      var i = Array.prototype.indexOf.call(links, document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); links[Math.min(i + 1, links.length - 1)].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); links[Math.max(i - 1, 0)].focus(); }
+      else if (e.key === 'Escape') { closeCommits(); cbtn.focus(); }
+    });
+    cbtn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); if (cpop.hidden) cbtn.click(); } });
+    document.addEventListener('mousedown', function (e) { if (!cpop.hidden && !e.target.closest('#staging-commits, #staging-commit')) closeCommits(); });
+    cpop.addEventListener('focusout', function (e) { if (!e.relatedTarget || !e.relatedTarget.closest('#staging-commits, #staging-commit')) closeCommits(); });
+  }
+
+  // Every link in the bar keeps the page you're on (#/consumption stays #/consumption).
   function keepPage() {
-    Array.prototype.forEach.call(links, function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
+    Array.prototype.forEach.call(bar.querySelectorAll('a[href^="/"]'), function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
   }
   keepPage();
   window.addEventListener('hashchange', keepPage);
 })();
 </script>"""
 
-PENCIL = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-          'stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83'
-          'l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>')
+PENCIL = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" '
+          'stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>')
+CHEVRON = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+           'stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>')
+TICK = ('<svg role="img" aria-label="Showing now" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>')
+INFO = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>')
 
 HINT = ('<span id="se-hint">'
         '<span><b>1</b> <span class="sb-desk">Click</span><span class="sb-phone">Tap</span> text to change it.</span>'
@@ -115,53 +262,111 @@ if "</script" in EDIT_JS.lower():
     sys.exit("staging_edit.js must not contain </script")
 
 
-def short(text, n=48):
-    text = text.split("\n", 1)[0].strip()
-    return text if len(text) <= n else text[: n - 1] + "…"
+def first_line(text):
+    return text.split("\n", 1)[0].strip()
 
 
-def pr_options(prs, current):
-    out = [] if current else ['<option value="" selected>Choose a pull request…</option>']
-    for p in prs:
-        sel = " selected" if p["number"] == current else ""
-        draft = " (draft)" if p["draft"] else ""
-        out.append(f'<option value="{p["number"]}"{sel}>#{p["number"]} · {html.escape(p["title"])}{draft}</option>')
-    return "\n".join(out)
+def day(iso):
+    """'Nov 23', the day in Puerto Rico (UTC−4) of an ISO 8601 time."""
+    try:
+        t = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return ""
+    t = t.astimezone(datetime.timezone(datetime.timedelta(hours=-4)))
+    return t.strftime("%b ") + str(t.day)
 
 
-def commit_link(href, which, here, title):
-    current = ' aria-current="true"' if here else ""
-    return f'<a class="sb-commit sb-{which.lower()}" href="{href}"{current} title="{html.escape(title)}">{which}</a>'
+def landing(pr):
+    """Where a pull request opens: its newest commit that changes the app, or its latest when none does."""
+    return next((c for c in pr["commits"] if c["app"]), pr["commits"][0])
 
 
-def bar(prs, pr=None, sha=None, live=None):
-    """The staging bar. sha: the commit this copy shows; None on the start page and on Live. live: master's commit and message
-    ({"sha", "message"}) when the site has Live; on_live is this copy being Live."""
-    on_live = pr is not None and sha is None
-    parts = [STYLE, '<div id="staging-bar" role="region" aria-label="Staging">', '<span class="sb-tag">Staging</span>']
-    parts.append('<span class="sb-field"><label for="staging-pr">PR</label>')
-    parts.append(f'<select id="staging-pr">\n{pr_options(prs, pr["number"] if pr else None)}\n</select></span>')
+def pill(pr):
+    if not pr["app"]:
+        return '<span class="sb-pill sb-noapp-pill">No app change</span>'
+    return '<span class="sb-pill sb-draft">Draft</span>' if pr["draft"] else '<span class="sb-pill sb-ready">Ready</span>'
+
+
+def sync_pill(pr):
+    """For the latest commit: behind · N, or conflicts; nothing when it's up to date (or GitHub hasn't worked it out yet)."""
+    behind = pr.get("behind") or 0
+    if pr.get("conflict"):
+        tip = "Merging master into this commit would conflict" + (f"; {behind} commits behind master" if behind else "") + "."
+        text = f"conflicts · behind {behind}" if behind else "conflicts"
+        return f'<span class="sb-pill sb-conflict" title="{html.escape(tip)}">{text}</span>'
+    if behind:
+        return f'<span class="sb-pill sb-behind" title="{behind} commit{"s" if behind != 1 else ""} behind master.">behind · {behind}</span>'
+    return ""
+
+
+def json_for_script(obj):
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def bar(prs, pr=None, commit=None, live=None):
+    """The staging bar. pr and commit: what this copy shows (commit None on the start page and on Live)."""
+    on_live = pr is not None and commit is None
+    classes = ["sb-has-pr"] if pr and not on_live else []   # on Live the PR box shows its placeholder, in grey
+    data = {"pr": pr["number"] if pr else None, "live": on_live,
+            "prs": [{"n": p["number"], "t": p["title"], "d": bool(p["draft"]), "a": bool(p["app"])} for p in prs]}
+    parts = [STYLE, f'<div id="staging-bar" class="{" ".join(classes)}" role="region" aria-label="Staging">',
+             f'<script type="application/json" id="staging-data">{json_for_script(data)}</script>']
+    noapp = " sb-noapp" if pr and not pr["app"] else ""
+    title = f' title="#{pr["number"]} · {html.escape(pr["title"])}"' if pr and not on_live else ""
+    parts.append(f'<span class="sb-field{noapp}"><label for="staging-pr">PR</label><span class="sb-box">'
+                 f'<input id="staging-pr" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" '
+                 f'aria-controls="staging-prs" autocomplete="off" spellcheck="false" placeholder="Type a PR number or a word from its title"{title}>'
+                 f'<button type="button" id="staging-chev" class="sb-chev" tabindex="-1" aria-label="Show every pull request">{CHEVRON}</button>'
+                 '</span><div id="staging-prs" class="sb-pop" hidden><span class="sb-head"></span>'
+                 '<div class="sb-list" role="listbox" aria-label="Pull requests"></div></div></span>')
     if pr:
         n, commits = pr["number"], pr["commits"]
-        links = []
-        if live:
-            links.append(commit_link(f"/pr-{n}/live/", "Live", on_live,
-                                     f'Live: what mienergiapr.com shows right now (master, commit {live["sha"][:7]}). Compare this PR against it.'))
-        if len(commits) > 1:   # Previous: the commit before the latest; a pull request with one commit has none
-            c = commits[1]
-            links.append(commit_link(f"/pr-{n}/{c['sha'][:7]}/", "Previous", c["sha"] == sha,
-                                     f'Previous: PR #{n} one commit back ({c["sha"][:7]}: {short(c["message"], 60)})'))
-        c = commits[0]
-        links.append(commit_link(f"/pr-{n}/{c['sha'][:7]}/", "Current", c["sha"] == sha,
-                                 f'Current: PR #{n} now, its latest commit ({c["sha"][:7]}: {short(c["message"], 60)})'))
-        parts.append('<nav class="sb-commits" aria-label="Commit">' + "".join(links) + "</nav>")
-        if not on_live:   # Edits become a comment on the pull request; Live isn't one
-            parts.append(f'<button type="button" id="se-toggle" aria-pressed="false">{PENCIL}<span id="se-label">Edit</span></button>')
+        shown = next((c for c in commits if c["sha"] == commit), None) if commit else None
+        if shown:
+            grey = "" if shown["app"] else " sb-grey"
+            face = (f'<span class="sb-sha">{shown["sha"][:7]}</span>'
+                    f'<span class="sb-msg">{html.escape(first_line(shown["message"]))}</span>')
+            ctitle = f'{shown["sha"][:7]} · {first_line(shown["message"])}'
+        else:   # Live: master's commit
+            grey = ""
+            face = (f'<span class="sb-sha">{live["sha"][:7]}</span><span class="sb-msg sb-keep">master</span>'
+                    '<span class="sb-livepill">Live</span>')
+            ctitle = f"Live: master · commit {live['sha'][:7]}, what mienergiapr.com shows right now"
+        rows = []
+        for i, c in enumerate(commits[:KEEP]):
+            here = ' aria-current="true"' if shown and c["sha"] == shown["sha"] else ""
+            extra = ('<span class="sb-pill sb-latest">Latest</span>' + sync_pill(pr)) if i == 0 else ""
+            rows.append(f'<a class="sb-row{"" if c["app"] else " sb-grey"}" href="/pr-{n}/{c["sha"][:7]}/"{here}>'
+                        f'<span class="sb-sha">{c["sha"][:7]}</span><span class="sb-msg">{html.escape(first_line(c["message"]))}</span>'
+                        f'{extra}<span class="sb-when">{day(c["date"])}</span>'
+                        f'<span class="sb-tick">{TICK if here else ""}</span></a>')
+        count = min(len(commits), KEEP)
+        head = f"Last {count} commit{'' if count == 1 else 's'} + live (master)"
+        here = ' aria-current="true"' if on_live else ""
+        live_row = (f'<span class="sb-sep" aria-hidden="true"></span><a class="sb-row" href="/pr-{n}/live/"{here} '
+                    f'title="What mienergiapr.com shows right now"><span class="sb-sha">{live["sha"][:7]}</span>'
+                    f'<span class="sb-msg">master <span class="sb-livepill">Live</span></span>'
+                    f'<span class="sb-tick">{TICK if on_live else ""}</span></a>')
+        parts.append('<span class="sb-commits"><span class="sb-cfield"><span class="sb-word" id="staging-commit-word">Commit</span>'
+                     f'<button type="button" id="staging-commit" class="{grey.strip()}" aria-haspopup="true" aria-expanded="false" '
+                     f'aria-controls="staging-commits" aria-labelledby="staging-commit-word staging-commit" title="{html.escape(ctitle)}">'
+                     f'{face}{CHEVRON}</button>'
+                     f'<div id="staging-commits" class="sb-pop" hidden><span class="sb-head">{head}</span>{"".join(rows)}{live_row}'
+                     '</div></span></span>')
+        if pr["app"]:   # Edits become a comment on the pull request: greyed out on Live, none on a PR with no app text to change
+            off = ' disabled title="Edit isn’t available on Live"' if on_live else ""
+            parts.append(f'<button type="button" id="se-toggle" aria-pressed="false"{off}>{PENCIL}<span id="se-label">Edit</span></button>')
+        if shown and not shown["app"]:
+            same_sha = (shown.get("same") or "")[:7]
+            text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha
+                    else f"No commit in this PR changes the app, so this is the same app as Live ({live['sha'][:7]}).")
+            parts.append(f'<p class="sb-note" role="status">{INFO}<span>{html.escape(text)}</span></p>')
+        if shown and pr["app"]:
             parts.append('<div id="se-tools" hidden><span id="se-count">No changes yet</span>' + HINT +
                          '<span class="se-btns"><button type="button" id="se-copy">Copy changes</button>'
                          '<button type="button" id="se-clear">Clear</button></span></div>')
     parts.append(SCRIPT)
-    if pr and not on_live:
+    if pr and commit and pr["app"]:
         parts.append("<script>\n" + EDIT_JS + "</script>")
     parts.append("</div>")
     return "\n".join(parts)
@@ -183,19 +388,32 @@ def add_bar(path, tag_fix, bar_html):
 
 
 def check_sha(sha, what):
-    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+    if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
         sys.exit(f"{what}: not a commit hash: {sha!r}")
 
 
-def finish_copy(site, pr, commit, prs, live):
+def finish_copy(site, builds, live_dir, pr, commit, prs, live):
+    """One commit's copy: its own build, or the build of the app it shares (Live when the PR changes no app files)."""
     sha = commit["sha"]
     check_sha(sha, f"pr-{pr['number']}")
+    if commit["app"]:
+        src = os.path.join(builds, sha[:7])
+    elif commit.get("same"):
+        check_sha(commit["same"], f"pr-{pr['number']} {sha[:7]} same")
+        src = os.path.join(builds, commit["same"][:7])
+    else:
+        src = live_dir
+    if not os.path.isfile(os.path.join(src, "index.html")):
+        sys.exit(f"pr-{pr['number']} {sha[:7]}: no build at {src}")
+    dest = f"{site}/pr-{pr['number']}/{sha[:7]}"
+    shutil.copytree(src, dest)
 
     def tag_fix(tag):
-        if re.search(r'\bdata-pr="\d+"', tag) is None:   # a commit from before the PR number was set
+        tag = re.sub(r'\s*\bdata-live="[^"]*"', "", tag)
+        if re.search(r'\bdata-pr="\d+"', tag) is None:   # a commit from before the PR number was set, or master's copy
             tag = re.sub(r'\s*\bdata-pr="[^"]*"', "", tag).replace("<html", f'<html data-pr="{pr["number"]}"', 1)
         return tag.replace("<html", f'<html data-commit="{sha}"', 1)
-    add_bar(f"{site}/pr-{pr['number']}/{sha[:7]}/index.html", tag_fix, bar(prs, pr, sha, live))
+    add_bar(f"{dest}/index.html", tag_fix, bar(prs, pr, sha, live))
 
 
 def finish_live(site, pr, live_dir, live, prs):
@@ -219,17 +437,16 @@ def redirect_page(target, title):
 """
 
 
-def start_page(prs):
+def start_page(prs, live):
     cards = []
     for p in prs:
-        status = '<span class="st draft">Draft</span>' if p["draft"] else '<span class="st ready">Ready</span>'
-        n = len(p["commits"])
-        cards.append(f"""<a class="card" href="/pr-{p["number"]}/">
-<span class="top"><span class="num">#{p["number"]}</span>{status}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
+        opens = landing(p)["sha"][:7]
+        cards.append(f"""<a class="card{'' if p['app'] else ' grey'}" href="/pr-{p["number"]}/">
+<span class="top"><span class="num">#{p["number"]}</span>{pill(p)}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
 <span class="title">{html.escape(p["title"])}</span>
-<span class="meta">Current <span class="mono">{p["commits"][0]["sha"][:7]}</span> · {"with Previous" if n > 1 else "1 commit"}</span>
+<span class="meta">{"Opens at" if p["app"] else "No app change · opens"} <span class="mono">{opens}</span></span>
 </a>""")
-    body = ('<div class="cards">\n' + "\n".join(cards) + "\n</div>") if prs else '<p class="muted">No open pull request changes the app right now.</p>'
+    body = ('<div class="cards">\n' + "\n".join(cards) + "\n</div>") if prs else '<p class="muted">No pull request is open right now.</p>'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -239,33 +456,35 @@ def start_page(prs):
 <title>EnergíaPR · Staging</title>
 <style>
 body{{margin:0;background:#F7F9FA;color:#13202D;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}}
-main{{max-width:760px;margin:0 auto;padding:56px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}}
+main{{max-width:960px;margin:0 auto;padding:56px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}}
 h1{{margin:0;font-size:28px}}
 .muted{{margin:0;color:#4A5866}}
-.cards{{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;text-align:left}}
+.cards{{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;text-align:left}}
 .card{{display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:#FFFFFF;border:1px solid #D6DEE5;border-radius:12px;
   text-decoration:none;color:#13202D}}
+.card.grey{{color:#6B7A88}}
 .card:hover,.card:focus-visible{{border-color:#1F5C9E;outline:none}}
 .top{{display:flex;align-items:center;gap:8px;font-size:13px;color:#4A5866}}
 .num,.mono{{font-family:ui-monospace,monospace}}
 .num{{font-size:14px}}
-.st{{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}}
-.draft{{color:#4A5866;border:1px solid #D6DEE5}}
-.ready{{color:#FFFFFF;background:#1F5C9E}}
+.sb-pill{{font-size:12px;font-weight:600;border-radius:999px;padding:0 8px;border:1px solid;white-space:nowrap}}
+.sb-ready{{color:#1E6B3F;background:#EEF8F1;border-color:#6DB58A}}
+.sb-draft{{color:#4A5866;background:#FFFFFF;border-color:#C3CDD6}}
+.sb-noapp-pill{{color:#4A5866;background:#F7F9FA;border-color:#A9B6C2;border-style:dashed}}
 .when{{margin-left:auto}}
 .title{{font-size:17px;font-weight:700}}
 .meta{{font-size:13px;color:#4A5866}}
 </style>
 </head>
 <body>
-{bar(prs)}
+{bar(prs, live=live)}
 <main>
 <div>
 <h1>Choose a pull request to test</h1>
-<p class="muted">Pick one in the bar above, or below. Each opens at its current commit. Its previous commit, and what’s live now, are one tap away in the bar.</p>
+<p class="muted">Type its number or a word from its title in the bar above, or pick one below. Its last 5 commits, and what’s live now, are in the bar.</p>
 </div>
 {body}
-<p class="muted" style="font-size:13px">Only pull requests that change the app are listed. Saved data carries over between them.</p>
+<p class="muted" style="font-size:13px">Saved data carries over between pull requests.</p>
 </main>
 <script>
 document.querySelectorAll('[data-when]').forEach(function (el) {{
@@ -279,33 +498,35 @@ document.querySelectorAll('[data-when]').forEach(function (el) {{
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Finishes the staging site (#183).")
+    ap = argparse.ArgumentParser(description="Finishes the staging site (#183, #225).")
     ap.add_argument("site")
-    ap.add_argument("--live", help="master's app files (tools/collect_app_files.sh), copied as each pull request's Live")
-    ap.add_argument("--live-sha", help="master's commit, 40 characters")
+    ap.add_argument("--builds", required=True, help="one folder of app files per commit that changes the app, named by its 7-character commit")
+    ap.add_argument("--live", required=True, help="master's app files (tools/collect_app_files.sh), copied as each pull request's Live")
+    ap.add_argument("--live-sha", required=True, help="master's commit, 40 characters")
     ap.add_argument("--live-message", default="", help="master's commit message")
     args = ap.parse_args()
     site = args.site.rstrip("/")
-    live = None
-    if args.live:
-        if not os.path.isfile(os.path.join(args.live, "index.html")):
-            sys.exit(f"--live {args.live}: no index.html")
-        check_sha(args.live_sha or "", "--live-sha")
-        live = {"sha": args.live_sha, "message": args.live_message}
+    if not os.path.isfile(os.path.join(args.live, "index.html")):
+        sys.exit(f"--live {args.live}: no index.html")
+    check_sha(args.live_sha, "--live-sha")
+    live = {"sha": args.live_sha, "message": args.live_message}
     prs = [p for p in json.load(sys.stdin) if p.get("commits")]
-    prs.sort(key=lambda p: p["updated"], reverse=True)
+    for p in prs:
+        p["commits"] = p["commits"][:KEEP]
+        p.setdefault("app", any(c["app"] for c in p["commits"]))
+    prs.sort(key=lambda p: p["number"])
     for pr in prs:
         for c in pr["commits"]:
-            finish_copy(site, pr, c, prs, live)
-        if live:
-            finish_live(site, pr, args.live, live, prs)
-        latest = pr["commits"][0]["sha"][:7]
+            finish_copy(site, args.builds, args.live, pr, c, prs, live)
+        finish_live(site, pr, args.live, live, prs)
+        to = landing(pr)["sha"][:7]
         with open(f"{site}/pr-{pr['number']}/index.html", "w", encoding="utf-8") as f:
-            f.write(redirect_page(f"/pr-{pr['number']}/{latest}/", f"PR #{pr['number']}, current commit"))
+            f.write(redirect_page(f"/pr-{pr['number']}/{to}/", f"PR #{pr['number']}"))
+    os.makedirs(site, exist_ok=True)
     with open(f"{site}/index.html", "w", encoding="utf-8") as f:
-        f.write(start_page(prs))
-    print(f"{site}: " + (", ".join(f"#{p['number']} ({len(p['commits'])} commits)" for p in prs) or "no pull requests")
-          + (f"; Live at {live['sha'][:7]}" if live else ""))
+        f.write(start_page(prs, live))
+    print(f"{site}: " + (", ".join(f"#{p['number']} ({len(p['commits'])} commits{'' if p['app'] else ', no app change'})" for p in prs)
+                         or "no pull requests") + f"; Live at {live['sha'][:7]}")
 
 
 if __name__ == "__main__":
