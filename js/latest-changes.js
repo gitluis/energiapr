@@ -18,6 +18,11 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which one they are in fewer words at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen cuál son con menos palabras al final de la página. No cambia nada para ti.' }
+    },
+    {
       version: '0.13.3', date: '2026-11-23',
       lines: [
         { tag: 'improved', en: 'On **Latest changes**, each version\'s number now sits on the right, and the version in use says **Live**. Every line\'s text starts in the same place.', es: 'En **Últimos cambios**, el número de cada versión ahora está a la derecha, y la versión en uso dice **En vivo**. El texto de cada línea empieza en el mismo sitio.' },

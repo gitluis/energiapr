@@ -77,6 +77,7 @@
   });
 
   UI.render();   // shell first, then the stored bills
+  readLocalCommit(() => UI.render());   // a local checkout of a branch: its commit in the footer once read (#225)
   DB.load().then(res => {
     const stored = (res.bills || []).filter(Calc.isBill);
     State.salt = res.salt || null;

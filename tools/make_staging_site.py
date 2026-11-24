@@ -6,17 +6,17 @@ commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character c
   its own build; one that doesn't (a "Set PR number" or CHANGELOG-only commit, say) gets a copy of the app it shares: the
   newest older commit of the pull request that changes the app, or master as Live has it when none does (a pull request with
   no app change). Each copy's <html> tag gets the commit you picked (data-commit) and the PR number (data-pr, when the commit
-  didn't set it yet), so the footer reads "Staging · Showing PR #N · commit abc1234", that commit, even when it changes no
+  didn't set it yet), so the footer reads "Staging · PR #N · abc1234", that commit, even when it changes no
   app files (so /review-qa finds the pull request's latest commit);
 - right after <body> in each copy, the staging bar: a PR box you can type in (a number matches the start of PR numbers, a
   word matches titles) listing every open pull request, lowest number first, with Ready, Draft or No app change; a Commit
   list of the pull request's last 5 commits, greyed when they change no app files, the latest marked "behind · N" or
-  "conflicts" when it isn't up to date with master; a blue note when the commit shown changes no app files; Live, which shows
-  master as production has it and goes back to the commit you were on when clicked again; and Edit mode
-  (tools/staging_edit.js, inlined), hidden on Live and on a pull request with no app change. Every switch keeps the page
+  "conflicts" when it isn't up to date with master, then, under a line, Live (master as production has it, with a green
+  Live pill); a blue note when the commit shown changes no app files; and Edit mode (tools/staging_edit.js, inlined), greyed
+  out on Live and left out on a pull request with no app change. On Live the PR box shows its placeholder. Every switch keeps the page
   you're on (#/consumption stays #/consumption);
 - SITE/pr-<N>/live/: a copy of master (--live), one per pull request so its bar knows which pull request you came from; its
-  <html> tag gets data-commit and data-live, so the footer reads "Staging · Showing Live · commit abc1234";
+  <html> tag gets data-commit and data-live, so the footer reads "Staging · Live · abc1234";
 - SITE/pr-<N>/index.html: sends you to that pull request's newest commit that changes the app (its latest, when none does);
 - SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request.
 
@@ -61,8 +61,7 @@ STYLE = """<style>
 #staging-bar .sb-pop[hidden]{display:none}
 #staging-bar #staging-prs{width:540px}
 #staging-bar #staging-commits{width:460px}
-#staging-bar .sb-head,#staging-bar .sb-foot{padding:8px 12px;font-size:12px;color:#4A5866;border-bottom:1px solid #E3E9EE}
-#staging-bar .sb-foot{border-bottom:0;border-top:1px solid #E3E9EE}
+#staging-bar .sb-head{padding:8px 12px;font-size:12px;color:#4A5866;border-bottom:1px solid #E3E9EE}
 #staging-bar .sb-list{max-height:330px;overflow-y:auto}
 #staging-bar .sb-row{display:flex;align-items:center;gap:10px;min-height:38px;padding:6px 12px;font-size:14px;color:#13202D;
   text-decoration:none;cursor:pointer}
@@ -90,15 +89,16 @@ STYLE = """<style>
   text-align:left;color:#13202D;background:#FFFFFF;border:1px solid #1F5C9E;border-radius:8px;cursor:pointer}
 #staging-bar #staging-commit > svg{flex:0 0 auto;margin-left:auto;color:#4A5866}
 #staging-bar #staging-commit.sb-grey .sb-sha,#staging-bar #staging-commit.sb-grey .sb-msg{color:#6B7A88}
-#staging-bar.sb-on-live #staging-commit{border-color:#C3CDD6}
-#staging-bar.sb-on-live #staging-commit .sb-sha{font-weight:400;color:#4A5866}
 #staging-bar button{font:inherit;font-weight:700;color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px;cursor:pointer}
 #staging-bar button:disabled{color:#8A99A8;cursor:default}
-#staging-bar .sb-live{order:1;margin-left:auto;display:flex;align-items:center;height:36px;padding:0 14px;font-weight:700;text-decoration:none;
-  color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px}
-#staging-bar .sb-live[aria-current]{background:#2E7D4F;border-color:#2E7D4F;color:#FFFFFF}
-#staging-bar #se-toggle{order:1;height:36px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+#staging-bar .sb-livepill{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#1D5E33;
+  background:#E5F4EA;border-radius:999px;padding:1px 8px 1px 7px;white-space:nowrap}
+#staging-bar .sb-livepill::before{content:"";width:7px;height:7px;border-radius:999px;background:#2E9150}
+#staging-bar .sb-sep{display:block;height:1px;margin:2px 0;background:#D6DEE5}
+#staging-bar #se-toggle{order:1;margin-left:auto;height:36px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
 #staging-bar #se-toggle[aria-pressed="true"]{background:#13202D;border-color:#13202D;color:#FFFFFF}
+#staging-bar #se-toggle[aria-pressed="true"] svg{color:#F4C77A}
+#staging-bar #se-toggle:disabled{color:#8A99A8;background:#F7F9FA;border-color:#E3E9EE}
 #staging-bar #se-tools button{height:36px;padding:0 14px}
 #staging-bar .sb-note{order:3;flex:1 1 100%;display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;font-size:13px;
   color:#13202D;background:#FFFFFF;border:1px dashed #1F5C9E;border-radius:8px}
@@ -115,13 +115,12 @@ STYLE = """<style>
   #staging-bar{padding:10px 12px 16px}
   #staging-bar .sb-field{flex:1 1 100%}
   #staging-bar .sb-box{width:auto;flex:1 1 auto}
-  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar .sb-live,#staging-bar #se-toggle,#staging-bar #se-tools button{height:44px}
+  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-toggle,#staging-bar #se-tools button{height:44px}
   #staging-bar .sb-commits{order:2;flex:1 1 170px}
   #staging-bar .sb-cfield{flex:1 1 auto}
   #staging-bar #staging-commit{width:auto;flex:1 1 auto;font-size:13px}
-  #staging-bar #staging-commit .sb-msg{display:none}
-  #staging-bar .sb-live{order:2;margin-left:0;font-size:13px}
-  #staging-bar #se-toggle{order:2;padding:0 10px;font-size:13px}
+  #staging-bar #staging-commit .sb-msg:not(.sb-keep){display:none}
+  #staging-bar #se-toggle{order:2;margin-left:0;padding:0 10px;font-size:13px}
   #staging-bar .sb-pop{position:fixed;top:auto;left:12px;right:12px;width:auto !important}
   #staging-bar .sb-list{max-height:300px}
   #staging-bar .sb-row{min-height:44px}
@@ -144,7 +143,7 @@ SCRIPT = """<script>
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\u2019/g, "'"); }
   function label(p) { return phone && phone.matches ? '#' + p.n : '#' + p.n + ' \\u00b7 ' + p.t; }
-  function closed() { input.value = data.pr ? label(data.prs.filter(function (p) { return p.n === data.pr; })[0]) : ''; }
+  function closed() { input.value = data.pr && !data.live ? label(data.prs.filter(function (p) { return p.n === data.pr; })[0]) : ''; }
   function go(n) { location.href = '/pr-' + n + '/' + location.hash; }
   function search(q) {
     var raw = q.trim().replace(/^#/, '');
@@ -166,7 +165,7 @@ SCRIPT = """<script>
       return '<div class="sb-row' + (p.a ? '' : ' sb-grey') + (i === hi ? ' sb-hi' : '') + '" role="option" id="sb-pr-' + p.n + '" data-n="' + p.n +
         '" aria-selected="' + (i === hi) + '"' + (p.a ? '' : ' title="No app change in this PR: it shows the app as Live has it"') + '>' +
         '<span class="sb-num">#' + numHtml + '</span><span class="sb-title">' + tHtml + '</span>' + pill(p) +
-        '<span class="sb-tick">' + (p.n === data.pr ? '<svg role="img" aria-label="Showing now" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</span></div>';
+        '<span class="sb-tick">' + (p.n === data.pr && !data.live ? '<svg role="img" aria-label="Showing now" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : '') + '</span></div>';
     }).join('') : '<p class="sb-none">No open PR matches \\u201c' + esc(q.trim()) + '\\u201d. Try its number.</p>';
     input.setAttribute('aria-activedescendant', rows[hi] ? 'sb-pr-' + rows[hi].p.n : '');
     var r = list.querySelector('.sb-hi');
@@ -233,14 +232,6 @@ SCRIPT = """<script>
     cpop.addEventListener('focusout', function (e) { if (!e.relatedTarget || !e.relatedTarget.closest('#staging-commits, #staging-commit')) closeCommits(); });
   }
 
-  // On Live, the Live button goes back to the commit you came from.
-  var liveBtn = bar.querySelector('.sb-live[aria-current]');
-  var from = (location.search.match(/[?&]from=([0-9a-f]{7})(?![0-9a-f])/) || [])[1];
-  if (liveBtn && from && data.shas.indexOf(from) >= 0) {
-    liveBtn.setAttribute('href', '/pr-' + data.pr + '/' + from + '/');
-    liveBtn.title = 'Live is on: click to go back to commit ' + from;
-  }
-
   // Every link in the bar keeps the page you're on (#/consumption stays #/consumption).
   function keepPage() {
     Array.prototype.forEach.call(bar.querySelectorAll('a[href^="/"]'), function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
@@ -250,9 +241,8 @@ SCRIPT = """<script>
 })();
 </script>"""
 
-PENCIL = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-          'stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83'
-          'l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>')
+PENCIL = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" '
+          'stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>')
 CHEVRON = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
            'stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>')
 TICK = ('<svg role="img" aria-label="Showing now" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -316,16 +306,13 @@ def json_for_script(obj):
 def bar(prs, pr=None, commit=None, live=None):
     """The staging bar. pr and commit: what this copy shows (commit None on the start page and on Live)."""
     on_live = pr is not None and commit is None
-    classes = ["sb-has-pr"] if pr else []
-    if on_live:
-        classes.append("sb-on-live")
-    data = {"pr": pr["number"] if pr else None,
-            "prs": [{"n": p["number"], "t": p["title"], "d": bool(p["draft"]), "a": bool(p["app"])} for p in prs],
-            "shas": [c["sha"][:7] for c in pr["commits"][:KEEP]] if pr else []}
+    classes = ["sb-has-pr"] if pr and not on_live else []   # on Live the PR box shows its placeholder, in grey
+    data = {"pr": pr["number"] if pr else None, "live": on_live,
+            "prs": [{"n": p["number"], "t": p["title"], "d": bool(p["draft"]), "a": bool(p["app"])} for p in prs]}
     parts = [STYLE, f'<div id="staging-bar" class="{" ".join(classes)}" role="region" aria-label="Staging">',
              f'<script type="application/json" id="staging-data">{json_for_script(data)}</script>']
     noapp = " sb-noapp" if pr and not pr["app"] else ""
-    title = f' title="#{pr["number"]} · {html.escape(pr["title"])}"' if pr else ""
+    title = f' title="#{pr["number"]} · {html.escape(pr["title"])}"' if pr and not on_live else ""
     parts.append(f'<span class="sb-field{noapp}"><label for="staging-pr">PR</label><span class="sb-box">'
                  f'<input id="staging-pr" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" '
                  f'aria-controls="staging-prs" autocomplete="off" spellcheck="false" placeholder="Type a PR number or a word from its title"{title}>'
@@ -340,8 +327,11 @@ def bar(prs, pr=None, commit=None, live=None):
             face = (f'<span class="sb-sha">{shown["sha"][:7]}</span>'
                     f'<span class="sb-msg">{html.escape(first_line(shown["message"]))}</span>')
             ctitle = f'{shown["sha"][:7]} · {first_line(shown["message"])}'
-        else:
-            grey, face, ctitle = "", '<span class="sb-sha">Pick a commit</span>', "Pick one of the PR’s commits"
+        else:   # Live: master's commit
+            grey = ""
+            face = (f'<span class="sb-sha">{live["sha"][:7]}</span><span class="sb-msg sb-keep">master</span>'
+                    '<span class="sb-livepill">Live</span>')
+            ctitle = f"Live: master · commit {live['sha'][:7]}, what mienergiapr.com shows right now"
         rows = []
         for i, c in enumerate(commits[:KEEP]):
             here = ' aria-current="true"' if shown and c["sha"] == shown["sha"] else ""
@@ -350,22 +340,22 @@ def bar(prs, pr=None, commit=None, live=None):
                         f'<span class="sb-sha">{c["sha"][:7]}</span><span class="sb-msg">{html.escape(first_line(c["message"]))}</span>'
                         f'{extra}<span class="sb-when">{day(c["date"])}</span>'
                         f'<span class="sb-tick">{TICK if here else ""}</span></a>')
-        foot = "No commit in this PR changes the app." if not pr["app"] else "Greyed: no app change."
+        count = min(len(commits), KEEP)
+        head = f"Last {count} commit{'' if count == 1 else 's'} + live (master)"
+        here = ' aria-current="true"' if on_live else ""
+        live_row = (f'<span class="sb-sep" aria-hidden="true"></span><a class="sb-row" href="/pr-{n}/live/"{here} '
+                    f'title="What mienergiapr.com shows right now"><span class="sb-sha">{live["sha"][:7]}</span>'
+                    f'<span class="sb-msg">master <span class="sb-livepill">Live</span></span>'
+                    f'<span class="sb-tick">{TICK if on_live else ""}</span></a>')
         parts.append('<span class="sb-commits"><span class="sb-cfield"><span class="sb-word" id="staging-commit-word">Commit</span>'
                      f'<button type="button" id="staging-commit" class="{grey.strip()}" aria-haspopup="true" aria-expanded="false" '
                      f'aria-controls="staging-commits" aria-labelledby="staging-commit-word staging-commit" title="{html.escape(ctitle)}">'
                      f'{face}{CHEVRON}</button>'
-                     f'<div id="staging-commits" class="sb-pop" hidden><span class="sb-head">PR #{n} · last {min(len(commits), KEEP)} '
-                     f'commits, newest first</span>{"".join(rows)}<span class="sb-foot">{foot}</span></div></span></span>')
-        back = shown or landing(pr)
-        # Live remembers the commit you came from (?from=), so a second click goes back to it.
-        live_href = f"/pr-{n}/{back['sha'][:7]}/" if on_live else f"/pr-{n}/live/?from={shown['sha'][:7] if shown else back['sha'][:7]}"
-        live_tip = (f"Live is on: click to go back to commit {back['sha'][:7]}" if on_live
-                    else f"Live: what mienergiapr.com shows right now (master · commit {live['sha'][:7]})")
-        parts.append(f'<a class="sb-live" href="{live_href}"{" aria-current=\"true\"" if on_live else ""} '
-                     f'title="{html.escape(live_tip)}">Live</a>')
-        if shown and pr["app"]:   # Edits become a comment on the pull request: not on Live, nor on a PR with no app text to change
-            parts.append(f'<button type="button" id="se-toggle" aria-pressed="false">{PENCIL}<span id="se-label">Edit</span></button>')
+                     f'<div id="staging-commits" class="sb-pop" hidden><span class="sb-head">{head}</span>{"".join(rows)}{live_row}'
+                     '</div></span></span>')
+        if pr["app"]:   # Edits become a comment on the pull request: greyed out on Live, none on a PR with no app text to change
+            off = ' disabled title="Edit isn’t available on Live"' if on_live else ""
+            parts.append(f'<button type="button" id="se-toggle" aria-pressed="false"{off}>{PENCIL}<span id="se-label">Edit</span></button>')
         if shown and not shown["app"]:
             same_sha = (shown.get("same") or "")[:7]
             text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha

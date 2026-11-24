@@ -1711,9 +1711,10 @@ def check_blocked_boot(browser, args, base, fails):
 
 
 def check_pr_label(page, base, size, fails):
-    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187), "Staging · Showing PR #N · commit abc1234"
-    when a staging deploy wrote data-commit, else "Local Checkout · Showing PR #N", in both languages and levels. data-commit alone shows nothing;
-    with data-live too (staging's copy of master, #183), "Staging · Showing Live · commit abc1234"."""
+    """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187, #225), "Staging · PR #N · abc1234"
+    when a staging deploy wrote data-commit, else "Local · PR #N" (plus " · abc1234" once a local checkout's commit was read from
+    .git), in both languages and levels. data-commit alone shows nothing; with data-live too (staging's copy of master, #183),
+    "Staging · Live · abc1234"."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
     real_live = page.evaluate("document.documentElement.getAttribute('data-live')")
@@ -1732,13 +1733,14 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                want = ((f"Staging · Showing PR #{pr} · commit 8643329" if good_commit else f"Local Checkout · Showing PR #{pr}")
-                        if pr else "Staging · Showing Live · commit 8643329" if shows_live else f"EnergíaPR v{version}")
+                local = page.evaluate("appLocalCommit()")
+                want = ((f"Staging · PR #{pr} · 8643329" if good_commit else f"Local · PR #{pr}" + (f" · {local}" if local else ""))
+                        if pr else "Staging · Live · 8643329" if shows_live else f"EnergíaPR v{version}")
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
                 about = page.inner_text("main")
                 tag = f"[{size} {lang} {level} pr={pr or 'none'} commit={commit or 'none'} live={live}]"
-                if label != want or (not pr and ("PR #" in foot or ("commit" in foot and not shows_live))):
+                if label != want or (not pr and ("PR #" in foot or ("8643329" in foot and not shows_live))):
                     fails.append(f"{tag} footer reads {label!r}, not {want!r}")
                 if ((pr or shows_live) and ("EnergíaPR v" in foot or f"v{version}" in label)):
                     fails.append(f"{tag} footer still shows a version on a branch: {foot!r}")
@@ -1997,13 +1999,23 @@ def check_whats_new(page, base, size, fails):
     # (the key is the version on master and pr#N on a draft, whose data-pr comes back with every reload)
     if page.evaluate("lsGet('changesSeen', null) === UI.changesKey()") is not True or page.locator("#footer .new-dot").count():
         bad("opening the page did not clear the dot")
-    # a pull request's branch, served locally: "Local Checkout · Showing PR #N · Latest changes", the preview card, and the dot keyed to the PR
+    # a pull request's branch, served locally: "Local · PR #N · Latest changes", the preview card, and the dot keyed to the PR
     # a tester who saw the newest version on master
     page.evaluate("v => { document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', v); }", versioned[0]["v"])
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    if page.inner_text("#footer span:first-child").strip() != "Local Checkout · Showing PR #77":
-        bad("branch footer label is not 'Local Checkout · Showing PR #77'")
+    local = page.evaluate("appLocalCommit()")
+    want_label = "Local · PR #77" + (f" · {local}" if local else "")
+    if page.inner_text("#footer span:first-child").strip() != want_label:
+        bad(f"branch footer label is not {want_label!r}")
+    # The local checkout's commit, read from its .git (#225): the checkout's own HEAD, short, then in the footer.
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    if head:
+        page.evaluate("document.documentElement.removeAttribute('data-local-commit')")
+        page.evaluate("new Promise(done => { readLocalCommit(done); setTimeout(done, 3000); })")
+        page.evaluate("UI.renderFooter()")
+        if page.evaluate("appLocalCommit()") != head[:7] or page.inner_text("#footer span:first-child").strip() != f"Local · PR #77 · {head[:7]}":
+            bad(f"a local checkout's footer doesn't name its commit {head[:7]}: {page.inner_text('#footer span:first-child')!r}")
     has_preview = any(not e["v"] for e in entries)
     want_dot = has_preview and entries[0]["n"] > 0   # a quiet preview lights nothing (#196)
     if bool(page.locator("#footer .new-dot").count()) != want_dot:
@@ -3011,7 +3023,7 @@ def main():
                     fails.append(f"[{size}] Settings → Your data buttons are {row}, expected Add bills (blue) then Erase data")
                 check_plus_centred(page, ".set-card [data-action=import]", f"[{size} settings]", fails)
                 check_row_baselines(page, ".set-card .btn-row", f"[{size} settings]", fails)
-            # pull request number (#121, #144): footer and Settings → About show "Local Checkout · Showing PR #N" (or, on a staging preview, "Staging · Showing PR #N · commit abc1234") only while data-pr holds a number
+            # pull request number (#121, #144): footer and Settings → About show "Local · PR #N" (or, on a staging preview, "Staging · PR #N · abc1234") only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
             if "changes" in registered:
