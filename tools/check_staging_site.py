@@ -245,6 +245,8 @@ def editing(page):
         page.keyboard.press("Control+A")
         page.keyboard.type("Cleared later")
         page.keyboard.press("Enter")
+        if page.evaluate("document.querySelector('[data-check=clear]').textContent") != "Cleared later":
+            bad("the text picked to check Clear wasn't edited")
     page.click("#se-clear")
     if was is not None and page.evaluate("document.querySelector('[data-check=clear]').innerHTML") != was:
         bad("Clear leaves the edited text on the page instead of its original wording")
