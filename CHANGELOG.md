@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Fixed
+- **Staging builds again on branches from before the icon files** (`tools/collect_app_files.sh`; #232): since #228, the script copied `favicon.ico` and `icons/` unconditionally, and staging builds every open pull request with master's copy of it, so the first branch without them stopped every staging deploy. It now copies them when they're there; `--release` still refuses a copy without them.
+- **The staging start page and the redirect pages show the logo in the tab** (`tools/make_staging_site.py`; #232): master's `favicon.ico` and `icons/` are copied to the site root and linked from them. A copy from a branch without the icon files also gets the site root's `favicon.ico`, which browsers ask for when a page links none.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): one commit is built from a checkout without the icon files (as a branch from before #227); its copy has none and the site still builds; the site root holds master's icon files and the start page and a redirect page link them in order, each loading; a release from such a checkout is refused.
+
+---
+
 ## [0.13.5] — 2026-11-24
 
 ### Shell

@@ -18,7 +18,9 @@ commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character c
 - SITE/pr-<N>/live/: a copy of master (--live), one per pull request so its bar knows which pull request you came from; its
   <html> tag gets data-commit and data-live, so the footer reads "Staging · Live · abc1234";
 - SITE/pr-<N>/index.html: sends you to that pull request's newest commit that changes the app (its latest, when none does);
-- SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request.
+- SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request;
+- SITE/favicon.ico and SITE/icons/: master's icon files (#232), linked from the start page and the redirect pages, and what a
+  browser asks for at the site root when a copy from a branch older than the icons (#227) links none.
 
 The bar is added here, at deploy time, never in the repository: the app's own code doesn't change and production never has it.
 Input on stdin: a JSON array of the open pull requests, each {"number", "title", "draft", "updated" (ISO 8601), "app"
@@ -427,17 +429,33 @@ def finish_live(site, pr, live_dir, live, prs):
     add_bar(f"{dest}/index.html", tag_fix, bar(prs, pr, None, live))
 
 
-def redirect_page(target, title):
+# The site's own pages (start page, redirects) use master's icon files, copied to the site root by copy_icons (#232).
+ICON_LINKS = """<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">"""
+
+
+def copy_icons(site, live_dir):
+    """Master's favicon.ico and icons/ to the site root; False when master has none (before #227), so no page links them."""
+    have = os.path.isfile(os.path.join(live_dir, "favicon.ico")) and os.path.isdir(os.path.join(live_dir, "icons"))
+    if have:
+        shutil.copy2(os.path.join(live_dir, "favicon.ico"), site)
+        shutil.copytree(os.path.join(live_dir, "icons"), os.path.join(site, "icons"), dirs_exist_ok=True)
+    return have
+
+
+def redirect_page(target, title, icons=False):
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
 <title>{html.escape(title)}</title>
+{ICON_LINKS if icons else ""}
 <script>location.replace('{target}' + location.hash);</script>
 <meta http-equiv="refresh" content="0; url={target}">
 </head><body><p><a href="{target}">{html.escape(title)}</a></p></body></html>
 """
 
 
-def start_page(prs, live):
+def start_page(prs, live, icons=False):
     cards = []
     for p in prs:
         opens = landing(p)["sha"][:7]
@@ -454,6 +472,7 @@ def start_page(prs, live):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>EnergíaPR · Staging</title>
+{ICON_LINKS if icons else ""}
 <style>
 body{{margin:0;background:#F7F9FA;color:#13202D;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}}
 main{{max-width:960px;margin:0 auto;padding:56px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}}
@@ -515,16 +534,17 @@ def main():
         p["commits"] = p["commits"][:KEEP]
         p.setdefault("app", any(c["app"] for c in p["commits"]))
     prs.sort(key=lambda p: p["number"])
+    os.makedirs(site, exist_ok=True)
+    icons = copy_icons(site, args.live)
     for pr in prs:
         for c in pr["commits"]:
             finish_copy(site, args.builds, args.live, pr, c, prs, live)
         finish_live(site, pr, args.live, live, prs)
         to = landing(pr)["sha"][:7]
         with open(f"{site}/pr-{pr['number']}/index.html", "w", encoding="utf-8") as f:
-            f.write(redirect_page(f"/pr-{pr['number']}/{to}/", f"PR #{pr['number']}"))
-    os.makedirs(site, exist_ok=True)
+            f.write(redirect_page(f"/pr-{pr['number']}/{to}/", f"PR #{pr['number']}", icons))
     with open(f"{site}/index.html", "w", encoding="utf-8") as f:
-        f.write(start_page(prs, live))
+        f.write(start_page(prs, live, icons))
     print(f"{site}: " + (", ".join(f"#{p['number']} ({len(p['commits'])} commits{'' if p['app'] else ', no app change'})" for p in prs)
                          or "no pull requests") + f"; Live at {live['sha'][:7]}")
 
