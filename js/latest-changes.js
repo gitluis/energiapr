@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.14.0', date: '2026-11-24',
       lines: [
         { tag: 'new', en: 'On **Home**, under **Show all bills**, a trash can next to each of your bills deletes that one bill, after asking.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un zafacón al lado de cada una de tus facturas borra solo esa factura, después de preguntarte.' }
       ]
