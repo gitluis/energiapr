@@ -20,6 +20,88 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.13.5] — 2026-11-24
+
+### Shell
+- **The logo in the browser tab, bookmarks and phones' home screens** (`icons/icon.svg`, `favicon.ico`, `icons/apple-touch-icon.png`, three `<link>` tags in `index.html`; #227): the site had no icon, so browsers showed a blank one. The tab icon is the header's plain logo mark (never the Christmas one); the SVG swaps face and needle on a dark browser (white face, ink needle, the same sun arc) so it stays visible on dark tabs, and a thin ring in the face's opposite colour goes round it, so the circle also reads on a dark private window while the browser's theme is light (the icon follows the theme, not the window). `favicon.ico` (16, 32, 48 px) is for browsers that don't take an SVG and for anything that asks for `/favicon.ico`; the 180 px home-screen icon is the mark on a white tile. Relative paths, so `file://` and staging work too.
+
+### Technical
+- **Deploys and tags** (`tools/collect_app_files.sh`, `APP_FILES` in `.github/workflows/deploy-staging.yml`, `APP_FILES` and `APP_FOLDERS` in `tools/tag_versions.py`): `favicon.ico` and `icons/` are app files, published with the app.
+- **Checks** (`tools/check_app.py`): the page links the SVG, the .ico and the home-screen icon in that order and each loads; the .ico holds 16, 32 and 48 px; the PNG is 180 px square; the SVG draws an ink face, white needle and white ring in a light browser and the reverse in a dark one, drawn on a grey page so the ring shows; the new files' names pass the ad-block name check.
+
+### Docs
+- `CONTRIBUTING.md` §7 (App files, and the lists to keep in step), `README.md` (Hosting), `CLAUDE.md` §3 (tree) and §5 (the icon files are the one place colours are written out), `docs/VISUAL-DESIGN.md` (Logo: tab and home-screen icon).
+
+---
+
+## 2026-11-24 · #231
+
+### Workflow
+- **The `idea` label is listed** (`CONTRIBUTING.md` §2, Labels; #230): `idea` joins the extras, for an idea on the roadmap that isn't planned yet. GitHub created the label when #229 was filed.
+
+---
+
+## 2026-11-24 · #212
+
+### Workflow
+- **`/review-qa` checks the PR's staging copy** (`.claude/skills/review-qa/SKILL.md`, step 4, **Staging copy**; #211): for a PR that changes the app, it opens `dev.mienergiapr.com/pr-<N>/<commit>/` for the PR's latest commit with the Cloudflare Access token the session's environment sends, and checks that it loads with no console errors from dev.mienergiapr.com itself (errors from other hosts are listed, not counted) and that the footer reads "Staging · PR #N · <commit>" for this PR and commit. One row of the QA table: pass, fail, or skipped with the reason (no app change, staging off, no token in the session, a deploy failure outside the PR).
+
+---
+
+## [0.13.4] — 2026-11-24
+
+### Changed
+- **Shorter footer on test copies** (`js/i18n/core.js`, `js/core.js` `appLabel()`; #225): **Staging · PR #N · abc1234** on staging, **Staging · Live · abc1234** on Live, and **Local · PR #N · abc1234** in a local checkout, whose commit is read once at boot from its own `.git` (`readLocalCommit()`, the only request for a file outside the app, and only on a local checkout of a branch; **Local · PR #N** when it can't be read, as on `file://`). Production still shows **EnergíaPR vX.Y.Z**.
+- **Staging bar: a PR box you can type in, and a Commit list of the last 5** (`tools/make_staging_site.py`, `tools/staging_prs.py`, `.github/workflows/deploy-staging.yml`; #225), as designed on the staging design canvas (V5):
+  - **No Staging badge:** the work-zone stripe marks staging.
+  - **PR box:** lists every open pull request, lowest number first, with a Ready (green), Draft (grey) or No app change (greyed, dashed) pill and the one you're on ticked. A number matches the start of PR numbers, a word matches titles (capitals and accents ignored); ↑ ↓, Enter and Esc work. On a phone the closed box shows the number only. Start page cards use the same pills.
+  - **Every open pull request is listed,** including those with no app change: their commits show `master` as Live has it, with a note saying so, and no Edit.
+  - **Commit list** replaces Previous | Current: the pull request's last 5 commits, newest first, greyed when they change no app files ("Set PR number" commits included). A greyed commit holds the app it shares with the newest older commit that changes it, a blue note says so, and its footer names it, so `/review-qa` finds the pull request's latest commit (#211). The latest commit is marked Latest, plus "behind · N" or "conflicts" when it isn't up to date with `master`. A pull request still opens at its newest commit that changes the app.
+  - **Live** is the last row of the Commit list, under a line: master's commit, "master" and a green Live pill. Picked, the Commit picker shows them and the PR box shows its placeholder; Edit is greyed out on Live. The list's top line reads "Last 5 commits + live (master)", and there's no line at its bottom.
+  - **Edit:** a simpler, thinner pencil, amber while Edit is on.
+  - A picked PR and a picked commit get a blue border; every switch keeps the page you're on.
+- **Deploys:** every push to a pull request now rebuilds staging (each one adds a commit to its list), not only pushes that change app files. Each commit that changes the app is built once, and a commit with no app change gets a copy of the build it shares.
+
+### Technical
+- **`tools/staging_prs.py`** (new) lists the pull requests, their last 5 commits, which change the app, the app the others share, behind (GitHub's compare) and conflicts (GitHub's mergeable flag). `make_staging_site.py` takes `--builds` (one folder per commit that changes the app).
+- **Bridge:** until this merges, this pull request's own staging runs take the tools from its branch, since `master` doesn't have `tools/staging_prs.py` yet.
+- **Checks** (`tools/check_staging_site.py`): the start page's cards and pills; the PR box (every PR on focus, a number, a title word, no match, Esc, Enter keeping the page); the Commit list (greyed rows, Latest and behind or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest commit that changes the app; a commit and a pull request with no app change (footer, note, no Edit on the latter); Live (picked from the Commit list, master in the picker, the PR box empty, Edit greyed out, its footer); the bar's order on desktop and its two rows at 390 and 360 px.
+
+### Docs
+- `README.md` (Hosting, Staging) and `CLAUDE.md` §2 and §3.
+
+---
+
+## 2026-11-23 · #217
+
+### Fixed
+- **Staging Edit mode: Clear puts the original text back** (`tools/staging_edit.js`; #215): Clear emptied the list and removed the highlights but left the edited wording on the page until a reload. Each edited text now keeps its markup from before its first edit, and Clear restores it.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): after a reload, a text is edited and Clear must bring back its original wording.
+
+---
+
+## [0.13.3] — 2026-11-23
+
+### Latest changes
+- **The version on the right, a Live tag, tags of one width** (`js/views-changes.js` `release()` and `live()`, `index.html` changes slot, #214): each version's number is now a grey pill (`vX.Y.Z`) on the right, as tall as the tags and in their type, instead of a left column. On a computer it sits level with the first tag and every line wraps before it; on a phone it sits on the first tag's row and each line's text runs full width under its tag (a version with only a behind-the-scenes line gives it its own row; the "Preview of PR #N" card keeps its own layout there). The version in use shows a green dot and **Live** / **En vivo** before its pill, with no tooltip (screen readers hear "Current version (live)"); the dot's tap and Esc handling left `js/init.js`. Every tag is one width (112 px, the widest in either language), so the text after each starts in the same place.
+- **Sparkles for New** (`js/ui.js` `sparkles`, from Tabler Icons, MIT, notice beside it): in the New tags and on the New scorecard, instead of the star, which read as "favourite".
+- **Behind-the-scenes lines end "Nothing changes for you." / "No cambia nada para ti."** (`js/i18n/changes.js` `lc.quiet`, `js/latest-changes.js`), in the general line and every version's own, instead of "Nothing changes on screen." / "No cambia nada en pantalla."; `CONTRIBUTING.md` §7 now gives the new ending.
+- **Checks** (`tools/check_app.py`): the pill reads `vX.Y.Z`; Live is on the version in use alone, reads Live / En vivo, has no tooltip and isn't focusable; pill, Live and tags share one height and text size; tags share one width with their labels fitting; desktop: the version on the right level with the first tag, lines wrapping before it, text starting in one place; phones at 390 and 360 px: the version on the first tag's row, text full width, a behind-the-scenes line under the version's row; every behind-the-scenes line's ending; the sparkles icon. Replace the dot's tooltip checks.
+
+### Docs
+- `docs/DESIGN.md` §5.5 and `docs/VISUAL-DESIGN.md` (Latest changes tag, day, scorecards; **Version pill** and **Live tag** replace **Current-version dot**).
+
+---
+
+## 2026-11-23 · #220
+
+### Fixed
+- **Staging deploys are no longer cancelled by runs that deploy nothing** (`.github/workflows/deploy-staging.yml`; #219): `concurrency` moved from the whole workflow to the deploy job. A new `changed` job decides whether the event changes the site (`DEPLOY_STAGING`, a title edit, a push that changes app files), and only when it does does the `staging` job run and take the `staging` slot, where a newer deploy still replaces an older one. Before, a description edit or a push with no app change cancelled a deploy in progress and then deployed nothing.
+
+---
+
 ## [0.13.2] — 2026-11-23
 
 ### Footer

@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.13.2 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, and the app opens with an ad blocker on.
+**Current version:** v0.13.5 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, and the app opens with an ad blocker on.
 
 ---
 
@@ -65,7 +65,7 @@ Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the 
 | Persistence | IndexedDB (`utility_bills_db`) mirrored to `localStorage` | Browser native |
 | i18n | `js/i18n/<area>.js` via `t()` / `tHtml()` | A first visit opens in Spanish when the browser's first language is Spanish, in English otherwise (`browserLang()` in `js/core.js`); the choice made in the header's gear menu or in Settings is saved and wins after that. One file per area (`core`, then one per page), each `I18N.add({ en: {…}, es: {…} })`. JavaScript rather than JSON so the app also runs from `file://`, where browsers block `fetch` |
 
-**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-production.yml` publishes `master` on every merge, but only the app files (`tools/collect_app_files.sh`, `CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. Live at **mienergiapr.com** since 2026-11-19; the repository variable `DEPLOY_PRODUCTION` switches the deploy on or off (`README.md`, Hosting). **Staging** (#183, `.github/workflows/deploy-staging.yml`, switched by `DEPLOY_STAGING`): dev.mienergiapr.com (Cloudflare Pages) holds every open pull request that changes the app, its last 2 commits that changed the app (Current and Previous) each in `/pr-<N>/<commit>/` and a copy of `master` as production has it (Live) in `/pr-<N>/live/`, with a bar to choose the pull request and Live | Previous | Current and the footer reading "Staging · Showing PR #N · commit abc1234" (on Live, `data-live`: "Staging · Showing Live · commit abc1234", `appLabel()` in `js/core.js`) and **Edit mode** in the bar (not on Live), to edit the PR's text in place and leave notes, copied as one comment for the PR (`tools/staging_edit.js`; layout and charts: #210) (all added at deploy time by `tools/make_staging_site.py`, never committed); rebuilt on each push that changes app files and when the list of pull requests changes. It always sits behind its own Cloudflare Access sign-in; `master` goes there only as Live, rebuilt with the rest. The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
+**No build step, no npm, no server.** Hosted on **GitHub Pages at its own domain** (#116): `.github/workflows/deploy-production.yml` publishes `master` on every merge, but only the app files (`tools/collect_app_files.sh`, `CONTRIBUTING.md` §7), never docs, tools, per-month samples or a PDF. Live at **mienergiapr.com** since 2026-11-19; the repository variable `DEPLOY_PRODUCTION` switches the deploy on or off (`README.md`, Hosting). **Staging** (#183, #225, `.github/workflows/deploy-staging.yml`, switched by `DEPLOY_STAGING`): dev.mienergiapr.com (Cloudflare Pages) holds every open pull request, its last 5 commits each in `/pr-<N>/<commit>/` (a commit with no app change holds the app it shares: the newest older commit that changes it, or `master` for a pull request with no app change; `tools/staging_prs.py` lists them) and a copy of `master` as production has it (Live) in `/pr-<N>/live/`, with a bar to choose the pull request (a box you can type in) and a Commit list of its last 5 commits plus Live, and the footer reading "Staging · PR #N · abc1234" (on Live, `data-live`: "Staging · Live · abc1234"; in a local checkout "Local · PR #N · abc1234", `appLabel()` in `js/core.js`) and **Edit mode** in the bar (greyed out on Live, none on a pull request with no app change), to edit the PR's text in place and leave notes, copied as one comment for the PR (`tools/staging_edit.js`; layout and charts: #210) (all added at deploy time by `tools/make_staging_site.py`, never committed); rebuilt on every push to a pull request and when the list of pull requests changes. It always sits behind its own Cloudflare Access sign-in; `master` goes there only as Live, rebuilt with the rest. The site is public even though the repository is private; for now Cloudflare Access asks visitors to sign in with an allowed email first (a gate, not secrecy: GitHub's servers can be reached directly). Bills are loaded in the visitor's browser and never reach it. Its own domain gives the app its own origin, so no other Pages site can read what it saves. Opening `index.html` locally stays a supported fallback (the pdf.js worker must work on `file://` or fall back to the main thread). Any CDN script added must be pinned and listed in this table.
 
 **No AI features, ever** (owner decision Q12). Do not add an Anthropic/LLM integration.
 
@@ -87,7 +87,7 @@ energiapr/
 │   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
 │   └── workflows/
 │       ├── deploy-production.yml ← Publishes the app files to production (GitHub Pages) on each merge to `master` (§2)
-│       ├── deploy-staging.yml ← Staging (§2): dev.mienergiapr.com, every open PR that changes the app and master as Live, switched from a bar (Cloudflare Pages)
+│       ├── deploy-staging.yml ← Staging (§2): dev.mienergiapr.com, every open PR (its last 5 commits) and master as Live, switched from a bar (Cloudflare Pages)
 │       └── tag-versions.yml ← Tags each version merged to `master` (CONTRIBUTING.md §7, Tags)
 ├── .claude/
 │   ├── settings.json     ← Claude Code settings: no attribution line on commits or PRs (§0)
@@ -101,6 +101,8 @@ energiapr/
 │   ├── OPEN-QUESTIONS.md ← Owner decisions (dated) + what is still open
 │   └── BILL-FORMATS.md   ← Utility profiles (v1: LUMA, formats F1/F2), public tariff rates only
 ├── fonts/                ← Self-hosted Atkinson Hyperlegible Next + Mono (woff2, OFL licence file)
+├── favicon.ico           ← Tab icon for browsers that don't take an SVG (16, 32, 48 px), the logo mark (#227)
+├── icons/                ← icon.svg (tab icon; swaps colours on dark browsers) and apple-touch-icon.png (phones' home screens)
 ├── fuel-prices/          ← Empty (`.gitkeep` only)
 ├── reference/            ← Cited reference numbers (each row has source + date)
 │   └── household-kwh.js  ← Benchmark consumption: EIA 2023–24 average per PR home, ≈460 kWh a month (JS so `file://` works)
@@ -119,9 +121,10 @@ energiapr/
 │   ├── check_history_local.js ← Node + a local pdfjs-dist: the page-4 history parser on the owner's own bills, pass/fail only (never run in CI, never on committed files)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (PDF only)
 │   ├── collect_app_files.sh ← Copies the app files for a deploy (both deploy workflows; `--release` refuses a draft version or a PR number)
-│   ├── make_staging_site.py ← Finishes the staging site: the bar (PR, Live | Previous | Current, Edit) and the commit in each copy, each PR's Live, and the start page (run by `deploy-staging.yml`)
+│   ├── staging_prs.py    ← Lists every open PR's last 5 commits for staging: which change the app, which app the others share, behind and conflicts (run by `deploy-staging.yml`)
+│   ├── make_staging_site.py ← Finishes the staging site: the bar (PR box, Commit list, Live, Edit) and the commit in each copy, each PR's Live, and the start page (run by `deploy-staging.yml`)
 │   ├── staging_edit.js   ← Staging Edit mode: edit a PR's text, leave notes, copy them as one comment (inlined by make_staging_site.py; never served by production)
-│   ├── check_staging_site.py ← Playwright: builds a throwaway staging site from the checkout; the bar, Live, the footer label and Edit mode
+│   ├── check_staging_site.py ← Playwright: builds a throwaway staging site from the checkout; the PR box, the Commit list, commits and PRs with no app change, Live, the footer label and Edit mode
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 └── js/
@@ -161,7 +164,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Arithmetic must reconcile.** Σ line items = current charges (±$0.01). A bill that does not reconcile is saved with `warnings[]` and flagged in the UI; it is never silently "fixed".
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
 - **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Erase data. The user sees it as a button labelled **Explain** (a light bulb that lights up when on); "Simple" and "Detailed" are internal names only. Jargon (kWh, rider, FCA) is defined in the **Word guide** (a row in the header's gear menu); Detailed copy may also explain it inline.
-- **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Cited reference numbers are committed to `reference/` and updated by hand.
+- **Nothing leaves the browser.** No fetch at runtime except loading the app's own files, and, only in a local checkout of a pull request's branch, its own `.git/HEAD` and branch ref for the footer's commit (`readLocalCommit()`, #225). Cited reference numbers are committed to `reference/` and updated by hand.
 - **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser.
 - **Duplicates by fingerprint** (`docs/DESIGN.md` §3.3). Same bill fingerprint and same content → skip. Same bill, different content → ask before replacing. Never put amounts in the bill fingerprint.
 - **One account per workspace** (Q7); bills with a different account key are turned away. Sample bills never mix with the user's own.
@@ -176,7 +179,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - Charts always inside `setTimeout(…, 0)` after the view renders; destroy on re-render.
 - `lsSet`/`lsGet` for persistence; never `localStorage` directly.
 - No `async/await` inside `registerView` callbacks; async work (pdf.js, IndexedDB) lives in handlers.
-- No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors: use the CSS variables listed in `docs/VISUAL-DESIGN.md` §5.1.
+- No `eval`, no `new Function`, no CSS files (CSS lives in `index.html`), no hard-coded colors: use the CSS variables listed in `docs/VISUAL-DESIGN.md` §5.1. The one exception is the icon files (`favicon.ico`, `icons/`): they can't read CSS variables, so `icons/icon.svg` writes the hex values out and names each token in a comment (without a double hyphen, which XML comments forbid).
 
 ---
 
