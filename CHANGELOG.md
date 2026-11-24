@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-11-24 · #231
 
 ### Workflow
 - **The `idea` label is listed** (`CONTRIBUTING.md` §2, Labels; #230): `idea` joins the extras, for an idea on the roadmap that isn't planned yet. GitHub created the label when #229 was filed.
