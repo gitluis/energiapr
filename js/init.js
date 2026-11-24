@@ -54,7 +54,8 @@
   // A click outside the gear menu closes it; outside the Word guide (and not on the gear menu, which opened it) closes that, without moving focus.
   document.addEventListener('click', e => {
     if (UI._menuOpen && !e.target.closest('.gear-wrap')) UI.toggleMenu(false);
-    if (UI._panelOpen && !e.target.closest('#defs-panel, .gear-wrap')) UI.togglePanel(false, false);
+    // A control the Word guide just redrew (its search's Clear search, #191) is no longer in the page: not a click outside.
+    if (UI._panelOpen && e.target.isConnected && !e.target.closest('#defs-panel, .gear-wrap')) UI.togglePanel(false, false);
   });
   // The data tag's count: a tap (or click) on the tag shows or hides it; a tap anywhere else hides it. Hover and keyboard focus show it by CSS.
   document.addEventListener('click', e => {
@@ -79,6 +80,7 @@
   });
 
   UI.render();   // shell first, then the stored bills
+  readLocalCommit(() => UI.render());   // a local checkout of a branch: its commit in the footer once read (#225)
   DB.load().then(res => {
     const stored = (res.bills || []).filter(Calc.isBill);
     State.salt = res.salt || null;
