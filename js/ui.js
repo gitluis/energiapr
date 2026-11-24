@@ -199,7 +199,7 @@ const UI = {
   },
 
   renderFooter() {
-    // Left: the version (or "Preview · PR #N") and the Latest changes link, with a dot while there is a release the person hasn't seen (#153).
+    // Left: the version (or, on a PR branch, "Staging · PR #N · abc1234" / "Local · PR #N · abc1234") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
       $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
@@ -208,14 +208,14 @@ const UI = {
     const pending = UI.changesPending();
     const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
     const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>${pending ? UI.tipCard() : ''}`;
-    UI.wireTipCard();
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
   },
 
-  /* ---------- Latest changes: the footer's dot and the one-time tip card (#153) ---------- */
-  /** What the dot and card are keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
+  /* ---------- Latest changes: the footer's dot (#153, #196) ---------- */
+  /** What the dot is keyed to: the version on master; on a pull request's branch its number, so the branch can be tried. */
   changesKey() { return appPr() ? 'pr#' + appPr() : appVersion(); },
-  /** True while there is a release the person hasn't seen, and only with bills of their own loaded (example bills are a try-out).
+  /** True while a release the person hasn't seen has something visible (a release with only behind-the-scenes work doesn't
+   *  count, #196), and only with bills of their own loaded (example bills are a try-out).
    *  Nothing seen yet: someone whose bills were already saved when the app opened is from before this feature and gets it
    *  once; someone who added their first bills this session has nothing to catch up on, and their version is saved as seen
    *  so their next visit stays quiet too (#168). Nothing is written without own bills, so Erase data leaves storage empty (CLAUDE.md §7). */
@@ -229,49 +229,14 @@ const UI = {
     // First own bills this session: this version is the one they start on, so it counts as seen (#168). Written only
     // alongside their bills, so Erase data still leaves storage empty.
     if (seen == null && !UI._lcBoot) { lsSet('changesSeen', key); return false; }
-    return seen == null || seen !== key;
+    if (seen === key) return false;
+    return typeof LatestChanges === 'undefined' || LatestChanges.visibleSince(seen);
   },
-  /** The page was read, or the card closed: nothing to point at until the next release. */
+  /** The page was read: nothing to point at until the next release with something visible. */
   changesSeen() {
     if (lsGet('changesSeen', null) === UI.changesKey()) return;
     lsSet('changesSeen', UI.changesKey());
     UI.renderFooter();
-  },
-  /** The card: title, the release's one-line summary with the icon of its main change, See the latest changes and Close. Hidden until
-   *  the footer scrolls into view (wireTipCard). Not on Latest changes itself (the page is the answer) nor on the review page (its Save bar is pinned). */
-  tipCard() {
-    if (State.view === 'changes' || State.view === 'import' || typeof LatestChanges === 'undefined' || typeof ChangesView === 'undefined') return '';
-    const entry = LatestChanges.announced();
-    if (!entry || !entry.summary) return '';
-    const kind = entry.summary.tag;
-    return `<div class="lc-tip" id="lc-tip" role="status" hidden>
-      <button type="button" class="icon-btn lc-tip-close" data-action="lc-tip-close" aria-label="${escapeAttr(t('shell.tip.close'))}">${UI.icon('close')}</button>
-      <p class="lc-tip-title">${UI.icon(ChangesView.ICON[kind])}${escapeHtml(t('shell.tip.title'))}</p>
-      <p class="lc-tip-text">${LatestChanges.html(entry.summary)}</p>
-      <a class="btn primary compact" href="#/changes">${escapeHtml(t('shell.tip.open'))}</a>
-    </div>`;
-  },
-  wireTipCard() {
-    if (UI._tipObserver) { UI._tipObserver.disconnect(); UI._tipObserver = null; }
-    const card = $('#lc-tip');
-    if (!card) return;
-    $('[data-action="lc-tip-close"]', card).addEventListener('click', () => UI.changesSeen());
-    const show = () => {
-      // Put the card so its arrow points at the middle of the link; on a narrow screen the card stays inside the
-      // footer and the arrow (--ax, index.html) moves along the card's edge instead.
-      const footer = $('#footer'), link = $('.footer-link', footer);
-      const mid = link.getBoundingClientRect().left + link.offsetWidth / 2 - footer.getBoundingClientRect().left;
-      const gutter = parseFloat(getComputedStyle(footer).paddingLeft) || 0;
-      card.hidden = false;   // before measuring: a hidden card has no width
-      const left = Math.max(gutter, Math.min(mid - 70, footer.clientWidth - card.offsetWidth - gutter));
-      card.style.left = left + 'px';
-      card.style.setProperty('--ax', Math.max(24, Math.min(mid - left, card.offsetWidth - 24)) + 'px');
-    };
-    if (typeof IntersectionObserver !== 'function') { show(); return; }
-    UI._tipObserver = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) { show(); UI._tipObserver.disconnect(); UI._tipObserver = null; }
-    }, { threshold: 0.5 });
-    UI._tipObserver.observe($('#footer'));
   },
 
   /* ---------- Empty state ---------- */
@@ -682,12 +647,26 @@ const UI = {
       bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
       back: '<path d="M15 6l-6 6 6 6"/>',
-      // Latest changes tags (#153): star = New, up arrow = Improved, check = Fixed, minus = Removed
-      star: '<path d="M12 3.5l2.1 5.4 5.6.6-4.2 3.8 1.3 5.6L12 16l-4.8 2.9 1.3-5.6-4.2-3.8 5.6-.6z"/>',
+      clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',   // Latest changes: Last update (#202)
+      // Latest changes tags (#153, #198, #214): sparkles = New, up arrow = Improved, wrench = Fixed, trash can = Removed.
+      // Each shape is centred on the 24-unit box, so it sits in the middle of its tag beside the label.
+      // sparkles: the "sparkles" icon from Tabler Icons (https://tabler.io/icons), MIT License, Copyright (c) 2020-2024
+      // Paweł Kuna. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+      // associated documentation files (the "Software"), to deal in the Software without restriction, including without
+      // limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+      // Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+      // The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+      // the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+      // LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+      // SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+      // CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+      // IN THE SOFTWARE. Shifted half a unit right so the three sparks sit in the middle of the box.
+      sparkles: '<path transform="translate(.5 0)" d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
       down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
-      check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
       minus: '<path d="M6 12h12"/>',
+      wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
       lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;

@@ -28,14 +28,36 @@ registerView('import', {
 });
 
 const ImportView = {
-  drafts: [],   // { key, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' | 'notPdf' }
+  drafts: [],   // { key, repeatKey, file, pages, bill, warnings: ['parse:…'], failed: null | 'noText' | 'notBill' | 'error' | 'notPdf' }
   _seq: 0,
   _saving: false,   // a Save is running: a second click would queue the same bills again (UI.addBills)
 
-  /** Adds parsed results (from UI.importFiles) and shows the page. */
+  /**
+   * Adds parsed results (from UI.importFiles) and shows the page. A bill already on the page, or picked twice
+   * in one go, is dropped and the toast says so (#166): one card per bill, so the title and Add count it once.
+   */
   add(list) {
-    list.forEach(r => ImportView.drafts.push(Object.assign({ key: 'd' + (++ImportView._seq) }, r)));
+    const seen = new Set(ImportView.drafts.map(d => d.repeatKey).filter(Boolean));
+    let added = 0, repeats = 0;
+    list.forEach(r => {
+      const k = ImportView.repeatKey(r);
+      if (k && seen.has(k)) { repeats++; return; }
+      if (k) seen.add(k);
+      added++;
+      ImportView.drafts.push(Object.assign({ key: 'd' + (++ImportView._seq), repeatKey: k }, r));
+    });
     if (State.view === 'import') UI.renderView(); else UI.go('import');
+    if (repeats) UI.toast(t(added ? 'import.toast.repeats' : 'import.toast.allRepeats', { n: repeats }), 'info', 7000);
+  },
+
+  /**
+   * Which bill a draft is, as read from its PDF: period, account and content (DESIGN.md §3.3). Worked out once,
+   * when the PDF is added, so a figure fixed on the card still matches the same PDF picked again. In memory only.
+   */
+  repeatKey(r) {
+    const b = r.bill;
+    if (r.failed || !b || !b.period || !b.period.start || !b.period.end) return null;
+    return [b.period.start, b.period.end, (b.account && b.account.number) || '-', Fingerprint.content(b)].join('|');
   },
 
   empty() {
