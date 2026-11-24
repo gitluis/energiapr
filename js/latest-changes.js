@@ -18,6 +18,13 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.15.0', date: '2026-11-24',
+      lines: [
+        { tag: 'new', en: 'On **Home**, under **Show all bills**, an **Edit** button next to each of your bills lets you fix a figure on that bill, and go back to what the bill says whenever you want.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un botón **Editar** al lado de cada una de tus facturas te deja corregir una cifra de esa factura, y volver a lo que dice la factura cuando quieras.' },
+        { tag: 'improved', en: 'To delete one bill, open it with **Edit** and choose **Delete this bill** at the bottom. The trash can is no longer in the table.', es: 'Para borrar una factura, ábrela con **Editar** y escoge **Borrar esta factura** al final. El zafacón ya no está en la tabla.' }
+      ]
+    },
+    {
       version: '0.14.0', date: '2026-11-24',
       lines: [
         { tag: 'new', en: 'On **Home**, under **Show all bills**, a trash can next to each of your bills deletes that one bill, after asking.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un zafacón al lado de cada una de tus facturas borra solo esa factura, después de preguntarte.' }

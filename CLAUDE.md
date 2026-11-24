@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.14.0 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and one bill can be deleted from Home's bills table.
+**Current version:** v0.15.0 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table.
 
 ---
 
@@ -142,6 +142,7 @@ energiapr/
     ├── views-readings.js
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
+    ├── views-edit.js     ← Edit a saved bill (#/edit?bill=<id>, not a tab; reuses the review card)
     ├── latest-changes.js ← What changed in each version, EN/ES, for the Latest changes page (grouped by date, Puerto Rico time) and the footer's dot (every app PR adds its entry; CONTRIBUTING.md §7)
     ├── views-changes.js  ← Latest changes (#/changes, from the footer, not a tab)
     └── init.js           ← Boot IIFE
@@ -155,7 +156,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 4. Core rules
 
-- **The bill model** in `docs/DESIGN.md §4` is the single source of truth. Parsed bills are immutable; user corrections go in `State.billOverrides[billId]`.
+- **The bill model** in `docs/DESIGN.md §4` is the single source of truth. Parsed bills are immutable; user corrections go in `State.billOverrides[billId]` (only the changed fields, stored apart; pages read bills through `Calc.editedBills`, DESIGN.md §4).
 - **Derived numbers are never stored** — all-in $/kWh, tier splits, trends are computed by `calc.js` from the model on every render.
 - **Rates come from the bill**, never from constants in code. The 425-kWh tier boundary, every clause rate, and every clause label are read from the PDF. Unknown `Cláusula …` lines are kept as `code: 'OTHER'`, never dropped. A label may appear twice with different rates (a future prorated period). The bill **format follows the issue date**: the Jul 2026 switchover billed the whole period at new rates.
 - **Rates change over time** (Jul 2026: F1 → F2, see `docs/BILL-FORMATS.md`). Group bills into **rate periods** by identical customer charge + base rates; compute rate-dependent averages per period; mark period boundaries on every time chart.
@@ -185,7 +186,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | changes` (the last three are not tabs; a view registered with `explain: false` hides the header's Explain button on that page). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | changes | edit` (the last four are not tabs; a view registered with `explain: false` hides the header's Explain button on that page). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`, `consumers`.
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`). They stay specific enough not to collide with other apps should the app ever share an origin (GitHub Pages serves every `gitluis.github.io` project from one origin; the app's own domain avoids that, §2).
