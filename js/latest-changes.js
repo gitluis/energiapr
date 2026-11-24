@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'improved', en: 'In **Settings**, **Erase data** now looks like the other buttons until you point at it, and its warning is clearer: **Cancel** comes first, then a red **Yes, erase data**.', es: 'En **Configuración**, **Borrar datos** ahora se ve como los otros botones hasta que pasas el cursor por encima, y su aviso es más claro: primero **Cancelar**, y luego un **Sí, borrar datos** en rojo.' }
+      ]
+    },
+    {
       version: '0.14.0', date: '2026-11-24',
       lines: [
         { tag: 'new', en: 'On **Home**, under **Show all bills**, a trash can next to each of your bills deletes that one bill, after asking.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un zafacón al lado de cada una de tus facturas borra solo esa factura, después de preguntarte.' }

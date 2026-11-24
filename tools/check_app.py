@@ -735,18 +735,33 @@ def check_clear_everything(browser, args, base, fails):
         page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
         # The button and its confirm say Erase data / Borrar datos (#148).
         page.goto(f"{base}#/settings")
-        for lang, want in (("en", "Erase data"), ("es", "Borrar datos")):
+        for lang, want, yes in (("en", "Erase data", "Yes, erase data"), ("es", "Borrar datos", "Sí, borrar datos")):
             page.evaluate(f"setLang('{lang}')")
+            page.mouse.move(0, 0)
+            # At rest it looks like the card's other buttons (#235): ink text, the --control border, a trash can.
+            rest = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const r = [cs.color === c('--ink'), cs.borderTopColor === c('--control'), !!b.querySelector('svg.ico')]; probe.remove(); return r; }""")
+            if rest != [True, True, True]:
+                fails.append(f"{tag} {lang}: at rest Erase data isn't ink text, a --control border and a trash can ({rest})")
+            # Soft red only on hover: --danger-bg background, --danger-line border, text still ink.
+            page.hover("[data-action=clear]")
+            hot = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const bg = v => { probe.style.backgroundColor = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
+                const r = [cs.backgroundColor === bg('--danger-bg'), cs.borderTopColor === c('--danger-line'), cs.color === c('--ink')]; probe.remove(); return r; }""")
+            if hot != [True, True, True]:
+                fails.append(f"{tag} {lang}: on hover Erase data isn't --danger-bg with a --danger-line border and ink text ({hot})")
             page.click("[data-action=clear]", timeout=5000)
             got = page.evaluate("[$('[data-action=clear]').textContent.trim(), $('[data-action=clear-yes]').textContent.trim()]")
-            if got != [want, want]:
-                fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {want!r}")
-            # Soft red, not the amber of warnings: text --danger-ink, border --danger-line.
-            red = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
-                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-                const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-line')]; probe.remove(); return r; }""")
-            if red != [True, True]:
-                fails.append(f"{tag} {lang}: the Erase data button isn't --danger-ink text with a --danger-line border ({red})")
+            if got != [want, yes]:
+                fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {[want, yes]!r}")
+            # The note (#235): Cancel first and focused, then a red Yes (.btn.destructive), the round "!" icon, a --danger-line border.
+            note = page.evaluate("""() => { const n = $('.confirm.erase'), bs = n ? [...n.querySelectorAll('.btn-row .btn')].map(b => b.dataset.action) : [];
+                return [!!n, bs.join(','), document.activeElement && document.activeElement.dataset.action,
+                        !!(n && n.querySelector('[data-action=clear-yes]').classList.contains('destructive')), !!(n && n.querySelector('.ico .disc'))]; }""")
+            if note != [True, "clear-no,clear-yes", "clear-no", True, True]:
+                fails.append(f"{tag} {lang}: the Erase data note isn't Cancel (focused) then a red Yes with the round icon ({note})")
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)

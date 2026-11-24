@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.14.0" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -478,12 +478,26 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .set-card:not(.stack) > div:first-child { flex: 1 1 320px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
-.btn.danger-outline { color: var(--danger-ink); border-color: var(--danger-line); }
-.btn.danger-outline:hover { background: var(--danger-bg); color: var(--danger-ink); }
-.btn.danger { background: var(--warn-ink); border-color: var(--warn-ink); color: var(--on-dark); }
-.btn.danger:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+/* Erase data (#235): looks like the card's other buttons, with a thin trash can; soft red only on hover or keyboard focus */
+.btn.erase .ico { width: 18px; height: 18px; stroke-width: 1.6; }
+.btn.erase:hover, .btn.erase:focus-visible { background: var(--danger-bg); border-color: var(--danger-line); color: var(--ink); }
 .confirm { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--warn-bg); color: var(--warn-ink); }
 .confirm p { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+/* Its note (#235): white, soft red border, a round red "!"; the message on one line with small Cancel and Yes pills beside it
+   (they drop below when the line is too long), stacked with full-size buttons on a phone. Yes is .btn.destructive. */
+.confirm.erase { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--bg); border: 2px solid var(--danger-line); color: var(--ink); }
+.confirm.erase p { flex: 1 1 auto; align-items: center; gap: 12px; }
+.confirm.erase p .ico { width: 26px; height: 26px; }
+.confirm.erase .ico .disc { fill: var(--danger-ink); stroke: none; }
+.confirm.erase .ico .mark { stroke: var(--on-dark); stroke-width: 2.4; }
+.confirm.erase .btn-row { flex: none; }
+.confirm.erase .btn { min-height: 34px; padding: 0 16px; font-size: 14px; }
+@media (max-width: 640px) {
+  .confirm.erase { flex-direction: column; align-items: stretch; }
+  .confirm.erase p { align-items: flex-start; }
+  .confirm.erase .btn-row { flex-direction: column; }
+  .confirm.erase .btn { min-height: 44px; font-size: 15px; }
+}
 /* [/view-css:settings] */
 
 /* [view-css:changes] */

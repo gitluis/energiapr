@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Settings
+- **Erase data, calmer until you need it** (`js/views-settings.js`, Settings CSS slot in `index.html`; #235): the button looks like the card's other buttons (ink text, the usual grey border) with a thin trash can before its label, and turns soft red (`--danger-bg` background, `--danger-line` border, ink text) only on hover or keyboard focus. It was red at rest, louder than Add bills.
+- **Its note** (#235): a white box with a soft red border (`--danger-line`) and a round red "!" instead of the amber warning. It reads "All data saved in this browser will be removed. This can't be undone." / "Se borrarán todos los datos guardados en este navegador. Esto no se puede deshacer." (`js/i18n/settings.js`). **Cancel** comes first and takes the focus, then a red **Yes, erase data** / **Sí, borrar datos** (`.btn.destructive`, as in a delete's question), as small pills on one row with the message on desktop; they drop below when the line is too long, and stack full size under the message on a phone (640 px and narrower). The waiting note ("Close your other EnergíaPR tabs…") keeps its amber look.
+
+### Technical
+- `js/ui.js`: a new `alert` icon, a round "!" whose disc is filled in CSS. The old `.btn.danger-outline` and `.btn.danger` classes are gone (Erase data and its Yes were their only users); the button is `.btn.erase`.
+- `tools/check_app.py`: the Erase data check now tests the button at rest and on hover, the new Yes label in both languages, and the note's order, focus, red Yes and icon.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 (the danger tokens' uses) and `docs/DESIGN.md` §5.4 (the note).
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+---
+
 ## [0.14.0] — 2026-11-24
 
 ### Home
