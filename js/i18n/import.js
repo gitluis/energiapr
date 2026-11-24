@@ -89,7 +89,11 @@ I18N.add({
     'import.toast.libFailed': "Couldn't load the PDF reader (it comes from a content network). Check your connection and try again.",
     'import.toast.noFiles': 'No file was chosen.',
     'import.toast.notPdf.one': "“{file}” isn't a PDF. Only bills in PDF format can be added.",
-    'import.toast.notPdf.other': "None of these {n} files is a PDF. Only bills in PDF format can be added."
+    'import.toast.notPdf.other': "None of these {n} files is a PDF. Only bills in PDF format can be added.",
+    'import.toast.repeats.one': 'This bill is already on this page.',
+    'import.toast.repeats.other': 'These bills are already on this page.',
+    'import.toast.allRepeats.one': 'You are already reviewing this bill.',
+    'import.toast.allRepeats.other': 'You are already reviewing these bills.'
   },
 
   es: {
@@ -181,6 +185,10 @@ I18N.add({
     'import.toast.libFailed': 'No se pudo cargar el lector de PDF (viene de una red de contenido). Revisa tu conexión e inténtalo de nuevo.',
     'import.toast.noFiles': 'No se escogió ningún archivo.',
     'import.toast.notPdf.one': '«{file}» no es un PDF. Solo se pueden añadir facturas en PDF.',
-    'import.toast.notPdf.other': 'Ninguno de estos {n} archivos es un PDF. Solo se pueden añadir facturas en PDF.'
+    'import.toast.notPdf.other': 'Ninguno de estos {n} archivos es un PDF. Solo se pueden añadir facturas en PDF.',
+    'import.toast.repeats.one': 'Esta factura ya está en esta página.',
+    'import.toast.repeats.other': 'Estas facturas ya están en esta página.',
+    'import.toast.allRepeats.one': 'Ya estás revisando esta factura.',
+    'import.toast.allRepeats.other': 'Ya estás revisando estas facturas.'
   }
 });
