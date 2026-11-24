@@ -93,12 +93,13 @@ const ConsumptionView = {
   /* ---------- 2. Stat tiles ---------- */
   tiles(A, d) {
     const k = d.kpis;
+    const perDay = t(isDetailed() ? 'unit.kwhDay' : 'unit.kwhDayShort');   // short next to a number with Explain off (#208)
     const tiles = [
       UI.statTile(t('cons.tile.avgMonth'), Fmt.num(k.avgMonth), t('unit.kwh')),
-      UI.statTile(t('cons.tile.avgDay'), Fmt.num(k.avgDay, 1), t('unit.kwhDay'))
+      UI.statTile(t('cons.tile.avgDay'), Fmt.num(k.avgDay, 1), perDay)
     ];
-    if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), t('unit.kwhDay')));
-    if (k.lowest) tiles.push(UI.statTile(t('cons.tile.lowest', { month: Fmt.monthYear(k.lowest.ym) }), Fmt.num(k.lowest.kwhDay, 1), t('unit.kwhDay')));
+    if (k.highest) tiles.push(UI.statTile(t('cons.tile.highest', { month: Fmt.monthYear(k.highest.ym) }), Fmt.num(k.highest.kwhDay, 1), perDay));
+    if (k.lowest) tiles.push(UI.statTile(t('cons.tile.lowest', { month: Fmt.monthYear(k.lowest.ym) }), Fmt.num(k.lowest.kwhDay, 1), perDay));
     if (isDetailed() && d.trend) {
       const ch = ConsumptionView.startToEnd(d.trend);
       tiles.push(UI.statTile(t('cons.tile.trend', { n: d.trend.n }), t('cons.trend.' + d.trend.dir), '',

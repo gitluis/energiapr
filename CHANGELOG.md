@@ -21,6 +21,247 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **Checks**: `tools/check_app.py` (`check_add_bills_text`, desktop and phone): the welcome card's heading and its one line, in both languages; the heading on one line on a desktop and inside the screen on a phone; and Settings' line by language, Explain on or off, and nothing saved, example bills or your own.
 
+---
+
+## [0.13.5] — 2026-11-24
+
+### Shell
+- **The logo in the browser tab, bookmarks and phones' home screens** (`icons/icon.svg`, `favicon.ico`, `icons/apple-touch-icon.png`, three `<link>` tags in `index.html`; #227): the site had no icon, so browsers showed a blank one. The tab icon is the header's plain logo mark (never the Christmas one); the SVG swaps face and needle on a dark browser (white face, ink needle, the same sun arc) so it stays visible on dark tabs, and a thin ring in the face's opposite colour goes round it, so the circle also reads on a dark private window while the browser's theme is light (the icon follows the theme, not the window). `favicon.ico` (16, 32, 48 px) is for browsers that don't take an SVG and for anything that asks for `/favicon.ico`; the 180 px home-screen icon is the mark on a white tile. Relative paths, so `file://` and staging work too.
+
+### Technical
+- **Deploys and tags** (`tools/collect_app_files.sh`, `APP_FILES` in `.github/workflows/deploy-staging.yml`, `APP_FILES` and `APP_FOLDERS` in `tools/tag_versions.py`): `favicon.ico` and `icons/` are app files, published with the app.
+- **Checks** (`tools/check_app.py`): the page links the SVG, the .ico and the home-screen icon in that order and each loads; the .ico holds 16, 32 and 48 px; the PNG is 180 px square; the SVG draws an ink face, white needle and white ring in a light browser and the reverse in a dark one, drawn on a grey page so the ring shows; the new files' names pass the ad-block name check.
+
+### Docs
+- `CONTRIBUTING.md` §7 (App files, and the lists to keep in step), `README.md` (Hosting), `CLAUDE.md` §3 (tree) and §5 (the icon files are the one place colours are written out), `docs/VISUAL-DESIGN.md` (Logo: tab and home-screen icon).
+
+---
+
+## 2026-11-24 · #231
+
+### Workflow
+- **The `idea` label is listed** (`CONTRIBUTING.md` §2, Labels; #230): `idea` joins the extras, for an idea on the roadmap that isn't planned yet. GitHub created the label when #229 was filed.
+
+---
+
+## 2026-11-24 · #212
+
+### Workflow
+- **`/review-qa` checks the PR's staging copy** (`.claude/skills/review-qa/SKILL.md`, step 4, **Staging copy**; #211): for a PR that changes the app, it opens `dev.mienergiapr.com/pr-<N>/<commit>/` for the PR's latest commit with the Cloudflare Access token the session's environment sends, and checks that it loads with no console errors from dev.mienergiapr.com itself (errors from other hosts are listed, not counted) and that the footer reads "Staging · PR #N · <commit>" for this PR and commit. One row of the QA table: pass, fail, or skipped with the reason (no app change, staging off, no token in the session, a deploy failure outside the PR).
+
+---
+
+## [0.13.4] — 2026-11-24
+
+### Changed
+- **Shorter footer on test copies** (`js/i18n/core.js`, `js/core.js` `appLabel()`; #225): **Staging · PR #N · abc1234** on staging, **Staging · Live · abc1234** on Live, and **Local · PR #N · abc1234** in a local checkout, whose commit is read once at boot from its own `.git` (`readLocalCommit()`, the only request for a file outside the app, and only on a local checkout of a branch; **Local · PR #N** when it can't be read, as on `file://`). Production still shows **EnergíaPR vX.Y.Z**.
+- **Staging bar: a PR box you can type in, and a Commit list of the last 5** (`tools/make_staging_site.py`, `tools/staging_prs.py`, `.github/workflows/deploy-staging.yml`; #225), as designed on the staging design canvas (V5):
+  - **No Staging badge:** the work-zone stripe marks staging.
+  - **PR box:** lists every open pull request, lowest number first, with a Ready (green), Draft (grey) or No app change (greyed, dashed) pill and the one you're on ticked. A number matches the start of PR numbers, a word matches titles (capitals and accents ignored); ↑ ↓, Enter and Esc work. On a phone the closed box shows the number only. Start page cards use the same pills.
+  - **Every open pull request is listed,** including those with no app change: their commits show `master` as Live has it, with a note saying so, and no Edit.
+  - **Commit list** replaces Previous | Current: the pull request's last 5 commits, newest first, greyed when they change no app files ("Set PR number" commits included). A greyed commit holds the app it shares with the newest older commit that changes it, a blue note says so, and its footer names it, so `/review-qa` finds the pull request's latest commit (#211). The latest commit is marked Latest, plus "behind · N" or "conflicts" when it isn't up to date with `master`. A pull request still opens at its newest commit that changes the app.
+  - **Live** is the last row of the Commit list, under a line: master's commit, "master" and a green Live pill. Picked, the Commit picker shows them and the PR box shows its placeholder; Edit is greyed out on Live. The list's top line reads "Last 5 commits + live (master)", and there's no line at its bottom.
+  - **Edit:** a simpler, thinner pencil, amber while Edit is on.
+  - A picked PR and a picked commit get a blue border; every switch keeps the page you're on.
+- **Deploys:** every push to a pull request now rebuilds staging (each one adds a commit to its list), not only pushes that change app files. Each commit that changes the app is built once, and a commit with no app change gets a copy of the build it shares.
+
+### Technical
+- **`tools/staging_prs.py`** (new) lists the pull requests, their last 5 commits, which change the app, the app the others share, behind (GitHub's compare) and conflicts (GitHub's mergeable flag). `make_staging_site.py` takes `--builds` (one folder per commit that changes the app).
+- **Bridge:** until this merges, this pull request's own staging runs take the tools from its branch, since `master` doesn't have `tools/staging_prs.py` yet.
+- **Checks** (`tools/check_staging_site.py`): the start page's cards and pills; the PR box (every PR on focus, a number, a title word, no match, Esc, Enter keeping the page); the Commit list (greyed rows, Latest and behind or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest commit that changes the app; a commit and a pull request with no app change (footer, note, no Edit on the latter); Live (picked from the Commit list, master in the picker, the PR box empty, Edit greyed out, its footer); the bar's order on desktop and its two rows at 390 and 360 px.
+
+### Docs
+- `README.md` (Hosting, Staging) and `CLAUDE.md` §2 and §3.
+
+---
+
+## 2026-11-23 · #217
+
+### Fixed
+- **Staging Edit mode: Clear puts the original text back** (`tools/staging_edit.js`; #215): Clear emptied the list and removed the highlights but left the edited wording on the page until a reload. Each edited text now keeps its markup from before its first edit, and Clear restores it.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): after a reload, a text is edited and Clear must bring back its original wording.
+
+---
+
+## [0.13.3] — 2026-11-23
+
+### Latest changes
+- **The version on the right, a Live tag, tags of one width** (`js/views-changes.js` `release()` and `live()`, `index.html` changes slot, #214): each version's number is now a grey pill (`vX.Y.Z`) on the right, as tall as the tags and in their type, instead of a left column. On a computer it sits level with the first tag and every line wraps before it; on a phone it sits on the first tag's row and each line's text runs full width under its tag (a version with only a behind-the-scenes line gives it its own row; the "Preview of PR #N" card keeps its own layout there). The version in use shows a green dot and **Live** / **En vivo** before its pill, with no tooltip (screen readers hear "Current version (live)"); the dot's tap and Esc handling left `js/init.js`. Every tag is one width (112 px, the widest in either language), so the text after each starts in the same place.
+- **Sparkles for New** (`js/ui.js` `sparkles`, from Tabler Icons, MIT, notice beside it): in the New tags and on the New scorecard, instead of the star, which read as "favourite".
+- **Behind-the-scenes lines end "Nothing changes for you." / "No cambia nada para ti."** (`js/i18n/changes.js` `lc.quiet`, `js/latest-changes.js`), in the general line and every version's own, instead of "Nothing changes on screen." / "No cambia nada en pantalla."; `CONTRIBUTING.md` §7 now gives the new ending.
+- **Checks** (`tools/check_app.py`): the pill reads `vX.Y.Z`; Live is on the version in use alone, reads Live / En vivo, has no tooltip and isn't focusable; pill, Live and tags share one height and text size; tags share one width with their labels fitting; desktop: the version on the right level with the first tag, lines wrapping before it, text starting in one place; phones at 390 and 360 px: the version on the first tag's row, text full width, a behind-the-scenes line under the version's row; every behind-the-scenes line's ending; the sparkles icon. Replace the dot's tooltip checks.
+
+### Docs
+- `docs/DESIGN.md` §5.5 and `docs/VISUAL-DESIGN.md` (Latest changes tag, day, scorecards; **Version pill** and **Live tag** replace **Current-version dot**).
+
+---
+
+## 2026-11-23 · #220
+
+### Fixed
+- **Staging deploys are no longer cancelled by runs that deploy nothing** (`.github/workflows/deploy-staging.yml`; #219): `concurrency` moved from the whole workflow to the deploy job. A new `changed` job decides whether the event changes the site (`DEPLOY_STAGING`, a title edit, a push that changes app files), and only when it does does the `staging` job run and take the `staging` slot, where a newer deploy still replaces an older one. Before, a description edit or a push with no app change cancelled a deploy in progress and then deployed nothing.
+
+---
+
+## [0.13.2] — 2026-11-23
+
+### Footer
+- **Staging's copy of the live app says so** (`js/core.js` `appLive()` and `appLabel()`, `js/i18n/core.js` `shell.live`, #183): a copy marked `data-live` with its commit (only the staging deploy writes it, for a pull request's **Live**) reads "Staging · Showing Live · commit abc1234" in the footer and Settings → About, in both languages, as staging labels do. Production, a local checkout and a pull request's own copies are unchanged. Latest changes: one behind-the-scenes line.
+
+### Technical
+- **Staging at dev.mienergiapr.com** (`.github/workflows/deploy-staging.yml`, `tools/make_staging_site.py`, #183): every open pull request that changes the app, its last 2 commits that changed the app (Current, the latest, and Previous) each in its own folder (`/pr-<N>/<commit>/`), and a copy of `master` as production has it (**Live**, `/pr-<N>/live/`, one per pull request so its bar knows where you came from), on a Cloudflare Pages project behind its own Cloudflare Access sign-in. The start page asks you to choose: a light grey bar across the top (a work-zone stripe along its bottom edge, a blue-outline **Staging** badge) with a **PR** dropdown, and a card per pull request. Choosing reloads the whole page at that pull request's current commit; **Live | Previous | Current** buttons switch it, oldest first, on the same page of the app (a pull request with one commit has Live | Current). The one shown is filled (green, amber, blue); each button's tooltip says what it is and names its commit. On a phone: the badge, the PR dropdown (numbers only, the title in its tooltip) and Edit on one row, the three buttons on the next, 44 px tall. The commit is written into each copy (`data-commit`, plus `data-pr` on a commit from before the PR number was set; on Live, `data-live`) for the footer. Bar and commit are added at deploy time, never committed. The whole site is rebuilt on each push that changes app files and when the list of pull requests changes; a merge closes its pull request, so Live follows `master` without a deploy of its own. Every response sends `X-Robots-Tag: noindex, nofollow`; runs only while the repository variable `DEPLOY_STAGING` is `true`; the action that uploads is pinned to a commit, like the others.
+- **Edit mode on staging** (`tools/staging_edit.js`, inlined by `tools/make_staging_site.py`, #183): an **Edit** button at the right of each pull request's bar (black while on; not on Live). Click text to change it in place (Enter or **Keep** keeps it, Esc or **Undo** undoes it; both sit under the text with **Add a note**), Alt-click or press and hold to leave a note; links and buttons don't act while it's on. A second row in the bar counts the changes ("No changes yet" greys out **Copy changes** and **Clear**) next to three short steps. **Copy changes** gives one Markdown comment for the pull request: each text edit matched to its English or Spanish entry in `js/i18n/` (values such as `{month}` and `**bold**` come back as written in the entry; text with no entry is listed apart), and the notes, each with its page and language, ending with a check that no English edit was meant for the Spanish text or the other way round. Kept in the tab's sessionStorage until **Clear**, never in the app's saved data; staging only, so production never has it. Layout and chart settings follow in #210.
+- **Checks** (`tools/check_staging_site.py`): builds a throwaway staging site from the checkout, with Live, and checks, in a headless browser, the start page, the bar (Live | Previous | Current, the page kept, a pull request with one commit, no Production link, one row on desktop, two on a phone at 390 and 360 px, the PR dropdown's numbers), Live (no Edit, its footer, no PR number), the footer label, Edit mode in English and Spanish (an entry, an entry with values and bold, text with no entry, Esc, Undo, a note, links not acting, the count, the comment and its closing check, a reload, Clear, nothing in localStorage) and that a production copy has none of it. `tools/check_app.py`: the footer and About with `data-live`.
+- **Production gets production names** (#183): `.github/workflows/deploy-pages.yml` → `deploy-production.yml` (shown as **Deploy to Production**), its switch `DEPLOY_PAGES` → `DEPLOY_PRODUCTION`, its concurrency group `pages` → `production`, and its GitHub environment `github-pages` → `production`, protected to `master` by hand in Settings (GitHub only does that by itself for `github-pages`). What it publishes and when are unchanged.
+- **One list of app files** (`tools/collect_app_files.sh`, #183): the copy steps and the guard against a draft version or a leftover pull request number moved out of the production workflow into a script both deploys use, so the two sites can never publish different files. Checked to copy the same files as before, and to refuse `X.Y.Z` and a `data-pr` number.
+
+### Docs
+- `README.md` (Hosting: production's new names, a **Staging** section and its one-time setup, including Claude's one service token for staging and, while it's gated, production), `CLAUDE.md` §2 and §3, `CONTRIBUTING.md` §7 (App files), `docs/DESIGN.md` (Hosting), `docs/VISUAL-DESIGN.md` (Footer), `docs/OPEN-QUESTIONS.md` (Q9).
+
+---
+
+## [0.13.1] — 2026-11-23
+
+### Review page
+- **The same PDF picked again is no longer listed twice** (`js/views-import.js`, `ImportView.add` and new `ImportView.repeatKey`, `js/i18n/import.js`; #166): a PDF whose bill is already on the review page (same period, account number as read and content fingerprint, worked out from the figures as read so a fix on the card still matches), or picked twice in one go, is dropped as it is added. Each bill keeps one card, so the title and **Add N bills** count it once, and a fix made on the card stays. A toast says so: "This bill is already on this page." / "Esta factura ya está en esta página." next to new bills, "You are already reviewing this bill." / "Ya estás revisando esta factura." when every PDF was a repeat. Nothing is saved: the key lives only in memory with the card.
+
+### Docs
+- `docs/DESIGN.md` §3.3 (repeats on the review page).
+
+### Technical
+- **Checks** (`tools/check_app.py`, desktop and phone): the same PDF again alone, twice in one pick, under another file name, after a fix on its card (the fix stays) and in Spanish gives one card, a title and button counting 1 and the toast; a new PDF next to a repeat gives two cards and "This bill is already on this page."
+
+---
+
+## [0.13.0] — 2026-11-22
+
+### Latest changes
+- **Scorecards above the title** (`js/views-changes.js`, `js/latest-changes.js`, `js/i18n/changes.js`, `index.html`; #202): four cards between **Back** and the title. **Last update** shows the newest released version, with "Today", "Yesterday" or "N days ago" under it (Spanish "Hoy", "Ayer", "Hace N días"), from its date against today in Puerto Rico (`LatestChanges.todayPR`), and no date (the list has it). **New**, **Improved** and **Fixes** ("Nuevo", "Mejorado", "Arreglos", with the tags' own icons) count the New, Improved and Fixed lines in the versions the list shows, so every number can be found by scrolling, with "in the last N days" under each ("en los últimos N días"; "in the last day" for one), N being the dates the list shows (`LatestChanges.stats`, over `LatestChanges.shown` and `days`); Removed lines, behind-the-scenes notes and a branch's preview don't count, and a zero shows 0. Desktop: one row of four; phones: one card with a row per scorecard, label on the left and value on the right, so the list comes up the screen. Counted from the app's own entries only: nothing is fetched. A new `clock` icon (`js/ui.js`); the other three use the New, Improved and Fixed tags' icons. Designed on the **EnergíaPR: Latest changes scorecards** canvas.
+- **The version count sits beside the title** (`js/views-changes.js`, `index.html`; #202): "Showing the last N versions." under the title is gone; the title reads **Latest changes** with "N versions" / "N versiones" beside it in muted text, the same words and look as each day's count. `lc.note` and `lc.note.one` are removed.
+- **Spacing** (`index.html`; #202): 34 px between the cards and the title (28 px on phones); the line over each day is 1.5 px (was 2 px), still darker than the 1 px lines between versions.
+- **The version in use is a green dot** (`js/views-changes.js`, `js/init.js`, `index.html`; #202): the "Current version" pill becomes a small grey circle with a green dot right after the version number. "Current version (live)" / "Versión actual (en vivo)" shows in a tooltip on hover, tap or keyboard focus, and Esc hides it until it's left, the same as the header's data tag (`js/init.js` handles both); screen readers get it from sr-only text. `lc.current` is replaced by `lc.currentTip`.
+
+### Docs
+- `docs/DESIGN.md` §5.5 and `docs/VISUAL-DESIGN.md` (Latest changes scorecards, current-version dot).
+
+### Technical
+- `tools/check_app.py` (`check_scorecards`): the cards' order and wording in both languages at desktop and phone width; their counts against the entries; Last update on fixed clocks (today, yesterday, N days, and the Puerto Rico date near midnight UTC); a zero; the phone layout; and the current-version dot (on the version in use only, its tooltip by hover, tap, focus and Esc, its sr-only name).
+
+---
+
+## [0.12.6] — 2026-11-22
+
+### Phones
+- **Tiles are one card with a row each** (#208; `index.html`): under 520 px, a page's tiles (Consumption, Readings) lose their own borders and gaps and sit in one bordered card, a thin line between rows, the label on the left and the figure on the right at 20 px; a tile's extra line (Readings' "Send a reading before…", Consumption's Trend) runs full width under its row. With the example bills, everything below moves up about 220 px. Desktop and tablet unchanged.
+- **Home's flags are one block, Total due is shorter, the bill card has two columns** (#208; Home's CSS slot and the shared flag CSS): the flags keep their tone and icon, one row each; Total due puts its amount and its line on one row under the date (the line drops under the amount when it doesn't fit); "kWh a day" and "¢ per kWh" sit side by side, each figure over its label. Home moves up 65–120 px. The import page's per-bill warnings are a flags block too, so they join the same way; a flag outside a block (Readings' "no cases" note, the import page's privacy note, the "didn't load" alert) keeps its rounded corners.
+- **"kWh/day" next to a number with Explain off** (#208; `unit.kwhDayShort` in `js/i18n/core.js`, `js/views-consumption.js`, `js/views-home.js`): "kWh/día" in Spanish. With Explain on, the tiles keep "kWh a day"; chart titles, legends, tooltips and tables keep the full words either way. The Word guide's entry reads "kWh a day (kWh/day)" / "kWh al día (kWh/día)", so the short form can be looked up.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §6 (stat tile, flag, total-due card), §8.1 (hero) and §9 (phones, units).
+
+### Technical
+- `tools/check_app.py`: `check_phone_compact` at 390, 360 and 1280 px, both languages, Explain off and on, on Home, Consumption and Readings: tiles one card with each label and figure on one line, flags one block, Total due's amount under its date, the bill card in two columns, "kWh/day" only with Explain off, desktop tiles in a row and flags apart, no sideways scroll.
+
+---
+
+## [0.12.5] — 2026-11-22
+
+### Latest changes
+- **v0.9.0's Removed line names the Export button** (`js/latest-changes.js`; #198): it read "Saving your bills to a file and opening that file again." / "Guardar tus facturas en un archivo y volver a abrirlo.", which sounds as if the app kept people's bills somewhere. It never did: the app never keeps or uploads a bill PDF, and the numbers read from a bill stay only in that person's browser. The line meant the **Export (.json)** button in Settings (removed in #63 / #65), which downloaded those numbers to the person's own device. It now reads "The **Export** button in Settings. Add your bill(s) again as PDF." / "El botón **Exportar** en Configuración. Vuelve a añadir tu(s) factura(s) en PDF." v0.9.0's summary line is unchanged. The page doesn't show v0.9.0 today (it shows the newest 15 versions plus the rest of that day); this version's entry says the older words are clearer.
+- **New icons for Fixed and Removed, every tag icon centred** (`js/ui.js`, `js/views-changes.js`; #198, decided by @gitluis on the Latest changes scorecards canvas): **Fixed** shows a wrench instead of a check, and **Removed** a trash can instead of a minus, on the page's tags. Both are new in-repo drawings in the app's stroke style. The star (New) sat about half a pixel high because its shape wasn't centred on its 24-unit box; it's moved down to the middle. All four shapes now centre on the box, so each sits in the middle of its tag. The unused `check` and `minus` icons are gone.
+
+### Docs
+- `docs/VISUAL-DESIGN.md`: the Latest changes tag's icons (wrench, trash can) and their centring.
+
+---
+
+## [0.12.4] — 2026-11-22
+
+### Settings
+- **Bill data, not bills** (`js/i18n/settings.js`, `js/i18n/core.js`, `js/latest-changes.js`; #206): five strings said the app keeps or stores "your bills", which reads as if the PDFs were stored; the app keeps only the numbers it reads from them. **Privacy** now says EnergíaPR "keeps only the numbers it reads from them, on this device, and discards the PDFs", and names the button as it reads ("Erase data" / "Borrar datos"); its two sentences on the name, address and account number and on the one-way code are dropped, since the privacy pages (#69) explain them. Erase data's waiting and failed messages say "your bill data" / "los datos de tus facturas"; the storage-blocked toast says "didn't let us save your bill data"; the other-account toast says EnergíaPR "works with" one account at a time. In Spanish, "data" is "datos".
+
+### Docs
+- `docs/DESIGN.md` §5.4: what Settings → Privacy says.
+
+### Technical
+- `tools/check_app.py` (`check_bills_kept_wording`): fails when a translation says the bills are saved, stored or kept, in English or Spanish; "bill data" and "datos de (tus) facturas" pass. The data tag's tooltip is allowed until #161 removes it.
+
+---
+
+## [0.12.3] — 2026-11-22
+
+### Latest changes
+- **The dot shows only for releases with something visible** (#196; `js/latest-changes.js`, `js/ui.js`): `UI.changesPending` also asks `LatestChanges.visibleSince(seen)`, which looks at every entry from the version in use (on a branch, its preview entry) down to, not including, the version last seen, and is true only when one of them has lines. A release with only behind-the-scenes work (`lines: []`) lights nothing; a visible one released before it, still unseen, does. No seen version, or one not in the list, counts every entry from the one in use down.
+- **The tip card is removed** (#196; `js/ui.js`, `js/i18n/core.js`, `index.html`): `UI.tipCard`, `UI.wireTipCard`, its observer, the `.lc-tip*` CSS and the `shell.tip.*` strings are gone, and with them every entry's `summary` (it was only for the card) and `LatestChanges.announced()`. Opening the page still clears the dot; nothing else is saved, so Erase data is unchanged.
+
+### Docs
+- `docs/DESIGN.md` §5.5, `docs/VISUAL-DESIGN.md` §4 and §6, `CONTRIBUTING.md` §7, `CLAUDE.md` §3 and `/draft-pr` step 2: entries have no `summary`, the dot only for releases with visible lines, no tip card.
+
+### Technical
+- `tools/check_app.py`: no entry has a `summary`; no tip card anywhere; on made-up entries (a quiet version in use, a quiet one, a visible one, a quiet one), the dot is off when only quiet versions are unseen, on when the visible one is, on with a seen version not in the list, and off when every unseen version is quiet; on a branch the dot shows for a tester who saw `master`'s newest version only when the branch's entry has lines.
+
+---
+
+## [0.12.2] — 2026-11-22
+
+### Footer and Settings
+- **The PR label says where you are** (`appLabel()` in `js/core.js`, `shell.preview`, `shell.commit`, `shell.local` in `js/i18n/core.js`; #187): on a pull request's branch the footer and Settings → About said `Preview · PR #N`. On its staging preview (#183) they now read `Staging · Showing PR #N · commit abc1234`, the commit the preview was built from, so a tester can tell it shows the latest push; the commit comes from a `data-commit` attribute that only the staging deploy writes into the copy it uploads, never committed. Anywhere else, such as a local server, they read `Local Checkout · Showing PR #N`. The same in English and Spanish, as before. `master` still shows `EnergíaPR vX.Y.Z`, so production doesn't change.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` (Footer), `CONTRIBUTING.md` §4 (Drafts).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the footer and About checks expect both labels (staging with a commit, local without), and ignore a commit without a PR number or one that isn't a commit hash. The Latest changes check no longer expects a tip card for a release with nothing visible (no summary, only its behind-the-scenes note): the app shows the dot but has nothing for the card to say, and this is the first such release since the page was added.
+
+---
+
+## [0.12.1] — 2026-11-22
+
+### Header
+- **The Consumption tab is a plug** (`js/ui.js`, `js/latest-changes.js`; #200): its icon was a light bulb, the same picture as the **Explain** button, and the selected tab shows only its icon in the ink pill, so on Consumption two bulbs sat side by side. The `tab-consumption` icon is now a plug (two prongs, a body and a cord), in the desktop tabs and the phone menu; Explain keeps its bulb, off and on. Chosen on the design canvas "EnergíaPR: Consumption tab icon" (option A) over a wall outlet, a lightning bolt, rising bars and an electric meter.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4: the tabs are a house, a plug and a dial; the light bulb belongs to Explain alone.
+
+### Technical
+- `tools/check_app.py`: the Consumption tab draws the plug, no tab draws a bulb, and the Explain button still does, on every page checked, desktop and phone, English and Spanish, both levels.
+
+---
+
+## 2026-11-21 · #195
+
+### Workflow
+- **`/review-qa` puts the version in the PR's title before merging** (`.claude/skills/review-qa/SKILL.md`, #194): #192 was merged with its version set in the files but not in its title, so its merge commit on `master` has no version. Step 5's version commit already followed `CONTRIBUTING.md` §4, but its own list named only the file changes. It now retitles the PR `vX.Y.Z: <short title>` and replaces **Suggested version** in the same step, and step 6 doesn't merge until the title, read back from GitHub, starts with that version (a PR with no app change keeps no version in its title).
+- **Its comments end with the session link only, or the report says where they don't** (`CLAUDE.md` §0): #192's approval comment ended with a "Generated by Claude Code" line. The session's GitHub connection adds it on every save, and saving again adds it back, so it can't always be removed from a session. The skill now reads each comment and description back, tries once to remove such a line, and, when it stays, lists it in the report for @gitluis to delete by hand.
+- **`CLAUDE.md` §0 says the same for everything Claude posts**: it said to replace such a line the next time a description is edited, which doesn't stick from a session. It now says to try once, then tell @gitluis where the line is.
+
+---
+
+## [0.12.0] — 2026-11-21
+
+### Word guide
+- **Search the Word guide** (#191; `js/ui.js`, `js/i18n/core.js`, `index.html`): the Word guide's × is now a plain icon too (it had a grey circle), with the same grey circle on hover as the magnifier (`.panel-icon`). A plain magnifier right of the title (grey circle and a "Search" tooltip on hover, blue while open, light blue hover then) opens a search field under the title with the cursor in it. The list filters as you type, on each term's name and sentence, ignoring capitals and accents (`UI.foldText`), with the matches marked (`UI.markText`) and a count line; no matches show a message and **Clear search**. The field's × clears the text; the magnifier again clears and hides the field; in the field Esc clears, then hides it, and the next Esc closes the Word guide. Closing the Word guide resets the search, which is never saved, so Erase data is unchanged. The panel's head and list are redrawn in place, and a click on a control the panel just redrew no longer counts as a click outside it (`js/init.js`). New strings in English and Spanish (`defs.search`, `defs.searchField`, `defs.clearSearch`, `defs.count`, `defs.none`, `defs.noneHint`).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §3 and `docs/DESIGN.md` §1: the Word guide's search.
+
+### Technical
+- `tools/check_app.py`: the magnifier and its label; the field opens under the title with the cursor in it and its placeholder; typing filters (two words per language, one in capitals, one without its accent in Spanish), every row shown matches, matches are marked and the count is right; the field's ×, no matches and Clear search (the Word guide stays open); Esc clears, then hides the field, then closes the Word guide; the magnifier hides the field and clears the search; reopening the Word guide starts with no search. Desktop and phone, English and Spanish, both levels.
+
+---
+
+## [0.11.5] — 2026-11-21
+
+### Header
+- **Christmas logo in December and January** (`index.html`, `js/core.js`, `js/ui.js`, `js/latest-changes.js`; #190): from December 1 to January 31, by the visitor's own date, the header's logo has a small decorated tree standing on its right, as tall as the mark; on February 1 it goes back to the plain mark by itself, so nothing has to be switched on or off by hand and it returns every year. The design is **Tree · Current** from the agreed canvas: the mark unchanged, with a tree (gold star, two garlands, red, gold and white ornaments, a white outline where it overlaps the circle). Both drawings sit in the logo link; `isHolidaySeason(date)` (December or January) sets `.brand.is-holiday` when the header renders, and CSS shows one or the other. The link, its name for assistive technology and the rest of the header are unchanged. The mark is about 40 px wide instead of 30 during the season; the phone header still fits on one line at 390 and 320 px with the example-bills tag's full label. Six colour tokens for the tree, used by the logo only (`docs/VISUAL-DESIGN.md` §4 and §5.1).
+
+### Technical
+- **Check** (`tools/check_app.py`, `check_holiday_logo`): with the browser's clock fixed in Puerto Rico's time zone, the regular logo shows at 23:59 on November 30 and from 00:01 on February 1, the tree logo at 00:01 on December 1 and at 23:59 on January 31, at desktop and phone width; the tree logo is 30 px tall and about 40 px wide; the logo link keeps its address and name in English and Spanish with both drawings hidden from assistive tech; in the season the phone header stays on one line at 390 and 320 px in both languages with the tag's full label and no sideways scroll; and `isHolidaySeason` is true for January and December only. Without the switch in `js/ui.js` it fails 16 ways.
+
+---
+
 ## [0.11.4] — 2026-11-21
 
 ### Latest changes
