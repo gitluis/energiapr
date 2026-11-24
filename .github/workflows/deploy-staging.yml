@@ -5,8 +5,8 @@
 # footer still names it and /review-qa finds the pull request's latest commit. Each pull request also gets a copy of master
 # as production has it, dev.mienergiapr.com/pr-<N>/live/ (Live). tools/make_staging_site.py adds, at deploy time only, a bar
 # with a PR box you can type in, a Commit list, Live and Edit mode (tools/staging_edit.js), and the commit (data-commit)
-# for the footer's "Staging · Showing PR #N · commit abc1234" (on Live, data-live: "Staging · Showing Live · commit
-# abc1234"). dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens the newest commit that changes the app.
+# for the footer's "Staging · PR #N · abc1234" (on Live, data-live: "Staging · Live · abc1234").
+# dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens the newest commit that changes the app.
 # The whole site is rebuilt and deployed in one go: on every push to a pull request (each one adds a commit to its list) and
 # whenever the list changes (a pull request opened, closed or merged, reopened, retitled, or moved between draft and ready).
 # A closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for comparing, rebuilt

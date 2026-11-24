@@ -2010,7 +2010,7 @@ def check_whats_new(page, base, size, fails):
         bad(f"branch footer label is not {want_label!r}")
     # The local checkout's commit, read from its .git (#225): the checkout's own HEAD, short, then in the footer.
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    if head:
+    if head and (ROOT / ".git").is_dir():   # a git worktree's .git is a file, which a browser can't read: no commit, as designed
         page.evaluate("document.documentElement.removeAttribute('data-local-commit')")
         page.evaluate("new Promise(done => { readLocalCommit(done); setTimeout(done, 3000); })")
         page.evaluate("UI.renderFooter()")
