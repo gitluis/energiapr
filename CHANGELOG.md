@@ -5,6 +5,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Changed
+- **Staging bar: a PR box you can type in, and a Commit list of the last 5** (`tools/make_staging_site.py`, `tools/staging_prs.py`, `.github/workflows/deploy-staging.yml`; #225), as designed on the staging design canvas (V5):
+  - **No Staging badge:** the work-zone stripe marks staging.
+  - **PR box:** lists every open pull request, lowest number first, with a Ready (green), Draft (grey) or No app change (greyed, dashed) pill and the one you're on ticked. A number matches the start of PR numbers, a word matches titles (capitals and accents ignored); ↑ ↓, Enter and Esc work. On a phone the closed box shows the number only. Start page cards use the same pills.
+  - **Every open pull request is listed,** including those with no app change: their commits show `master` as Live has it, with a note saying so, and no Edit.
+  - **Commit list** replaces Previous | Current: the pull request's last 5 commits, newest first, greyed when they change no app files ("Set PR number" commits included). A greyed commit holds the app it shares with the newest older commit that changes it, a blue note says so, and its footer names it, so `/review-qa` finds the pull request's latest commit (#211). The latest commit is marked Latest, plus "behind · N" or "conflicts" when it isn't up to date with `master`. A pull request still opens at its newest commit that changes the app.
+  - **Live** moves next to Edit and turns off on a second click, going back to the commit you were on (`?from=`).
+  - A picked PR and a picked commit get a blue border; every switch keeps the page you're on.
+- **Deploys:** every push to a pull request now rebuilds staging (each one adds a commit to its list), not only pushes that change app files. Each commit that changes the app is built once, and a commit with no app change gets a copy of the build it shares.
+
+### Technical
+- **`tools/staging_prs.py`** (new) lists the pull requests, their last 5 commits, which change the app, the app the others share, behind (GitHub's compare) and conflicts (GitHub's mergeable flag). `make_staging_site.py` takes `--builds` (one folder per commit that changes the app).
+- **Bridge:** until this merges, this pull request's own staging runs take the tools from its branch, since `master` doesn't have `tools/staging_prs.py` yet.
+- **Checks** (`tools/check_staging_site.py`): the start page's cards and pills; the PR box (every PR on focus, a number, a title word, no match, Esc, Enter keeping the page); the Commit list (greyed rows, Latest and behind or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest commit that changes the app; a commit and a pull request with no app change (footer, note, no Edit on the latter); Live (no Edit, its footer, back to the commit you came from); the bar's order on desktop and its two rows at 390 and 360 px.
+
+### Docs
+- `README.md` (Hosting, Staging) and `CLAUDE.md` §2 and §3.
+
+---
+
 ## 2026-11-23 · #217
 
 ### Fixed
