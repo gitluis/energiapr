@@ -1462,6 +1462,11 @@ def check_delete(page, base, fails, tag="[delete]"):
         bad("the corrected month did not stay as a stand-in after its bill was deleted")
     if page.query_selector(f"[data-delete-bill={json.dumps(corrected)}]"):
         bad("a stand-in month shows a trash can")
+    # The corrector's question, now that the month it corrects is a stand-in: that month goes too, no originals to go back to.
+    text = ask_text(corrector)
+    if "goes too" not in text or "original figures" in text:
+        bad(f"the corrector's question doesn't say the stand-in month goes too: {text!r}")
+    answer("no")
 
     # A delete waits for an import's open question, and neither saves over the other.
     changed = own(BILLS[20])

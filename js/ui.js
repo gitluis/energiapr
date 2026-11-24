@@ -441,7 +441,7 @@ const UI = {
 
   /**
    * Deletes one of the user's own bills (Home's bills table), after asking. opts: { month, text } — the question
-   * shown and the month named in the toast. Example bills are never deleted one by one. Deleting the last bill is a
+   * shown (a string, or a function called when the question shows) and the month named in the toast. Example bills are never deleted one by one. Deleting the last bill is a
    * fresh start for the data: source and account-key salt reset, so a different account may be added next and no
    * pseudonym stays behind; language and level stay. Resolves true when the bill was deleted.
    * Queued with the imports (UI.addBills): an import waiting on its question would otherwise save its list over the
@@ -453,7 +453,7 @@ const UI = {
     const gen = UI._gen;
     const run = UI._importing.then(() => {
       if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
-      return UI.ask({ text: opts.text, yes: t('home.del.yes'), no: t('home.del.no') }).then(yes => {
+      return UI.ask({ text: typeof opts.text === 'function' ? opts.text() : opts.text, yes: t('home.del.yes'), no: t('home.del.no') }).then(yes => {
         if (!yes || UI.stale(gen)) return false;
         const left = State.bills.filter(b => b.id !== id);
         if (!left.length) State.salt = null;
@@ -490,8 +490,8 @@ const UI = {
     if (typeof d.showModal !== 'function') {
       try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
     }
-    // A question already open: keep what is stored. Not reached from the app (UI.addBills is the only caller, and imports
-    // are queued); kept as a guard so a second question can never replace the first one's text or buttons.
+    // A question already open: keep what is stored. Not reached from the app (UI.addBills and UI.removeBill are the callers,
+    // and both are queued); kept as a guard so a second question can never replace the first one's text or buttons.
     if (d.open) return Promise.resolve(false);
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
       <div class="btn-row">
