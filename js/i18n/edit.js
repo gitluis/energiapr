@@ -48,7 +48,7 @@ I18N.add({
     'edit.datesLocked': 'Para corregir una fecha, borra esta factura y añádela otra vez.',
     'edit.save': 'Guardar cambios',
     'edit.cancel': 'Cancelar',
-    'edit.saved': 'Se guardaron tus cambios a la factura de {month}.',
+    'edit.saved': 'Tus cambios a la factura de {month} se guardaron.',
     'edit.savedNone': 'Tu factura de {month} coincide con lo que dice la factura.',
     'edit.delete': 'Borrar esta factura',
     'edit.none.title': 'Nada que editar',

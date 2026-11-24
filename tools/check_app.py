@@ -2894,6 +2894,7 @@ def check_icons(browser, args, base, fails):
         for scheme in ("light", "dark"):
             page.emulate_media(color_scheme=scheme)
             page.goto(base)
+            page.wait_for_function("State.loaded")   # the app's own first render is done before the page is replaced
             page.set_content(f'<style>html,body{{margin:0;background:#808080}}img{{display:block}}</style>'
                              f'<img src="{root}/{ICONS["icon"][0]}" width="320" height="320">')
             page.wait_for_function("document.images[0].complete && document.images[0].naturalWidth > 0")
