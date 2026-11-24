@@ -2662,6 +2662,9 @@ def check_icons(browser, args, base, fails):
         for scheme in ("light", "dark"):
             page.emulate_media(color_scheme=scheme)
             page.goto(base)
+            # on a PR branch the app reads its commit from .git after boot (#225) and then renders the footer: let that
+            # finish first, or it runs on the replaced page below and finds no footer
+            page.wait_for_load_state("networkidle")
             page.set_content(f'<style>html,body{{margin:0;background:#808080}}img{{display:block}}</style>'
                              f'<img src="{root}/{ICONS["icon"][0]}" width="320" height="320">')
             page.wait_for_function("document.images[0].complete && document.images[0].naturalWidth > 0")
