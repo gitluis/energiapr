@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Docs
+- **Staging edits in one language get their translation approved first** (`CLAUDE.md` §0, Staging edits; #223): when a copied Edit mode comment changes an entry in English or Spanish only, Claude writes the other language and asks @gitluis to approve the pair before it's committed; in a pull request it goes in one comment marked **Needs approval**. Typo-only fixes need nothing in the other language.
+
+---
+
 ## [0.13.3] — 2026-11-23
 
 ### Latest changes
