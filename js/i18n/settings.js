@@ -48,7 +48,7 @@ I18N.add({
     'set.data.samples': 'Cargar facturas de ejemplo',
     'set.data.import': 'Añadir facturas',
     'set.data.clear': 'Borrar datos',
-    'set.data.confirm': 'Se borrarán todos los datos guardados en este navegador. Esto no se puede deshacer.',
+    'set.data.confirm': 'Todos los datos en este navegador serán borrados. Esto no se puede revertir.',
     'set.data.clearYes': 'Sí, borrar datos',
     'set.data.clearNo': 'Cancelar',
     'set.data.cleared': 'Se borraron tus datos de este navegador.',
