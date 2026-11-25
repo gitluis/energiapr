@@ -28,18 +28,27 @@ const UI = {
   _navOpen: false,    // phone menu
 
   /* ---------- Analysis cache ---------- */
+  /** Every page reads the bills with the user's edits applied (Calc.editedBills, #79). */
   analysis() {
-    if (UI._analysisOf !== State.bills) {
-      UI._analysis = Calc.analyze(State.bills);
+    if (UI._analysisOf !== State.bills || UI._analysisOv !== State.billOverrides) {
+      UI._analysis = Calc.analyze(Calc.editedBills(State.bills, State.billOverrides));
       UI._analysisOf = State.bills;
+      UI._analysisOv = State.billOverrides;
     }
     return UI._analysis;
   },
 
   /* ---------- Routing ---------- */
   route() {
-    const id = (window.location.hash || '').replace(/^#\/?/, '');
+    const id = (window.location.hash || '').replace(/^#\/?/, '').split('?')[0];
     return Views[id] ? id : (Views.home ? 'home' : Object.keys(Views)[0]);
+  },
+  /** A value after the page in the address: #/edit?bill=bill_2026-08-20 → param('bill') = 'bill_2026-08-20'. */
+  param(name) {
+    const q = (window.location.hash || '').split('?')[1] || '';
+    const m = q.split('&').map(kv => kv.split('=')).find(kv => kv[0] === name);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1] || ''); } catch (e) { return null; }   // a malformed address: no value
   },
   go(id) { window.location.hash = '#/' + id; },
 
@@ -402,8 +411,10 @@ const UI = {
       const current = existing.map(stamp);   // bills stored before the account was known take its key
       const sorted = Fingerprint.classify(current, taken.map(stamp));
       const a = sorted.added.length, d = sorted.duplicates.length, u = sorted.updated.length;
+      // A bill the user edited (#79) loses those edits if it is replaced: the question says so.
+      const edited = sorted.updated.filter(x => State.billOverrides[x.old.id]).length;
       const question = !u ? Promise.resolve(false) : UI.ask({
-        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }),
+        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }) + (edited ? ' ' + t('ask.editsLost', { n: edited }) : ''),
         yes: t('ask.replace'), no: t('ask.keep')
       });
       return question.then(replace => {
@@ -417,6 +428,11 @@ const UI = {
           return old && !(old.history13 || []).length && (b.history13 || []).length ? { old, next: Object.assign({}, old, { history13: b.history13 }) } : null;
         }).filter(Boolean);
         const gone = new Set(swap.concat(fill).map(x => x.old));
+        if (swap.some(x => State.billOverrides[x.old.id])) {   // a replaced bill comes in clean: its edits go (#79)
+          const ov = Object.assign({}, State.billOverrides);
+          swap.forEach(x => { delete ov[x.old.id]; });
+          State.billOverrides = ov;
+        }
         const stored = swap.map(x => x.next).concat(sorted.added);
         const merged = current.filter(b => !gone.has(b)).concat(stored, fill.map(x => x.next));
         // Nothing added, replaced or filled in: save only if the stored bills just took the account key.
@@ -457,7 +473,6 @@ const UI = {
         if (!yes || UI.stale(gen)) return false;
         const left = State.bills.filter(b => b.id !== id);
         if (!left.length) State.salt = null;
-        delete State.billOverrides[id];
         return UI.setBills(left, left.length ? 'user' : null).then(() => {
           UI.toast(t(left.length ? 'home.del.done' : 'home.del.last', { month: opts.month }), 'ok');
           return true;
@@ -468,10 +483,36 @@ const UI = {
     return run;
   },
 
+  /**
+   * Stores the user's edits to one bill (#79), or removes them (ov empty or null): "Save changes" and "Reset to
+   * original" in the editor. The bill as read is never touched. Queued with the imports, like a delete, so an
+   * import's open question can't save over the edits. Resolves true when stored.
+   */
+  saveEdits(id, ov) {
+    if (UI.deleting()) return Promise.resolve(false);
+    const gen = UI._gen;
+    const run = UI._importing.then(() => {
+      if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
+      const all = Object.assign({}, State.billOverrides);
+      if (ov && Object.keys(ov).length) all[id] = ov; else delete all[id];
+      State.billOverrides = all;
+      return DB.save(State.bills, State.source, State.salt, all).then(res => {
+        if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
+        return true;
+      });
+    });
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
   setBills(bills, source) {
     State.bills = bills;
     State.source = source;
-    return DB.save(bills, source, State.salt).then(res => {
+    // Edits only for bills that are still here (#79): a bill deleted or replaced takes its edits with it.
+    const ov = {};
+    bills.forEach(b => { if (State.billOverrides[b.id]) ov[b.id] = State.billOverrides[b.id]; });
+    State.billOverrides = ov;
+    return DB.save(bills, source, State.salt, ov).then(res => {
       if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
       UI.render();
     });
@@ -693,7 +734,9 @@ const UI = {
       wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
       trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
       alert: '<circle class="disc" cx="12" cy="12" r="10.5"/><path class="mark" d="M12 6.8v6.4M12 16.9v.2"/>',   // a round "!" (Erase data's note, #235; filled in CSS)
-      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+      pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+      undo: '<path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="m8 5-4 4 4 4"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },

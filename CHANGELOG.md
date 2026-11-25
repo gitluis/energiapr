@@ -12,13 +12,46 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Its note** (#235): a white box with a soft red border (`--erase-line`) and a round red "!" (`--erase-ink`) instead of the amber warning. It reads "All data saved will be gone. This can't be undone." / "Todos los datos guardados se perderán. Esto no se puede deshacer." (`js/i18n/settings.js`). **Cancel** comes first and takes the focus, then a red **Yes, erase data** / **Sí, borrar datos** (`.btn.destructive` in `--erase-ink`), as small pills on one row with the message on desktop; they drop below when the line is too long, and stack full size under the message on a phone (640 px and narrower). The waiting note ("Close your other EnergíaPR tabs…") keeps its amber look.
 
 ### Technical
-- `index.html`: four colour tokens with the design canvas's exact reds, `--erase-ink` `#C2261B`, `--erase-line` `#E3A29B`, `--erase-hover` `#B42318` and `--erase-bg` `#FEF3F2`; `--danger-line` and `--danger-bg` are gone (Erase data was their only user), and `--danger-ink` stays for a delete question's Delete button.
-- `js/ui.js`: a new `alert` icon, a round "!" whose disc is filled in CSS. The old `.btn.danger-outline` and `.btn.danger` classes are gone (Erase data and its Yes were their only users); the button is `.btn.erase`.
+- `index.html`: four colour tokens with the design canvas's exact reds, `--erase-ink` `#C2261B`, `--erase-line` `#E3A29B`, `--erase-hover` `#B42318` and `--erase-bg` `#FEF3F2`; Erase data no longer uses the `--danger-*` tokens, which stay for a delete question's **Delete** and the bill editor's **Delete this bill**; `.btn.danger-outline` moves out of the Settings slot to sit with `.btn.destructive`.
+- `js/ui.js`: a new `alert` icon, a round "!" whose disc is filled in CSS. The old `.btn.danger` class is gone (Erase data's Yes was its only user); the button is `.btn.erase`.
 - `tools/check_app.py`: the Erase data check now tests the button at rest and on hover, the new Yes label in both languages, and the note's order, focus, red Yes and icon.
 
 ### Docs
 - `docs/VISUAL-DESIGN.md` §5.1 (the danger tokens' uses) and `docs/DESIGN.md` §5.4 (the note).
 - **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+---
+
+## [0.15.0] — 2026-11-24
+
+### Home
+- **Edit a saved bill** (`js/views-edit.js`, `js/i18n/edit.js`, new; `js/views-home.js`; edit CSS slot in `index.html`): with your own bills loaded, each month in **Show all bills** has a small **Edit** button, which reads **Edited** once the bill has edits. It opens the editor (`#/edit?bill=<id>`): the review page's card with the period dates locked ("To fix a date, delete this bill and add it again."), what the bill says under each changed field, an **Edited** chip, "You changed N figures." with **Reset to original** (asks: **Reset** / **Keep my changes**), and **Save changes** / **Cancel** pinned at the bottom. A total that doesn't add up can be saved and keeps its warning. With Explain on, the table and the chart say when they use edited figures. Example bills can't be edited. Closes #79.
+- **A month a later bill corrected** (`Calc.correctedBy`, `Calc.liveEdits`; `ImportView.card`): its kWh and charges come from that correction, so the editor locks them (greyed out with a lock, no lines added or removed) and says why: "Your March 2026 bill corrected this month, so its kWh and charges come from that correction." Days, dates, reading type and balances can still be edited. Edits stored for the locked fields never show and don't mark the row **Edited**.
+- **Delete this bill moves into the editor**: the trash can added to the table by the previous entry is gone, so Edit and Delete can't be mis-tapped for each other. **Delete this bill** sits at the bottom of the editor, with the same question and rules.
+
+### Importing bills
+- **Edits and re-added PDFs** (`UI.addBills` in `js/ui.js`): a PDF added again is compared with the bill as read, so the same one is skipped and the edits stay. A reissued bill that would replace an edited one says "Your changes to this bill will be lost." in its question; **Replace** brings it in clean.
+
+### Technical
+- **Edits stored apart** (`js/calc.js`, `js/db.js`, `js/init.js`, `js/ui.js`): `Calc.diffEdits` keeps only the fields that differ from the bill as read, `UI.saveEdits` stores them by bill id in `State.billOverrides` (IndexedDB `meta` record `overrides`, mirrored to `localStorage` key `utility-bills.overrides`), queued with the imports. Every page reads `Calc.editedBills(State.bills, State.billOverrides)`, which applies them to a copy, recomputes the subtotals and the adds-up warnings, and marks the row `edited`. Bills, fingerprints and their own warnings are never changed. Saving the bill list drops the edits of bills that are gone; Erase data removes the record with everything else. Bills saved before keep working with no edits: nothing to migrate.
+- **The review card serves both pages** (`js/views-import.js`): `ImportView.card(d, i, { edit })`, `ImportView.wire(root, list)` and `ImportView.finish(d)`.
+- **Routing** (`UI.route`, `UI.param`): an address may carry a value after the page (`#/edit?bill=…`).
+- **Icons**: `lock`, `pencil`, `undo`.
+- **Rider codes** (`ParserLuma.lineCode` in `js/parser-luma.js`): the parser's rule in one place (only a "Cláusula …" line takes a code from its label). The review card's save (`ImportView.finish`) keeps each line's code, set by the parser or when its label is typed, so a line nobody changed never reads as an edit. A malformed address after `?` gives no value instead of an error (`UI.param`).
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (Edit, and Delete moved into the editor).
+- **Docs**: `docs/DESIGN.md` §4 (the user's edits) and §5.1, `docs/VISUAL-DESIGN.md` §8.1, `CLAUDE.md` §3, §4 and §6.
+- **Checks**: `tools/check_parser.js` (`lineCode`); `tools/check_calc.js` (a corrected month ignores edits to kWh and charges; only changed fields kept, the bill as read untouched, subtotals and adds-up worked out again, the row marked); `tools/check_app.py` `check_edit`, desktop and phone (example bills, Edit → editor, locked dates, "On the bill", Cancel, Save, storage apart and mirrored, reload, Reset asks, Keep my changes, a total that doesn't add up, same and reissued PDF, both languages and levels, no sideways scroll, delete drops the edits, a corrected month's locked fields and note). `check_delete` now deletes from the editor and checks the table has no trash can.
+
+---
+
+## 2026-11-24 · #233
+
+### Fixed
+- **Staging builds again on branches from before the icon files** (`tools/collect_app_files.sh`; #232): since #228, the script copied `favicon.ico` and `icons/` unconditionally, and staging builds every open pull request with master's copy of it, so the first branch without them stopped every staging deploy. It now copies them when they're there; `--release` still refuses a copy without them.
+- **The staging start page and the redirect pages show the logo in the tab** (`tools/make_staging_site.py`; #232): master's `favicon.ico` and `icons/` are copied to the site root and linked from them. A copy from a branch without the icon files also gets the site root's `favicon.ico`, which browsers ask for when a page links none.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): one commit is built from a checkout without the icon files (as a branch from before #227); its copy has none and the site still builds; the site root holds master's icon files and the start page and a redirect page link them in order, each loading; a release from such a checkout is refused.
 
 ---
 

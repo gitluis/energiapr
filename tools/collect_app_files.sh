@@ -21,8 +21,18 @@ if [ "${2:-}" = "--release" ]; then
 fi
 
 mkdir -p "$out/samples"
-cp index.html favicon.ico "$out/"
-cp -R js fonts icons reference fuel-prices "$out/"
+cp index.html "$out/"
+cp -R js fonts reference fuel-prices "$out/"
+# The icon files (#227) came after many open branches were made, and staging builds those branches with this script (#232):
+# copy them when they're there. A release must have them.
+for icon in favicon.ico icons; do
+  if [ -e "$icon" ]; then
+    cp -R "$icon" "$out/"
+  elif [ "${2:-}" = "--release" ]; then
+    echo "::error::$icon is missing; nothing is published."
+    exit 1
+  fi
+done
 cp samples/bills.json "$out/samples/"
 find "$out" -name .gitkeep -delete
 if find "$out" -iname '*.pdf' | grep -q .; then

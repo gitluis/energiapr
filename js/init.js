@@ -82,6 +82,10 @@
     const stored = (res.bills || []).filter(Calc.isBill);
     State.salt = res.salt || null;
     State.source = stored.length ? (res.source || 'user') : null;
+    // The user's edits (#79), only for bills that are still here.
+    const ov = res.overrides || {};
+    State.billOverrides = {};
+    stored.forEach(b => { if (ov[b.id] && Object.keys(ov[b.id]).length) State.billOverrides[b.id] = ov[b.id]; });
     // Bills saved by an earlier version: drop identifying fields, add fingerprints, save back.
     const migrate = stored.some(Fingerprint.needsIntake);
     let migrateOk = true;
@@ -91,7 +95,7 @@
       State.bills = bills;
       State.loaded = true;
       UI.render();
-      if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt);
+      if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt, State.billOverrides);
     });
   });
 

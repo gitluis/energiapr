@@ -47,7 +47,9 @@
   --est-text: #9A5A06;
   --warn-bg: #FFF3DC;
   --warn-ink: #6B3E00;
-  --danger-ink: #B5474B;  /* A delete question's Delete button (.btn.destructive) */
+  --danger-ink: #B5474B;  /* A delete question's Delete button (.btn.destructive); Delete this bill's text (.btn.danger-outline) */
+  --danger-line: #CF7376; /* Delete this bill (the bill editor): border */
+  --danger-bg: #FDF2F2;   /* Delete this bill: hover background */
   --erase-ink: #C2261B;   /* Erase data's note: the round "!" and Yes, erase data (#235, canvas option E) */
   --erase-line: #E3A29B;  /* Erase data's note: its border */
   --erase-hover: #B42318; /* Erase data: border on hover and focus */
@@ -273,6 +275,9 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 /* A delete's action button (UI.ask with danger, #70): red, second, after a plain Cancel */
 .btn.destructive { background: var(--danger-ink); border-color: var(--danger-ink); color: var(--on-dark); }
 .btn.destructive:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+/* An outlined red action: Delete this bill at the bottom of the bill editor (#84). Moved here from the Settings slot when Erase data stopped using it (#235) */
+.btn.danger-outline { color: var(--danger-ink); border-color: var(--danger-line); }
+.btn.danger-outline:hover { background: var(--danger-bg); color: var(--danger-ink); }
 /* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
    It sits inside the label's own line (.btn-label), aligned to the text's baseline, so the plus and the letters round to
    screen pixels together wherever the button lands, in any language, width or zoom (#169, #175). vertical-align raises its
@@ -602,6 +607,20 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .empty.is-over { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--info-bg); }
 /* [/view-css:import] */
 
+/* [view-css:edit] */
+/* Edit a saved bill (#79, js/views-edit.js): the review page's card, plus these. */
+.back-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; text-decoration: none; color: var(--accent); margin-bottom: 8px; }
+.back-link .ico { transform: rotate(180deg); }
+.edit-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--r-tile); background: var(--surface-2); color: var(--ink-2); font-size: 15px; }
+.field-label .ico { width: 13px; height: 13px; margin-left: 5px; vertical-align: -1px; }
+.imp .is-locked input, .imp-lines.is-locked input { background: var(--surface-2); color: var(--muted); }
+.field-was { font-size: 12px; color: var(--muted); }
+.imp .is-changed input, .imp .is-changed select, .imp input.is-changed { border-color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--ink-2); }
+.imp-lock-note { margin-top: -4px; }
+.imp-foot .btn.danger-outline:focus-visible { background: var(--warn-bg); }
+.btn.danger-outline .ico, .edit-strip .btn.compact .ico { width: 16px; height: 16px; stroke-width: 2; top: 0; }
+/* [/view-css:edit] */
+
 /* [view-css:home] */
 .home-top { display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 @media (max-width: 860px) { .home-top { grid-template-columns: 1fr; } }
@@ -624,12 +643,14 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .level-detailed .total-line { font-weight: 400; }
 .total-line.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
 .total-line.tone-warn { background: var(--warn-bg); color: var(--warn-ink); }
-/* Delete one bill: a small trash can right after the bill's month, the months padded so the icons line up. */
-.bill-cell { display: inline-flex; align-items: center; gap: 4px; }
+/* Edit one bill (#79): a small labelled "Edit" / "Edited" button right after the bill's month, months padded so the buttons line up. */
+.bill-cell { display: inline-flex; align-items: center; gap: 8px; }
 .bill-name { min-width: 5.2em; }
-.del-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; color: var(--muted); }
-.del-btn .ico { width: 16px; height: 16px; }
-.del-btn:hover, .del-btn:focus-visible { background: var(--warn-bg); color: var(--warn-ink); }
+.edit-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 10px; border: 1px solid var(--control); border-radius: var(--r-pill); background: var(--bg); color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.edit-btn .ico { width: 14px; height: 14px; }
+.edit-btn.is-edited { background: var(--surface-2); color: var(--ink-2); }
+.edit-btn:hover, .edit-btn:focus-visible { border-color: var(--accent); }
+@media (pointer: coarse) { .edit-btn { min-height: 36px; } }
 /* Phones (#208): kWh a day and ¢ per kWh side by side, each number over its label; Total due puts the amount and its pill on one line under the date */
 @media (max-width: 520px) {
   .hero-figs { row-gap: 14px; }
@@ -818,6 +839,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 <script src="js/i18n/import.js"></script>
 <script src="js/views-import.js"></script>
 <!-- [/view:import] -->
+
+<!-- [view:edit] -->
+<script src="js/i18n/edit.js"></script>
+<script src="js/views-edit.js"></script>
+<!-- [/view:edit] -->
 
 <!-- [view:home] -->
 <script src="js/i18n/home.js"></script>
