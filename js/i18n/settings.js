@@ -17,7 +17,7 @@ I18N.add({
     'set.data.samples': 'Load example bills',
     'set.data.import': 'Add bills',
     'set.data.clear': 'Erase data',
-    'set.data.confirm': 'All data saved in this browser will be removed. This can\'t be undone.',
+    'set.data.confirm': 'All data saved in this browser will be erased. No undo.',
     'set.data.clearYes': 'Yes, erase data',
     'set.data.clearNo': 'Cancel',
     'set.data.cleared': 'Your data was erased from this browser.',
