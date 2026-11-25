@@ -7,7 +7,7 @@
 /* ---------- State ---------- */
 const State = {
   bills: [],          // raw bill records as imported (immutable, DESIGN.md §4)
-  billOverrides: {},  // user corrections by bill id (review card, later)
+  billOverrides: {},  // the user's edits by bill id: { path: value } (Calc.applyEdits); replaced, never mutated, on change
   source: null,       // 'sample' | 'user' | null
   salt: null,         // account-key salt (js/bill-hash.js); null until an account number is seen
   loaded: false,      // true once stored bills have been read

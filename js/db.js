@@ -58,14 +58,15 @@ const DB = {
     }));
   },
 
-  /** → { bills, source, salt }. IndexedDB first, localStorage mirror as fallback. */
+  /** → { bills, source, salt, overrides }. IndexedDB first, localStorage mirror as fallback. */
   load() {
-    const fromLs = () => ({ bills: lsGet('bills', []), source: lsGet('source', null), salt: lsGet('salt', null) });
+    const fromLs = () => ({ bills: lsGet('bills', []), source: lsGet('source', null), salt: lsGet('salt', null), overrides: lsGet('overrides', {}) });
     return DB._tx(['bills', 'meta'], 'readonly', tx => {
-      const res = { bills: null, source: null, salt: null };
+      const res = { bills: null, source: null, salt: null, overrides: {} };
       tx.objectStore('bills').getAll().onsuccess = e => { res.bills = e.target.result; };
       tx.objectStore('meta').get('source').onsuccess = e => { res.source = e.target.result ? e.target.result.v : null; };
       tx.objectStore('meta').get('salt').onsuccess = e => { res.salt = e.target.result ? e.target.result.v : null; };
+      tx.objectStore('meta').get('overrides').onsuccess = e => { res.overrides = e.target.result && e.target.result.v ? e.target.result.v : {}; };
       return res;
     }).then(res => (res.bills && res.bills.length ? res : fromLs()))
       .catch(() => fromLs());
@@ -73,16 +74,19 @@ const DB = {
 
   /**
    * Replaces the stored bills. salt is the account-key salt (js/bill-hash.js), null until an
-   * account number has been seen. Resolves { ok, persisted } — persisted is false if neither store worked.
+   * account number has been seen. overrides: the user's edits by bill id (State.billOverrides), kept apart from the
+   * bills as read. Resolves { ok, persisted } — persisted is false if neither store worked.
    */
-  save(bills, source, salt) {
-    const ls = lsSet('bills', bills) && lsSet('source', source) && lsSet('salt', salt || null);
+  save(bills, source, salt, overrides) {
+    const ov = overrides || {};
+    const ls = lsSet('bills', bills) && lsSet('source', source) && lsSet('salt', salt || null) && lsSet('overrides', ov);
     return DB._tx(['bills', 'meta'], 'readwrite', tx => {
       const st = tx.objectStore('bills');
       st.clear();
       bills.forEach(b => st.put(b));
       tx.objectStore('meta').put({ k: 'source', v: source });
       tx.objectStore('meta').put({ k: 'salt', v: salt || null });
+      tx.objectStore('meta').put({ k: 'overrides', v: ov });
     }).then(() => ({ ok: true, persisted: true }))
       .catch(() => ({ ok: ls, persisted: ls }));
   },
