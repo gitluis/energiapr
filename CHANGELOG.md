@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-11-24
+
+### Technical
+- **No commit in a local checkout's footer** (`js/core.js` `appLabel()`, `js/init.js`, `js/ui.js`; #239): a local checkout of a pull request's branch reads **Local · PR #N** again, in both languages. `readLocalCommit()` and `appLocalCommit()` are gone, so the app no longer reads the checkout's `.git` folder, and the only fetch at runtime is the app's own files (`CLAUDE.md` §4 loses its exception). Staging and production are unchanged. `tools/check_app.py` expects the shorter label and checks that no code reads `.git`; `CLAUDE.md` §2 and §4, `CONTRIBUTING.md` §4 and `docs/VISUAL-DESIGN.md` (Footer) follow. Closes #239.
+
 ## [0.15.0] — 2026-11-24
 
 ### Home

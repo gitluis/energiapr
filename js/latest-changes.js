@@ -18,6 +18,11 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [],
+      quiet: { en: 'Behind-the-scenes work: test copies of the app on a developer\'s computer no longer look outside the app to name themselves. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app en la computadora de un desarrollador ya no buscan fuera de la app para identificarse. No cambia nada para ti.' }
+    },
+    {
       version: '0.15.0', date: '2026-11-24',
       lines: [
         { tag: 'new', en: 'On **Home**, under **Show all bills**, an **Edit** button next to each of your bills lets you fix a figure on that bill, and go back to what the bill says whenever you want.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un botón **Editar** al lado de cada una de tus facturas te deja corregir una cifra de esa factura, y volver a lo que dice la factura cuando quieras.' },
