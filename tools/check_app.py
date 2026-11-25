@@ -1114,6 +1114,25 @@ def leaked(stored, secrets):
     return [s for s in secrets if s in (stored if len(s) >= 8 else plain)]
 
 
+def check_leaked(fails):
+    """leaked() still catches the last 4 digits when they're really stored, and only skips them inside long hex (#85, #189)."""
+    last4, salt = ACCOUNT[-4:], "0123456789abcdef" * 2              # a 32-character hex run, like the salt
+    hidden = salt[:10] + last4 + salt[14:]                          # the digits by chance inside it
+    cases = [  # (what's stored, should it be caught)
+        (f'{{"note":"{last4}"}}', True),                            # stored on its own
+        (f'{{"number":"ends {last4}"}}', True),                     # inside text
+        (f'{{"code":"ff{last4}ee"}}', True),                        # inside a short hex run (under 16)
+        (f'{{"salt":"{hidden}"}}', False),                          # inside a long hex run: chance, not a leak
+        (f'{{"key":"{hidden}{ACCOUNT}{hidden}"}}', True),           # the full number is searched everywhere
+    ]
+    for stored, caught in cases:
+        found = leaked(stored, [ACCOUNT, last4])
+        if bool(found) != caught:
+            fails.append(f"[leaked] {stored!r}: expected {'caught' if caught else 'not caught'}, got {found}")
+    if leaked(f'{{"name":"{NAME}"}}', [NAME]) != [NAME]:
+        fails.append("[leaked] the name isn't caught")
+
+
 STORAGE_JS = """async () => {
   const db = await DB.open();
   const all = store => new Promise(r => { db.transaction(store).objectStore(store).getAll().onsuccess = e => r(e.target.result); });
@@ -3253,6 +3272,7 @@ def main():
     httpd.shutdown()
 
     check_blocked_names(fails)
+    check_leaked(fails)
     for f in fails:
         print("FAIL", f)
     print(f"\n{len(fails)} problem(s)" if fails else "All app checks passed")

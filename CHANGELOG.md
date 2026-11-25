@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — YYYY-MM-DD
 
 ### Technical
-- **`tools/check_app.py` no longer fails by chance**: the import check searched everything stored for the invented account number's last 4 digits, and the random account key, salt and fingerprints contain them in about 1 run in 50. Short values are now searched with long hex runs taken out (`leaked()`); long ones are still searched everywhere.
+- **`tools/check_app.py` no longer fails by chance**: the import check searched everything stored for the invented account number's last 4 digits, and the random account key, salt and fingerprints contain them in about 1 run in 50. Short values are now searched with long hex runs taken out (`leaked()`); long ones are still searched everywhere. A new browser-free check, `check_leaked`, saves the last 4 digits on purpose (on their own, in text, inside a short hex run) and fails unless `leaked()` still catches them; it also confirms digits inside a long hex run are skipped and the full number is caught anywhere (#85, #189).
 - **One database connection at a time** (`js/db.js`): `DB.open()` shares an open that's still in progress, so two saves at once no longer open two connections. Erase data drops it, and an open still in progress closes itself on the delete's `versionchange`, as before. `tools/check_app.py` checks that two opens at once give one connection.
 - **`UI.deleting()` renamed `UI.refuseWhileDeleting()`** (`js/ui.js`): it shows the "close your other tabs" toast as well as answering, and the name now says so.
 
