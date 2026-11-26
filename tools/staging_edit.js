@@ -230,6 +230,8 @@
   function paint() {
     var n = data.edits.length + data.notes.length, btn = $('se-toggle');
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var tip = on ? 'Close edit panel' : 'Open edit panel';
+    btn.setAttribute('aria-label', tip); btn.setAttribute('data-tip', tip);
     $('se-count').textContent = n === 0 ? 'No changes yet' : n === 1 ? '1 change' : n + ' changes';
     $('se-tools').hidden = !on;
     $('se-copy').disabled = $('se-clear').disabled = n === 0;
@@ -271,6 +273,14 @@
       document.addEventListener(type, function (e) {
         if (on && !inBar(e.target) && !(current && current.el.contains(e.target))) { e.stopPropagation(); if (type === 'submit') e.preventDefault(); }
       }, true);
+    });
+    // Esc closes a note or the copy box first, then turns Edit off; while text is being edited it undoes that edit.
+    document.addEventListener('keydown', function (e) {
+      if (current || !on || e.key !== 'Escape' || e.defaultPrevented) return;   // an Esc that just undid a text edit stops there
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (inBar(e.target) && e.target.id !== 'se-toggle')
+          || document.querySelector('#staging-bar .sb-pop:not([hidden])')) return;
+      e.preventDefault();
+      if ($('se-pop')) closePop(); else toggle();
     });
     document.addEventListener('keydown', function (e) {
       if (!current) return;

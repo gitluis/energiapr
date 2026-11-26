@@ -27,6 +27,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-11-26 · #PR
+
+### Changed
+- **Staging bar: a blue line instead of the work-zone stripe** (`tools/make_staging_site.py`; #243): the bar ends in a plain 4 px blue line, so it stays apart from the app without drawing the eye (bar O on the staging design canvas).
+- **Staging Edit button: icon only, opens and closes the edit panel** (`tools/make_staging_site.py`, `tools/staging_edit.js`; #244): the pencil and the word Edit become one square icon, a panel's edge with an arrow, white with a grey border in both states. Off, a dark arrow points toward the edge; on, a blue arrow points away from it. On a phone the edge is at the bottom and the arrow points up, then down. The tooltip and the label follow the state (**Open edit panel** / **Close edit panel**; on Live, greyed out with **Edit panel isn’t available on Live**), it turns light grey on hover, and Esc turns Edit off once no text is being edited. It still switches today's Edit mode until the edit panel is built.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): the bar's 4 px blue line, desktop and phone; the Edit button is one square icon with no text, white with a grey border, its colour, arrow, label and tooltip following the state, the phone icon at phone widths, the tooltip inside the window, the hover, Live's greyed icon and tooltip, and Esc (undoes a text edit first, then turns Edit off).
+- **Docs**: `README.md` (Staging).
+
+---
+
 ## 2026-11-24 · #233
 
 ### Fixed
