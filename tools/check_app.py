@@ -1446,6 +1446,25 @@ def check_delete(page, base, fails, tag="[delete]"):
     if page.evaluate("State.bills.length") != len(mine):
         bad("Esc deleted the bill")
 
+    # The reds (#241): Delete this bill turns --danger-bg with a --danger-hover border on hover, and the question's
+    # Delete is filled with --danger-ink, the same reds as Erase data's note.
+    page.goto(base + "#/edit?bill=" + middle)
+    page.wait_for_selector(".imp-card [data-action=delete]")
+    page.evaluate("document.activeElement && document.activeElement.blur()")  # keyboard focus shows --warn-bg on purpose
+    page.hover(".imp-card [data-action=delete]")
+    page.wait_for_timeout(200)
+    reds = page.evaluate("""() => { const b = document.querySelector('.imp-card [data-action=delete]'), cs = getComputedStyle(b), p = document.createElement('i');
+        document.body.appendChild(p); const c = v => { p.style.color = `var(${v})`; return getComputedStyle(p).color; };
+        const bg = v => { p.style.backgroundColor = `var(${v})`; return getComputedStyle(p).backgroundColor; };
+        const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-hover'), cs.backgroundColor === bg('--danger-bg')]; p.remove(); return r; }""")
+    if reds != [True, True, True]:
+        bad(f"Delete this bill on hover isn't --danger-ink text, a --danger-hover border and a --danger-bg background ({reds})")
+    ask_text(middle)
+    fill = page.evaluate("""() => { const p = document.createElement('i'); document.body.appendChild(p); p.style.backgroundColor = 'var(--danger-ink)';
+        const want = getComputedStyle(p).backgroundColor; p.remove(); return getComputedStyle(document.querySelector('#ask [data-ask=yes]')).backgroundColor === want; }""")
+    if not fill:
+        bad("the question's Delete isn't filled with --danger-ink")
+    answer("no")
     ask_text(middle)
     answer("yes")
     if page.evaluate("State.bills.length") != len(mine) - 1 or page.evaluate("id => State.bills.some(b => b.id === id)", middle):

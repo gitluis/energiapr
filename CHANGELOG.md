@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Home
+- **Delete this bill in the same reds as Erase data** (`index.html` colour tokens; #241): the app's red colours take the design canvas's exact values, as Erase data's note does in #236. `--danger-ink` #B5474B → #C2261B (the button's text and the question's solid **Delete**), `--danger-line` #CF7376 → #E3A29B (its soft border), `--danger-bg` #FDF2F2 → #FEF3F2 (hover), and a new `--danger-hover` #B42318, the stronger border on hover. Words, layout and behaviour don't change. Until #236 merges, Settings' **Erase data** button uses the same colours, as it shares them.
+
+### Technical
+- `tools/check_app.py`: Delete this bill on hover and the question's red Delete are checked against the tokens.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 (the danger tokens).
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+---
+
 ## [0.15.0] — 2026-11-24
 
 ### Home

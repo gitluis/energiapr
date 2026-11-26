@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'improved', en: 'The buttons that delete, like **Delete this bill**, use a brighter, clearer red.', es: 'Los botones para borrar, como **Borrar esta factura**, usan un rojo más vivo y claro.' }
+      ]
+    },
+    {
       version: '0.15.0', date: '2026-11-24',
       lines: [
         { tag: 'new', en: 'On **Home**, under **Show all bills**, an **Edit** button next to each of your bills lets you fix a figure on that bill, and go back to what the bill says whenever you want.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un botón **Editar** al lado de cada una de tus facturas te deja corregir una cifra de esa factura, y volver a lo que dice la factura cuando quieras.' },

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.15.0" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,9 +47,10 @@
   --est-text: #9A5A06;
   --warn-bg: #FFF3DC;
   --warn-ink: #6B3E00;
-  --danger-ink: #B5474B;  /* Erase data: text */
-  --danger-line: #CF7376; /* Erase data: border */
-  --danger-bg: #FDF2F2;   /* Erase data: hover background */
+  --danger-ink: #C2261B;   /* Delete: red text, a delete question's red button (the design canvas's reds, #241) */
+  --danger-line: #E3A29B;  /* Delete: soft red border */
+  --danger-hover: #B42318; /* Delete: border on hover */
+  --danger-bg: #FEF3F2;    /* Delete: hover background */
   --info-bg: #E7F0F9;
   --info-ink: #173F66;
   --ok-bg: #E5F4EA;
@@ -479,7 +480,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-card:not(.stack) > div:first-child { flex: 1 1 320px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .btn.danger-outline { color: var(--danger-ink); border-color: var(--danger-line); }
-.btn.danger-outline:hover { background: var(--danger-bg); color: var(--danger-ink); }
+.btn.danger-outline:hover { background: var(--danger-bg); border-color: var(--danger-hover); color: var(--danger-ink); }
 .btn.danger { background: var(--warn-ink); border-color: var(--warn-ink); color: var(--on-dark); }
 .btn.danger:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
 .confirm { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--warn-bg); color: var(--warn-ink); }
