@@ -23,6 +23,7 @@ import http.server
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,11 +48,30 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def old_branch(tmp):
+    """A checkout of a branch from before the icon files (#227): this checkout's app files without favicon.ico, icons/ or
+    their links, so B's build is what staging gets from such a branch (#232)."""
+    tree = tmp / "old-branch"
+    (tree / "samples").mkdir(parents=True)
+    (tree / "tools").mkdir()
+    for d in ("js", "fonts", "reference", "fuel-prices"):
+        shutil.copytree(ROOT / d, tree / d)
+    shutil.copy2(ROOT / "samples" / "bills.json", tree / "samples")
+    shutil.copy2(ROOT / "tools" / "collect_app_files.sh", tree / "tools")
+    index = (ROOT / "index.html").read_text(encoding="utf-8")
+    index = re.sub(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>\n', "", index)
+    # a released version and no PR number, so a --release copy gets as far as the icon files
+    index = re.sub(r'data-version="[^"]*"', 'data-version="9.9.9"', re.sub(r'data-pr="[^"]*"', 'data-pr=""', index, count=1), count=1)
+    (tree / "index.html").write_text(index, encoding="utf-8")
+    return tree
+
+
 def build(site):
     builds, live = site.parent / "builds", site.parent / "live-src"
-    for folder in (builds / A[:7], builds / B[:7], live):
+    old = old_branch(site.parent)
+    for folder, src in ((builds / A[:7], ROOT), (builds / B[:7], old), (live, ROOT)):
         subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(folder)],
-                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+                       cwd=src, check=True, stdout=subprocess.DEVNULL)
         # As on master and on a commit from before the PR number was set: no number, so the deploy writes the PR's own.
         index = folder / "index.html"
         index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
@@ -67,6 +87,33 @@ def build(site):
     subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site), "--builds", str(builds),
                     "--live", str(live), "--live-sha", C, "--live-message", "v9.9.9: What production has"],
                    input=json.dumps(prs), text=True, check=True, stdout=subprocess.DEVNULL)
+
+
+def check_icons(site, tmp, page, base):
+    """#232: a branch without the icon files still builds (B) and its copy has none; the site root has master's icon files,
+    and the start page and the redirect pages link them; a release from such a branch is refused."""
+    b = site / "pr-999" / B[:7]
+    if (b / "favicon.ico").exists() or (b / "icons").exists():
+        bad("the copy built from a branch without the icon files has some")
+    for f in ("favicon.ico", "icons/icon.svg", "icons/apple-touch-icon.png"):
+        if not (site / f).is_file():
+            bad(f"the site root has no {f}")
+        elif (site / f).read_bytes() != (ROOT / f).read_bytes():
+            bad(f"the site root's {f} isn't master's (Live's)")
+    want = ["/icons/icon.svg", "/favicon.ico", "/icons/apple-touch-icon.png"]
+    for path in ("/", "/pr-999/index.html"):
+        html_ = page.request.get(base + path).text()
+        got = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', html_)
+        if got != want:
+            bad(f"{path} links the icons {got}, expected {want}")
+    for href in want:
+        r = page.request.get(base + href)
+        if r.status != 200:
+            bad(f"{href} returns {r.status} on the staging site")
+    r = subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(tmp / "old-release"), "--release"],
+                       cwd=tmp / "old-branch", capture_output=True, text=True)
+    if r.returncode == 0 or "favicon.ico is missing" not in r.stdout:
+        bad("a release from a branch without the icon files isn't refused")
 
 
 def check_production(tmp):
@@ -375,6 +422,7 @@ def main():
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
 
+            check_icons(site, tmp, page, base)
             page.goto(base + "/")
             if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
                 bad("the start page has Edit mode, a Commit list or Live")

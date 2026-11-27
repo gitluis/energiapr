@@ -95,7 +95,7 @@ The language is set in the gear menu or in Settings, which are one setting; a fi
 
 **Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings, Latest changes) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
-**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; on a pull request's branch "Staging · PR #N · abc1234" on its staging preview, the commit that preview was built from, and "Local · PR #N · abc1234" in a local checkout, the commit read from its `.git` ("Local · PR #N" when it can't be) (#187, #225); on staging's copy of `master`, a pull request's Live, "Staging · Live · abc1234" (#183)), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While a release the person hasn't seen has something visible, an 8 px accent dot follows the link text (screen readers get "new since your last visit").
+**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; on a pull request's branch "Staging · PR #N · abc1234" on its staging preview, the commit that preview was built from, and "Local · PR #N" in a local checkout (#187, #225, #239); on staging's copy of `master`, a pull request's Live, "Staging · Live · abc1234" (#183)), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While a release the person hasn't seen has something visible, an 8 px accent dot follows the link text (screen readers get "new since your last visit").
 
 ---
 
@@ -127,7 +127,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--est-fill-hover` | `#EBC289` | Estimated, hovered: hatch background (`--est-line` at 30% over `--est-fill`) |
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
-| `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn) |
+| `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn). `--danger-ink` is also the background of a delete question's **Delete** button (`.btn.destructive`, white text, `--ink` on hover) |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
 | `--bad-ink` | `#B3261E` | "then discarded" on the storage picture (privacy page 3) |
@@ -226,7 +226,7 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | 1 | **Hero**: eyebrow "<Month YYYY> bill · N days"; kWh at 56 px in `--accent`; "kWh/day" and "¢ per kWh, all-in" beside it (on phones in two columns under the kWh, each figure over its label); chips for vs the previous bill (warn plus "<Mon> was estimated" when it was) and vs the same month last year. **Total-due card** on the right. | The headline sentences from `docs/DESIGN.md` §5.1, plus the estimate note with a link to Readings. Total-due card with its due date and a sentence. |
 | 2 | **Flags** row: estimated count · missing months · fuel share (only when it is the biggest piece) · rate change (§5.1 rule). | The same flags as full sentences. |
 | 3 | **Chart card** "Last 24 bills", footnote "1 kWh = a 1,000-watt hair dryer running for 1 hour". | Subtitle, plus two notes: "What is a kWh?" and "Why the shaded area?". |
-| 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. | Same, plus a note that corrected bills show the rebilled amount once. |
+| 4 | Expander **"Show all bills"**: bill, days, kWh, kWh a day, reading, charges, ¢ per kWh. For the user's own bills, a small labelled pill sits right after each bill's month in the Bill column: pencil + **Edit** (`--accent` on `--bg`, `--control` border, 30 px tall, 36 px on touch screens, 13 px bold), or pencil + **Edited** on `--surface-2` in `--ink-2` once the bill has edits. The months are padded so the pills line up and stay visible on a phone without scrolling the table. No trash can: **Delete this bill** is an outlined warning button (`danger-outline`) at the bottom of the editor; its question puts **Cancel** first as a plain button and **Delete** second in red (`.btn.destructive`), with no blue button. | Same, plus a note that corrected bills show the rebilled amount once, and one when a bill has edits; the chart's notes count the edited bills it shows. |
 
 ### 8.2 Consumption
 

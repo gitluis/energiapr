@@ -28,18 +28,27 @@ const UI = {
   _navOpen: false,    // phone menu
 
   /* ---------- Analysis cache ---------- */
+  /** Every page reads the bills with the user's edits applied (Calc.editedBills, #79). */
   analysis() {
-    if (UI._analysisOf !== State.bills) {
-      UI._analysis = Calc.analyze(State.bills);
+    if (UI._analysisOf !== State.bills || UI._analysisOv !== State.billOverrides) {
+      UI._analysis = Calc.analyze(Calc.editedBills(State.bills, State.billOverrides));
       UI._analysisOf = State.bills;
+      UI._analysisOv = State.billOverrides;
     }
     return UI._analysis;
   },
 
   /* ---------- Routing ---------- */
   route() {
-    const id = (window.location.hash || '').replace(/^#\/?/, '');
+    const id = (window.location.hash || '').replace(/^#\/?/, '').split('?')[0];
     return Views[id] ? id : (Views.home ? 'home' : Object.keys(Views)[0]);
+  },
+  /** A value after the page in the address: #/edit?bill=bill_2026-08-20 → param('bill') = 'bill_2026-08-20'. */
+  param(name) {
+    const q = (window.location.hash || '').split('?')[1] || '';
+    const m = q.split('&').map(kv => kv.split('=')).find(kv => kv[0] === name);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1] || ''); } catch (e) { return null; }   // a malformed address: no value
   },
   go(id) { window.location.hash = '#/' + id; },
   /** True on a page that is always Detailed (def.detailLocked): the switch shows on and does nothing, the saved setting is untouched. */
@@ -208,7 +217,7 @@ const UI = {
   },
 
   renderFooter() {
-    // Left: the version (or, on a PR branch, "Staging · PR #N · abc1234" / "Local · PR #N · abc1234") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
+    // Left: the version (or, on a PR branch, "Staging · PR #N · abc1234" / "Local · PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
       $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
@@ -421,8 +430,10 @@ const UI = {
       const current = existing.map(stamp);   // bills stored before the account was known take its key
       const sorted = Fingerprint.classify(current, taken.map(stamp));
       const a = sorted.added.length, d = sorted.duplicates.length, u = sorted.updated.length;
+      // A bill the user edited (#79) loses those edits if it is replaced: the question says so.
+      const edited = sorted.updated.filter(x => State.billOverrides[x.old.id]).length;
       const question = !u ? Promise.resolve(false) : UI.ask({
-        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }),
+        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }) + (edited ? ' ' + t('ask.editsLost', { n: edited }) : ''),
         yes: t('ask.replace'), no: t('ask.keep')
       });
       return question.then(replace => {
@@ -436,6 +447,11 @@ const UI = {
           return old && !(old.history13 || []).length && (b.history13 || []).length ? { old, next: Object.assign({}, old, { history13: b.history13 }) } : null;
         }).filter(Boolean);
         const gone = new Set(swap.concat(fill).map(x => x.old));
+        if (swap.some(x => State.billOverrides[x.old.id])) {   // a replaced bill comes in clean: its edits go (#79)
+          const ov = Object.assign({}, State.billOverrides);
+          swap.forEach(x => { delete ov[x.old.id]; });
+          State.billOverrides = ov;
+        }
         const stored = swap.map(x => x.next).concat(sorted.added);
         const merged = current.filter(b => !gone.has(b)).concat(stored, fill.map(x => x.next));
         // Nothing added, replaced or filled in: save only if the stored bills just took the account key.
@@ -458,17 +474,72 @@ const UI = {
     });
   },
 
+  /**
+   * Deletes one of the user's own bills (Home's bills table), after asking. opts: { month, text } — the question
+   * shown (a string, or a function called when the question shows) and the month named in the toast. Example bills are never deleted one by one. Deleting the last bill is a
+   * fresh start for the data: source and account-key salt reset, so a different account may be added next and no
+   * pseudonym stays behind; language and level stay. Resolves true when the bill was deleted.
+   * Queued with the imports (UI.addBills): an import waiting on its question would otherwise save its list over the
+   * delete (bringing the bill back), or the delete would save over the bills the import just added.
+   */
+  removeBill(id, opts) {
+    if (UI.deleting() || State.source !== 'user') return Promise.resolve(false);
+    if (!State.bills.some(b => b.id === id)) return Promise.resolve(false);
+    const gen = UI._gen;
+    const run = UI._importing.then(() => {
+      if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
+      return UI.ask({ text: typeof opts.text === 'function' ? opts.text() : opts.text, yes: t('home.del.yes'), no: t('home.del.no'), danger: true }).then(yes => {
+        if (!yes || UI.stale(gen)) return false;
+        const left = State.bills.filter(b => b.id !== id);
+        if (!left.length) State.salt = null;
+        return UI.setBills(left, left.length ? 'user' : null).then(() => {
+          UI.toast(t(left.length ? 'home.del.done' : 'home.del.last', { month: opts.month }), 'ok');
+          return true;
+        });
+      });
+    });
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
+  /**
+   * Stores the user's edits to one bill (#79), or removes them (ov empty or null): "Save changes" and "Reset to
+   * original" in the editor. The bill as read is never touched. Queued with the imports, like a delete, so an
+   * import's open question can't save over the edits. Resolves true when stored.
+   */
+  saveEdits(id, ov) {
+    if (UI.deleting()) return Promise.resolve(false);
+    const gen = UI._gen;
+    const run = UI._importing.then(() => {
+      if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
+      const all = Object.assign({}, State.billOverrides);
+      if (ov && Object.keys(ov).length) all[id] = ov; else delete all[id];
+      State.billOverrides = all;
+      return DB.save(State.bills, State.source, State.salt, all).then(res => {
+        if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
+        return true;
+      });
+    });
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
   setBills(bills, source) {
     State.bills = bills;
     State.source = source;
-    return DB.save(bills, source, State.salt).then(res => {
+    // Edits only for bills that are still here (#79): a bill deleted or replaced takes its edits with it.
+    const ov = {};
+    bills.forEach(b => { if (State.billOverrides[b.id]) ov[b.id] = State.billOverrides[b.id]; });
+    State.billOverrides = ov;
+    return DB.save(bills, source, State.salt, ov).then(res => {
       if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
       UI.render();
     });
   },
 
   /**
-   * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
+   * One question, two answers. o: { text, yes, no, danger } → Promise<boolean> (true = yes). danger (a delete): the
+   * safe answer comes first as a plain button and the action second in red, so nothing invites the action (#70).
    * Esc or closing the dialog counts as no, so the safe answer goes in `no`. Without <dialog>, the browser's
    * confirm box asks o.text (OK = yes), so the question should read well with OK and Cancel too.
    */
@@ -480,14 +551,13 @@ const UI = {
     if (typeof d.showModal !== 'function') {
       try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
     }
-    // A question already open: keep what is stored. Not reached from the app (UI.addBills is the only caller, and imports
-    // are queued); kept as a guard so a second question can never replace the first one's text or buttons.
+    // A question already open: keep what is stored. Not reached from the app (UI.addBills and UI.removeBill are the callers,
+    // and both are queued); kept as a guard so a second question can never replace the first one's text or buttons.
     if (d.open) return Promise.resolve(false);
+    const yes = `<button type="button" class="btn ${o.danger ? 'destructive' : 'primary'}" data-ask="yes">${escapeHtml(o.yes)}</button>`;
+    const no = `<button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>`;
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
-      <div class="btn-row">
-        <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
-        <button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>
-      </div>`;
+      <div class="btn-row">${o.danger ? no + yes : yes + no}</div>`;
     return new Promise(resolve => {
       d.returnValue = '';
       $$('[data-ask]', d).forEach(b => b.addEventListener('click', () => d.close(b.getAttribute('data-ask'))));
@@ -686,7 +756,9 @@ const UI = {
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
       wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
       trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
-      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+      pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+      undo: '<path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="m8 5-4 4 4 4"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },
