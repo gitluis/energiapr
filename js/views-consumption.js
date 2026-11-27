@@ -189,10 +189,6 @@ const ConsumptionView = {
       },
       plugins: [ChartKit.bands, ChartKit.barValues, ChartKit.hLine]
     });
-    // On narrow screens the chart scrolls sideways: start at the newest bill, the one people look for first.
-    const box = $('#cons-season');
-    const sc = box && box.closest('.chart-scroll');
-    if (sc) sc.scrollLeft = sc.scrollWidth;
   },
 
   /* ---------- 4. First <threshold> kWh vs the rest ---------- */

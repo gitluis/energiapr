@@ -22,6 +22,8 @@ function registerView(id, def) {
 const UI = {
   _charts: [],
   _open: {},          // expander state, kept across re-renders
+  _scrollKeep: {},    // sideways chart scroll per canvas id ('end' or the share of the way across), kept while the same page redraws (UI.chart)
+  _scrollView: null,
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
@@ -70,6 +72,22 @@ const UI = {
   },
 
   renderView() {
+    // A page that redraws itself (a tap on a bar, the Explain button, the language) keeps each sideways
+    // chart where it was scrolled; a page opened afresh starts at the newest bill (UI.chart).
+    // A position is kept as the share of the way across, so it still points at the same bills when the chart's width
+    // changes (other labels, another bill). A canvas not drawn yet (two redraws in a row) keeps what it was given.
+    const keep = {};
+    const prev = UI._scrollKeep;
+    if (State.view === UI._scrollView) {
+      $$('#main .chart-scroll canvas[id]').forEach(cv => {
+        if (typeof Chart === 'undefined' || !Chart.getChart(cv)) { if (cv.id in prev) keep[cv.id] = prev[cv.id]; return; }
+        const sc = cv.closest('.chart-scroll');
+        const max = sc.scrollWidth - sc.clientWidth;
+        keep[cv.id] = sc.scrollLeft >= max - 1 ? 'end' : (max > 0 ? sc.scrollLeft / max : 0);
+      });
+    }
+    UI._scrollKeep = keep;
+    UI._scrollView = State.view;
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
@@ -880,6 +898,13 @@ const UI = {
     if (!el || typeof Chart === 'undefined') return null;
     const c = new Chart(el, config);
     UI._charts.push(c);
+    // Bills run oldest to newest, so a chart that scrolls sideways (narrow screens) opens at the newest bill,
+    // the one people look for first, unless the page is redrawing and the chart was scrolled elsewhere.
+    const sc = el.closest('.chart-scroll');
+    if (sc) {
+      const k = UI._scrollKeep[canvasId];
+      sc.scrollLeft = k === undefined || k === 'end' ? sc.scrollWidth : Math.round(k * (sc.scrollWidth - sc.clientWidth));
+    }
     return c;
   }
 };
