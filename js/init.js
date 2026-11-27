@@ -25,7 +25,13 @@
   window.addEventListener('storage', e => {
     if (e.key === LS_PREFIX + 'bills' && e.newValue === null && !DB._deleting) SettingsView.clearedElsewhere();
   });
-  window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', e => {
+    UI._from = (String(e.oldURL || '').split('#')[1] || '').replace(/^\/?/, '') || null;   // for a page's "Back" link (UI.backHref)
+    UI._navOpen = false;
+    UI._menuOpen = false;
+    UI.render();
+    window.scrollTo(0, 0);
+  });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):

@@ -26,6 +26,8 @@ I18N.add({
     'set.data.clearFailed': 'Your bill data in this browser could not be erased. Reload the page and try again.',
     'set.data.importNote': 'Add the PDF of a bill: you check what was read before it is added. Your own bills replace the example bills. A bill you already added is skipped; if it changed, you are asked before it is replaced.',
     'set.privacy.title': 'Privacy',
+    'set.privacy.lead': 'Your bill information never leaves your browser. Read more in the following pages for a full explanation on how data is handled through this website:',
+    'set.data.where': 'See where they\'re kept →',
     'set.privacy.text': 'Your bills never leave this browser. There is no account and no upload: EnergíaPR keeps only the numbers it reads from them, on this device, and discards the PDFs. "Erase data" removes everything.',
     'set.about.title': 'About',
     'set.about.notAffiliated': 'A personal project. Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.'
@@ -57,6 +59,8 @@ I18N.add({
     'set.data.clearFailed': 'No se pudieron borrar los datos de tus facturas en este navegador. Recarga la página e inténtalo otra vez.',
     'set.data.importNote': 'Añade el PDF de una factura: revisas lo que se leyó antes de añadirla. Tus facturas reemplazan las de ejemplo. Una factura que ya añadiste se salta; si cambió, se te pregunta antes de reemplazarla.',
     'set.privacy.title': 'Privacidad',
+    'set.privacy.lead': 'La información de tus facturas nunca sale de tu navegador. Lee las páginas a continuación para una explicación completa de cómo se maneja la data en este sitio web:',
+    'set.data.where': 'Mira dónde se guardan →',
     'set.privacy.text': 'Tus facturas nunca salen de este navegador. No hay cuenta ni se sube nada: EnergíaPR guarda solo los números que lee de ellas, en este dispositivo, y descarta los PDF. "Borrar datos" lo elimina todo.',
     'set.about.title': 'Acerca de',
     'set.about.notAffiliated': 'Un proyecto personal. No está afiliado con ninguna compañía de luz, generadora ni regulador, incluidos LUMA Energy, la AEE, Genera PR y el Negociado de Energía de Puerto Rico.'

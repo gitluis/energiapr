@@ -368,7 +368,8 @@ def bar(prs, pr=None, commit=None, live=None):
                      f'{face}{CHEVRON}</button>'
                      f'<div id="staging-commits" class="sb-pop" hidden><span class="sb-head">{head}</span>{"".join(rows)}{live_row}'
                      '</div></span></span>')
-        if pr["app"]:   # Edits become a comment on the pull request: greyed out on Live, none on a PR with no app text to change
+        if pr["app"] or pr.get("tools"):   # Edits become a comment on the PR: greyed out on Live, none on a PR with no app text to change,
+            # unless it changes the staging tools (#250): then Edit is what it changes, tried on the app it shows
             tip = "Edit panel isn’t available on Live" if on_live else "Open edit panel"
             off = " disabled" if on_live else ""
             parts.append(f'<button type="button" id="se-toggle" aria-pressed="false" aria-label="{tip}" data-tip="{tip}"{off}>'
@@ -378,12 +379,12 @@ def bar(prs, pr=None, commit=None, live=None):
             text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha
                     else f"No commit in this PR changes the app, so this is the same app as Live ({live['sha'][:7]}).")
             parts.append(f'<p class="sb-note" role="status">{INFO}<span>{html.escape(text)}</span></p>')
-        if shown and pr["app"]:
+        if shown and (pr["app"] or pr.get("tools")):
             parts.append('<div id="se-tools" hidden><span id="se-count">No changes yet</span>' + HINT +
                          '<span class="se-btns"><button type="button" id="se-copy">Copy changes</button>'
                          '<button type="button" id="se-clear">Clear</button></span></div>')
     parts.append(SCRIPT)
-    if pr and commit and pr["app"]:
+    if pr and commit and (pr["app"] or pr.get("tools")):
         parts.append("<script>\n" + EDIT_JS + "</script>")
     parts.append("</div>")
     return "\n".join(parts)
