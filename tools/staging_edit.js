@@ -439,6 +439,11 @@
     return out.join('\n');
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function one(name) {   // 'eyebrows' → 'eyebrow', 'chart boxes' → 'chart box', 'titles in cards' → 'title in cards'
+    var parts = name.split(' in '), w = parts[0];
+    w = /(x|ch|sh)es$/.test(w) ? w.slice(0, -2) : /s$/.test(w) ? w.slice(0, -1) : w;
+    parts[0] = w; return parts.join(' in ');
+  }
 
   /* ---------- the panel ---------- */
   var ICON = {
@@ -489,15 +494,16 @@
   function picked(ph) {
     var loc = locate(sel), info = textInfo(sel), n = matches(loc.sel).length, h = '';
     var text = norm(sel.textContent), sec = sel.closest('section, .card, article, header, footer, main, nav'), hd = sec && sec.querySelector('h1, h2, h3, h4');
-    var title = sel.tagName === 'CANVAS' ? 'Chart' : text ? '\u201c' + short(text, 60) + '\u201d' : cap(loc.name);
-    var under = hd && hd !== sel && !sel.contains(hd) ? 'In \u201c' + short(norm(hd.textContent), 44) + '\u201d \u00b7 ' : '';
-    h += '<div class="se-head"><div class="se-titles"><h2 class="se-h">' + esc(title) + '</h2><p class="se-quiet">' + esc(under) + '<code>' + esc(loc.sel) + '</code></p></div>' +
+    var title = sel.tagName === 'CANVAS' ? 'Chart' : text ? short(text, 60) : cap(loc.name);
+    var under = hd && hd !== sel && !sel.contains(hd) ? 'In \u201c' + short(norm(hd.textContent), 44) + '\u201d' : '';
+    h += '<div class="se-head"><div class="se-titles"><span class="se-kind">' + esc(one(loc.name)) + '</span><h2 class="se-h">' + esc(title) + '</h2>' +
+         (under ? '<p class="se-quiet">' + esc(under) + '</p>' : '') + '</div>' +
          '<button type="button" class="se-ghost se-x" id="se-unpick" aria-label="Done with this element">' + ICON.close + '</button></div>';
     h += '<div class="se-scope"><label for="se-scope">Applies to</label><select id="se-scope">' +
          '<option value="all"' + (scope === 'all' ? ' selected' : '') + '>All ' + esc(loc.name) + ' (' + n + ' on this page)</option>' +
          '<option value="one"' + (scope === 'one' ? ' selected' : '') + '>This one only</option></select>' +
          (scope === 'one' ? '<span class="se-amber">An exception: Claude asks before building it.</span>'
-                          : '<span class="se-quiet">Changes every one of them, everywhere in the app.</span>') + '</div>';
+                          : '<span class="se-quiet">Changes every ' + esc(one(loc.name)) + ' in the app (<code>' + esc(loc.sel) + '</code>). The dashed outlines show the others on this page.</span>') + '</div>';
     if (ph) {
       var tabs = [['text', 'Text', info.why || info.chart], ['style', 'Style', false], ['note', 'Note', false]];
       h += '<div class="se-tabs" role="tablist" aria-label="Sections">' + tabs.map(function (t) {
@@ -512,15 +518,16 @@
     return h;
   }
   function textPart(info, ph) {
-    var h = '<section class="se-sec" aria-labelledby="se-th">' + (ph ? '' : '<h3 class="se-h3" id="se-th">Text</h3>');
+    var h = '<section class="se-sec" aria-labelledby="se-th">';
+    if (info.chart || info.why) h += ph ? '' : '<h3 class="se-h3" id="se-th">Text</h3>';
     if (info.chart) return h + '<p class="se-why">To change a chart’s title, pick its title.</p></section>';
     if (info.why) return h + '<p class="se-why">' + esc(info.why) + '</p></section>';
     var entry = info.keys.length ? 'Entry <code>' + esc(info.keys[0]) + '</code>' + (info.keys.length > 1 ? ' or ' + (info.keys.length - 1) + ' more' : '') : 'No entry: written on the page';
     var id = sel.getAttribute('data-se-id'), changed = !!(id && data.edits.some(function (e) { return e.id === id; }));
-    h += '<div class="se-row"><span class="se-entry">' + entry + '</span><span class="se-lang">' + lang().toUpperCase() + '</span>' +
+    h += '<div class="se-row">' + (ph ? '' : '<h3 class="se-h3" id="se-th">Text</h3>') + '<span class="se-lang">' + lang().toUpperCase() + '</span>' +
          (changed ? '<button type="button" class="se-ghost se-link" id="se-putback">Put back</button>' : '') + '</div>';
     h += '<textarea id="se-text" rows="2" aria-label="Text">' + esc(info.value) + '</textarea>';
-    h += '<p class="se-quiet">' + (lang() === 'es' ? 'English' : 'Spanish') + ' gets its own edit: switch the language to change it.</p></section>';
+    h += '<p class="se-quiet se-entry">' + entry + '. ' + (lang() === 'es' ? 'English' : 'Spanish') + ' gets its own edit.</p></section>';
     return h;
   }
   function stylePart(info, ph) {
@@ -531,7 +538,7 @@
       if (d.p === 'bc' && !current('bw')) return;   // no border, no border colour
       var v = current(d.p), base = read(sel, d.p), loc = locate(sel), g = data.groups[loc.sel], one = oneFor(loc);
       var changed = !!((g && d.p in g.after) || (one && d.p in one.after));
-      h += '<div class="se-prop"><span class="se-plabel" id="se-l-' + d.p + '">' + d.label +
+      h += '<div class="se-prop"><span class="se-plabel" id="se-l-' + d.p + '">' + d.label + '<span class="se-now">' + esc(label(d, v)) + '</span>' +
            (changed ? '<span class="se-dot" title="Changed" aria-label="Changed"></span>' : '') + '</span>';
       if (d.list) {
         h += '<span class="se-sws" role="radiogroup" aria-labelledby="se-l-' + d.p + '">';
@@ -567,6 +574,10 @@
     }
     h += '<p class="se-quiet">Point at a colour to see its # code. The last circle picks any colour, or type a # code; one that isn’t the app’s is marked New colour in the copy.</p>';
     return h + '</section>';
+  }
+  function label(d, v) {   // the value beside a property's name, as the canvas shows it
+    if (d.list) { var t = token(d.list, v); return t ? t.replace(' (white)', '') : v === 'transparent' ? 'none' : v + ' \u00b7 new colour'; }
+    return show(d.p, v);
   }
   function seg(p, opts, v) {
     return '<span class="se-seg" role="radiogroup" aria-labelledby="se-l-' + p + '">' + opts.map(function (o) {
@@ -675,7 +686,9 @@
     '#se-panel .se-h{min-width:0;margin:0;font-size:17px;font-weight:700;overflow-wrap:anywhere}' +
     '#se-panel .se-h3{margin:0;font-size:15px;font-weight:700}' +
     '#se-panel .se-titles{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}' +
-    '#se-panel .se-titles code{font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace;font-size:12px}' +
+    '#se-panel code{font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace;font-size:12px}' +
+    '#se-panel .se-kind{font:600 12px/1.2 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#4A5866}' +
+    '#se-panel .se-now{font:400 12px/1.2 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace;letter-spacing:.04em;color:#4A5866}' +
     '#se-panel .se-lead{margin:0;font-size:15px}' +
     '#se-panel .se-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}' +
     '#se-panel .se-quiet{margin:0;font-size:13px;color:#4A5866}' +
@@ -692,6 +705,7 @@
     '#se-panel .se-entry code{font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace;font-size:12px}' +
     '#se-panel .se-lang{font-size:12px;font-weight:700;padding:0 7px;border-radius:999px;color:#173F66;background:#E7F0F9}' +
     '#se-panel .se-row .se-link{margin-left:auto}' +
+    '#se-panel .se-row .se-h3{margin-right:2px}' +
     '#se-panel button{font:inherit;cursor:pointer}' +
     '#se-panel .se-ghost{height:36px;padding:0 10px;font-weight:600;color:#1F5C9E;background:transparent;border:0;border-radius:8px}' +
     '#se-panel .se-ghost:hover:not(:disabled){background:#F2F5F7}' +
@@ -699,12 +713,13 @@
     '#se-panel .se-x{width:36px;padding:0;display:flex;align-items:center;justify-content:center;color:#2C3B49}' +
     '#se-panel .se-link{align-self:flex-start;height:28px;padding:0 8px;font-size:13px}' +
     '#se-panel .se-prop{display:flex;flex-direction:column;gap:6px}' +
-    '#se-panel .se-plabel{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#2C3B49}' +
+    '#se-panel .se-plabel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#13202D}' +
     '#se-panel .se-dot{width:7px;height:7px;border-radius:999px;background:#1F5C9E}' +
     '#se-panel .se-sws{display:flex;flex-wrap:wrap;gap:6px}' +
     '#se-panel .se-sw{position:relative;width:28px;height:28px;padding:0;border:1px solid #C9D3DC;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#2C3B49;background:#FFFFFF}' +
     '#se-panel .se-sw[aria-checked="true"]{box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px #1F5C9E}' +
     '#se-panel .se-none{width:20px;height:2px;background:#B5474B;transform:rotate(-45deg)}' +
+    '#se-panel .se-pick:not([aria-checked="true"]){border:3px solid transparent;background:linear-gradient(#FFFFFF,#FFFFFF) padding-box,conic-gradient(#B5474B,#D9841A,#F2B53A,#2E9150,#2F6DB0,#6B4FA0,#B5474B) border-box}' +
     '#se-panel .se-picker{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;background:#F7F9FA;border:1px solid #D6DEE5;border-radius:8px}' +
     '#se-panel input[type=color]{width:40px;height:32px;padding:2px;border:1px solid #C9D3DC;border-radius:6px;background:#FFFFFF}' +
     '#se-panel input[type=text]{width:104px;height:32px;padding:0 8px;font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace}' +
@@ -712,7 +727,7 @@
     '#se-panel .se-err{flex:1 1 100%;font-size:12px;color:#B5474B}' +
     '#se-panel .se-seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid #C9D3DC;border-radius:10px;align-self:flex-start}' +
     '#se-panel .se-seg button{min-width:40px;height:32px;padding:0 10px;font-size:13px;font-weight:600;color:#2C3B49;background:transparent;border:0;border-radius:7px}' +
-    '#se-panel .se-seg button[aria-checked="true"]{color:#FFFFFF;background:#1F5C9E}' +
+    '#se-panel .se-seg button[aria-checked="true"]{color:#FFFFFF;background:#13202D}' +
     '#se-panel .se-step{display:flex;align-items:center;align-self:flex-start;border:1px solid #C9D3DC;border-radius:8px;overflow:hidden}' +
     '#se-panel .se-step .se-ghost{width:36px;border-radius:0;font-size:18px}' +
     '#se-panel .se-val{min-width:60px;text-align:center;font-weight:600}' +
@@ -722,7 +737,8 @@
     '#se-panel .se-chips span{font-size:12px;padding:2px 8px;border-radius:999px;background:#F2F5F7;color:#4A5866}' +
     '#se-panel .se-foot{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:10px 12px;border-top:1px solid #D6DEE5;background:#FFFFFF}' +
     '#se-panel #se-count{margin-right:auto;font-weight:700}' +
-    '#se-panel .se-primary{height:36px;padding:0 14px;font-weight:700;color:#FFFFFF;background:#1F5C9E;border:1px solid #1F5C9E;border-radius:8px}' +
+    '#se-panel .se-primary{height:36px;padding:0 14px;font-weight:700;color:#FFFFFF;background:#13202D;border:1px solid #13202D;border-radius:8px}' +
+    '#se-panel #se-reset:not(:disabled){color:#13202D;border:1px solid #C9D3DC;padding:0 14px}' +
     '#se-panel .se-primary:disabled{color:#8A99A8;background:#F2F5F7;border-color:#E3E9EE;cursor:default}' +
     '#se-panel .se-copy textarea{flex:1 1 auto;min-height:200px;resize:none;font:12px/1.45 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace}' +
     '#se-panel .se-tabs{display:flex;gap:4px;margin:12px 16px 0;padding:3px;border:1px solid #C9D3DC;border-radius:999px}' +
@@ -735,12 +751,12 @@
       'body.se-on{margin-right:0;padding-bottom:58vh}' +
       '#se-panel{top:auto;left:0;width:auto;height:56vh;border-left:0;border-top:1px solid #D6DEE5;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgba(19,32,45,.12)}' +
       '#se-panel .se-ghost,#se-panel .se-primary,#se-panel .se-tab{height:44px}' +
-      '#se-panel .se-sw{width:36px;height:36px}' +
+      '#se-panel .se-sw{width:30px;height:30px}' +
+      '#se-panel .se-sws{gap:4px}' +
       '#se-panel{overflow-y:auto}' +
       '#se-panel .se-body{flex:0 0 auto;overflow:visible}' +
       '#se-panel .se-foot{position:sticky;bottom:0;margin-top:auto}' +
       '#se-panel .se-scope{margin-top:8px;padding:10px}' +
-      '#se-panel .se-scope .se-quiet{display:none}' +
     '}';
 
   function wire() {
