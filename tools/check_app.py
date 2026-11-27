@@ -2420,6 +2420,11 @@ def check_phone_scroll(browser, args, base, fails):
             p = pos(view)
             if not p or p[0] != 0:
                 fails.append(f"{tag} language redraw moved the chart to {p}, not kept at the oldest bill")
+            page.evaluate("setDetailLevel('simple'); setDetailLevel('detailed')")   # two redraws before the chart is drawn
+            page.wait_for_timeout(250)
+            p = pos(view)
+            if not p or p[0] != 0:
+                fails.append(f"{tag} two redraws in a row moved the chart to {p}, not kept at the oldest bill")
             page.evaluate("setLang('en'); setDetailLevel('simple')")
             page.wait_for_timeout(250)
             page.goto(f"{base}#/settings")
