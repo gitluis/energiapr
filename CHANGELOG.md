@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-11-26
+## [0.15.2] — 2026-11-26
 
 ### Latest changes
 - **One plain line for behind-the-scenes versions** (`js/i18n/changes.js` `lc.quiet`, `js/views-changes.js` `lines()`, `js/latest-changes.js`; #247): every version with nothing visible now reads "Maintenance and minor fixes. Nothing changes for you." / "Mantenimiento y arreglos menores. No cambia nada para ti.", the familiar wording most sites use, instead of its own "Behind-the-scenes work: …" note on developer work a person has no reason to read. The nine entries' `quiet` notes are gone, and an entry with nothing visible is just `lines: []`. The scorecards and the footer's dot are unchanged.

@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.15.2', date: '2026-11-26',
       lines: []
     },
     {
