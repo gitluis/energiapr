@@ -48,6 +48,13 @@ Erase data so nothing is saved meanwhile, and finish once that tab closes.
 A step that times out (the samples never load, boot never finishes) or a test chart that
 can't be built is reported as a failure, and the run goes on.
 
+Bill Preview (check_bill_preview, when the page exists): the four pages switch and every field on the map has a
+mark on one of them, badge numbers match the table rows, hovering a mark (or focusing its badge, or hovering a table
+row) updates the side panel to that field, the legend counts match the map, every code shown is the one
+js/bill-hash.js gives, "Explain" shows on and locked without changing the saved setting, the Settings link
+leads there, nothing identifying appears in the drawing (black boxes are empty), zoom buttons change the size,
+and on a phone a tap opens the panel as a bottom sheet.
+
 Then the import flow (check_import): a bill added twice, a changed bill (keep and replace), a
 second account, samples kept apart from own bills (a file that mixes both included), nothing
 identifying in storage, bills saved by an earlier version (and a migration that fails),
@@ -86,7 +93,7 @@ from playwright.sync_api import Error as PlaywrightError, TimeoutError as Playwr
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
 CDN_PDF = re.compile(r"https://cdn\.jsdelivr\.net/npm/pdfjs-dist@[^/]+/build/(pdf(?:\.worker)?\.min\.js)")
-VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "changes", "settings", "import"]   # the header checks after the page loop expect Explain, which Latest changes hides, so it is not last
+VIEWS = ["home", "consumption", "readings", "costs", "fuel", "consumers", "changes", "settings", "import", "bill-preview", "privacy-use", "privacy-stored"]   # the header checks after the page loop expect Explain, which Latest changes hides, so it is not last
 
 BILLS = json.loads((ROOT / "samples" / "bills.json").read_text(encoding="utf-8"))
 LATEST = sorted(BILLS, key=lambda b: b["period"]["start"])[-1]
@@ -1802,6 +1809,354 @@ def check_ask(page, bad):
         bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
+def check_bill_preview(page, base, fails, tag, size):
+    """Bill Preview: pages, marks, panel, legend, codes, the locked switch and the Settings link (docstring above)."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    # the way in: Settings → Privacy, from a fresh load, so this is the first visit in this tab
+    page.goto(f"{base}#/settings")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.wait_for_timeout(150)
+    pv = page.evaluate("Array.from(document.querySelectorAll('.set-pv a')).map(a => [a.getAttribute('href'), a.querySelector('.set-pv-n').textContent.trim()])")
+    if pv != [["#/bill-preview", "1"], ["#/privacy-use", "2"], ["#/privacy-stored", "3"]]:
+        bad(f"Settings → Privacy does not list the three pages, numbered: {pv}")
+    if not page.query_selector(".set-card a[href='#/privacy-stored']") or "never leaves your browser" not in page.inner_text("main"):
+        bad("Settings lacks the Privacy lead or 'See where they're kept'")
+    link = page.query_selector(".set-pv a[href='#/bill-preview']")
+    if not link:
+        bad("Settings has no link to the page")
+    else:
+        page.mouse.move(0, 0)                           # follow it with the keyboard: a pointer resting where a mark appears would select that mark
+        link.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(300)
+        if page.evaluate("State.view") != "bill-preview":
+            bad("the Settings link did not open the page")
+    # "Back" returns where the page was opened from: Settings here
+    back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
+    if back != "#/settings":
+        bad(f"Back from a page opened from Settings goes to {back!r}")
+    # the first visit opens page 1 with the account number in the panel
+    if page.evaluate("[BillPreview.page, BillPreview.sel]") != [1, "account"]:
+        bad(f"the first visit opens {page.evaluate('[BillPreview.page, BillPreview.sel]')}, not page 1 with the account number")
+    # leaving and coming back in the same tab keeps the reader's place; a reload starts on page 1 again; nothing is stored either way
+    page.evaluate("BillPreview.showPage(4, document); BillPreview.select('history', document)")
+    keys_before = page.evaluate("Object.keys(localStorage).sort().join(',')")
+    page.goto(f"{base}#/settings"); page.wait_for_timeout(150)
+    page.goto(f"{base}#/bill-preview"); page.wait_for_timeout(300)
+    if page.evaluate("[BillPreview.page, BillPreview.sel]") != [4, "history"]:
+        bad(f"coming back in the same tab lost the place: {page.evaluate('[BillPreview.page, BillPreview.sel]')}")
+    if page.evaluate("Object.keys(localStorage).sort().join(',')") != keys_before or "page" in page.url.split("#")[-1].replace("bill-preview", ""):
+        bad("the reader's place was written to storage or the address")
+    page.reload(); page.wait_for_function("State.loaded"); page.wait_for_timeout(300)
+    if page.evaluate("[BillPreview.page, BillPreview.sel]") != [1, "account"]:
+        bad(f"after a reload the page opens {page.evaluate('[BillPreview.page, BillPreview.sel]')}, not page 1")
+    if "keep" in page.inner_text("main").lower():
+        bad("the page still says 'keep'")
+    # the other ways in: the footer (every page, the review page included) and the welcome card
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(150)
+    if not page.query_selector("#footer a[href='#/bill-preview']"):
+        bad("the footer has no link to the page")
+    if "#/bill-preview" not in page.evaluate("UI.emptyState()"):
+        bad("the welcome card has no link to the page")
+    page.evaluate("ImportView.drafts = [{ key: 'qa', file: 'not-a-bill.pdf', failed: 'notBill', warnings: [] }]; UI.go('import')")
+    page.wait_for_timeout(200)
+    if page.query_selector(".imp-actions a[href='#/bill-preview']"):
+        bad("the review page's Save row has a link to the page (the footer covers it)")
+    keep = page.query_selector("#footer a[href='#/bill-preview']")
+    if not keep:
+        bad("the review page's footer has no link to the page")
+    else:
+        keep.click()
+        page.wait_for_timeout(250)
+        back = page.get_attribute(".bp-back", "href")
+        if back != "#/import":
+            bad(f"Back from a page opened from the review page goes to {back!r}")
+        else:
+            page.click(".bp-back")
+            page.wait_for_timeout(200)
+            if page.evaluate("State.view") != "import" or not page.query_selector(".imp-card"):
+                bad("Back did not return to the review page with its bill still there")
+    page.evaluate("ImportView.drafts = []")
+    page.goto(f"{base}#/bill-preview")
+    page.reload()                                       # opened directly: no page to go back to
+    page.wait_for_function("State.loaded", timeout=10000)
+    page.wait_for_timeout(200)
+    if page.get_attribute(".bp-back", "href") != "#/settings":
+        bad("Back on a page opened directly does not fall back to Settings")
+    # Explain: shown on (pressed, lit) and locked, the saved setting untouched
+    if page.get_attribute("#level-btn", "aria-pressed") != "true" or page.get_attribute("#level-btn", "aria-disabled") != "true" \
+            or page.get_attribute("#level-btn", "data-lit") != "true":
+        if size == "desktop" or page.is_visible("#level-btn"):
+            bad("the Explain button is not shown on, lit and locked")
+    if page.evaluate("document.querySelector('#main').className") != "main level-detailed":
+        bad("the page is not rendered at the Detailed level")
+    if size == "desktop":
+        page.click("#level-btn", force=True)          # aria-disabled: Playwright would otherwise wait for it to be enabled
+    if page.evaluate("State.detailLevel") != "simple" or page.evaluate("lsGet('detailLevel', 'simple')") != "simple":
+        bad("the locked Explain button changed the saved level")
+    fields = page.evaluate("BillMap.fields.map(f => ({ id: f.id, status: f.status, pages: f.pages }))")
+    # fields not printed on the bill are listed under the panel, numbered like the marks
+    off = page.evaluate("Array.from(document.querySelectorAll('#bp-offbill .bp-offrow')).map(r => [r.getAttribute('data-field'), r.querySelector('.bp-num').textContent.trim()])")
+    want_off = [[f["id"], str(i + 1)] for i, f in enumerate(fields) if not f["pages"]]
+    if off != want_off:
+        bad(f"'Not printed on the bill' lists {off}, expected {want_off}")
+    if page.query_selector("#bp-table, #bp-fold-table, #bp-fold-codes"):
+        bad("the old table or codes section is still on the page")
+    # pages: every field with pages has a mark on each of them; legend counts match; no page lacks marks
+    seen = {}
+    thumb = lambda n: page.locator(f".bp-thumb[data-page='{n}']:visible").first   # side column on desktop, above the bill on phones
+    for n in range(1, page.evaluate("BillMap.pages") + 1):
+        thumb(n).click()
+        page.wait_for_timeout(150)
+        if thumb(n).get_attribute("aria-pressed") != "true":
+            bad(f"page thumbnail {n} is not pressed after a click")
+        # the legend's code row is a link only when this page has a code on it, and sits on the same line either way
+        has_code = page.evaluate("BillMap.counts(%d).code" % n) > 0
+        if bool(page.query_selector("#bp-legend .bp-leg-link")) != has_code:
+            bad(f"page {n}: the legend's 'Turned into a code' link is {'missing' if has_code else 'shown with a count of 0'}")
+        tops = page.evaluate("Array.from(document.querySelectorAll('#bp-legend .bp-leg-label')).map(e => e.getBoundingClientRect().height)")
+        if len(set(round(h) for h in tops)) > 1:
+            bad(f"page {n}: legend labels have different heights {tops}")
+        if f"PÁGINA {n} DE" not in page.inner_text("#bp-paper"):
+            bad(f"page {n} does not say which page it is")
+        marks = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-mark')).map(m => m.getAttribute('data-field'))")
+        badges = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-badge')).map(b => [b.getAttribute('data-field'), b.textContent.trim()])")
+        for fid in set(marks):
+            seen.setdefault(fid, set()).add(n)
+        for f in fields:
+            if n in f["pages"] and f["id"] not in marks:
+                bad(f"page {n}: no mark for {f['id']}")
+            if n not in f["pages"] and f["id"] in marks:
+                bad(f"page {n}: a mark for {f['id']}, which the map does not put there")
+        unbadged = page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-mark')).filter(m => !m.querySelector(':scope > .bp-badge')).map(m => m.getAttribute('data-field'))")
+        if unbadged:
+            bad(f"page {n}: marks without a badge: {unbadged}")
+        for fid, num in badges:
+            want = str([f["id"] for f in fields].index(fid) + 1)
+            if num != want:
+                bad(f"page {n}: badge for {fid} reads {num!r}, expected {want}")
+        counts = page.evaluate("BillMap.counts(%d)" % n)
+        for status in ["saved", "code", "never", "skip"]:
+            shown = page.inner_text(f"#bp-legend .bp-sw.is-{status} ~ b").strip()
+            if shown != str(counts[status]):
+                bad(f"page {n}: legend shows {shown!r} for {status}, map says {counts[status]}")
+        # black boxes are empty: nothing drawn underneath (no text in them)
+        if page.evaluate("Array.from(document.querySelectorAll('#bp-paper .bp-black')).some(b => b.textContent.trim())"):
+            bad(f"page {n}: a black box has text underneath")
+        if not page.evaluate("getComputedStyle(document.querySelector('#bp-paper .bp-watermark')).opacity") or "EJEMPLO" not in page.inner_text("#bp-paper .bp-watermark"):
+            bad(f"page {n}: no example watermark")
+    for f in fields:
+        if f["pages"] and set(f["pages"]) != seen.get(f["id"], set()):
+            bad(f"{f['id']} is marked on pages {sorted(seen.get(f['id'], []))}, map says {f['pages']}")
+    # nothing identifying in the drawing: the invented account number and no name-like placeholder
+    paper = page.inner_text("#bp-paper")
+    acct = page.evaluate("BillMap.example.account")
+    if acct in paper or acct[-4:] in paper.replace(",", ""):
+        bad("the account number (or its last 4) is drawn on the bill")
+    # panel follows hover (desktop) or tap (phone), and table-row hover
+    thumb(3).click()
+    page.wait_for_timeout(150)
+    if size == "desktop":
+        # the whole bill page shows: no scroll bar inside the card at Fit
+        page.click("[data-zoom='fit']")
+        page.wait_for_timeout(150)
+        if page.evaluate("(st => st.scrollHeight > st.clientHeight + 1)(document.querySelector('#bp-stage'))"):
+            bad("the bill page scrolls inside its card at Fit")
+        thumb(3).click()
+        page.wait_for_timeout(150)
+        page.hover("#bp-paper .bp-mark[data-field='charges']")
+        page.wait_for_timeout(100)
+        if page.inner_text("#bp-panel .bp-num").strip() != "13":
+            bad("hovering the charges mark did not select field 13 in the panel")
+        if page.inner_text("#bp-panel .bp-where").strip() != "Page 3":
+            bad(f"the panel's pages line reads {page.inner_text('#bp-panel .bp-where')!r}, not 'Page 3'")
+        page.click("#bp-panel [data-step='1']")
+        page.wait_for_timeout(150)
+        if page.inner_text("#bp-panel .bp-num").strip() != "14":
+            bad("the panel's › did not step to field 14")
+        page.evaluate("BillPreview.showPage(1, document); BillPreview.select('account', document)")
+        page.wait_for_timeout(100)
+        if not page.query_selector("#bp-panel a.bp-link[href='#/privacy-use']"):
+            bad("the panel for the account number has no link to page 2")
+        page.focus("#bp-paper .bp-badge[data-field='reading']")
+        page.wait_for_timeout(100)
+        if page.inner_text("#bp-panel .bp-num").strip() != "12":
+            bad("focusing a badge did not select its field")
+        # zoom
+        before = page.evaluate("document.querySelector('#bp-sizer').offsetWidth")
+        page.click("[data-zoom='in']")
+        after = page.evaluate("document.querySelector('#bp-sizer').offsetWidth")
+        if not after > before:
+            bad(f"zoom in did not enlarge the page ({before} → {after})")
+        page.click("[data-zoom='fit']")
+        if page.get_attribute(".bp-fit", "aria-pressed") != "true":
+            bad("Fit is not pressed after clicking it")
+    else:
+        page.click("#bp-paper .bp-badge[data-field='reading']")
+        page.wait_for_timeout(300)
+        if "is-open" not in (page.get_attribute("#bp-panel", "class") or "") or page.inner_text("#bp-panel .bp-num").strip() != "12":
+            bad("tapping a badge did not open the sheet on field 12")
+        page.click("#bp-panel [data-action='sheet-close']")
+        page.wait_for_timeout(250)
+        if "is-open" in (page.get_attribute("#bp-panel", "class") or ""):
+            bad("the sheet did not close")
+    # both languages render without missing keys (the main loop covers the full text checks)
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        text = page.text_content("main")             # text, not inner_text: the eyebrow is upper-cased by CSS
+        for want in ({"en": ["What do we read from a bill?", "Privacy · 1 of 3", "Next: How and where do we use the data from a bill?"],
+                      "es": ["¿Qué leemos de una factura?", "Privacidad · 1 de 3", "Siguiente: ¿Cómo y dónde usamos la data de una factura?"]}[lang]):
+            if want not in text:
+                bad(f"[{lang}] missing {want!r}")
+        if "no server" in text or "no tiene servidor" in text:
+            bad(f"[{lang}] the removed 'no server' line is back")
+    page.evaluate("setLang('en')")
+
+
+def check_privacy_use(page, base, fails, tag, size):
+    """Privacy page 2: the map (desktop) or grid (phone), the note, the three codes, the locked switch and the page links."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/privacy-use")
+    page.wait_for_timeout(400)
+    if page.evaluate("document.querySelector('#main').className") != "main level-detailed" or page.evaluate("lsGet('detailLevel', 'simple')") != "simple":
+        bad("the page is not Detailed, or the saved level changed")
+    uses = page.evaluate("PrivacyUse.USES.map(u => u.id)")
+    if size == "desktop":
+        if len(page.query_selector_all("#pu-map .pu-field")) != len(uses):
+            bad("the map does not list every number")
+        page.hover(".pu-field[data-use='balance']")
+        page.wait_for_timeout(150)
+        on = page.evaluate("document.querySelectorAll('#pu-lines .pu-line.is-on').length")
+        want = page.evaluate("PrivacyUse.use('balance').pages.length")
+        if on != want or on == 0:
+            bad(f"pointing at a number lights {on} lines, expected {want}")
+        last = page.evaluate("Array.from(document.querySelectorAll('#pu-lines .pu-line')).slice(-%d).every(l => l.classList.contains('is-on'))" % max(want, 1))
+        if not last:
+            bad("the lit lines are not drawn on top of the grey ones")
+    else:
+        if not page.is_visible("#pu-grid") or page.is_visible("#pu-map"):
+            bad("phones do not show the grid instead of the map")
+        page.click(".pu-grow[data-use='account']")
+        page.wait_for_timeout(150)
+        if page.get_attribute(".pu-grow[data-use='account']", "aria-pressed") != "true":
+            bad("tapping a row did not select it")
+    codes = page.evaluate("""() => {
+      const ex = BillMap.example, st = Fingerprint.stamp(ex.bill, BillMap.profile, ex.codes.account), s = c => c.slice(0, 8) + '…' + c.slice(-7);
+      return { shown: Array.from(document.querySelectorAll('.pu-out')).map(c => c.textContent.trim()),
+               want: [ex.codes.account, st.fingerprint.id, st.fingerprint.content].map(s), map: [ex.codes.account, ex.codes.bill, ex.codes.content].map(s) };
+    }""")
+    if codes["shown"] != codes["want"] or codes["shown"] != codes["map"]:
+        bad(f"the codes shown are not the ones bill-hash.js gives: {codes}")
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        for want in ({"en": ["How and where do we use the data from a bill?", "From your bill to the pages", "The three codes", "Account code", "Your data is…", "Next: Where is the data stored?"],
+                      "es": ["¿Cómo y dónde usamos la data de una factura?", "De tu factura a las páginas", "Los tres códigos", "Siguiente: ¿Dónde se almacena la data?"]}[lang]):
+            if want not in text:
+                bad(f"[{lang}] missing {want!r}")
+    page.evaluate("setLang('en')")
+
+
+def check_privacy_nav(page, base, fails, tag):
+    """The privacy pages with a mouse: a still pointer selects nothing, and Back leaves the three pages."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/home")
+    page.reload()                                      # a fresh tab: page 1 opens on its first field
+    page.wait_for_function("State.loaded")
+    page.goto(f"{base}#/settings")
+    page.wait_for_timeout(200)
+    # clicked with the mouse, which then rests over the drawing: page 1 still opens on the account number
+    page.click(".set-pv a[href='#/bill-preview']")
+    page.wait_for_timeout(500)
+    if page.evaluate("BillPreview.sel") != "account":
+        bad(f"a click from Settings opens page 1 on {page.evaluate('BillPreview.sel')!r}, not the account number (the resting pointer selected a mark)")
+    badge = page.locator(".bp-badge[data-field='comparison']:visible").first
+    box = badge.bounding_box()
+    if box:
+        page.mouse.move(box["x"] + 4, box["y"] + 4, steps=3)
+        page.wait_for_timeout(150)
+        if page.evaluate("BillPreview.sel") != "comparison":
+            bad("moving the pointer onto a mark does not select it")
+    # Next, Next, Back: back to Settings, not to page 2
+    page.click(".pv-next")
+    page.wait_for_timeout(400)
+    page.click(".pv-next")
+    page.wait_for_timeout(400)
+    back = page.get_attribute(".bp-back", "href")
+    if back != "#/settings":
+        bad(f"Back on page 3, reached with Next from Settings, goes to {back!r}")
+    page.click(".pv-prev")                             # page 3 → page 2 with the previous link: Back still leaves the pages
+    page.wait_for_timeout(400)
+    back = page.get_attribute(".bp-back", "href")
+    if back != "#/settings":
+        bad(f"Back on page 2, reached with the previous link, goes to {back!r}")
+    page.click(".bp-back")
+    page.wait_for_timeout(300)
+    if page.evaluate("State.view") != "settings":
+        bad("Back did not return to Settings")
+
+
+def check_privacy_stored(page, base, fails, tag, size):
+    """Privacy page 3: the picture's eight pieces, the panel (desktop) or bottom sheet (phone), the table, the checks and erase."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/privacy-stored")
+    page.wait_for_timeout(400)
+    kind = "desk" if size == "desktop" else "phone"
+    if not page.is_visible(f"#ps-draw-{kind}"):
+        bad(f"the {kind} picture is not shown")
+    if len(page.query_selector_all(f"#ps-draw-{kind} .ps-hit")) != 8:
+        bad("the picture does not have eight pieces to point at")
+    if size == "desktop":
+        page.hover("#ps-draw-desk .ps-hit[data-piece='7']")
+        page.wait_for_timeout(100)
+        if page.inner_text("#ps-panel .bp-num").strip() != "7" or "is-hot" not in page.get_attribute("#ps-draw-desk .ps-hit[data-piece='7']", "class"):
+            bad("pointing at piece 7 did not fill the panel and light it")
+        page.mouse.move(5, 5)
+        page.wait_for_timeout(100)
+        if page.query_selector("#ps-draw-desk .ps-hit.is-hot") or page.inner_text("#ps-panel .bp-num").strip() != "7":
+            bad("moving off the picture did not clear the highlight and keep the panel")
+        page.click("#ps-panel [data-step='1']")
+        if page.inner_text("#ps-panel .bp-num").strip() != "8":
+            bad("› did not step to piece 8")
+    else:
+        if "is-open" in (page.get_attribute("#ps-panel", "class") or ""):
+            bad("the bottom sheet is open before a tap")
+        page.click("#ps-draw-phone .ps-hit[data-piece='3']")
+        page.wait_for_timeout(300)
+        if "is-open" not in (page.get_attribute("#ps-panel", "class") or "") or page.inner_text("#ps-panel .bp-num").strip() != "3":
+            bad("tapping piece 3 did not open the sheet on it")
+        page.click("#ps-panel .ps-close")
+        page.wait_for_timeout(250)
+        if "is-open" in (page.get_attribute("#ps-panel", "class") or ""):
+            bad("Close did not close the sheet")
+    acct = page.evaluate("BillMap.example.account")
+    if acct in page.inner_text("main"):
+        bad("the example account number is shown on the page")
+    for lang in ["en", "es"]:
+        page.evaluate(f"setLang('{lang}')")
+        page.wait_for_timeout(200)
+        text = page.inner_text("main")
+        for want in ({"en": ["Where is the data stored?", "Where your data goes when you…", "Nothing reaches the internet", "Check it yourself", "How to erase your data", "How and where do we use the data from a bill?"],
+                      "es": ["¿Dónde se almacena la data?", "A dónde va tu data cuando…", "Nada llega al internet", "Compruébalo tú mismo", "Cómo borrar tu data"]}[lang]):
+            if want not in text:
+                bad(f"[{lang}] missing {want!r}")
+        if (size != "desktop") != page.is_visible(".ps-computer"):
+            bad(f"[{lang}] the 'do it on a computer' line shows on the wrong size")
+    page.evaluate("setLang('en')")
+
+
 SEASON_JS = """() => {
   const c = Chart.getChart('cons-season');
   if (!c) return null;
@@ -2181,8 +2536,8 @@ def check_whats_new(page, base, size, fails):
         bad(f"unknown tags {tags}")
     if page.evaluate("LatestChanges.entries.filter(e => e.version).some(e => !/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date || ''))"):
         bad("a versioned entry without an ISO date")
-    if page.evaluate("LatestChanges.entries.some(e => !e.lines.length && !(e.quiet && e.quiet.en && e.quiet.es))"):
-        bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
+    if page.evaluate("LatestChanges.entries.some(e => 'quiet' in e)"):
+        bad("an entry has its own behind-the-scenes note (quiet); every such version shows the one general line (#247)")
     if page.evaluate("LatestChanges.entries.some(e => 'summary' in e)"):
         bad("an entry still has a summary (it was only for the tip card, removed in #196)")
     if page.evaluate("LatestChanges.entries.some(e => e.lines.some(l => !l.en || !l.es))"):
@@ -2191,13 +2546,13 @@ def check_whats_new(page, base, size, fails):
     # the rule itself, on made-up entries (#185): 15, plus the rest of the 15th's day; fewer than 15 all show; one version, singular note
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d) => ({ version: v, date: d, lines: [], quiet: { en: 'x', es: 'x' } });
+        const mk = (v, d) => ({ version: v, date: d, lines: [] });
         const run = list => { LatestChanges.entries = list; const r = { n: LatestChanges.shown().length, days: LatestChanges.days().map(d => d.entries.length) }; return r; };
         const many = [];
         for (let i = 0; i < 20; i++) many.push(mk('0.0.' + (20 - i), i < 13 ? '2026-01-02' : '2026-01-01'));   // 15th falls on the second day, which has 7
         const out = { many: run(many), few: run(many.slice(0, 8)), exact: run(many.slice(0, 15)),
                       edge: run(many.slice(0, 13).concat([mk('0.0.7', '2026-01-01'), mk('0.0.6', '2026-01-01'), mk('0.0.5', '2025-12-31')])),
-                      draft: run([{ version: null, date: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
+                      draft: run([{ version: null, date: null, lines: [] }].concat(many.slice(0, 3))) };
         LatestChanges.entries = keep;
         return out;
     }""")
@@ -2289,10 +2644,10 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
             bad(f"[{lang}] a Current version tag with the version still X.Y.Z")
-        want = {"en": ("Current version", "Behind-the-scenes work:"),
-                "es": ("Versión actual", "Mejoras internas:")}[lang]
+        want = {"en": ("Current version", "Maintenance and minor fixes."),
+                "es": ("Versión actual", "Mantenimiento y arreglos menores.")}[lang]
         for w in want:
-            quiet = w.startswith(("Behind", "Mejoras")) and all(e["n"] for e in shown[:rels])
+            quiet = w.startswith(("Maintenance", "Mantenimiento")) and all(e["n"] for e in shown[:rels])
             current = w in ("Current version", "Versión actual") and not real
             if w not in text and not quiet and not current:
                 bad(f"[{lang}] page is missing {w!r}")
@@ -2365,7 +2720,7 @@ def check_whats_new(page, base, size, fails):
     # only releases with something visible light it (#196), on made-up entries: from the version in use down to the one seen
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries, ver = document.documentElement.getAttribute('data-version');
-        const mk = (v, n) => ({ version: v, date: '2026-01-01', lines: n ? [{ tag: 'new', en: 'x', es: 'x' }] : [], quiet: { en: 'x', es: 'x' } });
+        const mk = (v, n) => ({ version: v, date: '2026-01-01', lines: n ? [{ tag: 'new', en: 'x', es: 'x' }] : [] });
         const dot = () => { UI.renderFooter(); return document.querySelectorAll('#footer .new-dot').length > 0; };
         document.documentElement.setAttribute('data-version', '9.9.3');
         LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 1), mk('9.9.0', 0)];
@@ -2461,7 +2816,7 @@ def check_scorecards(page, base, size, fails):
     # zero; and Last update on fixed clocks, by the Puerto Rico date
     rule = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })), quiet: tags.length ? undefined : { en: 'x', es: 'x' } });
+        const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })) });
         const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
         for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
         list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
@@ -2568,11 +2923,11 @@ def check_scorecards(page, base, size, fails):
             if page.evaluate("[...document.querySelectorAll('.tag-tip')].some(t => t.closest('.lc') && t.getClientRects().length)"):
                 bad(f"[{lang}] pointing at Live shows a tooltip")
             page.mouse.move(5, page.viewport_size["height"] - 5)
-        # every behind-the-scenes line ends the same way (#214)
-        end = {"en": "Nothing changes for you.", "es": "No cambia nada para ti."}[lang]
-        quiet_bad = page.evaluate("e => [...document.querySelectorAll('.lc-quiet')].map(q => q.textContent.trim()).filter(t => !t.endsWith(e))", end)
+        # every behind-the-scenes line is the one general line (#214, #247)
+        end = {"en": "Maintenance and minor fixes. Nothing changes for you.", "es": "Mantenimiento y arreglos menores. No cambia nada para ti."}[lang]
+        quiet_bad = page.evaluate("e => [...document.querySelectorAll('.lc-quiet')].map(q => q.textContent.trim()).filter(t => t !== e)", end)
         if quiet_bad:
-            bad(f"[{lang}] behind-the-scenes lines that don't end {end!r}: {quiet_bad[:2]}")
+            bad(f"[{lang}] behind-the-scenes lines that don't read {end!r}: {quiet_bad[:2]}")
         if page.evaluate("ChangesView.ICON.new") != "sparkles":
             bad(f"[{lang}] New doesn't use the sparkles icon")
         # the layout (#214), at this width and, on phones, at 360 px too
@@ -3131,9 +3486,11 @@ def main():
                         text = page.inner_text("main")
                         if not text.strip():
                             fails.append(f"{tag} empty page")
-                        # every page with Detailed content follows the level; Settings and Latest changes (oneLevel) keep Simple (#128, #153)
-                        if view not in ("settings", "changes") and f"level-{level}" not in (page.get_attribute("#main", "class") or "").split():
-                            fails.append(f"{tag} the page does not use the {level} layout")
+                        # every page with Detailed content follows the level; Settings and Latest changes (oneLevel) keep Simple (#128, #153),
+                        # and the privacy pages (detailLocked) are always Detailed
+                        want_level = "detailed" if page.evaluate("UI.levelLocked()") else level
+                        if view not in ("settings", "changes") and f"level-{want_level}" not in (page.get_attribute("#main", "class") or "").split():
+                            fails.append(f"{tag} the page does not use the {want_level} layout")
                         for bad in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b|Infinity", text):
                             fails.append(f"{tag} shows {bad!r}")
                         for want in EXPECT.get(view, {}).get(lang, []):
@@ -3200,6 +3557,12 @@ def main():
                         fails.append(f"[{size} {lang} {level}] the Explain button lost its bulb")
                     # Explain and Add bills: round icon buttons, Explain first, the names in their labels (#155); Explain reflects the level
                     # (pressed, lit bulb), toggles it, stays white in both states, and switching it moves nothing else in the header
+                    # (the loop ends on a page that may lock it: leave it first)
+                    if page.evaluate("UI.levelLocked()"):
+                        page.goto(f"{base}#/settings")
+                        page.wait_for_timeout(150)
+                        if page.is_visible("#nav-toggle"):       # the page change closed the phone menu
+                            page.click("#nav-toggle")
                     want = "true" if level == "detailed" else "false"
                     other = "simple" if level == "detailed" else "detailed"
                     names = {"en": ("Explain", "Add bills"), "es": ("Explicar", "Añadir facturas")}[lang]
@@ -3508,6 +3871,14 @@ def main():
                 if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                     fails.append(f"[{size} pdf] review page scrolls sideways")
 
+            if "bill-preview" in registered:
+                check_bill_preview(page, base, fails, f"[{size} bill-preview]", size)
+            if "privacy-use" in registered:
+                check_privacy_use(page, base, fails, f"[{size} privacy-use]", size)
+            if "privacy-stored" in registered:
+                check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
+            if size == "desktop" and "privacy-stored" in registered:
+                check_privacy_nav(page, base, fails, "[desktop privacy-nav]")
             if size == "desktop":
                 if "import" in registered:
                     check_pdf_no_history(page, base, fails, no_page4_path)

@@ -66,7 +66,7 @@ def old_branch(tmp):
     return tree
 
 
-def build(site):
+def build(site, tweak=None):
     builds, live = site.parent / "builds", site.parent / "live-src"
     old = old_branch(site.parent)
     for folder, src in ((builds / A[:7], ROOT), (builds / B[:7], old), (live, ROOT)):
@@ -84,9 +84,46 @@ def build(site):
            {"number": 997, "title": "Docs only", "draft": False, "updated": "2026-11-20T12:00:00Z", "app": False,
             "behind": None, "conflict": None,
             "commits": [c(E, "CHANGELOG entry", 20, False), c(F, "Docs", 19, False)]}]
+    if tweak:
+        tweak(prs)
     subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site), "--builds", str(builds),
                     "--live", str(live), "--live-sha", C, "--live-message", "v9.9.9: What production has"],
                    input=json.dumps(prs), text=True, check=True, stdout=subprocess.DEVNULL)
+    return builds, live, prs
+
+
+def own_tools(tmp):
+    """#250: a PR that changes the staging tools has Edit even with no app change, and tools/staging_own_tools.sh puts its
+    own build of its folder in place of master's; when its own tools fail, master's folder stays."""
+    site = tmp / "own" / "site"
+    site.parent.mkdir()
+    def tools_pr(prs):
+        prs[2].update(tools=True, head=E)   # #997: no app change, but it changes the staging tools
+    builds, live, prs = build(site, tools_pr)
+    page = lambda n, sha: (site / f"pr-{n}" / sha[:7] / "index.html").read_text(encoding="utf-8")
+    if 'id="se-toggle"' not in page(997, E) or "StagingEdit" not in page(997, E):
+        bad("a PR that changes the staging tools has no Edit, though it changes no app files")
+    run = lambda n, src: subprocess.run(["bash", str(ROOT / "tools/staging_own_tools.sh"), str(site), str(n), str(src), str(builds),
+                                         str(live), C, "v9.9.9: What production has"], input=json.dumps(prs), text=True,
+                                        capture_output=True)
+    # Its own tools: a copy of these with a mark in the Edit panel's script.
+    own = tmp / "own" / "pr"
+    shutil.copytree(ROOT / "tools", own / "tools")
+    edit = own / "tools" / "staging_edit.js"
+    edit.write_text("/* own staging tools */\n" + edit.read_text(encoding="utf-8"), encoding="utf-8")
+    r = run(997, own)
+    if r.returncode or "#997: shown with its own staging tools" not in r.stdout:
+        bad(f"staging_own_tools.sh didn't build #997 with its own tools: {r.stdout}{r.stderr}")
+    if "/* own staging tools */" not in page(997, E) or "/* own staging tools */" in page(999, A):
+        bad("#997's folder doesn't hold its own tools, or another PR's does")
+    # Tools that fail: master's folder stays, and the deploy goes on.
+    broken = tmp / "own" / "broken"
+    (broken / "tools").mkdir(parents=True)
+    (broken / "tools" / "make_staging_site.py").write_text("raise SystemExit('broken on purpose')\n", encoding="utf-8")
+    before = page(998, A)
+    r = run(998, broken)
+    if r.returncode or "keeps master's" not in r.stdout or "broken on purpose" not in r.stdout or page(998, A) != before:
+        bad(f"when a PR's own tools fail, its folder doesn't keep master's, or the deploy stops: {r.stdout}{r.stderr}")
 
 
 def check_icons(site, tmp, page, base):
@@ -553,6 +590,7 @@ def main():
         site = tmp / "site"
         build(site)
         check_production(tmp)
+        own_tools(tmp)
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
