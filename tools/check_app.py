@@ -1418,7 +1418,8 @@ def check_ask(page, bad):
 
 
 def check_welcome_peek(page, base, bad, size):
-    """The welcome card's close-up of page 1 (#106): beside the card (stacked on phones), marked like page 1, one link to page 1."""
+    """The welcome card's close-up of page 1 (#106, reworked in #107): under the card, marked like page 1 without badges,
+    a key in the order the marks appear that lights its marks, and a link to page 1."""
     # the welcome card shows only with nothing loaded: set the bills aside and put them back at the end
     page.evaluate("window._qaKeep = [State.bills, State.source]; UI.setBills([], null)")
     page.wait_for_timeout(200)
@@ -1437,28 +1438,73 @@ def _check_welcome_peek(page, base, bad, size):
         return
     if page.query_selector(".empty a[href='#/bill-preview']"):
         bad("welcome close-up: the old text link is still under the welcome buttons")
-    a = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.welcome .empty'), r('.bp-peek')].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.height)]); })()")
-    side = a[1][0] > a[0][0] and abs(a[1][1] - a[0][1]) <= 1
-    if size == "desktop" and not (side and abs(a[0][2] - a[1][2]) <= 1):
-        bad(f"welcome close-up: not beside the welcome card at the same height ({a})")
-    if size == "phone" and not (a[1][1] > a[0][1] + a[0][2] - 1):
-        bad(f"welcome close-up: not stacked under the welcome card on a phone ({a})")
-    # marks: the same fields, statuses and badge numbers as the field map; no account number, empty black boxes
-    marks = page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-mark')).map(m => [m.dataset.field, (m.className.match(/is-(saved|code|never|skip)/) || [])[1], (m.querySelector('.bp-badge') || {}).textContent || ''])")
-    want = page.evaluate("['name', 'account', 'period', 'balance', 'reading'].map(id => [id, BillMap.field(id).status, String(BillMap.number(id))])")
+    # under the welcome card, same left edge and width, at every size
+    a = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.welcome .empty'), r('.bp-peek')].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]); })()")
+    if not (a[1][1] >= a[0][1] + a[0][3] - 1 and abs(a[1][0] - a[0][0]) <= 1 and abs(a[1][2] - a[0][2]) <= 1):
+        bad(f"welcome close-up: not under the welcome card at its width ({a})")
+    # the key sits beside the bill on desktop, under it on a phone
+    k = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.bp-peek-frame'), r('.bp-peek-key')].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.height)]); })()")
+    if size == "desktop" and not (k[1][0] > k[0][0] and abs(k[1][1] - k[0][1]) <= 1):
+        bad(f"welcome close-up: the key is not beside the bill ({k})")
+    if size == "phone" and not (k[1][1] >= k[0][1] + k[0][2] - 1):
+        bad(f"welcome close-up: the key is not under the bill on a phone ({k})")
+    # marks: the same fields and statuses as the field map, no badges; no account number, empty black boxes
+    marks = page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-mark')).map(m => [m.dataset.field, (m.className.match(/is-(saved|code|never|skip)/) || [])[1]])")
+    want = page.evaluate("['name', 'account', 'period', 'balance', 'reading'].map(id => [id, BillMap.field(id).status])")
     if marks != want:
         bad(f"welcome close-up: marks {marks} != field map {want}")
-    if page.query_selector(".bp-peek button"):
-        bad("welcome close-up: has buttons inside its link (badges must be pictures)")
+    if page.query_selector(".bp-peek .bp-badge"):
+        bad("welcome close-up: badge numbers are drawn (they belong to the full page)")
     text = page.inner_text(".bp-peek")
     acct = page.evaluate("BillMap.example.account")
     if acct in text or acct[-4:] in text.replace(",", ""):
         bad("welcome close-up: the account number (or its last 4) is drawn")
     if page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-black')).some(b => b.textContent.trim())"):
         bad("welcome close-up: a black box holds text")
-    # one link: opens the Bill Preview on page 1, Back returns here
+    # the key: the order the marks first appear on the bill, every row a button
+    order = page.evaluate("Array.from(document.querySelectorAll('.bp-peek-row')).map(r => r.dataset.peek)")
+    first = page.evaluate("(() => { const seen = []; document.querySelectorAll('.bp-peek .bp-mark').forEach(m => { const s = (m.className.match(/is-(saved|code|never)/) || [])[1]; if (s && seen.indexOf(s) < 0) seen.push(s); }); return seen; })()")
+    if order != first or order != ["never", "code", "saved"]:
+        bad(f"welcome close-up: key order {order}, marks appear as {first}")
+    lit = "(() => { const p = document.querySelector('.bp-peek-paper'); return [p.dataset.hl || null, Array.from(p.querySelectorAll('.bp-mark')).filter(m => getComputedStyle(m).opacity === '1').map(m => m.dataset.field), Array.from(document.querySelectorAll('.bp-peek-row[aria-pressed=true]')).map(r => r.dataset.peek)]; })()"
+    page.wait_for_timeout(200)
+    if page.evaluate(lit)[0] is not None:
+        bad("welcome close-up: a key row is lit before anything points at it")
+    if size == "desktop":
+        page.hover(".bp-peek-row[data-peek='code']"); page.wait_for_timeout(250)
+        got = page.evaluate(lit)
+        if got != ["code", ["account"], ["code"]]:
+            bad(f"welcome close-up: pointing at 'Turned into a code' lit {got}")
+        page.mouse.move(2, 2); page.wait_for_timeout(250)
+        if page.evaluate(lit)[0] is not None:
+            bad("welcome close-up: moving off the key left a row lit")
+        # keyboard: Tab onto the key lights the row with focus
+        page.focus(".bp-peek-row[data-peek='never']")
+        page.keyboard.press("Shift+Tab"); page.keyboard.press("Tab"); page.wait_for_timeout(250)
+        got = page.evaluate(lit)
+        if got != ["never", ["name"], ["never"]]:
+            bad(f"welcome close-up: keyboard focus on 'Never read' lit {got}")
+        page.evaluate("document.activeElement.blur()")
+    else:
+        # a tap, as a touch screen sends it (the phone pass may run without touch emulation)
+        tap = lambda sel: page.evaluate("s => { const el = document.querySelector(s); el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); }", sel)
+        tap(".bp-peek-row[data-peek='saved']"); page.wait_for_timeout(250)
+        got = page.evaluate(lit)
+        if got != ["saved", ["period", "balance", "reading"], ["saved"]]:
+            bad(f"welcome close-up: a tap on 'Saved in this browser' lit {got}")
+        tap(".bp-peek-row[data-peek='never']"); page.wait_for_timeout(250)
+        if page.evaluate(lit)[0] != "never":
+            bad("welcome close-up: a tap on another row didn't move the light")
+        tap(".bp-peek-row[data-peek='never']"); page.wait_for_timeout(250)
+        if page.evaluate(lit)[0] is not None:
+            bad("welcome close-up: a second tap didn't turn the row off")
+    hint = page.evaluate("Array.from(document.querySelectorAll('.bp-peek-hint')).filter(h => getComputedStyle(h).display !== 'none').map(h => h.className)")
+    touch = page.evaluate("matchMedia('(hover: none), (pointer: coarse)').matches")
+    if hint != ["bp-peek-hint " + ("is-tap" if touch else "is-point")]:
+        bad(f"welcome close-up: hint shown {hint}")
+    # the link: opens the Bill Preview on page 1, Back returns here
     page.evaluate("BillPreview.page = 3")
-    page.focus(".bp-peek-link")
+    page.focus(".bp-peek-more")
     page.keyboard.press("Enter")
     page.wait_for_timeout(300)
     got = page.evaluate("[State.view, BillPreview.page, BillPreview.sel]")
@@ -1470,8 +1516,10 @@ def _check_welcome_peek(page, base, bad, size):
     page.evaluate("setLang('es')")
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    if "Ver la factura de ejemplo completa" not in page.inner_text(".bp-peek-cta"):
-        bad("welcome close-up: Spanish button text missing")
+    es = page.inner_text(".bp-peek")
+    for want in ("Ver la factura de ejemplo completa", "Nunca se lee", "Tu número de cuenta, para no añadir la misma factura dos veces"):
+        if want not in es:
+            bad(f"welcome close-up: Spanish text missing: {want!r}")
     page.evaluate("setLang('en')")
 
 

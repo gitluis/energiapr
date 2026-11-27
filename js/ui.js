@@ -260,7 +260,7 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
-    // With the Bill Preview page, a close-up of the example bill sits next to the welcome card (stacked on phones).
+    // With the Bill Preview page, a close-up of the example bill sits under the welcome card.
     const peek = Views['bill-preview'] && typeof BillPreview !== 'undefined';
     const card = UI.welcomeCard(!peek);
     return peek ? `<div class="welcome">${card}${BillPreview.peek()}</div>` : card;
@@ -285,6 +285,7 @@ const UI = {
     ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
     const peek = $('[data-bp-page]', root);
     if (peek) peek.addEventListener('click', () => BillPreview.openOn(Number(peek.dataset.bpPage)));
+    if (typeof BillPreview !== 'undefined' && $('.bp-peek', root)) BillPreview.wirePeek(root);
   },
 
   /* ---------- Data in ---------- */

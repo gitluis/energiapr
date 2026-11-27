@@ -84,7 +84,8 @@ const BillPreview = {
   /** A numbered badge: a button, so keyboard users can reach every mark. */
   badge(f, extraClass) {
     const n = BillMap.number(f.id);
-    // the welcome card's close-up is one big link: its badges are pictures, not buttons
+    // the welcome card's close-up draws no badges (its key names the marks); the numbers belong to the full page
+    if (BillPreview._static === 'bare') return '';
     if (BillPreview._static) return `<span class="bp-badge${extraClass ? ' ' + extraClass : ''}" aria-hidden="true">${n}</span>`;
     return `<button type="button" class="bp-badge${extraClass ? ' ' + extraClass : ''}${f.id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(f.id)}"
       aria-label="${escapeAttr(t('bp.markLabel', { n, name: BillPreview.fieldName(f) }))}" aria-pressed="${f.id === BillPreview.sel}">${n}</button>`;
@@ -187,28 +188,63 @@ const BillPreview = {
   totalBox(b) { return BillPreview.mark('balance', `<span class="bp-boxlabel">CANTIDAD TOTAL ADEUDADA</span><b class="bp-big">${BillPreview.usd(b.balance.total)}</b>`, { block: true, cls: 'bp-boxed' }); },
   usageBox(b) { return BillPreview.mark('reading', `<span class="bp-boxlabel">CONSUMO</span><b class="bp-big">${BillPreview.kwh(b.kwh)} kWh</b>`, { block: true, cls: 'bp-boxed' }); },
 
-  /** The welcome card's companion: a close-up of the top of page 1, one link that opens this page on page 1. */
+  /** The welcome card's companion, under it: the top of page 1 with a key in the order the marks appear on it.
+   *  Pointing at a key row (focus or a tap on phones) keeps only those marks lit; a plain link opens page 1. */
   peek() {
     const P = BillPreview, b = P.bill(), sel = P.sel;
-    P.sel = null; P._static = true;     // nothing highlighted, badges as pictures
-    const paper = `<div class="bp-peek-paper" lang="es" aria-hidden="true">
+    P.sel = null; P._static = 'bare';   // nothing highlighted, no badges
+    const paper = `<div class="bp-peek-paper" lang="es">
         ${P.whoBlock()}
         ${P.periodBlock(b)}
         <div class="bp-peek-boxes">${P.totalBox(b)}${P.usageBox(b)}</div>
         <span class="bp-greyline" style="width:70%"></span><span class="bp-greyline" style="width:90%"></span>
       </div>`;
     P.sel = sel; P._static = false;
-    const key = ['saved', 'code', 'never'].map(s => `<li><span class="bp-sw is-${s}" aria-hidden="true"></span>${escapeHtml(t('bp.status.' + s))}</li>`).join('');
+    // the order the marks appear on the bill: name, account number, then the period, total and usage
+    const rows = ['never', 'code', 'saved'].map(s => `<button type="button" class="bp-peek-row" data-peek="${s}" aria-pressed="false">
+          <span class="bp-sw is-${s}" aria-hidden="true"></span>
+          <span><b>${escapeHtml(t('bp.status.' + s))}</b><span class="bp-peek-sub">${escapeHtml(t('bp.peek.' + s))}</span></span>
+        </button>`).join('');
     return `<section class="card bp-peek" aria-labelledby="bp-peek-title">
-        <div class="eyebrow" id="bp-peek-title">${escapeHtml(t('shell.whatWeUse'))}</div>
-        <p class="bp-peek-text">${escapeHtml(t('bp.peek.text'))}</p>
-        <a class="bp-peek-link" href="#/bill-preview" data-bp-page="1">
-          ${paper}
-          <span class="bp-peek-fade" aria-hidden="true"></span>
-          <span class="bp-peek-cta">${escapeHtml(t('bp.peek.cta'))} <span aria-hidden="true">→</span></span>
-        </a>
-        <ul class="bp-peek-key">${key}</ul>
+        <div>
+          <div class="eyebrow">${escapeHtml(t('bp.peek.eyebrow'))}</div>
+          <h2 class="bp-peek-title" id="bp-peek-title">${escapeHtml(t('shell.whatWeUse'))}</h2>
+          <p class="bp-peek-text">${escapeHtml(t('bp.peek.text'))}</p>
+        </div>
+        <div class="bp-peek-body">
+          <div class="bp-peek-frame" aria-hidden="true">${paper}<span class="bp-peek-fade"></span></div>
+          <div class="bp-peek-side">
+            <div class="bp-peek-key" role="group" aria-label="${escapeAttr(t('bp.peek.keyLabel'))}">${rows}</div>
+            <p class="bp-peek-hint is-point">${escapeHtml(t('bp.peek.hintPoint'))}</p>
+            <p class="bp-peek-hint is-tap">${escapeHtml(t('bp.peek.hintTap'))}</p>
+            <a class="bp-peek-more" href="#/bill-preview" data-bp-page="1">${escapeHtml(t('bp.peek.cta'))} <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
       </section>`;
+  },
+  /** The close-up's key: a mouse lights a row's marks while it points at it, the keyboard while the row has focus,
+   *  a tap (phones) turns them on and a second tap off. */
+  wirePeek(root) {
+    const paper = $('.bp-peek-paper', root), rows = $$('[data-peek]', root);
+    if (!paper || !rows.length) return;
+    const cur = () => paper.dataset.hl || null;
+    const set = s => {
+      if (s) paper.dataset.hl = s; else delete paper.dataset.hl;
+      rows.forEach(r => r.setAttribute('aria-pressed', String(r.dataset.peek === s)));
+    };
+    let mouse = false, before = null;
+    rows.forEach(r => {
+      const s = r.dataset.peek;
+      r.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') set(s); });
+      r.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(null); });
+      r.addEventListener('pointerdown', e => { mouse = e.pointerType === 'mouse'; before = cur(); });
+      r.addEventListener('focus', () => { if (r.matches(':focus-visible')) set(s); });
+      r.addEventListener('blur', () => { if (cur() === s) set(null); });
+      r.addEventListener('click', e => {
+        if (e.detail === 0) { set(cur() === s ? null : s); return; }   // Enter or Space
+        if (!mouse) set(before === s ? null : s);                     // a tap
+      });
+    });
   },
   /** Opens the page on page n, with its first mark in the panel (the close-up's link). */
   openOn(n) {
