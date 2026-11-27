@@ -20,7 +20,7 @@ const LatestChanges = {
     {
       version: null, date: null,
       lines: [
-        { tag: 'improved', en: 'In **Settings**, **Erase data** now looks like the other buttons until you point at it, and its warning is clearer: **Cancel** comes first, then a red **Yes, erase data**.', es: 'En **Configuración**, **Borrar datos** ahora se ve como los otros botones hasta que pasas el cursor por encima, y su aviso es más claro: primero **Cancelar**, y luego un **Sí, borrar datos** en rojo.' }
+        { tag: 'improved', en: 'In **Settings**, **Erase data** looks like **Delete this bill**, and its warning is clearer: **Cancel** comes first, then a red **Yes, erase data**.', es: 'En **Configuración**, **Borrar datos** se ve como **Borrar esta factura**, y su aviso es más claro: primero **Cancelar**, y luego un **Sí, borrar datos** en rojo.' }
       ]
     },
     {

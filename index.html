@@ -47,13 +47,10 @@
   --est-text: #9A5A06;
   --warn-bg: #FFF3DC;
   --warn-ink: #6B3E00;
-  --danger-ink: #B5474B;  /* A delete question's Delete button (.btn.destructive); Delete this bill's text (.btn.danger-outline) */
-  --danger-line: #CF7376; /* Delete this bill (the bill editor): border */
-  --danger-bg: #FDF2F2;   /* Delete this bill: hover background */
-  --erase-ink: #C2261B;   /* Erase data's note: the round "!" and Yes, erase data (#235, canvas option E) */
-  --erase-line: #E3A29B;  /* Erase data's note: its border */
-  --erase-hover: #B42318; /* Erase data: border on hover and focus */
-  --erase-bg: #FEF3F2;    /* Erase data: background on hover and focus */
+  --danger-ink: #B5474B;   /* Delete: red text, the "!" of a delete's note, a delete question's red button (#241) */
+  --danger-line: #E3A29B;  /* Delete: soft red border (the design canvas's, #241) */
+  --danger-hover: #B42318; /* Delete: border on hover */
+  --danger-bg: #FEF3F2;    /* Delete: hover background */
   --info-bg: #E7F0F9;
   --info-ink: #173F66;
   --ok-bg: #E5F4EA;
@@ -277,7 +274,7 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
 .btn.destructive:hover { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
 /* An outlined red action: Delete this bill at the bottom of the bill editor (#84). Moved here from the Settings slot when Erase data stopped using it (#235) */
 .btn.danger-outline { color: var(--danger-ink); border-color: var(--danger-line); }
-.btn.danger-outline:hover { background: var(--danger-bg); color: var(--danger-ink); }
+.btn.danger-outline:hover { background: var(--danger-bg); border-color: var(--danger-hover); color: var(--danger-ink); }
 /* The plus on a full-size Add bills (welcome card, Settings): as heavy as the bold label, like the header's (.btn.compact .ico).
    It sits inside the label's own line (.btn-label), aligned to the text's baseline, so the plus and the letters round to
    screen pixels together wherever the button lands, in any language, width or zoom (#169, #175). vertical-align raises its
@@ -485,19 +482,14 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .set-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .set-card:not(.stack) > div:first-child { flex: 1 1 320px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
-/* Erase data (#235): looks like the card's other buttons, with a thin trash can; soft red only on hover or keyboard focus */
-.btn.erase .ico { width: 18px; height: 18px; stroke-width: 1.6; }
-.btn.erase:hover, .btn.erase:focus-visible { background: var(--erase-bg); border-color: var(--erase-hover); color: var(--ink); }
 .confirm { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--warn-bg); color: var(--warn-ink); }
 .confirm p { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
-/* Its note (#235): white, soft red border, a round red "!"; the message on one line with small Cancel and Yes pills beside it
+/* Erase data's note (#235): white, soft red border, a round red "!"; the message on one line with small Cancel and Yes pills beside it
    (they drop below when the line is too long), stacked with full-size buttons on a phone. Yes is .btn.destructive. */
-.confirm.erase { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--bg); border: 2px solid var(--erase-line); color: var(--ink); }
+.confirm.erase { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--bg); border: 2px solid var(--danger-line); color: var(--ink); }
 .confirm.erase p { flex: 1 1 auto; align-items: center; gap: 12px; font-weight: 400; }
 .confirm.erase p .ico { width: 26px; height: 26px; }
-.confirm.erase .ico .disc { fill: var(--erase-ink); stroke: none; }
-.confirm.erase .btn.destructive { background: var(--erase-ink); border-color: var(--erase-ink); }
-.confirm.erase .btn.destructive:hover { background: var(--ink); border-color: var(--ink); }
+.confirm.erase .ico .disc { fill: var(--danger-ink); stroke: none; }
 .confirm.erase .ico .mark { stroke: var(--on-dark); stroke-width: 2.4; }
 .confirm.erase .btn-row { flex: none; }
 .confirm.erase .btn { min-height: 34px; padding: 0 16px; font-size: 14px; }
