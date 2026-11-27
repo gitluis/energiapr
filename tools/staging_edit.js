@@ -249,6 +249,14 @@
     if (el) el.classList.add('se-hover');
   }
 
+  /* Whether the app has something of its own that its Esc handler (js/init.js) closes. */
+  function appCloses() {
+    try { if (UI._panelOpen || UI._menuOpen || UI._navOpen) return true; } catch (e) {}
+    return Array.prototype.some.call(document.querySelectorAll('.data-tag'), function (x) {
+      return !x.classList.contains('is-shut') && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement);
+    });
+  }
+
   function wire() {
     if (!$('se-toggle')) return;
     $('se-toggle').addEventListener('click', toggle);
@@ -276,8 +284,14 @@
       }, true);
     });
     // Esc closes a note or the copy box first, then turns Edit off; while text is being edited it undoes that edit.
+    // Read before the app's own Esc handler (js/init.js, added first) closes its things.
+    var appHad = false;
+    document.addEventListener('keydown', function (e) { appHad = e.key === 'Escape' && appCloses(); }, true);
     document.addEventListener('keydown', function (e) {
       if (current || !on || e.key !== 'Escape' || e.defaultPrevented) return;   // an Esc that just undid a text edit stops there
+      var pop = $('se-pop');
+      if (pop && (pop.contains(e.target) || e.target === document.body)) { e.preventDefault(); closePop(); return; }   // a note or the copy box, even while typing in it
+      if (appHad) return;   // the app's own Esc (js/init.js) closes its Word guide, menu or tooltip: Edit stays on
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (inBar(e.target) && e.target.id !== 'se-toggle')
           || document.querySelector('#staging-bar .sb-pop:not([hidden])')) return;
       e.preventDefault();

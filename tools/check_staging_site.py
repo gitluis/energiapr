@@ -353,7 +353,7 @@ def editing(page):
     page.hover("#se-toggle")
     tipbox = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#se-toggle'), '::after');
         const r = document.querySelector('#se-toggle').getBoundingClientRect();
-        return { content: s.content, right: r.right, width: parseFloat(s.width) }; }""")
+        return { content: s.content, right: r.right, width: parseFloat(s.width) + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) }; }""")
     if tipbox["content"] != '"Open edit panel"' or tipbox["right"] - tipbox["width"] < 0:
         bad(f"hovering Edit doesn't show 'Open edit panel' inside the window: {tipbox}")
     if page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).backgroundColor") != "rgb(242, 245, 247)":
@@ -379,6 +379,25 @@ def editing(page):
     else:
         bad("no text on the page to check Esc with")
         page.click("#se-toggle")
+    # Esc closes the app's own Word guide, or a note being typed, and leaves Edit on; the next Esc turns it off.
+    page.click("#se-toggle")
+    page.evaluate("UI.togglePanel(true)")
+    page.keyboard.press("Escape")
+    if page.evaluate("UI._panelOpen") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with the Word guide open doesn't close only the guide, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing the Word guide doesn't turn Edit off")
+    page.click("#se-toggle")
+    page.click("#main h1, #main h2", modifiers=["Alt"])
+    page.focus("#se-pop textarea")
+    page.keyboard.type("x")
+    page.keyboard.press("Escape")
+    if page.query_selector("#se-pop") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc while typing a note doesn't close only the note, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing a note doesn't turn Edit off")
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
         bad("Edit mode wrote to the app's saved data (localStorage)")
 
@@ -408,7 +427,8 @@ def edit_button(page, on, phone=False):
     if b["phone"] != phone:
         bad(f"the Edit icon shown is the {'phone' if b['phone'] else 'desktop'} one")
     if (b["flip"] not in (None, "none")) != on:
-        bad(f"the Edit icon's arrow {'is' if on else "isn't"} flipped while Edit is {'off' if not on else 'on'}: {b['flip']}")
+        state, verb = ("on", "isn't") if on else ("off", "is")
+        bad(f"the Edit icon's arrow {verb} flipped while Edit is {state}: {b['flip']}")
 
 
 def bar_line(page, where):

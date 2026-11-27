@@ -252,7 +252,7 @@ SCRIPT = """<script>
 })();
 </script>"""
 
-# The Edit panel button (#244): icon only on a desktop; on a phone, its own row with the icon and its words. A panel edge with an arrow toward it when off, away from it when on (flipped in CSS).
+# The Edit panel button (#244): icon only on a desktop; on a phone, its own row with the icon and its words. A panel edge with an arrow out of it when off (open), back toward it when on (close; flipped in CSS).
 # The panel opens from the right on a desktop (edge on the right) and from the bottom on a phone (edge at the bottom).
 _PANEL = ('<svg aria-hidden="true" class="{cls}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
           'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{edge}"/><path class="{arrow}" d="{d}"/></svg>')
