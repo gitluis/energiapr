@@ -1190,6 +1190,8 @@ def check_import(page, base, fails):
     question = page.inner_text("#ask")
     if "has changed since you added it" not in question or re.search(r"\{\w+\}", question):
         bad(f"question reads {question!r}")
+    if page.evaluate("Array.from(document.querySelectorAll('#ask [data-ask]')).map(b => b.getAttribute('data-ask') + ':' + b.className).join(' ')") != "yes:btn primary no:btn":
+        bad("the Replace it? question no longer has its blue Replace first")
     page.keyboard.press("Escape")
     page.evaluate("window.__imp")
     if page.evaluate(now) != was:
@@ -1368,6 +1370,396 @@ def check_import(page, base, fails):
                                timeout=5000)
     except PlaywrightTimeout:
         bad("after a failed migration, the next visit did not migrate")
+    page.evaluate("DB.clearAll()")
+
+
+def check_delete(page, base, fails, tag="[delete]"):
+    """Deleting one bill (UI.removeBill), from "Delete this bill" in the editor (#79 moved it there from Home's table):
+    example bills have no Edit button; Keep and Esc keep the bill; Delete removes it from both stores and survives a
+    reload; the corrected-bill questions name what else changes; a stand-in month has no Edit button; deleting the
+    last bill returns to the first screen and resets the salt."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+
+    def home():
+        page.goto(base + "#/home")
+        page.wait_for_function("State.loaded")
+        page.wait_for_timeout(300)
+        if page.is_visible("[data-expander=home-bills]") and page.get_attribute("[data-expander=home-bills]", "aria-expanded") != "true":
+            page.click("[data-expander=home-bills]")
+
+    def ask_text(bill_id):
+        page.goto(base + "#/edit?bill=" + bill_id)
+        page.wait_for_selector(".imp-card [data-action=delete]")
+        page.click(".imp-card [data-action=delete]")
+        page.wait_for_selector("#ask[open]")
+        return page.inner_text("#ask-text")
+
+    def answer(which):
+        page.click(f"#ask [data-ask={which}]")
+        page.wait_for_function("!document.getElementById('ask').open")
+        page.wait_for_timeout(300)
+
+    stored_ids = "DB.load().then(r => r.bills.map(b => b.id).sort().join(','))"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    # Example bills: no trash can.
+    page.click("[data-action=samples]")
+    page.wait_for_function("State.bills.length === %d" % len(BILLS))
+    home()
+    if page.query_selector("[data-edit-bill]"):
+        bad("example bills show an Edit button")
+
+    # Own bills: the 14 bills from Oct 2025 on, which include the corrected pair (Dec 2025 corrected by Feb 2026).
+    mine = [own(b) for b in BILLS[10:]]
+    page.evaluate("b => UI.addBills(b)", mine)
+    page.wait_for_function("State.source === 'user' && State.bills.length === %d" % len(mine))
+    home()
+    buttons = len(page.query_selector_all("[data-edit-bill]"))
+    if buttons != len(mine):
+        bad(f"{buttons} Edit buttons for {len(mine)} bills")
+    if len(page.query_selector_all("tbody td:first-child [data-edit-bill]")) != buttons:
+        bad("an Edit button is not next to its bill's month")
+    if page.query_selector("tbody [data-delete-bill], tbody .del-btn"):
+        bad("the bills table still has a trash can")
+    if not page.evaluate("""() => { const t = document.querySelector('[data-edit-bill]').getBoundingClientRect();
+        return t.right <= window.innerWidth && t.left >= 0; }"""):
+        bad("the first Edit button is off-screen")
+
+    middle = BILLS[13]["id"]
+    month = page.evaluate("id => Fmt.monthYearLong(State.bills.find(b => b.id === id).period.end.slice(0, 7))", middle)
+    text = ask_text(middle)
+    if month not in text or "can't be undone" not in text:
+        bad(f"the question doesn't name {month!r}: {text!r}")
+    # Cancel first, plain and focused; Delete second, red; no blue button (#70).
+    btns = page.evaluate("""() => Array.from(document.querySelectorAll('#ask [data-ask]')).map(b => ({
+        a: b.getAttribute('data-ask'), t: b.textContent.trim(), cls: b.className, bg: getComputedStyle(b).backgroundColor,
+        focus: b === document.activeElement }))""")
+    red = page.evaluate("() => { const s = document.createElement('span'); s.style.color = 'var(--danger-ink)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }")
+    if [b["a"] for b in btns] != ["no", "yes"] or [b["t"] for b in btns] != ["Cancel", "Delete"]:
+        bad(f"the delete question's buttons read {[(b['a'], b['t']) for b in btns]}, not Cancel then Delete")
+    elif btns[1]["bg"] != red or "primary" in btns[0]["cls"] + btns[1]["cls"] or not btns[0]["focus"]:
+        bad(f"the delete question's buttons look wrong: {btns}, red {red}")
+    answer("no")
+    if page.evaluate("State.bills.length") != len(mine):
+        bad("Keep it deleted the bill")
+    ask_text(middle)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    if page.evaluate("State.bills.length") != len(mine):
+        bad("Esc deleted the bill")
+
+    ask_text(middle)
+    answer("yes")
+    if page.evaluate("State.bills.length") != len(mine) - 1 or page.evaluate("id => State.bills.some(b => b.id === id)", middle):
+        bad("Delete did not remove the bill")
+    if month not in page.inner_text("#toast"):
+        bad(f"no toast naming {month!r}")
+    if page.evaluate(stored_ids) != ",".join(sorted(b["id"] for b in mine if b["id"] != middle)):
+        bad("storage does not match after the delete")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    if page.evaluate("State.bills.length") != len(mine) - 1:
+        bad("the deleted bill came back after a reload")
+    home()
+    if "Missing bill" not in page.inner_text("main"):
+        bad("no gap flag after deleting a middle bill")
+
+    # Corrected pair: the corrector's question names the month it corrects; the corrected month's names the corrector.
+    corrector, corrected = BILLS[16]["id"], BILLS[16]["adjustments"][0]["replacesBillId"]
+    text = ask_text(corrector)
+    if "also corrects" not in text:
+        bad(f"the corrector's question doesn't say what it corrects: {text!r}")
+    answer("no")
+    text = ask_text(corrected)
+    if "corrected figures stay" not in text:
+        bad(f"the corrected month's question doesn't say the correction stays: {text!r}")
+    answer("yes")
+    home()
+    stand_in = page.evaluate("id => Calc.rows(State.bills).some(r => r.id === id && r.standIn)", corrected)
+    if not stand_in:
+        bad("the corrected month did not stay as a stand-in after its bill was deleted")
+    if page.query_selector(f"[data-edit-bill={json.dumps(corrected)}]"):
+        bad("a stand-in month shows an Edit button")
+    # The corrector's question, now that the month it corrects is a stand-in: that month goes too, no originals to go back to.
+    text = ask_text(corrector)
+    if "goes too" not in text or "original figures" in text:
+        bad(f"the corrector's question doesn't say the stand-in month goes too: {text!r}")
+    answer("no")
+
+    # A delete waits for an import's open question, and neither saves over the other.
+    changed = own(BILLS[20])
+    changed["meter"]["readingType"] = "estimated" if BILLS[20]["meter"]["readingType"] == "actual" else "actual"
+    victim = BILLS[22]["id"]
+    n0 = page.evaluate("State.bills.length")
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
+    page.wait_for_selector("#ask[open]")
+    page.evaluate("id => { window.__del = UI.removeBill(id, { month: 'test', text: 'delete-test' }); }", victim)
+    page.wait_for_timeout(300)
+    if page.inner_text("#ask-text") == "delete-test":
+        bad("the delete question showed while an import's question was open")
+    page.click("#ask [data-ask=yes]")
+    try:
+        page.wait_for_function("document.getElementById('ask').open && document.getElementById('ask-text').textContent === 'delete-test'", timeout=5000)
+        page.click("#ask [data-ask=yes]")
+    except PlaywrightError:
+        bad("the delete's question never came after the import's question was answered")
+    page.evaluate("Promise.all([window.__imp, window.__del])")
+    rt = page.evaluate("id => (State.bills.find(b => b.id === id) || {meter: {}}).meter.readingType", BILLS[20]["id"])
+    if page.evaluate("State.bills.length") != n0 - 1 or page.evaluate("id => State.bills.some(b => b.id === id)", victim) or rt != changed["meter"]["readingType"]:
+        bad(f"a delete queued behind an import: {page.evaluate('State.bills.length')} bills ({n0 - 1} expected), replaced bill reads {rt!r}")
+    if page.evaluate(stored_ids) != ",".join(sorted(page.evaluate("State.bills.map(b => b.id)"))):
+        bad("storage does not match after a delete queued behind an import")
+
+    # Down to the last bill: back to the first screen, salt reset, settings kept.
+    page.evaluate("setLang('es')")
+    page.evaluate("""() => { const keep = State.bills[0]; return UI.setBills([keep], 'user'); }""")
+    home()
+    last = page.evaluate("State.bills[0].id")
+    if "no se puede deshacer" not in ask_text(last).lower():
+        bad("the Spanish question is missing")
+    if page.evaluate("Array.from(document.querySelectorAll('#ask [data-ask]')).map(b => b.textContent.trim()).join('/')") != "Cancelar/Borrar":
+        bad("the Spanish buttons don't read Cancelar, then Borrar")
+    answer("yes")
+    if page.evaluate("State.bills.length") != 0 or page.evaluate("State.salt") is not None or page.evaluate("State.source") is not None:
+        bad("the last delete left bills, a source or a salt")
+    if not page.query_selector("[data-action=samples]"):
+        bad("no first screen after deleting the last bill")
+    if page.evaluate("DB.load().then(r => r.salt)") is not None:
+        bad("the salt is still stored after deleting the last bill")
+    if page.evaluate("State.lang") != "es":
+        bad("deleting the last bill reset the language")
+    page.evaluate("setLang('en')")
+    page.evaluate("DB.clearAll()")
+
+
+def check_edit(page, base, fails, tag="[edit]", shots=None):
+    """Editing a saved bill (#79): Edit by the month opens the editor; dates are locked; a changed field says what
+    the bill says; Save keeps only the changed fields apart from the bill as read, every page uses them, and they
+    survive a reload; Reset to original asks and drops them; a total that doesn't add up can be saved and keeps its
+    warning; the same PDF again keeps the edits, a reissued one that replaces the bill drops them after saying so;
+    deleting the bill drops its edits; example bills can't be edited; both languages and levels read without gaps."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+
+    def home():
+        page.goto(base + "#/home")
+        page.wait_for_function("State.loaded")
+        page.wait_for_timeout(300)
+        if page.is_visible("[data-expander=home-bills]") and page.get_attribute("[data-expander=home-bills]", "aria-expanded") != "true":
+            page.click("[data-expander=home-bills]")
+
+    def set_field(path, value):
+        page.fill(f".imp-card [data-f='{path}']", str(value))
+        page.locator(f".imp-card [data-f='{path}']").dispatch_event("change")
+        page.wait_for_timeout(150)
+
+    def ov(bill_id):
+        return page.evaluate("id => State.billOverrides[id] || null", bill_id)
+
+    stored_raw = "id => DB.load().then(r => JSON.stringify([r.bills.find(b => b.id === id), (r.overrides || {})[id] || null]))"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    # Example bills: no Edit button, and the editor refuses them.
+    page.click("[data-action=samples]")
+    page.wait_for_function("State.bills.length === %d" % len(BILLS))
+    home()
+    if page.query_selector("[data-edit-bill]"):
+        bad("example bills show an Edit button")
+    page.goto(base + "#/edit?bill=" + BILLS[20]["id"])
+    page.wait_for_timeout(300)
+    if "Nothing to edit" not in page.inner_text("main") or page.query_selector(".imp-card"):
+        bad("the editor opened an example bill")
+
+    mine = [own(b) for b in BILLS[12:]]
+    page.evaluate("b => UI.addBills(b)", mine)
+    page.wait_for_function("State.source === 'user' && State.bills.length === %d" % len(mine))
+    target = BILLS[20]
+    tid = target["id"]
+    home()
+    page.click(f"[data-edit-bill={json.dumps(tid)}]")
+    try:
+        page.wait_for_selector(".imp-card", timeout=5000)
+    except PlaywrightError:
+        bad("Edit did not open the editor")
+        return
+    if "#/edit?bill=" + tid not in page.url:
+        bad(f"the editor's address is {page.url}")
+    if page.query_selector(".edit-strip") or "Edited" in page.inner_text(".imp-card .chips"):
+        bad("an unedited bill shows the Edited mark or the Reset strip")
+    if page.get_attribute(".imp-card [data-f='period.start']", "readonly") is None or page.get_attribute(".imp-card [data-f='period.end']", "readonly") is None:
+        bad("the period dates are not locked")
+    if "delete this bill and add it again" not in page.inner_text("main"):
+        bad("no note on how to fix a date")
+
+    # A change shows what the bill says, and the Reset strip counts it; Cancel keeps nothing.
+    kwh0 = target["kwh"]
+    set_field("kwh", kwh0 + 20)
+    txt = page.inner_text("main")
+    if f"On the bill: {kwh0}" not in txt or "You changed 1 figure." not in txt or not page.query_selector(".edit-strip [data-action=reset]"):
+        bad("a changed field doesn't show what the bill says, or the strip doesn't count it")
+    page.click("[data-action=edit-cancel]")
+    page.wait_for_timeout(300)
+    if ov(tid) or "#/home" not in page.url:
+        bad("Cancel kept the edit or didn't return to Home")
+
+    # Save: only the changed fields are kept, apart from the bill as read; every page reads the edited figures.
+    page.goto(base + "#/edit?bill=" + tid)
+    page.wait_for_selector(".imp-card")
+    set_field("kwh", kwh0 + 20)
+    set_field("meter.curr", target["meter"]["curr"] + 20)
+    page.click("[data-action=edit-save]")
+    page.wait_for_timeout(500)
+    if "#/home" not in page.url or "Saved your changes" not in page.inner_text("#toast"):
+        bad(f"Save changes ended on {page.url} with toast {page.inner_text('#toast')!r}")
+    if ov(tid) != {"kwh": kwh0 + 20, "meter.curr": target["meter"]["curr"] + 20}:
+        bad(f"stored edits are {ov(tid)!r}")
+    if page.evaluate("id => State.bills.find(b => b.id === id).kwh", tid) != kwh0:
+        bad("the bill as read was changed")
+    if page.evaluate("id => UI.analysis().rows.find(r => r.id === id).kwh", tid) != kwh0 + 20:
+        bad("the pages don't use the edited kWh")
+    home()
+    btn = page.locator(f"[data-edit-bill={json.dumps(tid)}]")
+    if "Edited" not in btn.inner_text() or "is-edited" not in (btn.get_attribute("class") or ""):
+        bad("the edited bill's button doesn't read Edited")
+    if page.locator("[data-edit-bill].is-edited").count() != 1:
+        bad("more than one bill reads Edited")
+    page.evaluate("setDetailLevel('detailed')")
+    page.wait_for_timeout(300)
+    if "Every page uses your figures" not in page.inner_text("main") or "has figures you edited" not in page.inner_text("main"):
+        bad("Detailed doesn't say the table and chart use edited figures")
+    page.evaluate("setDetailLevel('simple')")
+    raw, saved = json.loads(page.evaluate(stored_raw, tid))
+    if raw["kwh"] != kwh0 or saved != {"kwh": kwh0 + 20, "meter.curr": target["meter"]["curr"] + 20}:
+        bad(f"storage: bill kWh {raw['kwh']}, edits {saved!r}")
+    if tid not in (page.evaluate("localStorage.getItem('utility-bills.overrides')") or ""):
+        bad("the edits are not mirrored to localStorage")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    if ov(tid) is None or page.evaluate("id => UI.analysis().rows.find(r => r.id === id).kwh", tid) != kwh0 + 20:
+        bad("the edits did not survive a reload")
+
+    # The editor opens with the saved edits, the Edited mark and Reset to original.
+    page.goto(base + "#/edit?bill=" + tid)
+    page.wait_for_selector(".imp-card")
+    if page.input_value(".imp-card [data-f='kwh']") != str(kwh0 + 20) or "Edited" not in page.inner_text(".imp-card .chips") or "You changed 2 figures." not in page.inner_text("main"):
+        bad("the editor doesn't open with the saved edits, the Edited mark and the count")
+    if shots:
+        page.screenshot(path=str(shots / f"edit-{tag.strip('[]').split()[0]}.png"), full_page=True)
+    page.click("[data-action=reset]")
+    page.wait_for_selector("#ask[open]")
+    if "original figures" not in page.inner_text("#ask-text") or page.inner_text("#ask [data-ask=yes]") != "Reset" or page.inner_text("#ask [data-ask=no]") != "Keep my changes":
+        bad(f"the Reset question reads {page.inner_text('#ask-text')!r}")
+    page.click("#ask [data-ask=no]")
+    page.wait_for_timeout(300)
+    if not ov(tid):
+        bad("Keep my changes dropped the edits")
+    page.click("[data-action=reset]")
+    page.wait_for_selector("#ask[open]")
+    page.click("#ask [data-ask=yes]")
+    page.wait_for_timeout(400)
+    if ov(tid) or json.loads(page.evaluate(stored_raw, tid))[1] is not None:
+        bad("Reset to original kept the edits")
+    if page.input_value(".imp-card [data-f='kwh']") != str(kwh0) or page.query_selector(".edit-strip"):
+        bad("after Reset the editor doesn't show the bill's own figures")
+
+    # A total that doesn't add up can be saved and keeps its warning.
+    set_field("charges.current", target["charges"]["current"] + 5)
+    if "Doesn't add up" not in page.inner_text(".imp-card"):
+        bad("the editor doesn't flag a total that doesn't add up")
+    page.click("[data-action=edit-save]")
+    page.wait_for_timeout(500)
+    if page.evaluate("id => Calc.failsReconcile(UI.analysis().rows.find(r => r.id === id).warnings)", tid) is not True:
+        bad("an edited total that doesn't add up lost its warning")
+    if page.evaluate("id => Calc.failsReconcile(State.bills.find(b => b.id === id).warnings)", tid):
+        bad("the warning was written onto the bill as read")
+
+    # The same bill again: skipped, edits kept. A reissued one: the question says the edits go; Replace drops them.
+    page.evaluate("b => UI.addBills(b)", [own(target)])
+    page.wait_for_timeout(600)
+    if not ov(tid):
+        bad("adding the same bill again dropped the edits")
+    changed = own(target)
+    changed["meter"]["readingType"] = "estimated" if target["meter"]["readingType"] == "actual" else "actual"
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
+    page.wait_for_selector("#ask[open]")
+    if "Your changes to this bill will be lost." not in page.inner_text("#ask-text"):
+        bad(f"the replace question doesn't say the edits will be lost: {page.inner_text('#ask-text')!r}")
+    page.click("#ask [data-ask=no]")
+    page.evaluate("window.__imp")
+    if not ov(tid):
+        bad("keeping the stored bill dropped its edits")
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [changed])
+    page.wait_for_selector("#ask[open]")
+    page.click("#ask [data-ask=yes]")
+    page.evaluate("window.__imp")
+    page.wait_for_timeout(300)
+    if ov(tid) or json.loads(page.evaluate(stored_raw, tid))[1] is not None:
+        bad("replacing the bill kept its old edits")
+
+    # A month a later bill corrected: kWh and charges are locked with a note; the rest can still be edited; stored
+    # edits to the locked fields never show and don't mark the row Edited.
+    corr_id = BILLS[16]["adjustments"][0]["replacesBillId"]
+    page.goto(base + "#/edit?bill=" + corr_id)
+    page.wait_for_selector(".imp-card")
+    locked = page.evaluate("""() => Array.from(document.querySelectorAll('.imp-card [data-f]')).filter(el => el.readOnly || el.disabled).map(el => el.getAttribute('data-f'))""")
+    must = ["kwh", "charges.current", "charges.customer.amount", "charges.consumption.kwh", "charges.clauses.0.amount", "charges.clauses.0.label"]
+    if any(p not in locked for p in must) or any(p in locked for p in ["period.days", "meter.readingType", "period.due"]):
+        bad(f"a corrected month locks the wrong fields: {locked}")
+    if page.query_selector(".imp-card [data-add-line], .imp-card [data-add-tier2], .imp-card [data-remove-line]"):
+        bad("a corrected month can still add or remove lines")
+    corr_month = page.evaluate("Fmt.monthYearLong(State.bills.find(b => b.id === %s).period.end.slice(0, 7))" % json.dumps(BILLS[16]["id"]))
+    if f"Your {corr_month} bill corrected this month, so its kWh and charges come from that correction." not in page.inner_text(".imp-card"):
+        bad("a corrected month has no note saying why kWh and charges are locked")
+    page.evaluate("id => { State.billOverrides = Object.assign({}, State.billOverrides, { [id]: { kwh: 1 } }); }", corr_id)
+    if page.evaluate("id => { const r = UI.analysis().rows.find(x => x.id === id); return r.edited || r.kwh === 1; }", corr_id):
+        bad("a stored edit to a corrected month's kWh shows, or marks the row Edited")
+    page.goto(base + "#/edit?bill=" + corr_id)
+    page.wait_for_selector(".imp-card")
+    days0 = page.evaluate("id => State.bills.find(b => b.id === id).period.days", corr_id)
+    set_field("period.days", days0 + 1)
+    page.click("[data-action=edit-save]")
+    page.wait_for_function("location.hash.indexOf('#/home') === 0")
+    if ov(corr_id) != {"kwh": 1, "period.days": days0 + 1} or not page.evaluate("id => UI.analysis().rows.find(x => x.id === id).edited", corr_id):
+        bad(f"a corrected month's other fields don't save as edits, or the hidden kWh edit was dropped: {ov(corr_id)}")
+    page.evaluate("id => UI.saveEdits(id, null)", corr_id)
+
+    # Both languages and levels read without gaps.
+    page.goto(base + "#/edit?bill=" + tid)
+    page.wait_for_selector(".imp-card")
+    set_field("kwh", kwh0 + 1)
+    for lang in ["en", "es"]:
+        for level in ["simple", "detailed"]:
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            page.wait_for_timeout(150)
+            t = page.inner_text("main")
+            for b_ in re.findall(r"\{\w+\}|\bNaN\b|\bundefined\b|\bnull\b", t):
+                bad(f"the editor ({lang} {level}) shows {b_!r}")
+    if "Restaurar original" not in page.inner_text("main") or "Guardar cambios" not in page.inner_text("main"):
+        bad("the Spanish editor is missing Restaurar original or Guardar cambios")
+    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+        bad("the editor scrolls sideways")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.click("[data-action=edit-save]")
+    page.wait_for_timeout(500)
+
+    # Deleting the bill from the editor drops its edits too.
+    page.goto(base + "#/edit?bill=" + tid)
+    page.wait_for_selector(".imp-card [data-action=delete]")
+    page.click(".imp-card [data-action=delete]")
+    page.wait_for_selector("#ask[open]")
+    page.click("#ask [data-ask=yes]")
+    page.wait_for_timeout(500)
+    if page.evaluate("id => State.bills.some(b => b.id === id)", tid) or ov(tid) or tid in page.evaluate("DB.load().then(r => JSON.stringify(r.overrides || {}))"):
+        bad("deleting an edited bill kept the bill or its edits")
     page.evaluate("DB.clearAll()")
 
 
@@ -1780,6 +2172,47 @@ def check_privacy_use(page, base, fails, tag, size):
     page.evaluate("setLang('en')")
 
 
+def check_privacy_nav(page, base, fails, tag):
+    """The privacy pages with a mouse: a still pointer selects nothing, and Back leaves the three pages."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/home")
+    page.reload()                                      # a fresh tab: page 1 opens on its first field
+    page.wait_for_function("State.loaded")
+    page.goto(f"{base}#/settings")
+    page.wait_for_timeout(200)
+    # clicked with the mouse, which then rests over the drawing: page 1 still opens on the account number
+    page.click(".set-pv a[href='#/bill-preview']")
+    page.wait_for_timeout(500)
+    if page.evaluate("BillPreview.sel") != "account":
+        bad(f"a click from Settings opens page 1 on {page.evaluate('BillPreview.sel')!r}, not the account number (the resting pointer selected a mark)")
+    badge = page.locator(".bp-badge[data-field='comparison']:visible").first
+    box = badge.bounding_box()
+    if box:
+        page.mouse.move(box["x"] + 4, box["y"] + 4, steps=3)
+        page.wait_for_timeout(150)
+        if page.evaluate("BillPreview.sel") != "comparison":
+            bad("moving the pointer onto a mark does not select it")
+    # Next, Next, Back: back to Settings, not to page 2
+    page.click(".pv-next")
+    page.wait_for_timeout(400)
+    page.click(".pv-next")
+    page.wait_for_timeout(400)
+    back = page.get_attribute(".bp-back", "href")
+    if back != "#/settings":
+        bad(f"Back on page 3, reached with Next from Settings, goes to {back!r}")
+    page.click(".pv-prev")                             # page 3 → page 2 with the previous link: Back still leaves the pages
+    page.wait_for_timeout(400)
+    back = page.get_attribute(".bp-back", "href")
+    if back != "#/settings":
+        bad(f"Back on page 2, reached with the previous link, goes to {back!r}")
+    page.click(".bp-back")
+    page.wait_for_timeout(300)
+    if page.evaluate("State.view") != "settings":
+        bad("Back did not return to Settings")
+
+
 def check_privacy_stored(page, base, fails, tag, size):
     """Privacy page 3: the picture's eight pieces, the panel (desktop) or bottom sheet (phone), the table, the checks and erase."""
     def bad(msg):
@@ -2133,8 +2566,7 @@ def check_blocked_boot(browser, args, base, fails):
 
 def check_pr_label(page, base, size, fails):
     """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187, #225), "Staging · PR #N · abc1234"
-    when a staging deploy wrote data-commit, else "Local · PR #N" (plus " · abc1234" once a local checkout's commit was read from
-    .git), in both languages and levels. data-commit alone shows nothing; with data-live too (staging's copy of master, #183),
+    when a staging deploy wrote data-commit, else "Local · PR #N" (no commit in a local checkout, #239), in both languages and levels. data-commit alone shows nothing; with data-live too (staging's copy of master, #183),
     "Staging · Live · abc1234"."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
@@ -2154,8 +2586,7 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                local = page.evaluate("appLocalCommit()")
-                want = ((f"Staging · PR #{pr} · 8643329" if good_commit else f"Local · PR #{pr}" + (f" · {local}" if local else ""))
+                want = ((f"Staging · PR #{pr} · 8643329" if good_commit else f"Local · PR #{pr}")
                         if pr else "Staging · Live · 8643329" if shows_live else f"EnergíaPR v{version}")
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
@@ -2425,18 +2856,11 @@ def check_whats_new(page, base, size, fails):
     page.evaluate("v => { document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', v); }", versioned[0]["v"])
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    local = page.evaluate("appLocalCommit()")
-    want_label = "Local · PR #77" + (f" · {local}" if local else "")
+    want_label = "Local · PR #77"   # no commit in a local checkout (#239): nothing outside the app is read
     if page.inner_text("#footer span:first-child").strip() != want_label:
         bad(f"branch footer label is not {want_label!r}")
-    # The local checkout's commit, read from its .git (#225): the checkout's own HEAD, short, then in the footer.
-    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    if head and (ROOT / ".git").is_dir():   # a git worktree's .git is a file, which a browser can't read: no commit, as designed
-        page.evaluate("document.documentElement.removeAttribute('data-local-commit')")
-        page.evaluate("new Promise(done => { readLocalCommit(done); setTimeout(done, 3000); })")
-        page.evaluate("UI.renderFooter()")
-        if page.evaluate("appLocalCommit()") != head[:7] or page.inner_text("#footer span:first-child").strip() != f"Local · PR #77 · {head[:7]}":
-            bad(f"a local checkout's footer doesn't name its commit {head[:7]}: {page.inner_text('#footer span:first-child')!r}")
+    if page.evaluate("typeof readLocalCommit !== 'undefined' || typeof appLocalCommit !== 'undefined'"):
+        bad("the app still has code that reads a local checkout's .git (#239)")
     has_preview = any(not e["v"] for e in entries)
     want_dot = has_preview and entries[0]["n"] > 0   # a quiet preview lights nothing (#196)
     if bool(page.locator("#footer .new-dot").count()) != want_dot:
@@ -2968,6 +3392,7 @@ def check_icons(browser, args, base, fails):
         for scheme in ("light", "dark"):
             page.emulate_media(color_scheme=scheme)
             page.goto(base)
+            page.wait_for_function("State.loaded")   # the app's own first render is done before the page is replaced
             page.set_content(f'<style>html,body{{margin:0;background:#808080}}img{{display:block}}</style>'
                              f'<img src="{root}/{ICONS["icon"][0]}" width="320" height="320">')
             page.wait_for_function("document.images[0].complete && document.images[0].naturalWidth > 0")
@@ -3559,11 +3984,15 @@ def main():
                 check_privacy_use(page, base, fails, f"[{size} privacy-use]", size)
             if "privacy-stored" in registered:
                 check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
+            if size == "desktop" and "privacy-stored" in registered:
+                check_privacy_nav(page, base, fails, "[desktop privacy-nav]")
             if size == "desktop":
                 if "import" in registered:
                     check_pdf_no_history(page, base, fails, no_page4_path)
                 check_import(page, base, fails)
                 check_sample_pdfs(page, base, fails)
+            check_delete(page, base, fails, f"[{size} delete]")
+            check_edit(page, base, fails, f"[{size} edit]", shots)
 
             missing = page.evaluate("Array.from(I18N.missing)")
             if missing:
