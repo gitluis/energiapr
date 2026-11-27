@@ -2536,8 +2536,8 @@ def check_whats_new(page, base, size, fails):
         bad(f"unknown tags {tags}")
     if page.evaluate("LatestChanges.entries.filter(e => e.version).some(e => !/^\\d{4}-\\d{2}-\\d{2}$/.test(e.date || ''))"):
         bad("a versioned entry without an ISO date")
-    if page.evaluate("LatestChanges.entries.some(e => !e.lines.length && !(e.quiet && e.quiet.en && e.quiet.es))"):
-        bad("a version with nothing visible lacks its one-line note (quiet) in both languages")
+    if page.evaluate("LatestChanges.entries.some(e => 'quiet' in e)"):
+        bad("an entry has its own behind-the-scenes note (quiet); every such version shows the one general line (#247)")
     if page.evaluate("LatestChanges.entries.some(e => 'summary' in e)"):
         bad("an entry still has a summary (it was only for the tip card, removed in #196)")
     if page.evaluate("LatestChanges.entries.some(e => e.lines.some(l => !l.en || !l.es))"):
@@ -2546,13 +2546,13 @@ def check_whats_new(page, base, size, fails):
     # the rule itself, on made-up entries (#185): 15, plus the rest of the 15th's day; fewer than 15 all show; one version, singular note
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d) => ({ version: v, date: d, lines: [], quiet: { en: 'x', es: 'x' } });
+        const mk = (v, d) => ({ version: v, date: d, lines: [] });
         const run = list => { LatestChanges.entries = list; const r = { n: LatestChanges.shown().length, days: LatestChanges.days().map(d => d.entries.length) }; return r; };
         const many = [];
         for (let i = 0; i < 20; i++) many.push(mk('0.0.' + (20 - i), i < 13 ? '2026-01-02' : '2026-01-01'));   // 15th falls on the second day, which has 7
         const out = { many: run(many), few: run(many.slice(0, 8)), exact: run(many.slice(0, 15)),
                       edge: run(many.slice(0, 13).concat([mk('0.0.7', '2026-01-01'), mk('0.0.6', '2026-01-01'), mk('0.0.5', '2025-12-31')])),
-                      draft: run([{ version: null, date: null, lines: [], quiet: { en: 'x', es: 'x' } }].concat(many.slice(0, 3))) };
+                      draft: run([{ version: null, date: null, lines: [] }].concat(many.slice(0, 3))) };
         LatestChanges.entries = keep;
         return out;
     }""")
@@ -2644,10 +2644,10 @@ def check_whats_new(page, base, size, fails):
             bad(f"[{lang}] the Current version tag is not on v{version} alone")
         if not real and cur.count():
             bad(f"[{lang}] a Current version tag with the version still X.Y.Z")
-        want = {"en": ("Current version", "Behind-the-scenes work:"),
-                "es": ("Versión actual", "Mejoras internas:")}[lang]
+        want = {"en": ("Current version", "Maintenance and minor fixes."),
+                "es": ("Versión actual", "Mantenimiento y arreglos menores.")}[lang]
         for w in want:
-            quiet = w.startswith(("Behind", "Mejoras")) and all(e["n"] for e in shown[:rels])
+            quiet = w.startswith(("Maintenance", "Mantenimiento")) and all(e["n"] for e in shown[:rels])
             current = w in ("Current version", "Versión actual") and not real
             if w not in text and not quiet and not current:
                 bad(f"[{lang}] page is missing {w!r}")
@@ -2720,7 +2720,7 @@ def check_whats_new(page, base, size, fails):
     # only releases with something visible light it (#196), on made-up entries: from the version in use down to the one seen
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries, ver = document.documentElement.getAttribute('data-version');
-        const mk = (v, n) => ({ version: v, date: '2026-01-01', lines: n ? [{ tag: 'new', en: 'x', es: 'x' }] : [], quiet: { en: 'x', es: 'x' } });
+        const mk = (v, n) => ({ version: v, date: '2026-01-01', lines: n ? [{ tag: 'new', en: 'x', es: 'x' }] : [] });
         const dot = () => { UI.renderFooter(); return document.querySelectorAll('#footer .new-dot').length > 0; };
         document.documentElement.setAttribute('data-version', '9.9.3');
         LatestChanges.entries = [mk('9.9.3', 0), mk('9.9.2', 0), mk('9.9.1', 1), mk('9.9.0', 0)];
@@ -2816,7 +2816,7 @@ def check_scorecards(page, base, size, fails):
     # zero; and Last update on fixed clocks, by the Puerto Rico date
     rule = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })), quiet: tags.length ? undefined : { en: 'x', es: 'x' } });
+        const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })) });
         const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
         for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
         list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
@@ -2923,11 +2923,11 @@ def check_scorecards(page, base, size, fails):
             if page.evaluate("[...document.querySelectorAll('.tag-tip')].some(t => t.closest('.lc') && t.getClientRects().length)"):
                 bad(f"[{lang}] pointing at Live shows a tooltip")
             page.mouse.move(5, page.viewport_size["height"] - 5)
-        # every behind-the-scenes line ends the same way (#214)
-        end = {"en": "Nothing changes for you.", "es": "No cambia nada para ti."}[lang]
-        quiet_bad = page.evaluate("e => [...document.querySelectorAll('.lc-quiet')].map(q => q.textContent.trim()).filter(t => !t.endsWith(e))", end)
+        # every behind-the-scenes line is the one general line (#214, #247)
+        end = {"en": "Maintenance and minor fixes. Nothing changes for you.", "es": "Mantenimiento y arreglos menores. No cambia nada para ti."}[lang]
+        quiet_bad = page.evaluate("e => [...document.querySelectorAll('.lc-quiet')].map(q => q.textContent.trim()).filter(t => t !== e)", end)
         if quiet_bad:
-            bad(f"[{lang}] behind-the-scenes lines that don't end {end!r}: {quiet_bad[:2]}")
+            bad(f"[{lang}] behind-the-scenes lines that don't read {end!r}: {quiet_bad[:2]}")
         if page.evaluate("ChangesView.ICON.new") != "sparkles":
             bad(f"[{lang}] New doesn't use the sparkles icon")
         # the layout (#214), at this width and, on phones, at 360 px too
