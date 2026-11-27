@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.15.1', date: '2026-11-26',
       lines: [],
       quiet: { en: 'Behind-the-scenes work: test copies of the app on a developer\'s computer no longer look outside the app to name themselves. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app en la computadora de un desarrollador ya no buscan fuera de la app para identificarse. No cambia nada para ti.' }
     },
