@@ -34,7 +34,7 @@ Fetch `master`. If the branch is behind it, rebase onto `master` when the branch
 
 First check whether the branch changes any app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
 
-- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date in Puerto Rico (`TZ=America/Puerto_Rico date +%F`; the version commit sets it again before merging), in the §7 format, and set `data-version="X.Y.Z"` in `index.html`. Add its Latest changes entry at the top of `js/latest-changes.js` (§7, Latest changes): `version` and `date` null, the lines the person notices in both languages; nothing visible changed: `lines: []` and a one-line `quiet` note in both languages on the behind-the-scenes work.
+- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date in Puerto Rico (`TZ=America/Puerto_Rico date +%F`; the version commit sets it again before merging), in the §7 format, and set `data-version="X.Y.Z"` in `index.html`. Add its Latest changes entry at the top of `js/latest-changes.js` (§7, Latest changes): `version` and `date` null, the lines the person notices in both languages; nothing visible changed: just `lines: []` (the page shows the one general line; no note of its own).
 - **It doesn't:** it gets no version (§7, No version). Add the entry headed `## YYYY-MM-DD · #N`, written literally, and leave `index.html` alone.
 
 Either way, `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s. Commit these if they're missing.

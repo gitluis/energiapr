@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.15.1 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings** and **Latest changes** (from the footer), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table.
+**Current version:** v0.16.0 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings**, **Latest changes** (from the footer) and the three **privacy pages** (Settings → Privacy: what we read from a bill, how we use it, where it's kept), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table.
 
 ---
 
@@ -48,7 +48,7 @@ Each skill's `SKILL.md` has its steps.
 
 EnergíaPR is a **single-origin, zero-build, vanilla JavaScript dashboard** that reads a household's LUMA (Puerto Rico) electricity bills and explains, for a non-technical person, how much electricity they use, how the price changed, and whether readings were estimated and what that cost. It runs entirely in the browser; bills never leave the machine.
 
-Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`) and **Latest changes** (`#/changes`, from the footer). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
+Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`), **Latest changes** (`#/changes`, from the footer) and the three privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`, from Settings → Privacy). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
 
 ---
 

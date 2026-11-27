@@ -13,7 +13,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Technical
 - **App checks** (`tools/check_app.py`, `check_welcome_peek`): the close-up sits under the welcome card at its width, its marks match the field map with no badges, the key follows the order the marks appear, pointing (desktop), keyboard focus and taps (phone: on, move, off) light only that row's marks, the right hint shows, the link opens page 1 and Back returns, and the Spanish text is there.
 
-## [X.Y.Z] — YYYY-MM-DD
+### Docs
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the close-up and its key).
+
+## [0.16.0] — 2026-11-27
 
 ### Privacy pages (new, Settings → Privacy)
 - **Three pages** that show, on an example bill, what the app reads, how and where it uses each number, and where everything is kept, as agreed in the "Privacy pages final" canvas (2026-11-17). Each opens with ← Back, "Privacy · n of 3" and its title, and ends with links to the previous and next page. Both languages; the bill's printed labels stay in Spanish. Closes #68.
@@ -33,6 +36,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - `docs/DESIGN.md` §5.4 and §5.6, `docs/VISUAL-DESIGN.md` §5.1 and §8.4, `docs/BILL-FORMATS.md` (the LUMA field map), `docs/OPEN-QUESTIONS.md` Q25, `CLAUDE.md` §3, §4 (map kept in step with intake; a locked view; never "encrypted") and §6.
 - **Latest changes** (`js/latest-changes.js`): this release's entry (the privacy pages and the footer link).
+
+## [0.15.2] — 2026-11-26
+
+### Latest changes
+- **One plain line for behind-the-scenes versions** (`js/i18n/changes.js` `lc.quiet`, `js/views-changes.js` `lines()`, `js/latest-changes.js`; #247): every version with nothing visible now reads "Maintenance and minor fixes. Nothing changes for you." / "Mantenimiento y arreglos menores. No cambia nada para ti.", the familiar wording most sites use, instead of its own "Behind-the-scenes work: …" note on developer work a person has no reason to read. The nine entries' `quiet` notes are gone, and an entry with nothing visible is just `lines: []`. The scorecards and the footer's dot are unchanged.
+- **Rules and checks**: `CONTRIBUTING.md` §7, `docs/DESIGN.md` §5.5, the pull request template and `/draft-pr` no longer ask for a note. `tools/check_app.py` expects the new line on every behind-the-scenes version, in both languages, and fails if an entry adds its own `quiet` note again. Closes #247.
 
 ## [0.15.1] — 2026-11-26
 
