@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.16.1] — 2026-11-27
+
+### Home, Consumption
+- **Phone charts open at the newest bill** (#101): on narrow screens, Home's **Last 24 bills** now opens scrolled to the newest bill, as Consumption's chart already did; scrolling left reaches the older ones. Before, it opened at the oldest bill with the newest off-screen to the right.
+- **A redraw keeps the scroll** (`js/ui.js`): when a page redraws itself (the Explain button, the language), each sideways chart stays where it was scrolled, even when two redraws come one right after the other. The position is kept as how far across the chart was scrolled, so it still points at the same bills when the chart's width changes. Opening the page again starts at the newest bill.
+
+### Technical
+- **One place for it** (`js/ui.js`): `UI.chart` scrolls any chart inside a `.chart-scroll` box to the newest bill, and `UI.renderView` remembers each chart's position while the same page redraws. Consumption's own copy of the scroll (from #60) is removed (`js/views-consumption.js`). Any page added later that draws its chart this way, such as Costs, gets it too.
+- **Browser checks** (`tools/check_app.py`): a new phone-width pass for Home and Consumption, in both languages and both levels: each chart opens at the newest bill; Explain and language redraws, and two redraws in a row, keep a chart scrolled to the oldest bill; leaving and coming back starts at the newest again. Costs is checked the same way, plus a tap on its oldest bar, once that page exists.
+- **Latest changes** (`js/latest-changes.js`): this release's entry: Home's chart opens at the newest bill, and charts keep their scroll when Explain or the language changes.
+
+### Docs
+- **`docs/VISUAL-DESIGN.md` §7**: charts of bills open at the newest bill on narrow screens and keep their scroll while the page redraws.
+
+---
+
 ## 2026-11-27 · #251
 
 ### Changed
