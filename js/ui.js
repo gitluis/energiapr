@@ -51,6 +51,10 @@ const UI = {
     try { return decodeURIComponent(m[1] || ''); } catch (e) { return null; }   // a malformed address: no value
   },
   go(id) { window.location.hash = '#/' + id; },
+  /** True on a page that is always Detailed (def.detailLocked): the switch shows on and does nothing, the saved setting is untouched. */
+  levelLocked() { const v = Views[State.view]; return !!(v && v.detailLocked); },
+  /** The level a page is rendered at: the saved setting, or Detailed on a locked page. */
+  level() { return UI.levelLocked() ? 'detailed' : State.detailLevel; },
 
   /* ---------- Full render ---------- */
   render() {
@@ -69,7 +73,7 @@ const UI = {
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
-    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : State.detailLevel);
+    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : UI.level());
     if (!State.loaded) { main.innerHTML = ''; return; }
     const A = UI.analysis();
     if (!view) {   // no page registered yet: the shell still loads data and shows what it holds
@@ -135,21 +139,26 @@ const UI = {
 
   /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb: an outline when off, lit when on.
    *  Header: a round icon button, the same size as Add bills, white in both states; only the bulb changes (#155). Its name
-   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button. */
+   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button.
+   *  On a page that is always Detailed (UI.levelLocked(), the privacy pages) the header's button shows on, lit and locked
+   *  ("Always on for this page"); clicking it says so and leaves the saved setting alone. Settings' button is never locked. */
   explainButton(id, action) {
-    const on = isDetailed();
+    const locked = !action && UI.levelLocked();
+    const on = locked || isDetailed();
     // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
     if (action) {
       return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
         ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
     }
-    // Header: a toggle that shows the state (pressed, bulb lit while on).
-    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" aria-label="${escapeAttr(t('shell.explain'))}">
-      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(t('shell.explain'))}</span></button>`;
+    // Header: a toggle that shows the state (pressed, bulb lit while on); locked on the privacy pages.
+    const tip = locked ? t('shell.explainLocked') : t('shell.explain');
+    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}"${locked ? ' aria-disabled="true"' : ''} aria-label="${escapeAttr(t('shell.explain'))}">
+      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(tip)}</span></button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
     btn.addEventListener('click', () => {
+      if (btn.getAttribute('aria-disabled') === 'true') { UI.toast(t('shell.explainLocked'), 'info'); return; }
       setDetailLevel(isDetailed() ? 'simple' : 'detailed');
       const again = $('#' + id);   // the header and page re-render; keep keyboard focus on the switch
       if (again) again.focus();
@@ -211,13 +220,24 @@ const UI = {
     // Left: the version (or, on a PR branch, "Staging · PR #N · abc1234" / "Local · PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
-      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
+      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
       return;
     }
     const pending = UI.changesPending();
     const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
     const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
+  },
+
+  /** Link to the Bill Preview page (what the app uses from a bill), when that page exists. prefix goes before it. */
+  keepLink(prefix, cls) {
+    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.whatWeUse'))}</a>` : '';
+  },
+  /** Where "Back" goes on a page reached from several places: the page we came from in this tab (or from, when given), or fallback. */
+  backHref(fallback, from) {
+    if (from === undefined) from = UI._from;
+    const id = from && from.split('?')[0];   // #/edit?bill=… → the edit page, with its bill
+    return id && id !== State.view && Views[id] ? '#/' + from : '#/' + fallback;
   },
 
   /* ---------- Latest changes: the footer's dot (#153, #196) ---------- */
@@ -258,7 +278,7 @@ const UI = {
         <button type="button" class="btn primary" data-action="import"><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</span></button>
         <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
+      ${Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;
   },
   wireEmpty(root) {
@@ -699,6 +719,9 @@ const UI = {
       // Consumption: a plug (prongs, body, cord), so the selected tab never looks like the Explain bulb beside it (#200)
       'tab-consumption': '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v5"/>',
       'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
+      // pages not built yet, for the privacy pages' map
+      'tab-costs': '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.8 9.2c-.4-1-1.4-1.5-2.8-1.5-1.7 0-2.8.8-2.8 2 0 2.6 5.6 1.4 5.6 4.1 0 1.3-1.2 2.1-2.8 2.1-1.6 0-2.7-.7-3-1.8"/>',
+      'tab-fuel': '<path d="M12 3.5c-3 3.6-5.5 6.6-5.5 9.8a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-9.8z"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
