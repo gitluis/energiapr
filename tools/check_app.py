@@ -2104,8 +2104,7 @@ def check_blocked_boot(browser, args, base, fails):
 
 def check_pr_label(page, base, size, fails):
     """Footer and Settings → About: "EnergíaPR vX.Y.Z" without data-pr; with it (#144, #187, #225), "Staging · PR #N · abc1234"
-    when a staging deploy wrote data-commit, else "Local · PR #N" (plus " · abc1234" once a local checkout's commit was read from
-    .git), in both languages and levels. data-commit alone shows nothing; with data-live too (staging's copy of master, #183),
+    when a staging deploy wrote data-commit, else "Local · PR #N" (no commit in a local checkout, #239), in both languages and levels. data-commit alone shows nothing; with data-live too (staging's copy of master, #183),
     "Staging · Live · abc1234"."""
     real = page.evaluate("document.documentElement.getAttribute('data-pr')")
     real_commit = page.evaluate("document.documentElement.getAttribute('data-commit')")
@@ -2125,8 +2124,7 @@ def check_pr_label(page, base, size, fails):
             for level in ["simple", "detailed"]:
                 page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
                 page.wait_for_timeout(50)
-                local = page.evaluate("appLocalCommit()")
-                want = ((f"Staging · PR #{pr} · 8643329" if good_commit else f"Local · PR #{pr}" + (f" · {local}" if local else ""))
+                want = ((f"Staging · PR #{pr} · 8643329" if good_commit else f"Local · PR #{pr}")
                         if pr else "Staging · Live · 8643329" if shows_live else f"EnergíaPR v{version}")
                 label = page.inner_text("#footer span:first-child").strip()
                 foot = page.inner_text("#footer")
@@ -2396,18 +2394,11 @@ def check_whats_new(page, base, size, fails):
     page.evaluate("v => { document.documentElement.setAttribute('data-pr', '77'); lsSet('changesSeen', v); }", versioned[0]["v"])
     page.goto(f"{base}#/home")
     page.wait_for_timeout(200)
-    local = page.evaluate("appLocalCommit()")
-    want_label = "Local · PR #77" + (f" · {local}" if local else "")
+    want_label = "Local · PR #77"   # no commit in a local checkout (#239): nothing outside the app is read
     if page.inner_text("#footer span:first-child").strip() != want_label:
         bad(f"branch footer label is not {want_label!r}")
-    # The local checkout's commit, read from its .git (#225): the checkout's own HEAD, short, then in the footer.
-    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    if head and (ROOT / ".git").is_dir():   # a git worktree's .git is a file, which a browser can't read: no commit, as designed
-        page.evaluate("document.documentElement.removeAttribute('data-local-commit')")
-        page.evaluate("new Promise(done => { readLocalCommit(done); setTimeout(done, 3000); })")
-        page.evaluate("UI.renderFooter()")
-        if page.evaluate("appLocalCommit()") != head[:7] or page.inner_text("#footer span:first-child").strip() != f"Local · PR #77 · {head[:7]}":
-            bad(f"a local checkout's footer doesn't name its commit {head[:7]}: {page.inner_text('#footer span:first-child')!r}")
+    if page.evaluate("typeof readLocalCommit !== 'undefined' || typeof appLocalCommit !== 'undefined'"):
+        bad("the app still has code that reads a local checkout's .git (#239)")
     has_preview = any(not e["v"] for e in entries)
     want_dot = has_preview and entries[0]["n"] > 0   # a quiet preview lights nothing (#196)
     if bool(page.locator("#footer .new-dot").count()) != want_dot:
