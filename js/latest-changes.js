@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.16.0', date: '2026-11-27',
       lines: [
         { tag: 'new', en: 'Three **privacy pages**, from Settings → Privacy: what we read from a bill, how and where we use it, and where it is kept.', es: 'Tres **páginas de privacidad**, desde Configuración → Privacidad: qué leemos de una factura, cómo y dónde lo usamos, y dónde se guarda.' },
         { tag: 'new', en: 'The footer links to **What we use from a bill**.', es: 'El pie de página tiene un enlace a **Qué usamos de una factura**.' }
