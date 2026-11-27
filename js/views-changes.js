@@ -43,8 +43,8 @@ const ChangesView = {
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },
 
   lines(entry) {
-    // Nothing visible: the entry's one line on the behind-the-scenes work, or the general one
-    if (!entry.lines.length) return `<p class="lc-quiet muted">${entry.quiet ? LatestChanges.html(entry.quiet) : escapeHtml(t('lc.quiet'))}</p>`;
+    // Nothing visible: the one general line, the same for every such version (#247)
+    if (!entry.lines.length) return `<p class="lc-quiet muted">${escapeHtml(t('lc.quiet'))}</p>`;
     return entry.lines.map(l => `<div class="lc-item">${ChangesView.tag(l.tag)}<p>${LatestChanges.html(l)}</p></div>`).join('');
   },
 

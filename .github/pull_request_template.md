@@ -69,7 +69,7 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
 
 ## Checklist before merge
 - [ ] #N: *Done when* is met
-- [ ] Latest changes entry in `js/latest-changes.js` (app change only; `lines: []` and a `quiet` note when nothing visible changed)
+- [ ] Latest changes entry in `js/latest-changes.js` (app change only; just `lines: []` when nothing visible changed)
 - [ ] Decisions for @gitluis
 <!-- One "Done when" item per closed issue. Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked -->
 
