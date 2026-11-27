@@ -1,6 +1,7 @@
 /* EnergíaPR — views-changes.js: Latest changes (DESIGN.md §5.5, #153). Opened from the footer link, not a tab.
- * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the newest
- * LatestChanges.SHOW versions, plus the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
+ * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the versions
+ * with something visible, plus the one in use (LatestChanges.listed, #253), the newest LatestChanges.SHOW of them and
+ * the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
  * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed
  * and its number in a grey pill on the right (#214); the version in use adds a green-dot "Live" tag before the pill.
  * Four scorecards sit above the title (#202): Last update, New, Improved and Fixes. On a pull request's
@@ -43,7 +44,7 @@ const ChangesView = {
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },
 
   lines(entry) {
-    // Nothing visible: the one general line, the same for every such version (#247)
+    // Nothing visible: the one general line (#247). Only the version in use gets here; the others aren't listed (#253)
     if (!entry.lines.length) return `<p class="lc-quiet muted">${escapeHtml(t('lc.quiet'))}</p>`;
     return entry.lines.map(l => `<div class="lc-item">${ChangesView.tag(l.tag)}<p>${LatestChanges.html(l)}</p></div>`).join('');
   },
