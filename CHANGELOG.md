@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.16.1] — 2026-11-27
 
 ### Home, Consumption
 - **Phone charts open at the newest bill** (#101): on narrow screens, Home's **Last 24 bills** now opens scrolled to the newest bill, as Consumption's chart already did; scrolling left reaches the older ones. Before, it opened at the oldest bill with the newest off-screen to the right.

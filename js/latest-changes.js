@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.16.1', date: '2026-11-27',
       lines: [
         { tag: 'fixed', en: 'On a phone, the **Last 24 bills** chart on **Home** now opens at your newest bill. Scroll left to see older ones.', es: 'En el celular, la gráfica **Últimas 24 facturas** en **Inicio** ahora abre en tu factura más reciente. Desliza a la izquierda para ver las anteriores.' },
         { tag: 'improved', en: 'On a phone, the charts on **Home** and **Consumption** stay where you scrolled them when you turn **Explain** on or off or change the language.', es: 'En el celular, las gráficas de **Inicio** y **Consumo** se quedan donde las deslizaste cuando prendes o apagas **Explicar** o cambias el idioma.' }
