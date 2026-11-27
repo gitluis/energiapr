@@ -272,6 +272,11 @@
     if (/\d/.test(t)) return { why: 'This number comes from the bills, so only its look can change.' };
     return { keys: [], before: marked(el), vars: [], value: marked(el) };   // no entry: kept as text with no entry
   }
+  function kinds(selector, p) {   // how many different values the kind shows now, its exceptions left out
+    var seen = {};
+    matches(selector).forEach(function (x) { if (!x.hasAttribute('data-se-one')) seen[String(read(x, p))] = 1; });
+    return Object.keys(seen).length;
+  }
   function locate(el) { var k = kindOf(el); return { sel: k.sel, idx: matches(k.sel).indexOf(el), name: k.name }; }
   function pick(el) {
     var p0 = $('se-panel'), b0 = p0 && p0.querySelector('.se-body'); if (b0) b0.scrollTop = 0; if (p0) p0.scrollTop = 0;   // a new element starts at the top
@@ -346,9 +351,11 @@
       if (!(p in g.before)) {   // what the kind shows now: one of them with no exception of its own
         var plain = matches(loc.sel).filter(function (x) { return !x.hasAttribute('data-se-one'); })[0] || sel;
         g.before[p] = read(plain, p);
+        var n = kinds(loc.sel, p);
+        if (n > 1) { g.mixed = g.mixed || {}; g.mixed[p] = n; }   // they didn't all look alike: say so here and in the copy
       }
       g.after[p] = v;
-      if (g.after[p] === g.before[p]) { delete g.after[p]; delete g.before[p]; }
+      if (g.after[p] === g.before[p]) { delete g.after[p]; delete g.before[p]; if (g.mixed) delete g.mixed[p]; }
       if (!Object.keys(g.after).length) delete data.groups[loc.sel];
       var o = oneFor(loc);
       if (o && p in o.after) { delete o.after[p]; delete o.before[p]; if (!Object.keys(o.after).length) data.ones.splice(data.ones.indexOf(o), 1); }   // "all" replaces its own value
@@ -415,7 +422,10 @@
     var style = [];
     Object.keys(data.groups).forEach(function (s) {
       var g = data.groups[s];
-      Object.keys(g.after).forEach(function (p) { style.push([cap(g.name) + ' (`' + s + '`)', p, g.before[p], g.after[p], 'All like this']); });
+      Object.keys(g.after).forEach(function (p) {
+        var mx = g.mixed && g.mixed[p];
+        style.push([cap(g.name) + ' (`' + s + '`)', p, g.before[p], g.after[p], 'All like this' + (mx ? ' (they had ' + mx + ' different)' : '')]);
+      });
     });
     data.ones.forEach(function (o) {
       Object.keys(o.after).forEach(function (p) { style.push(['`' + o.page + '` · ' + o.where + ' (`' + o.sel + '` #' + (o.idx + 1) + ')', p, o.before[p], o.after[p], 'This one only (exception)']); });
@@ -565,6 +575,11 @@
       } else {
         h += '<span class="se-step"><button type="button" class="se-ghost" data-step="' + d.p + '" data-d="-1" aria-label="Smaller ' + d.label.toLowerCase() + '">−</button>' +
              '<span class="se-val">' + v + ' px</span><button type="button" class="se-ghost" data-step="' + d.p + '" data-d="1" aria-label="Bigger ' + d.label.toLowerCase() + '">+</button></span>';
+      }
+      if (scope === 'all') {
+        var all = matches(loc.sel).length, done = g && d.p in g.after, mx = done ? (g.mixed && g.mixed[d.p]) || 0 : kinds(loc.sel, d.p);
+        if (mx > 1) h += '<p class="se-mixed">These ' + all + ' ' + (done ? 'didn\u2019t' : 'don\u2019t') + ' all use the same ' + d.label.toLowerCase() +
+          (done ? '' : ' now') + ' (' + mx + ' different).' + (done ? '' : ' All like this makes them the same.') + '</p>';
       }
       h += '</div>';
       void base;
@@ -731,6 +746,7 @@
     '#se-panel .se-step{display:flex;align-items:center;align-self:flex-start;border:1px solid #C9D3DC;border-radius:8px;overflow:hidden}' +
     '#se-panel .se-step .se-ghost{width:36px;border-radius:0;font-size:18px}' +
     '#se-panel .se-val{min-width:60px;text-align:center;font-weight:600}' +
+    '#se-panel .se-mixed{margin:0;font-size:13px;color:#6B3E00;background:#FFF3DC;border-radius:6px;padding:6px 8px}' +
     '#se-panel .se-warn{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;font-size:13px;color:#6B3E00;background:#FFF3DC;border-radius:8px}' +
     '#se-panel .se-chart{padding:12px;border:1px dashed #9AA9B6;border-radius:10px}' +
     '#se-panel .se-chips{display:flex;flex-wrap:wrap;gap:6px}' +

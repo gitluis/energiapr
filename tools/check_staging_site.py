@@ -197,7 +197,7 @@ def editing(page):
         add('p', 'check-loose', 'Words with no entry');
         add('canvas', 'check-chart', '');
         add('span', 'check-a', 'First of a kind', 'check-kind');
-        add('span', 'check-b', 'Second of a kind', 'check-kind');
+        add('span', 'check-b', 'Second of a kind', 'check-kind').style.color = '#2C3B49';   // a kind that doesn't all look alike
     }""")
     page.click("#check-vars")
     page.fill("#se-text", "Hi Ana, **you** own 3 bills")
@@ -223,7 +223,14 @@ def editing(page):
         bad(f"Applies to doesn't default to All like this with its count: {page.text_content('#se-scope')!r}")
     if not page.evaluate("document.querySelector('#check-b').classList.contains('se-like')"):
         bad("the others of its kind aren't outlined")
+    mixed = page.text_content("#se-panel .se-mixed") or ""
+    if "These 2 don\u2019t all use the same text colour now (2 different)" not in mixed:
+        bad(f"a kind whose elements don't all look alike isn't flagged before the change: {mixed!r}")
     page.click("#se-panel .se-sw[data-p=color][data-v='#1F5C9E']")
+    if "These 2 didn\u2019t all use the same text colour (2 different)" not in (page.text_content("#se-panel") or ""):
+        bad("after the change, the panel no longer says they didn't all look alike")
+    if "All like this (they had 2 different)" not in page.evaluate("StagingEdit.markdown()"):
+        bad("the copied comment doesn't say the kind didn't all look alike")
     if color(page, "#check-a") != "rgb(31, 92, 158)" or color(page, "#check-b") != "rgb(31, 92, 158)":
         bad("All like this doesn't change every element of the kind")
     if not page.query_selector("#se-panel #se-l-color .se-dot"):
@@ -306,7 +313,7 @@ def editing(page):
     md = page.input_value("#se-out")
     for want in ("### Staging edits · PR #999 · commit `aaaaaaa`", "| `" + key + "` | EN | ", "Checked text again",
                  "Hi {name}, **you** own {n} bills", "**Text with no entry** (1", "| Element | Property | Before | After | Applies to |",
-                 "(`.check-kind`) | Text colour | ", "accent #1F5C9E | All like this |", "| Size | ", "This one only (exception)",
+                 "(`.check-kind`) | Text colour | ", "accent #1F5C9E | All like this (they had 2 different) |", "| Size | ", "This one only (exception)",
                  "**Notes** (1)", "Shorter, please", "| ES |" if key_es else "**Text**",
                  "**Before applying:** check each text edit\u2019s Language.", "ask before building it"):
         if want not in md:
