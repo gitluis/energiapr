@@ -233,9 +233,10 @@ const UI = {
   keepLink(prefix, cls) {
     return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.whatWeUse'))}</a>` : '';
   },
-  /** Where "Back" goes on a page reached from several places: the page we came from in this tab, or fallback. */
-  backHref(fallback) {
-    const from = UI._from, id = from && from.split('?')[0];   // #/edit?bill=… → the edit page, with its bill
+  /** Where "Back" goes on a page reached from several places: the page we came from in this tab (or from, when given), or fallback. */
+  backHref(fallback, from) {
+    if (from === undefined) from = UI._from;
+    const id = from && from.split('?')[0];   // #/edit?bill=… → the edit page, with its bill
     return id && id !== State.view && Views[id] ? '#/' + from : '#/' + fallback;
   },
 

@@ -12,7 +12,7 @@ registerView('privacy-stored', {
   needsData: false,
   detailLocked: true,
   render() { return PrivacyStored.render(); },
-  after(A, root) { PrivacyStored.wire(root); }
+  after(A, root) { PrivacyNav.settle(); PrivacyStored.wire(root); }
 });
 
 const PrivacyStored = {
@@ -197,7 +197,7 @@ const PrivacyStored = {
     P.hot = ''; P.sheetOpen = false;
     $$('.ps-hit', root).forEach(btn => {
       const n = btn.getAttribute('data-piece');
-      btn.addEventListener('mouseenter', () => P.point(n, root));
+      PrivacyNav.onHover(btn, () => P.point(n, root));
       btn.addEventListener('focus', () => P.point(n, root));
       btn.addEventListener('click', e => { e.stopPropagation(); P.point(n, root); P.openSheet(true, root); });
     });

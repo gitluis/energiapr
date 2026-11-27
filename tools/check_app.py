@@ -2065,6 +2065,47 @@ def check_privacy_use(page, base, fails, tag, size):
     page.evaluate("setLang('en')")
 
 
+def check_privacy_nav(page, base, fails, tag):
+    """The privacy pages with a mouse: a still pointer selects nothing, and Back leaves the three pages."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+    page.goto(f"{base}#/home")
+    page.reload()                                      # a fresh tab: page 1 opens on its first field
+    page.wait_for_function("State.loaded")
+    page.goto(f"{base}#/settings")
+    page.wait_for_timeout(200)
+    # clicked with the mouse, which then rests over the drawing: page 1 still opens on the account number
+    page.click(".set-pv a[href='#/bill-preview']")
+    page.wait_for_timeout(500)
+    if page.evaluate("BillPreview.sel") != "account":
+        bad(f"a click from Settings opens page 1 on {page.evaluate('BillPreview.sel')!r}, not the account number (the resting pointer selected a mark)")
+    badge = page.locator(".bp-badge[data-field='comparison']:visible").first
+    box = badge.bounding_box()
+    if box:
+        page.mouse.move(box["x"] + 4, box["y"] + 4, steps=3)
+        page.wait_for_timeout(150)
+        if page.evaluate("BillPreview.sel") != "comparison":
+            bad("moving the pointer onto a mark does not select it")
+    # Next, Next, Back: back to Settings, not to page 2
+    page.click(".pv-next")
+    page.wait_for_timeout(400)
+    page.click(".pv-next")
+    page.wait_for_timeout(400)
+    back = page.get_attribute(".bp-back", "href")
+    if back != "#/settings":
+        bad(f"Back on page 3, reached with Next from Settings, goes to {back!r}")
+    page.click(".pv-prev")                             # page 3 → page 2 with the previous link: Back still leaves the pages
+    page.wait_for_timeout(400)
+    back = page.get_attribute(".bp-back", "href")
+    if back != "#/settings":
+        bad(f"Back on page 2, reached with the previous link, goes to {back!r}")
+    page.click(".bp-back")
+    page.wait_for_timeout(300)
+    if page.evaluate("State.view") != "settings":
+        bad("Back did not return to Settings")
+
+
 def check_privacy_stored(page, base, fails, tag, size):
     """Privacy page 3: the picture's eight pieces, the panel (desktop) or bottom sheet (phone), the table, the checks and erase."""
     def bad(msg):
@@ -3836,6 +3877,8 @@ def main():
                 check_privacy_use(page, base, fails, f"[{size} privacy-use]", size)
             if "privacy-stored" in registered:
                 check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
+            if size == "desktop" and "privacy-stored" in registered:
+                check_privacy_nav(page, base, fails, "[desktop privacy-nav]")
             if size == "desktop":
                 if "import" in registered:
                     check_pdf_no_history(page, base, fails, no_page4_path)
