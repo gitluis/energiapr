@@ -22,6 +22,8 @@ function registerView(id, def) {
 const UI = {
   _charts: [],
   _open: {},          // expander state, kept across re-renders
+  _scrollKeep: {},    // sideways chart scroll per canvas id, kept while the same page redraws (UI.chart)
+  _scrollView: null,
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
@@ -70,6 +72,17 @@ const UI = {
   },
 
   renderView() {
+    // A page that redraws itself (a tap on a bar, the Explain button, the language) keeps each sideways
+    // chart where it was scrolled; a page opened afresh starts at the newest bill (UI.chart).
+    const keep = {};
+    if (State.view === UI._scrollView) {
+      $$('#main .chart-scroll canvas[id]').forEach(cv => {
+        const sc = cv.closest('.chart-scroll');
+        keep[cv.id] = sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 1 ? 'end' : sc.scrollLeft;
+      });
+    }
+    UI._scrollKeep = keep;
+    UI._scrollView = State.view;
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
@@ -880,6 +893,13 @@ const UI = {
     if (!el || typeof Chart === 'undefined') return null;
     const c = new Chart(el, config);
     UI._charts.push(c);
+    // Bills run oldest to newest, so a chart that scrolls sideways (narrow screens) opens at the newest bill,
+    // the one people look for first, unless the page is redrawing and the chart was scrolled elsewhere.
+    const sc = el.closest('.chart-scroll');
+    if (sc) {
+      const k = UI._scrollKeep[canvasId];
+      sc.scrollLeft = k === undefined || k === 'end' ? sc.scrollWidth : k;
+    }
     return c;
   }
 };

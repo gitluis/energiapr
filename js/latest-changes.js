@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'fixed', en: 'On a phone, the **Last 24 bills** chart on **Home** now opens at your newest bill. Scroll left to see older ones.', es: 'En el celular, la gráfica **Últimas 24 facturas** en **Inicio** ahora abre en tu factura más reciente. Desliza a la izquierda para ver las anteriores.' }
+      ]
+    },
+    {
       version: '0.16.0', date: '2026-11-27',
       lines: [
         { tag: 'new', en: 'Three **privacy pages**, from Settings → Privacy: what we read from a bill, how and where we use it, and where it is kept.', es: 'Tres **páginas de privacidad**, desde Configuración → Privacidad: qué leemos de una factura, cómo y dónde lo usamos, y dónde se guarda.' },
