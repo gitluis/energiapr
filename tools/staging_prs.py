@@ -3,7 +3,10 @@
 first, and which of them change the app. Writes the JSON that tools/make_staging_site.py reads to stdout, and to BUILDS the
 commits whose app files must be built, one 40-character commit per line.
 
-For each pull request: whether it changes app files at all ("app"); how many commits it is behind master ("behind", from
+For each pull request: whether it changes app files at all ("app"); whether it changes the staging tools ("tools":
+tools/make_staging_site.py or tools/staging_edit.js, so deploy-staging.yml builds its folders with its own copy, #250,
+unless master has changed them since the branch last took master in: then its copy is out of date and master's is used) and
+its latest commit ("head"); how many commits it is behind master ("behind", from
 GitHub's compare) and whether merging it would conflict ("conflict", from GitHub's mergeable flag: null while GitHub hasn't
 worked it out yet); and for each commit, whether it changes the app ("app": its files match APP_FILES, and it isn't a
 "Set PR number" commit, which only labels the draft) and, for one that doesn't, which commit's app it shows ("same": the
@@ -21,6 +24,7 @@ import subprocess
 import sys
 
 KEEP = 5
+STAGING_TOOLS = re.compile(r'^tools/(make_staging_site\.py|staging_edit\.js)$')   # #250
 
 
 def api(path, jq=None, paginate=False):
@@ -41,7 +45,16 @@ def main():
     builds, prs = [], []
     for n in lines(api(f"repos/{repo}/pulls?state=open&per_page=100", ".[].number", paginate=True)):
         pr = json.loads(api(f"repos/{repo}/pulls/{n}"))
-        pr_app = changes_app(lines(api(f"repos/{repo}/pulls/{n}/files?per_page=100", ".[].filename", paginate=True)))
+        files = lines(api(f"repos/{repo}/pulls/{n}/files?per_page=100", ".[].filename", paginate=True))
+        pr_app, pr_tools = changes_app(files), any(STAGING_TOOLS.search(f) for f in files)
+        stale = False
+        if pr_tools:   # its own tools only if master hasn't changed them since the branch last took master in
+            try:
+                since = lines(api(f"repos/{repo}/compare/{pr['head']['sha']}...{master}", ".files[].filename"))
+                stale = any(STAGING_TOOLS.search(f) for f in since)
+            except subprocess.CalledProcessError:
+                stale = True
+            pr_tools = not stale
         try:
             behind = int(api(f"repos/{repo}/compare/{master}...{pr['head']['sha']}", ".behind_by").strip())
         except (subprocess.CalledProcessError, ValueError):
@@ -71,10 +84,10 @@ def main():
             if not pr_app and len(commits) >= KEEP:
                 break
         prs.append({"number": pr["number"], "title": pr["title"], "draft": pr["draft"], "updated": pr["updated_at"],
-                    "app": pr_app, "behind": behind, "conflict": None if mergeable is None else not mergeable,
+                    "app": pr_app, "tools": pr_tools, "head": pr["head"]["sha"], "behind": behind, "conflict": None if mergeable is None else not mergeable,
                     "commits": commits})
         print(f"#{pr['number']}: " + " ".join(c["sha"][:7] + ("" if c["app"] else "~") for c in commits)
-              + ("" if pr_app else " (no app change)") + f", behind {behind}, mergeable {mergeable}", file=sys.stderr)
+              + ("" if pr_app else " (no app change)") + (" (own staging tools)" if pr_tools else " (its staging tools are behind master's: master's used)" if stale else "") + f", behind {behind}, mergeable {mergeable}", file=sys.stderr)
     with open(builds_file, "w") as f:
         f.write("".join(s + "\n" for s in builds))
     json.dump(prs, sys.stdout)
