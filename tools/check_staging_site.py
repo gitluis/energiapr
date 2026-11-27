@@ -347,21 +347,26 @@ def editing(page):
 
 
 def edit_button(page, on, phone=False):
-    """The Edit panel button (#244): icon only, white with a grey border, its arrow and tooltip following the state."""
+    """The Edit panel button (#244): icon only (on a phone, with its words beside it), white with a grey border, its arrow and tooltip following the state."""
     tip = "Close edit panel" if on else "Open edit panel"
     b = page.evaluate("""() => { const b = document.querySelector('#se-toggle'), s = getComputedStyle(b),
         svgs = [...b.querySelectorAll('svg')].filter(v => getComputedStyle(v).display !== 'none'),
         a = svgs[0] && svgs[0].querySelector('[class^=se-arrow]');
-        return { text: b.textContent.trim(), label: b.getAttribute('aria-label'), tip: b.dataset.tip, bg: s.backgroundColor,
+        const l = b.querySelector('.se-tlabel');
+        return { text: l && getComputedStyle(l).display !== 'none' ? l.textContent : '', hidden: b.textContent.replace(l ? l.textContent : '', '').trim(), label: b.getAttribute('aria-label'), tip: b.dataset.tip, bg: s.backgroundColor,
                  border: s.borderTopColor, color: s.color, w: b.offsetWidth, h: b.offsetHeight, svgs: svgs.length,
                  phone: svgs[0] && svgs[0].classList.contains('sb-phone'), flip: a && getComputedStyle(a).transform }; }""")
-    if b["text"] or b["svgs"] != 1 or b["w"] != b["h"]:
-        bad(f"the Edit button isn't one square icon with no text: {b}")
+    if b["hidden"] or b["svgs"] != 1:
+        bad(f"the Edit button doesn't hold one icon and only its label: {b}")
+    if not phone and (b["text"] or b["w"] != b["h"]):
+        bad(f"on desktop the Edit button isn't one square icon with no words: {b}")
+    if phone and b["text"] != tip:
+        bad(f"on a phone the Edit button's words read {b['text']!r}, not {tip!r}")
     if b["label"] != tip or b["tip"] != tip:
         bad(f"with Edit {'on' if on else 'off'} the button's label and tooltip read {b['label']!r} / {b['tip']!r}, not {tip!r}")
     if b["bg"] != "rgb(255, 255, 255)" or b["border"] != "rgb(195, 205, 214)":
         bad(f"the Edit button isn't white with a grey border while {'on' if on else 'off'}: {b}")
-    if b["color"] != ("rgb(31, 92, 158)" if on else "rgb(19, 32, 45)"):
+    if b["color"] != "rgb(31, 92, 158)":
         bad(f"the Edit icon's colour while {'on' if on else 'off'} is {b['color']}")
     if b["phone"] != phone:
         bad(f"the Edit icon shown is the {'phone' if b['phone'] else 'desktop'} one")
@@ -452,10 +457,10 @@ def desktop_rows(page):
 
 def phone_rows(page, width):
     b = rows_at(page)
-    if not (b["commit"]["top"] == b["edit"]["top"] > b["pr"]["top"]):
-        bad(f"at {width} px Commit and Edit aren't side by side under the PR box: {b}")
-    if not b["commit"]["right"] < b["edit"]["left"]:
-        bad(f"at {width} px the second row isn't Commit, Edit")
+    if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"]):
+        bad(f"at {width} px the rows aren't PR, then Commit, then Edit on its own row: {b}")
+    if b["edit"]["right"] - b["edit"]["left"] < width - 2 * 12 - 1 or b["commit"]["right"] - b["commit"]["left"] < width / 2:
+        bad(f"at {width} px Edit doesn't fill its row, or Commit doesn't widen to its own: {b}")
     if min(b[k]["h"] for k in b) < 44:
         bad(f"at {width} px a control is under 44 px tall")
     if page.evaluate("document.documentElement.scrollWidth > innerWidth"):

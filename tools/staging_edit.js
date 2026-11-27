@@ -232,6 +232,7 @@
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     var tip = on ? 'Close edit panel' : 'Open edit panel';
     btn.setAttribute('aria-label', tip); btn.setAttribute('data-tip', tip);
+    btn.querySelector('.se-tlabel').textContent = tip;   // shown on a phone, beside the icon
     $('se-count').textContent = n === 0 ? 'No changes yet' : n === 1 ? '1 change' : n + ' changes';
     $('se-tools').hidden = !on;
     $('se-copy').disabled = $('se-clear').disabled = n === 0;

@@ -97,9 +97,9 @@ STYLE = """<style>
 #staging-bar .sb-livepill::before{content:"";width:7px;height:7px;border-radius:999px;background:#2E9150}
 #staging-bar .sb-sep{display:block;height:1px;margin:2px 0;background:#D6DEE5}
 #staging-bar #se-toggle{order:1;position:relative;margin-left:auto;width:36px;height:36px;padding:0;display:flex;align-items:center;
-  justify-content:center;color:#13202D;background:#FFFFFF;border:1px solid #C3CDD6}
-#staging-bar #se-toggle[aria-pressed="true"]{color:#1F5C9E}
+  justify-content:center;color:#1F5C9E;background:#FFFFFF;border:1px solid #C3CDD6}
 #staging-bar #se-toggle:disabled{color:#A9B6C2;background:#FFFFFF;border-color:#C3CDD6}
+#staging-bar .se-tlabel{display:none}
 #staging-bar #se-toggle[aria-pressed="true"] .se-arrow-x{transform:translate(13.5px,0) scale(-1,1)}
 #staging-bar #se-toggle[aria-pressed="true"] .se-arrow-y{transform:translate(0,13.5px) scale(1,-1)}
 @media (hover:hover){
@@ -125,11 +125,13 @@ STYLE = """<style>
   #staging-bar .sb-box{width:auto;flex:1 1 auto}
   #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-tools button{height:44px}
   #staging-bar #se-toggle{width:44px;height:44px}
-  #staging-bar .sb-commits{order:2;flex:1 1 170px}
+  #staging-bar .sb-commits{order:2;flex:1 1 100%}
   #staging-bar .sb-cfield{flex:1 1 auto}
   #staging-bar #staging-commit{width:auto;flex:1 1 auto;font-size:13px}
   #staging-bar #staging-commit .sb-msg:not(.sb-keep){display:none}
-  #staging-bar #se-toggle{order:2;margin-left:0}
+  #staging-bar #se-toggle{order:3;flex:1 1 100%;width:auto;margin-left:0;gap:8px;padding:0 12px;font-size:14px}
+  #staging-bar #se-toggle .se-tlabel{display:inline;color:#13202D}
+  #staging-bar #se-toggle:disabled .se-tlabel{color:#8A99A8}
   #staging-bar .sb-pop{position:fixed;top:auto;left:12px;right:12px;width:auto !important}
   #staging-bar .sb-list{max-height:300px}
   #staging-bar .sb-row{min-height:44px}
@@ -250,7 +252,7 @@ SCRIPT = """<script>
 })();
 </script>"""
 
-# The Edit panel button (#244): a panel edge with an arrow toward it when off, away from it when on (flipped in CSS).
+# The Edit panel button (#244): icon only on a desktop; on a phone, its own row with the icon and its words. A panel edge with an arrow toward it when off, away from it when on (flipped in CSS).
 # The panel opens from the right on a desktop (edge on the right) and from the bottom on a phone (edge at the bottom).
 _PANEL = ('<svg aria-hidden="true" class="{cls}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
           'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{edge}"/><path class="{arrow}" d="{d}"/></svg>')
@@ -370,7 +372,7 @@ def bar(prs, pr=None, commit=None, live=None):
             tip = "Edit panel isn’t available on Live" if on_live else "Open edit panel"
             off = " disabled" if on_live else ""
             parts.append(f'<button type="button" id="se-toggle" aria-pressed="false" aria-label="{tip}" data-tip="{tip}"{off}>'
-                         f'{PANEL_ICON}</button>')
+                         f'{PANEL_ICON}<span class="se-tlabel">Open edit panel</span></button>')
         if shown and not shown["app"]:
             same_sha = (shown.get("same") or "")[:7]
             text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha
