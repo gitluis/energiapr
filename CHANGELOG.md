@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — YYYY-MM-DD
 
 ### Home
-- **Delete this bill in the same reds as Erase data** (`index.html` colour tokens; #241): the app's red colours take the design canvas's exact values, as Erase data's note does in #236. `--danger-ink` #B5474B → #C2261B (the button's text and the question's solid **Delete**), `--danger-line` #CF7376 → #E3A29B (its soft border), `--danger-bg` #FDF2F2 → #FEF3F2 (hover), and a new `--danger-hover` #B42318, the stronger border on hover. Words, layout and behaviour don't change. Until #236 merges, Settings' **Erase data** button uses the same colours, as it shares them.
+- **Delete this bill in the same reds as Erase data** (`index.html` colour tokens; #241): the outlined delete button takes the design canvas's softer border and hover, as Erase data does in #236, and keeps the app's solid red. `--danger-line` #CF7376 → #E3A29B (its soft border), `--danger-bg` #FDF2F2 → #FEF3F2 (hover), and a new `--danger-hover` #B42318, the stronger border on hover; `--danger-ink` stays #B5474B (the button's text and the question's solid **Delete**). Words, layout and behaviour don't change. Until #236 merges, Settings' **Erase data** button uses the same colours, as it shares them.
 
 ### Technical
 - `tools/check_app.py`: Delete this bill on hover and the question's red Delete are checked against the tokens.

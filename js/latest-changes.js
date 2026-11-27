@@ -20,7 +20,7 @@ const LatestChanges = {
     {
       version: null, date: null,
       lines: [
-        { tag: 'improved', en: 'The buttons that delete, like **Delete this bill**, use a brighter, clearer red.', es: 'Los botones para borrar, como **Borrar esta factura**, usan un rojo más vivo y claro.' }
+        { tag: 'improved', en: '**Delete this bill** has a softer outline that turns a stronger red when you point at it.', es: '**Borrar esta factura** tiene un borde más suave que se vuelve rojo intenso al pasar el cursor.' }
       ]
     },
     {
