@@ -158,8 +158,6 @@ What privacy page 1 (`docs/DESIGN.md` §5.6) says about each printed field, and 
 
 The example drawn is the synthetic sample `samples/bills/2026-10.json` with an invented account number and salt (no real figures, CLAUDE.md §7).
 
-### Generation mix (for the Fuel Check)
-
 ### Generation mix (for the Fuel Check, not built yet: `docs/DESIGN.md` §12.2)
 
 - Fuel rider (FCA) ↔ oil and gas burned by PREPA/Genera units: **No. 6 residual** (steam units), **No. 2 diesel** (combustion turbines), **LNG** at San Juan 5&6 (proxy: Henry Hub).

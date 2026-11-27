@@ -235,8 +235,8 @@ const UI = {
   },
   /** Where "Back" goes on a page reached from several places: the page we came from in this tab, or fallback. */
   backHref(fallback) {
-    const from = UI._from;
-    return from && from !== State.view && Views[from] ? '#/' + from : '#/' + fallback;
+    const from = UI._from, id = from && from.split('?')[0];   // #/edit?bill=… → the edit page, with its bill
+    return id && id !== State.view && Views[id] ? '#/' + from : '#/' + fallback;
   },
 
   /* ---------- Latest changes: the footer's dot (#153, #196) ---------- */
@@ -721,7 +721,6 @@ const UI = {
       // pages not built yet, for the privacy pages' map
       'tab-costs': '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.8 9.2c-.4-1-1.4-1.5-2.8-1.5-1.7 0-2.8.8-2.8 2 0 2.6 5.6 1.4 5.6 4.1 0 1.3-1.2 2.1-2.8 2.1-1.6 0-2.7-.7-3-1.8"/>',
       'tab-fuel': '<path d="M12 3.5c-3 3.6-5.5 6.6-5.5 9.8a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-9.8z"/>',
-      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
