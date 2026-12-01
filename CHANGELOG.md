@@ -22,15 +22,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## 2026-11-27 · #245
+## [0.18.0] — 2026-12-01
 
-### Changed
-- **Staging bar: a blue line instead of the work-zone stripe** (`tools/make_staging_site.py`; #243): the bar ends in a plain 4 px blue line, so it stays apart from the app without drawing the eye (bar O on the staging design canvas).
-- **Staging Edit button: icon only, opens and closes the edit panel** (`tools/make_staging_site.py`, `tools/staging_edit.js`; #244): the pencil and the word Edit become one square icon, a panel's edge with an arrow, white with a grey border in both states. The arrow is blue in both states: off, it points toward the edge; on, away from it. The tooltip and the label follow the state (**Open edit panel** / **Close edit panel**; on Live, greyed out with **Edit panel isn’t available on Live**). On a phone it has a row of its own under Commit, full width, with the words beside the icon instead of a tooltip (on Live, **Open edit panel** greyed out), the edge at the bottom and the arrow pointing up, then down. It turns light grey on hover, and Esc turns Edit off once no text is being edited. It still switches today's Edit mode until the edit panel is built.
+### Home (welcome card)
+- **A close-up of the example bill under the welcome card** (`js/views-bill-preview.js`, `js/ui.js`, `js/i18n/bill-preview.js`, `index.html`): with nothing loaded, the welcome card spans the page and a second card sits under it: "Your privacy", **What we use from a bill**, one sentence (your name is never saved, your account number becomes a code), then the top of page 1 of the example bill marked the way privacy page 1 marks it (the name as a black box, the account number as a grey code with a lock, the period, total owed and usage in green), without the badge numbers, which belong to the full page. Beside it (under it on phones), a key in the order the marks appear on the bill: **Never read** (your name), **Turned into a code** (your account number, so the same bill isn't added twice) and **Saved in this browser** (billing period, total and kWh used). Pointing at a row, or reaching it with the keyboard, keeps only its marks lit and fades the rest; on phones a tap turns a row on and a second tap off, with a line under the key saying which ("Point at one…" / "Tap one…"). **See the whole example bill →** is a plain link under the key that opens privacy page 1 (What do we read from a bill?), and ← Back returns to the welcome card. The drawing comes from the same functions as page 1 (`whoBlock`, `periodBlock`, `totalBox`, `usageBox`), so the two can't drift apart. The text link under the welcome card's buttons is gone (the footer link stays). Design: canvas "EnergíaPR: Bill close-up under the welcome card (#107)", option A (2026-11-26). Closes #106.
 
 ### Technical
-- **Checks** (`tools/check_staging_site.py`): the bar's 4 px blue line, desktop and phone; the Edit button is one square blue icon with no words on desktop, white with a grey border, its arrow, label and tooltip following the state; on a phone, its own full-width row under Commit with the phone icon and its words, the tooltip inside the window, the hover, Live's greyed icon and tooltip, and Esc (undoes a text edit first, then turns Edit off).
+- **App checks** (`tools/check_app.py`, `check_welcome_peek`): the close-up sits under the welcome card at its width, its marks match the field map with no badges, the key follows the order the marks appear, pointing (desktop), keyboard focus and taps (phone: on, move, off) light only that row's marks, the right hint shows, the link opens page 1 and Back returns, and the Spanish text is there.
+
+### Docs
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the close-up and its key).
+
+---
+
+## [0.17.0] — 2026-12-01
+
+### Settings
+- **In this browser right now** (#99; `SettingsView.savedNow` in `js/views-settings.js`, `set.saved.*` in `js/i18n/settings.js`, `index.html`): a card in **Your data**, above the buttons, lists what is saved for this visitor as counts and names, never a figure, date or code value. **Bill data**: "From 24 bills" with "Numbers only, PDF files discarded." (ES "De 24 facturas", "Solo los números, los archivos PDF se descartan."), or "From 24 example bills", "Invented, not yours". **Account code**: how many account keys are stored (1 with your own bills, 0 with example bills). **A random code** (the salt; ES "Un código al azar"): 1 once your own bills were added, else 0. **Settings**: Language and/or Explain when you chose them. Each reads **None** (ES "Ninguno") when nothing is saved. It is read from what is stored, so it changes right after adding bills or erasing. It ends with **See where it's kept →** (privacy page 3), which replaces the "See where they're kept →" link that sat in the status line. Design agreed by @gitluis on 2026-11-19 ("Bill Preview side column ideas" canvas, page "3 v2").
+- **Privacy page 1** (`js/views-bill-preview.js`, `bp.seeSaved`): the blue note ends with **See what's saved →** (ES **Mira qué se guarda →**), which opens Settings at Your data.
+- **Word guide** (`UI.DEF_IDS`, `def.randomCode.*` in `js/i18n/core.js`): a new entry, **Random code** / **Código al azar**, says what the random code is for and that it never leaves the browser.
+
+### Docs
+- `docs/DESIGN.md` §5.4 (Settings → Your data).
+
+### Technical
+- **Checks** (`tools/check_app.py`): `check_saved_now`: nothing saved, example bills and three of your own bills (in Spanish, with both settings chosen), no figure, date or code value in the card, no sideways scroll, page 1's link opening Settings at Your data, None again after the erase, and the Word guide entry; desktop and phone.
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (the card, page 1's link and the Word guide entry).
+
+---
+
+## 2026-12-01 · #245
+
+### Technical
+- **Staging bar: a blue line instead of the work-zone stripe** (`tools/make_staging_site.py`; #243): the bar ends in a plain 4 px blue line, so it stays apart from the app without drawing the eye (bar O on the staging design canvas).
+- **Staging Edit button: icon only, opens and closes the edit panel** (`tools/make_staging_site.py`, `tools/staging_edit.js`; #244): the pencil and the word Edit become one square icon, a panel's edge with an arrow, white with a grey border in both states. The arrow is blue in both states: off, it points out of the edge (open); on, back toward it (close). The tooltip and the label follow the state (**Open edit panel** / **Close edit panel**; on Live, greyed out with **Edit panel isn’t available on Live**). On a phone it has a row of its own under Commit, full width, with the words beside the icon instead of a tooltip (on Live, **Open edit panel** greyed out), the edge at the bottom and the arrow pointing up, then down. It turns light grey on hover, and Esc turns Edit off once no text is being edited and nothing else is open (a note, the copy box, or the app's own Word guide, menu or tooltip, which Esc closes first). It still switches today's Edit mode until the edit panel is built.
+- **Checks** (`tools/check_staging_site.py`): the bar's 4 px blue line, desktop and phone; the Edit button is one square blue icon with no words on desktop, white with a grey border, its arrow, label and tooltip following the state; on a phone, its own full-width row under Commit with the phone icon and its words, the tooltip inside the window, the hover, Live's greyed icon and tooltip, and Esc (undoes a text edit, closes a note being typed or the Word guide, or hides a header button's name, first, then turns Edit off).
 - **Docs**: `README.md` (Staging).
+
+---
+
+## 2026-11-27 · #255
+
+### Docs
+- **`/review-qa`'s chat report in a new order** (`.claude/skills/review-qa/SKILL.md`, step 7; #254): Fixed in this PR, Proposed new issues, Knock-on, QA, Checklist, then Outcome last. Its **Lines to delete by hand** item is gone.
+- **Leftover attribution lines aren't reported** (`CLAUDE.md` §0, the skill's rule above step 0; #254): Claude still reads each comment or description back and tries once to remove a line the GitHub connection added after the session link; if it stays, Claude leaves it without listing it.
 
 ---
 

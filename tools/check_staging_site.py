@@ -409,7 +409,7 @@ def editing(page):
     page.hover("#se-toggle")
     tipbox = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#se-toggle'), '::after');
         const r = document.querySelector('#se-toggle').getBoundingClientRect();
-        return { content: s.content, right: r.right, width: parseFloat(s.width) }; }""")
+        return { content: s.content, right: r.right, width: parseFloat(s.width) + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) }; }""")
     if tipbox["content"] != '"Open edit panel"' or tipbox["right"] - tipbox["width"] < 0:
         bad(f"hovering Edit doesn't show 'Open edit panel' inside the window: {tipbox}")
     if page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).backgroundColor") != "rgb(242, 245, 247)":
@@ -426,6 +426,28 @@ def editing(page):
     page.keyboard.press("Escape")
     if page.get_attribute("#se-toggle", "aria-pressed") != "false" or page.is_visible("#se-panel"):
         bad("Esc doesn't close the panel")
+    # Esc closes the app's own Word guide and leaves the panel open; the next Esc closes the panel.
+    page.click("#se-toggle")
+    page.evaluate("UI.togglePanel(true)")
+    page.keyboard.press("Escape")
+    if page.evaluate("UI._panelOpen") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with the Word guide open doesn't close only the guide, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing the Word guide doesn't turn Edit off")
+    # The same for a round header button showing its name (js/init.js hides that tooltip).
+    page.click("#se-toggle")
+    page.mouse.move(0, 400)
+    page.hover(".header .btn.round")
+    if not page.evaluate("[...document.querySelectorAll('.header .btn.round .tag-tip')].some(t => t.getClientRects().length)"):
+        bad("no round header button's name shows on hover, to check Esc with")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with a round header button's name showing turns Edit off instead of hiding only the name")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after hiding a round header button's name doesn't turn Edit off")
+    page.mouse.move(0, 400)
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
         bad("the Edit panel wrote to the app's saved data (localStorage)")
 
@@ -483,7 +505,8 @@ def edit_button(page, on, phone=False):
     if b["phone"] != phone:
         bad(f"the Edit icon shown is the {'phone' if b['phone'] else 'desktop'} one")
     if (b["flip"] not in (None, "none")) != on:
-        bad(f"the Edit icon's arrow {'is' if on else "isn't"} flipped while Edit is {'off' if not on else 'on'}: {b['flip']}")
+        state, verb = ("on", "isn't") if on else ("off", "is")
+        bad(f"the Edit icon's arrow {verb} flipped while Edit is {state}: {b['flip']}")
 
 
 def bar_line(page, where):

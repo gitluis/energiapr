@@ -288,6 +288,13 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
+    // With the Bill Preview page, a close-up of the example bill sits under the welcome card.
+    // Its drawing needs the field map (js/billmap-luma.js): without it, the welcome card keeps its plain link instead.
+    const peek = Views['bill-preview'] && typeof BillPreview !== 'undefined' && typeof BillMap !== 'undefined';
+    const card = UI.welcomeCard(!peek);
+    return peek ? `<div class="welcome">${card}${BillPreview.peek()}</div>` : card;
+  },
+  welcomeCard(withLink) {
     return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
@@ -296,7 +303,7 @@ const UI = {
         <button type="button" class="btn primary" data-action="import"><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</span></button>
         <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
-      ${Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
+      ${withLink && Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;
   },
   wireEmpty(root) {
@@ -305,6 +312,13 @@ const UI = {
     const card = $('[data-drop]', root);
     ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('is-over'); }));
     ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
+    const peek = $('[data-bp-page]', root);
+    if (peek) peek.addEventListener('click', () => {
+      // A first visit has no #/… in the address, so Back would have nowhere to return to (Settings): name this page first.
+      if (!window.location.hash) history.replaceState(null, '', '#/' + State.view);
+      BillPreview.openOn(Number(peek.dataset.bpPage));
+    });
+    if (typeof BillPreview !== 'undefined' && $('.bp-peek', root)) BillPreview.wirePeek(root);
   },
 
   /* ---------- Data in ---------- */
@@ -588,7 +602,7 @@ const UI = {
 
   /* ---------- Word guide (the definitions panel) ---------- */
   DEF_IDS: ['kwh', 'kwhDay', 'allIn', 'periodCharges', 'totalDue', 'actual', 'estimated', 'catchUp', 'corrected',
-    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate'],
+    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate', 'randomCode'],
 
   togglePanel(force, focusBack) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;
