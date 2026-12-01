@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.18.0] — 2026-12-01
 
 ### Home (welcome card)
 - **A close-up of the example bill under the welcome card** (`js/views-bill-preview.js`, `js/ui.js`, `js/i18n/bill-preview.js`, `index.html`): with nothing loaded, the welcome card spans the page and a second card sits under it: "Your privacy", **What we use from a bill**, one sentence (your name is never saved, your account number becomes a code), then the top of page 1 of the example bill marked the way privacy page 1 marks it (the name as a black box, the account number as a grey code with a lock, the period, total owed and usage in green), without the badge numbers, which belong to the full page. Beside it (under it on phones), a key in the order the marks appear on the bill: **Never read** (your name), **Turned into a code** (your account number, so the same bill isn't added twice) and **Saved in this browser** (billing period, total and kWh used). Pointing at a row, or reaching it with the keyboard, keeps only its marks lit and fades the rest; on phones a tap turns a row on and a second tap off, with a line under the key saying which ("Point at one…" / "Tap one…"). **See the whole example bill →** is a plain link under the key that opens privacy page 1 (What do we read from a bill?), and ← Back returns to the welcome card. The drawing comes from the same functions as page 1 (`whoBlock`, `periodBlock`, `totalBox`, `usageBox`), so the two can't drift apart. The text link under the welcome card's buttons is gone (the footer link stays). Design: canvas "EnergíaPR: Bill close-up under the welcome card (#107)", option A (2026-11-26). Closes #106.
