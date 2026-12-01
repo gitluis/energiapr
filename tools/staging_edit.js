@@ -252,8 +252,12 @@
   /* Whether the app has something of its own that its Esc handler (js/init.js) closes. */
   function appCloses() {
     try { if (UI._panelOpen || UI._menuOpen || UI._navOpen) return true; } catch (e) {}
-    return Array.prototype.some.call(document.querySelectorAll('.data-tag'), function (x) {
+    var some = function (sel, f) { return Array.prototype.some.call(document.querySelectorAll(sel), f); };
+    return some('.data-tag', function (x) {
       return !x.classList.contains('is-shut') && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement);
+    }) || some('.btn.round', function (x) {   // a round header button showing its name
+      return !x.classList.contains('is-shut')
+        && Array.prototype.some.call(x.querySelectorAll('.tag-tip'), function (t) { return t.getClientRects().length > 0; });
     });
   }
 

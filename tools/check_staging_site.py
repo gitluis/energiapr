@@ -398,6 +398,18 @@ def editing(page):
     page.keyboard.press("Escape")
     if page.get_attribute("#se-toggle", "aria-pressed") != "false":
         bad("Esc after closing a note doesn't turn Edit off")
+    # The same for a round header button showing its name (js/init.js hides that tooltip).
+    page.click("#se-toggle")
+    page.hover(".header .btn.round")
+    if not page.evaluate("[...document.querySelectorAll('.header .btn.round .tag-tip')].some(t => t.getClientRects().length)"):
+        bad("no round header button's name shows on hover, to check Esc with")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with a round header button's name showing turns Edit off instead of hiding only the name")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after hiding a round header button's name doesn't turn Edit off")
+    page.mouse.move(0, 400)
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
         bad("Edit mode wrote to the app's saved data (localStorage)")
 
