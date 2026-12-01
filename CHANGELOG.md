@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.17.0] — 2026-12-01
+
+### Settings
+- **In this browser right now** (#99; `SettingsView.savedNow` in `js/views-settings.js`, `set.saved.*` in `js/i18n/settings.js`, `index.html`): a card in **Your data**, above the buttons, lists what is saved for this visitor as counts and names, never a figure, date or code value. **Bill data**: "From 24 bills" with "Numbers only, PDF files discarded." (ES "De 24 facturas", "Solo los números, los archivos PDF se descartan."), or "From 24 example bills", "Invented, not yours". **Account code**: how many account keys are stored (1 with your own bills, 0 with example bills). **A random code** (the salt; ES "Un código al azar"): 1 once your own bills were added, else 0. **Settings**: Language and/or Explain when you chose them. Each reads **None** (ES "Ninguno") when nothing is saved. It is read from what is stored, so it changes right after adding bills or erasing. It ends with **See where it's kept →** (privacy page 3), which replaces the "See where they're kept →" link that sat in the status line. Design agreed by @gitluis on 2026-11-19 ("Bill Preview side column ideas" canvas, page "3 v2").
+- **Privacy page 1** (`js/views-bill-preview.js`, `bp.seeSaved`): the blue note ends with **See what's saved →** (ES **Mira qué se guarda →**), which opens Settings at Your data.
+- **Word guide** (`UI.DEF_IDS`, `def.randomCode.*` in `js/i18n/core.js`): a new entry, **Random code** / **Código al azar**, says what the random code is for and that it never leaves the browser.
+
+### Docs
+- `docs/DESIGN.md` §5.4 (Settings → Your data).
+
+### Technical
+- **Checks** (`tools/check_app.py`): `check_saved_now`: nothing saved, example bills and three of your own bills (in Spanish, with both settings chosen), no figure, date or code value in the card, no sideways scroll, page 1's link opening Settings at Your data, None again after the erase, and the Word guide entry; desktop and phone.
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (the card, page 1's link and the Word guide entry).
+
+---
+
 ## 2026-12-01 · #245
 
 ### Technical

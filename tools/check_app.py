@@ -1809,6 +1809,88 @@ def check_ask(page, bad):
         bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
+def check_saved_now(page, base, size, fails):
+    """Settings → Your data → In this browser right now (#99): counts and names only, read from what is stored,
+    for nothing saved, example bills and the user's own bills, in both languages, and back to None after the
+    erase; privacy page 1's note links to it."""
+    tag = f"[{size} saved-now]"
+
+    def rows():
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("[data-saved-now]")
+        return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('[data-saved]')].map(r =>
+            [r.dataset.saved, [r.querySelector('dt').textContent.trim(), r.querySelector('dd b').textContent.trim(),
+             (r.querySelector('dd span') || {textContent: ''}).textContent.trim()]]))""")
+
+    def expect(got, want, state):
+        for k, v in want.items():
+            if got.get(k) != v:
+                fails.append(f"{tag} {state}: {k} reads {got.get(k)}, not {v}")
+
+    def no_figures(state):
+        text = page.inner_text("[data-saved-now]")
+        stored = page.evaluate("[State.salt, ...State.bills.map(b => b.account && b.account.key), ...State.bills.map(b => b.fingerprint && b.fingerprint.id)].filter(Boolean)")
+        if any(v and v in text for v in stored) or re.search(r"\b20\d\d\b|\$|kWh", text):
+            fails.append(f"{tag} {state}: the card shows a figure, date or code value: {text!r}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            fails.append(f"{tag} {state}: Settings scrolls sideways")
+
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en'); localStorage.removeItem('utility-bills.lang')")
+    none = ["None", ""]
+    expect(rows(), {"bills": ["Bill data"] + none, "account": ["Account code"] + none, "random": ["A random code"] + none,
+                    "settings": ["Settings"] + none}, "nothing saved")
+    if page.get_attribute("[data-saved-now] .saved-where a", "href") != "#/privacy-stored":
+        fails.append(f"{tag} the card does not link to page 3")
+    no_figures("nothing saved")
+
+    load_samples(page, base)
+    n = len(BILLS)
+    expect(rows(), {"bills": ["Bill data", f"From {n} example bills", "Invented, not yours"], "account": ["Account code", "0", ""],
+                    "random": ["A random code", "0", ""]}, "example bills")
+    no_figures("example bills")
+
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [own(b) for b in BILLS[:3]])
+    page.evaluate("window.__imp")
+    page.wait_for_function("State.bills.length === 3")
+    page.evaluate("setLang('es'); setDetailLevel('detailed')")
+    expect(rows(), {"bills": ["Datos de facturas", "De 3 facturas", "Solo los números, los archivos PDF se descartan."],
+                    "account": ["Código de cuenta", "1", "Un código de una sola vía, no tu número"],
+                    "random": ["Un código al azar", "1", "Se usa para hacer el código de cuenta"],
+                    "settings": ["Configuración", "Idioma, Explicar", ""]}, "own bills, Spanish")
+    no_figures("own bills")
+    if page.inner_text("[data-saved-now] .saved-where") != "Mira dónde se guarda →":
+        fails.append(f"{tag} the Spanish link reads {page.inner_text('[data-saved-now] .saved-where')!r}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    # Privacy page 1's note: "See what's saved →" opens Settings at Your data.
+    page.goto(f"{base}#/bill-preview")
+    page.wait_for_selector("[data-saved-link]")
+    if page.inner_text("[data-saved-link]").strip() != "See what\u2019s saved →":
+        fails.append(f"{tag} page 1's note link reads {page.inner_text('[data-saved-link]')!r}")
+    page.click("[data-saved-link]")
+    page.wait_for_selector("[data-saved-now]")
+    top = page.evaluate("document.querySelector('#set-data').getBoundingClientRect().top")
+    if "#/settings" not in page.url or not (-2 <= top < 120):
+        fails.append(f"{tag} the note's link does not open Settings at Your data (url {page.url}, top {top})")
+
+    # Erase data: the card goes back to None at once.
+    clear_everything(page, base)
+    page.wait_for_function("State.bills.length === 0")
+    expect(rows(), {"bills": ["Bill data"] + none, "account": ["Account code"] + none, "random": ["A random code"] + none}, "after the erase")
+
+    # Word guide: the random code is defined.
+    terms = page.evaluate("UI.DEF_IDS.map(id => t('def.' + id + '.term'))")
+    if "Random code" not in terms:
+        fails.append(f"{tag} the Word guide has no 'Random code' entry")
+
+
 def check_bill_preview(page, base, fails, tag, size):
     """Bill Preview: pages, marks, panel, legend, codes, the locked switch and the Settings link (docstring above)."""
     def bad(msg):
@@ -3969,6 +4051,8 @@ def main():
                 check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
             if size == "desktop" and "privacy-stored" in registered:
                 check_privacy_nav(page, base, fails, "[desktop privacy-nav]")
+            if "bill-preview" in registered:
+                check_saved_now(page, base, size, fails)
             if size == "desktop":
                 if "import" in registered:
                     check_pdf_no_history(page, base, fails, no_page4_path)

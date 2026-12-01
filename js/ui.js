@@ -588,7 +588,7 @@ const UI = {
 
   /* ---------- Word guide (the definitions panel) ---------- */
   DEF_IDS: ['kwh', 'kwhDay', 'allIn', 'periodCharges', 'totalDue', 'actual', 'estimated', 'catchUp', 'corrected',
-    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate'],
+    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate', 'randomCode'],
 
   togglePanel(force, focusBack) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;

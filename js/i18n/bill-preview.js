@@ -44,6 +44,7 @@ I18N.add({
     'bp.status.code': 'Turned into a code',
     'bp.status.never': 'Never read',
     'bp.status.skip': 'Not read',
+    'bp.seeSaved': 'See what\u2019s saved →',
     'bp.note': 'Nothing is sent to us or anyone else. Everything saved is kept only in this browser, on this device, and **Erase data** in Settings deletes all of it.',
 
     // fields: name · where on the bill · short (side panel) · how (table)
@@ -123,6 +124,7 @@ I18N.add({
     'bp.status.code': 'Se convierte en un código',
     'bp.status.never': 'Nunca se lee',
     'bp.status.skip': 'No se lee',
+    'bp.seeSaved': 'Mira qué se guarda →',
     'bp.note': 'No se envía nada a nosotros ni a nadie más. Todo lo que se guarda se queda solo en este navegador, en este dispositivo, y **Borrar datos** en Configuración lo elimina por completo.',
 
 
