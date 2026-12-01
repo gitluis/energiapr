@@ -23,6 +23,7 @@ import http.server
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,11 +48,30 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def build(site):
+def old_branch(tmp):
+    """A checkout of a branch from before the icon files (#227): this checkout's app files without favicon.ico, icons/ or
+    their links, so B's build is what staging gets from such a branch (#232)."""
+    tree = tmp / "old-branch"
+    (tree / "samples").mkdir(parents=True)
+    (tree / "tools").mkdir()
+    for d in ("js", "fonts", "reference", "fuel-prices"):
+        shutil.copytree(ROOT / d, tree / d)
+    shutil.copy2(ROOT / "samples" / "bills.json", tree / "samples")
+    shutil.copy2(ROOT / "tools" / "collect_app_files.sh", tree / "tools")
+    index = (ROOT / "index.html").read_text(encoding="utf-8")
+    index = re.sub(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>\n', "", index)
+    # a released version and no PR number, so a --release copy gets as far as the icon files
+    index = re.sub(r'data-version="[^"]*"', 'data-version="9.9.9"', re.sub(r'data-pr="[^"]*"', 'data-pr=""', index, count=1), count=1)
+    (tree / "index.html").write_text(index, encoding="utf-8")
+    return tree
+
+
+def build(site, tweak=None):
     builds, live = site.parent / "builds", site.parent / "live-src"
-    for folder in (builds / A[:7], builds / B[:7], live):
+    old = old_branch(site.parent)
+    for folder, src in ((builds / A[:7], ROOT), (builds / B[:7], old), (live, ROOT)):
         subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(folder)],
-                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+                       cwd=src, check=True, stdout=subprocess.DEVNULL)
         # As on master and on a commit from before the PR number was set: no number, so the deploy writes the PR's own.
         index = folder / "index.html"
         index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
@@ -64,9 +84,73 @@ def build(site):
            {"number": 997, "title": "Docs only", "draft": False, "updated": "2026-11-20T12:00:00Z", "app": False,
             "behind": None, "conflict": None,
             "commits": [c(E, "CHANGELOG entry", 20, False), c(F, "Docs", 19, False)]}]
+    if tweak:
+        tweak(prs)
     subprocess.run([sys.executable, str(ROOT / "tools/make_staging_site.py"), str(site), "--builds", str(builds),
                     "--live", str(live), "--live-sha", C, "--live-message", "v9.9.9: What production has"],
                    input=json.dumps(prs), text=True, check=True, stdout=subprocess.DEVNULL)
+    return builds, live, prs
+
+
+def own_tools(tmp):
+    """#250: a PR that changes the staging tools has Edit even with no app change, and tools/staging_own_tools.sh puts its
+    own build of its folder in place of master's; when its own tools fail, master's folder stays."""
+    site = tmp / "own" / "site"
+    site.parent.mkdir()
+    def tools_pr(prs):
+        prs[2].update(tools=True, head=E)   # #997: no app change, but it changes the staging tools
+    builds, live, prs = build(site, tools_pr)
+    page = lambda n, sha: (site / f"pr-{n}" / sha[:7] / "index.html").read_text(encoding="utf-8")
+    if 'id="se-toggle"' not in page(997, E) or "StagingEdit" not in page(997, E):
+        bad("a PR that changes the staging tools has no Edit, though it changes no app files")
+    run = lambda n, src: subprocess.run(["bash", str(ROOT / "tools/staging_own_tools.sh"), str(site), str(n), str(src), str(builds),
+                                         str(live), C, "v9.9.9: What production has"], input=json.dumps(prs), text=True,
+                                        capture_output=True)
+    # Its own tools: a copy of these with a mark in the Edit panel's script.
+    own = tmp / "own" / "pr"
+    shutil.copytree(ROOT / "tools", own / "tools")
+    edit = own / "tools" / "staging_edit.js"
+    edit.write_text("/* own staging tools */\n" + edit.read_text(encoding="utf-8"), encoding="utf-8")
+    r = run(997, own)
+    if r.returncode or "#997: shown with its own staging tools" not in r.stdout:
+        bad(f"staging_own_tools.sh didn't build #997 with its own tools: {r.stdout}{r.stderr}")
+    if "/* own staging tools */" not in page(997, E) or "/* own staging tools */" in page(999, A):
+        bad("#997's folder doesn't hold its own tools, or another PR's does")
+    # Tools that fail: master's folder stays, and the deploy goes on.
+    broken = tmp / "own" / "broken"
+    (broken / "tools").mkdir(parents=True)
+    (broken / "tools" / "make_staging_site.py").write_text("raise SystemExit('broken on purpose')\n", encoding="utf-8")
+    before = page(998, A)
+    r = run(998, broken)
+    if r.returncode or "keeps master's" not in r.stdout or "broken on purpose" not in r.stdout or page(998, A) != before:
+        bad(f"when a PR's own tools fail, its folder doesn't keep master's, or the deploy stops: {r.stdout}{r.stderr}")
+
+
+def check_icons(site, tmp, page, base):
+    """#232: a branch without the icon files still builds (B) and its copy has none; the site root has master's icon files,
+    and the start page and the redirect pages link them; a release from such a branch is refused."""
+    b = site / "pr-999" / B[:7]
+    if (b / "favicon.ico").exists() or (b / "icons").exists():
+        bad("the copy built from a branch without the icon files has some")
+    for f in ("favicon.ico", "icons/icon.svg", "icons/apple-touch-icon.png"):
+        if not (site / f).is_file():
+            bad(f"the site root has no {f}")
+        elif (site / f).read_bytes() != (ROOT / f).read_bytes():
+            bad(f"the site root's {f} isn't master's (Live's)")
+    want = ["/icons/icon.svg", "/favicon.ico", "/icons/apple-touch-icon.png"]
+    for path in ("/", "/pr-999/index.html"):
+        html_ = page.request.get(base + path).text()
+        got = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', html_)
+        if got != want:
+            bad(f"{path} links the icons {got}, expected {want}")
+    for href in want:
+        r = page.request.get(base + href)
+        if r.status != 200:
+            bad(f"{href} returns {r.status} on the staging site")
+    r = subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(tmp / "old-release"), "--release"],
+                       cwd=tmp / "old-branch", capture_output=True, text=True)
+    if r.returncode == 0 or "favicon.ico is missing" not in r.stdout:
+        bad("a release from a branch without the icon files isn't refused")
 
 
 def check_production(tmp):
@@ -92,8 +176,8 @@ def editing(page):
     page.click("#se-toggle")
     if page.get_attribute("#se-toggle", "aria-pressed") != "true" or page.is_hidden("#se-hint"):
         bad("Edit doesn't switch on, or its hint doesn't show")
-    if page.text_content("#se-toggle").strip() != "Edit":
-        bad(f"Edit on reads {page.text_content('#se-toggle')!r}: its label should stay 'Edit' (its colour shows it's on)")
+    page.mouse.move(0, 400)                       # off the button, so its hover doesn't count
+    edit_button(page, True)
     if page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy") or not page.is_disabled("#se-clear"):
         bad("with no changes, the count isn't 'No changes yet' or Copy changes and Clear aren't greyed out")
 
@@ -264,8 +348,107 @@ def editing(page):
     if d["edits"] or d["notes"] or page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy"):
         bad("Clear doesn't empty the list")
     page.click("#se-toggle")
+    page.mouse.move(0, 400)
+    edit_button(page, False)
+    page.hover("#se-toggle")
+    tipbox = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#se-toggle'), '::after');
+        const r = document.querySelector('#se-toggle').getBoundingClientRect();
+        return { content: s.content, right: r.right, width: parseFloat(s.width) + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) }; }""")
+    if tipbox["content"] != '"Open edit panel"' or tipbox["right"] - tipbox["width"] < 0:
+        bad(f"hovering Edit doesn't show 'Open edit panel' inside the window: {tipbox}")
+    if page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).backgroundColor") != "rgb(242, 245, 247)":
+        bad("hovering Edit doesn't turn it light grey")
+    # Esc turns Edit off, but only once no text is being edited.
+    page.click("#se-toggle")
+    page.mouse.move(0, 400)
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false" or page.is_visible("#se-tools"):
+        bad("Esc doesn't turn Edit off")
+    page.click("#se-toggle")
+    leaf = page.evaluate("""() => { for (const el of document.querySelectorAll('#main *'))
+        if (!el.children.length && el.textContent.trim().length > 3 && el.offsetParent) { el.setAttribute('data-check', 'esc'); return true; }
+        return false; }""")
+    if leaf:
+        page.click("[data-check=esc]")
+        page.keyboard.press("Escape")
+        if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+            bad("Esc while editing text turns Edit off instead of undoing that edit first")
+        page.keyboard.press("Escape")
+        if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+            bad("a second Esc after undoing a text edit doesn't turn Edit off")
+    else:
+        bad("no text on the page to check Esc with")
+        page.click("#se-toggle")
+    # Esc closes the app's own Word guide, or a note being typed, and leaves Edit on; the next Esc turns it off.
+    page.click("#se-toggle")
+    page.evaluate("UI.togglePanel(true)")
+    page.keyboard.press("Escape")
+    if page.evaluate("UI._panelOpen") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with the Word guide open doesn't close only the guide, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing the Word guide doesn't turn Edit off")
+    page.click("#se-toggle")
+    page.click("#main h1, #main h2", modifiers=["Alt"])
+    page.focus("#se-pop textarea")
+    page.keyboard.type("x")
+    page.keyboard.press("Escape")
+    if page.query_selector("#se-pop") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc while typing a note doesn't close only the note, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing a note doesn't turn Edit off")
+    # The same for a round header button showing its name (js/init.js hides that tooltip).
+    page.click("#se-toggle")
+    page.hover(".header .btn.round")
+    if not page.evaluate("[...document.querySelectorAll('.header .btn.round .tag-tip')].some(t => t.getClientRects().length)"):
+        bad("no round header button's name shows on hover, to check Esc with")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with a round header button's name showing turns Edit off instead of hiding only the name")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after hiding a round header button's name doesn't turn Edit off")
+    page.mouse.move(0, 400)
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
         bad("Edit mode wrote to the app's saved data (localStorage)")
+
+
+def edit_button(page, on, phone=False):
+    """The Edit panel button (#244): icon only (on a phone, with its words beside it), white with a grey border, its arrow and tooltip following the state."""
+    tip = "Close edit panel" if on else "Open edit panel"
+    b = page.evaluate("""() => { const b = document.querySelector('#se-toggle'), s = getComputedStyle(b),
+        svgs = [...b.querySelectorAll('svg')].filter(v => getComputedStyle(v).display !== 'none'),
+        a = svgs[0] && svgs[0].querySelector('[class^=se-arrow]');
+        const l = b.querySelector('.se-tlabel');
+        return { text: l && getComputedStyle(l).display !== 'none' ? l.textContent : '', hidden: b.textContent.replace(l ? l.textContent : '', '').trim(), label: b.getAttribute('aria-label'), tip: b.dataset.tip, bg: s.backgroundColor,
+                 border: s.borderTopColor, color: s.color, w: b.offsetWidth, h: b.offsetHeight, svgs: svgs.length,
+                 phone: svgs[0] && svgs[0].classList.contains('sb-phone'), flip: a && getComputedStyle(a).transform }; }""")
+    if b["hidden"] or b["svgs"] != 1:
+        bad(f"the Edit button doesn't hold one icon and only its label: {b}")
+    if not phone and (b["text"] or b["w"] != b["h"]):
+        bad(f"on desktop the Edit button isn't one square icon with no words: {b}")
+    if phone and b["text"] != tip:
+        bad(f"on a phone the Edit button's words read {b['text']!r}, not {tip!r}")
+    if b["label"] != tip or b["tip"] != tip:
+        bad(f"with Edit {'on' if on else 'off'} the button's label and tooltip read {b['label']!r} / {b['tip']!r}, not {tip!r}")
+    if b["bg"] != "rgb(255, 255, 255)" or b["border"] != "rgb(195, 205, 214)":
+        bad(f"the Edit button isn't white with a grey border while {'on' if on else 'off'}: {b}")
+    if b["color"] != "rgb(31, 92, 158)":
+        bad(f"the Edit icon's colour while {'on' if on else 'off'} is {b['color']}")
+    if b["phone"] != phone:
+        bad(f"the Edit icon shown is the {'phone' if b['phone'] else 'desktop'} one")
+    if (b["flip"] not in (None, "none")) != on:
+        state, verb = ("on", "isn't") if on else ("off", "is")
+        bad(f"the Edit icon's arrow {verb} flipped while Edit is {state}: {b['flip']}")
+
+
+def bar_line(page, where):
+    """The bar's bottom edge is a plain 4 px blue line, not the work-zone stripe (#243)."""
+    after = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#staging-bar'), '::after');
+        return [s.height, s.backgroundColor, s.backgroundImage]; }""")
+    if after != ["4px", "rgb(31, 92, 158)", "none"]:
+        bad(f"{where} the bar's bottom line is {after}, not a 4 px blue line")
 
 
 def wait(page):
@@ -343,10 +526,10 @@ def desktop_rows(page):
 
 def phone_rows(page, width):
     b = rows_at(page)
-    if not (b["commit"]["top"] == b["edit"]["top"] > b["pr"]["top"]):
-        bad(f"at {width} px Commit and Edit aren't side by side under the PR box: {b}")
-    if not b["commit"]["right"] < b["edit"]["left"]:
-        bad(f"at {width} px the second row isn't Commit, Edit")
+    if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"]):
+        bad(f"at {width} px the rows aren't PR, then Commit, then Edit on its own row: {b}")
+    if b["edit"]["right"] - b["edit"]["left"] < width - 2 * 12 - 1 or b["commit"]["right"] - b["commit"]["left"] < width / 2:
+        bad(f"at {width} px Edit doesn't fill its row, or Commit doesn't widen to its own: {b}")
     if min(b[k]["h"] for k in b) < 44:
         bad(f"at {width} px a control is under 44 px tall")
     if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
@@ -364,6 +547,7 @@ def main():
         site = tmp / "site"
         build(site)
         check_production(tmp)
+        own_tools(tmp)
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
@@ -375,6 +559,7 @@ def main():
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
 
+            check_icons(site, tmp, page, base)
             page.goto(base + "/")
             if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
                 bad("the start page has Edit mode, a Commit list or Live")
@@ -399,6 +584,8 @@ def main():
             if not page.query_selector("#staging-commits .sb-sep + a[href^='/pr-999/live/']") or page.query_selector(".sb-live, .sb-foot"):
                 bad("Live isn't the last row of the Commit list, under a line, or there's still a Live button or a bottom line")
             desktop_rows(page)
+            bar_line(page, "on desktop")
+            edit_button(page, False)
             editing(page)
 
             # A commit with no app change: its own footer, greyed in the list, the blue note naming the app it shares.
@@ -425,6 +612,9 @@ def main():
                 bad(f"on Live the PR box reads {page.input_value('#staging-pr')!r}, not its placeholder")
             if not page.is_disabled("#se-toggle") or page.query_selector("#se-tools") or page.evaluate("typeof StagingEdit") != "undefined":
                 bad("on Live Edit isn't greyed out, or Edit mode is there")
+            if page.get_attribute("#se-toggle", "data-tip") != "Edit panel isn’t available on Live" \
+                    or page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).color") != "rgb(169, 182, 194)":
+                bad("on Live the Edit button's tooltip or greyed icon is wrong")
             footer(page, "Staging · Live · ccccccc", "Live")
             if page.get_attribute("html", "data-pr"):
                 bad("Live's copy carries a PR number")
@@ -465,6 +655,12 @@ def main():
                 pp.goto(base + "/pr-999/aaaaaaa/#/home")
                 pp.wait_for_function("State.loaded")
                 phone_rows(pp, width)
+                bar_line(pp, f"at {width} px")
+                edit_button(pp, False, phone=True)
+                pp.click("#se-toggle")
+                pp.mouse.move(0, 600)
+                edit_button(pp, True, phone=True)
+                pp.click("#se-toggle")
                 pp.click("#staging-commit")
                 box = pp.evaluate("(() => { const r = document.querySelector('#staging-commits').getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()")
                 if not (box[0] >= 0 and box[1] <= box[2]):

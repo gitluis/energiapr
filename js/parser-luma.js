@@ -126,6 +126,10 @@ const ParserLuma = {
     const hit = Profile.clauseCodes.find(c => c.re.test(n));
     return hit ? hit.code : 'OTHER';
   },
+  /** A rider line's code: only a "Cláusula …" line gets one from its label; any other line is 'OTHER'. */
+  lineCode(label) {
+    return Profile.labels.clause.test(ParserLuma.norm(label || '')) ? ParserLuma.clauseCode(label) : 'OTHER';
+  },
 
   /* ---------- Main ---------- */
   /**
@@ -162,7 +166,7 @@ const ParserLuma = {
       const n = P.norm(c.label);
       if (L.tier2.test(n)) { if (!target.tier2) target.tier2 = c; }
       else if (L.tier1.test(n)) { if (!target.tier1) target.tier1 = c; }
-      else target.clauses.push(Object.assign({ code: L.clause.test(n) ? P.clauseCode(c.label) : 'OTHER' }, c));
+      else target.clauses.push(Object.assign({ code: P.lineCode(c.label) }, c));
     });
     const cur = blocks.current;
     if (!cur.tier1 && !cur.clauses.length) { result.failed = 'notBill'; return result; }
