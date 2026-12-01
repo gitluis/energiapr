@@ -8,8 +8,8 @@
  * "Preview of PR #N" on a pull request's branch and must not reach master (tools/check_app.py).
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), lines (what the user notices; empty when
- * nothing visible changed, and then the footer's dot doesn't light for it, #196), quiet (only when lines is empty: one line on the behind-the-scenes work, ending
- * "Nothing changes for you."). tag: new | improved | fixed | removed.
+ * nothing visible changed: the page then shows the one general line, "Maintenance and minor fixes. Nothing changes for you.",
+ * and the footer's dot doesn't light for it, #196, #247). tag: new | improved | fixed | removed.
  * Plain words, for the person using the app, in English and Spanish; no file names, no issue numbers. **x** is bold.
  */
 'use strict';
@@ -17,6 +17,41 @@
 const LatestChanges = {
   SHOW: 15,
   entries: [
+    {
+      version: '0.18.0', date: '2026-12-01',
+      lines: [
+        { tag: 'improved', en: 'With nothing loaded, Home shows a close-up of an example bill under the welcome card. Point at **Never read**, **Turned into a code** or **Saved in this browser** (tap on a phone) to see which parts of the bill it means.', es: 'Sin facturas cargadas, Inicio muestra de cerca una factura de ejemplo debajo de la bienvenida. Pasa el cursor por **Nunca se lee**, **Se convierte en un código** o **Se guarda en este navegador** (o tócalas en el celular) para ver a qué partes de la factura se refiere.' }
+      ]
+    },
+    {
+      version: '0.17.0', date: '2026-12-01',
+      lines: [
+        { tag: 'new', en: 'In **Settings**, under **Your data**, a box called **In this browser right now** lists what is saved here: how many bills, the account code, the random code and the settings you chose. It never shows a figure from your bills.', es: 'En **Configuración**, debajo de **Tus datos**, un recuadro llamado **En este navegador ahora mismo** dice lo que se guarda aquí: cuántas facturas, el código de cuenta, el código al azar y la configuración que escogiste. Nunca muestra una cifra de tus facturas.' },
+        { tag: 'improved', en: 'On **What do we read from a bill?**, the blue note now ends with **See what\u2019s saved →**, and the **Word guide** explains the **Random code**.', es: 'En **¿Qué leemos de una factura?**, la nota azul ahora termina con **Mira qué se guarda →**, y la **Guía de palabras** explica el **Código al azar**.' }
+      ]
+    },
+    {
+      version: '0.16.1', date: '2026-11-27',
+      lines: [
+        { tag: 'fixed', en: 'On a phone, the **Last 24 bills** chart on **Home** now opens at your newest bill. Scroll left to see older ones.', es: 'En el celular, la gráfica **Últimas 24 facturas** en **Inicio** ahora abre en tu factura más reciente. Desliza a la izquierda para ver las anteriores.' },
+        { tag: 'improved', en: 'On a phone, the charts on **Home** and **Consumption** stay where you scrolled them when you turn **Explain** on or off or change the language.', es: 'En el celular, las gráficas de **Inicio** y **Consumo** se quedan donde las deslizaste cuando prendes o apagas **Explicar** o cambias el idioma.' }
+      ]
+    },
+    {
+      version: '0.16.0', date: '2026-11-27',
+      lines: [
+        { tag: 'new', en: 'Three **privacy pages**, from Settings → Privacy: what we read from a bill, how and where we use it, and where it is kept.', es: 'Tres **páginas de privacidad**, desde Configuración → Privacidad: qué leemos de una factura, cómo y dónde lo usamos, y dónde se guarda.' },
+        { tag: 'new', en: 'The footer links to **What we use from a bill**.', es: 'El pie de página tiene un enlace a **Qué usamos de una factura**.' }
+      ]
+    },
+    {
+      version: '0.15.2', date: '2026-11-26',
+      lines: []
+    },
+    {
+      version: '0.15.1', date: '2026-11-26',
+      lines: []
+    },
     {
       version: '0.15.0', date: '2026-11-24',
       lines: [
@@ -38,8 +73,7 @@ const LatestChanges = {
     },
     {
       version: '0.13.4', date: '2026-11-24',
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which one they are in fewer words at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen cuál son con menos palabras al final de la página. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '0.13.3', date: '2026-11-23',
@@ -50,8 +84,7 @@ const LatestChanges = {
     },
     {
       version: '0.13.2', date: '2026-11-23',
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the live app now say so at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app en vivo ahora lo dicen al final de la página. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '0.13.1', date: '2026-11-23',
@@ -94,8 +127,7 @@ const LatestChanges = {
     },
     {
       version: '0.12.2', date: '2026-11-22',
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say whether they are a staging preview or a local copy. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen si son una vista previa de prueba o una copia local. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '0.12.1', date: '2026-11-22',
@@ -220,16 +252,14 @@ const LatestChanges = {
         { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
       ]
     },
-    { version: '0.8.3', date: '2026-11-18', lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which change they preview. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora dicen qué cambio muestran. No cambia nada para ti.' } },
+    { version: '0.8.3', date: '2026-11-18', lines: [] },
     {
       version: '0.8.2', date: '2026-11-18',
       lines: [
         { tag: 'fixed', en: 'Settings no longer jumps when you switch Explain on or off.', es: 'Configuración ya no se mueve cuando prendes o apagas Explicar.' }
       ]
     },
-    { version: '0.8.1', date: '2026-11-18', lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now show the number of the change being tested. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora muestran el número del cambio que se prueba. No cambia nada para ti.' } },
+    { version: '0.8.1', date: '2026-11-18', lines: [] },
     {
       version: '0.8.0', date: '2026-11-18',
       lines: [
@@ -252,8 +282,7 @@ const LatestChanges = {
         { tag: 'fixed', en: 'Numbers on phone chart bars no longer run together.', es: 'Los números de las barras en las gráficas del celular ya no se montan uno encima del otro.' }
       ]
     },
-    { version: '0.7.14', date: '2026-11-17', lines: [],
-      quiet: { en: 'Behind-the-scenes work: unused code was removed. Nothing changes for you.', es: 'Mejoras internas: se quitó código que ya no se usaba. No cambia nada para ti.' } },
+    { version: '0.7.14', date: '2026-11-17', lines: [] },
     {
       version: '0.7.13', date: '2026-11-15',
       lines: [
@@ -262,10 +291,8 @@ const LatestChanges = {
         { tag: 'fixed', en: 'The highlighted bar is always the same bill as the **Highest** number above the chart.', es: 'La barra resaltada siempre es la misma factura que el número **Más alto** de arriba.' }
       ]
     },
-    { version: '0.7.12', date: '2026-11-15', lines: [],
-      quiet: { en: 'Behind-the-scenes work: the project\'s internal docs now describe what the app does today. Nothing changes for you.', es: 'Mejoras internas: los documentos internos del proyecto ahora describen lo que la aplicación hace hoy. No cambia nada para ti.' } },
-    { version: '0.7.11', date: '2026-11-14', lines: [],
-      quiet: { en: 'Behind-the-scenes work: new internal rules for how changes are planned and reviewed. Nothing changes for you.', es: 'Mejoras internas: nuevas reglas internas para planificar y revisar los cambios. No cambia nada para ti.' } }
+    { version: '0.7.12', date: '2026-11-15', lines: [] },
+    { version: '0.7.11', date: '2026-11-14', lines: [] }
   ],
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */

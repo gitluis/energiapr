@@ -95,7 +95,7 @@ The language is set in the gear menu or in Settings, which are one setting; a fi
 
 **Content**: centered, max width 1400 px (`--page`, 1352 px of content), 24 px side gutter (16 px on phones), 24 px top padding. Sections are separated by a 24 px gap in Simple and 28 px in Detailed; a page with no Detailed content (Settings, Latest changes) keeps the 24 px gap, so it doesn't move when Explain is switched. Cards have 22 × 26 px padding.
 
-**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; on a pull request's branch "Staging · PR #N · abc1234" on its staging preview, the commit that preview was built from, and "Local · PR #N · abc1234" in a local checkout, the commit read from its `.git` ("Local · PR #N" when it can't be) (#187, #225); on staging's copy of `master`, a pull request's Live, "Staging · Live · abc1234" (#183)), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While a release the person hasn't seen has something visible, an 8 px accent dot follows the link text (screen readers get "new since your last visit").
+**Footer** (muted 13 px text over a soft top border): on the left the app's label ("EnergíaPR vX.Y.Z"; on a pull request's branch "Staging · PR #N · abc1234" on its staging preview, the commit that preview was built from, and "Local · PR #N" in a local checkout (#187, #225, #239); on staging's copy of `master`, a pull request's Live, "Staging · Live · abc1234" (#183)), a middle dot and the **Latest changes** link (accent, underlined; bold on hover; ink and not underlined while on that page); on the right "Your bills never leave this browser." While a release the person hasn't seen has something visible, an 8 px accent dot follows the link text (screen readers get "new since your last visit").
 
 ---
 
@@ -130,6 +130,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn). `--danger-ink` is also the background of a delete question's **Delete** button (`.btn.destructive`, white text, `--ink` on hover) |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
+| `--bad-ink` | `#B3261E` | "then discarded" on the storage picture (privacy page 3) |
 | `--ok-bg` / `--ok-ink` | `#E5F4EA` / `#1D5E33` | Good-news chips ("Nothing carried over", "Actual", credits) |
 | `--corr` / `--corr-ink` / `--corr-card` | `#6B4FA0` / `#553C85` / `#A08BC6` | Corrected: chart outline / text / card dashed border |
 | `--season` / `--season-ink` | `#FCF1D6` / `#6B4A00` | AC-season band and its label |
@@ -200,7 +201,7 @@ Shared rules:
 - **Room**: the two Chart.js charts are 380 px tall; legends are 14 px with 18 px between entries.
 - **Estimated** marks use a 45° hatch (`--est-fill` / `--est-line`). **Corrected** marks get a dashed `--corr` outline.
 - **A hovered bar** gets a thin (1 px) `--ink` outline on every bar chart, and its fill turns a shade darker. A hatch's background turns `--est-fill-hover`, clearly darker so the whole bar changes tone like a plain bar, and its stripes take Chart.js's hover shade of `--est-line` so they keep their contrast. The outline is set once for all charts and is drawn inside the bar, so nothing shifts.
-- Below about 760 px, charts **scroll sideways inside their card** instead of shrinking their labels.
+- Below about 760 px, charts **scroll sideways inside their card** instead of shrinking their labels. A chart of bills opens scrolled to the **newest bill** (bills run oldest to newest), and scrolling left reaches the older ones. When the page redraws itself (the Explain button, the language, a tap on a bar), each chart stays where it was scrolled; opening the page again starts at the newest bill.
 
 | Chart | Tab | Spec |
 |---|---|---|
@@ -248,6 +249,28 @@ Section order is the same in both views. Detailed only adds or lengthens text.
 | 5 | Expander **"Show all readings"**: bill, reading, days, kWh, kWh a day, note. | Same, with longer notes. |
 
 When the **latest bill is estimated**, the "Latest reading" tile turns warn, and Home adds a first flag: "Your latest bill was estimated. Send your own reading before <due date>." (`docs/DESIGN.md` §5.3).
+
+### 8.4 Privacy pages (Settings → Privacy)
+
+Agreed by the owner on 2026-11-17 in the "Privacy pages final" canvas (pages *in*, *p1*, *p2*, *p3*; each with English, Spanish, phone English and phone Spanish boards), which replaces the Bill Preview sketches of 2026-11-09 and 2026-11-11. One version only: the pages are always Detailed (the header's Explain button shows on, lit and locked, "Always on for this page"). Text runs the full page width.
+
+| # | What |
+|---|---|
+| in | **Settings → Privacy**: the lead sentence, then an `<ol>` of the three page titles as bold accent links, each after a 28 px `--accent` circle with its number (mono), the circles joined by a 2 px `--line` vertical line; 44 px rows. **Your data** ends its summary line with " · See where they're kept →". |
+| top | On each page: "← Back", eyebrow "Privacy · n of 3", the title as an h2, one intro line (pointer and touch wording where they differ). Bottom: a 1 px `--line` divider, "← previous title" left and "Next: title →" right, bold accent, 44 px tall. |
+| 1a | **Page 1, viewer card** (left, grows) and **side column** (right, ≈340 px; below on narrow screens). The stage shows the whole drawn page with no vertical scroll; Fit fills the width; it scrolls sideways only when zoomed past the width. Phones (≤ 760 px): the viewer card runs edge to edge (no side borders or radius) with 8 px stage padding. |
+| 1b | **Pages card** (side column top): four thumbnails drawn from the field map, then − · % · + · **Fit**. Phones: a row of smaller thumbnails above the drawing instead. |
+| 1c | **Marks**: saved = 2 px `--ok-dot` outline on `--ok-bg`; code = `--muted` box with a white lock; never = `--ink` box; skip = 45 % opacity. Each has a 22 px `--accent` numbered badge (a real button); the selected field's turn `--ink`. |
+| 1d | **Panel** (2 px `--ink` border, as tall as its content): a grey 14 px line with the pages only, 26 px ink badge + name, status pill, one or two sentences, "How it works, on page 2 →" for code fields, then ‹ n of 16 › right-aligned. Phones: a fixed bottom sheet with a close button, opened by a tap. Then the legend card ("On this page", counts) and **Not printed on the bill** (numbered rows with their swatch, underlined names). |
+| 2a | **Page 2, From your bill to the pages** (desktop): a card with three columns — numbers (48 px bordered buttons, 26 px grey badges), a gap for the lines, pages (opaque plates with a 32 px round icon, the name, and a mono "Not released yet" pill for pages not built, whose content is at 30 %). Lines are SVG cubic curves from the number's right edge to the page's left: 1.5 px `--line`, dashed to unreleased pages; the selected number's are 4 px `--accent`, drawn last so they sit on top. Below, the blue note with the number's badge. |
+| 2b | **Phones**: the map gives way to a grid — 30 px number column, then one column per page icon (a `--surface-2` head row), a dot where the page uses the number (faded for unreleased pages), 44 px rows; the icon key under the note. |
+| 2c | **The three codes**: per code a heading (grey badge, name, why) and a row of three boxes joined by arrows: made from (label + mono value), scrambled (`--surface-2`, lock, method), saved (2 px `--muted` border, the code shortened `xxxxxxxx…xxxxxxx`). Then **Your data is…**: four tiles (two columns under 1100 px). |
+| 3a | **Page 3, The whole picture**: a card holding the SVG (960 × 760 viewBox on desktop, 358 wide top to bottom on phones; fonts from the tokens), numbered 24 px `--accent` circles, the device box `--ink`, the browser box `--accent`, the storage box `--ok-bg` / `--ok-dot` with a lock, GitHub Pages dashed, "then discarded" in `--bad-ink`. Each piece has a transparent button over it; the lit one gets a 4 px `--accent` outline. Beside it, a 320 px sticky panel like page 1's (badge, name, one line, eyebrow "What that means for you", ‹ n of 8 ›). Phones: a bottom sheet with ‹ › and a text "Close". |
+| 3b | **Where your data goes when you…**: a table card, first column bold; numbers in the text are 18 px `--accent` circles. Phones: each row stacks (action above, answer below), no header. Then a `tone-ok` flag "Nothing reaches the internet ①." |
+| 3c | **Check it yourself**: numbered steps (keys as `code.key`: `--surface-2`, 1 px `--control` border, 2 px bottom) beside a drawing of the developer tools (tab row with Application underlined in `--accent`, a tree, the first record of the example bill, and an `--ok-bg` note). One column under 1100 px; on phones the line "do it on a computer" shows under the intro. |
+| 3d | **How to erase your data**: two tiles (one column on phones). |
+
+**Links to page 1** elsewhere are plain bold accent links (`.keep-link`, never wrapped mid-phrase) reading "What we use from a bill", alone on the right of the footer (every page, the review page included). **Welcome close-up** (#106, reworked in #107 from the canvas *EnergíaPR: Bill close-up under the welcome card (#107)*, option A): when nothing is loaded, the welcome card spans the page and a card sits under it at the same width: eyebrow **Your privacy**, heading **What we use from a bill** (24 px, 22 px on phones), one sentence, then two columns (≈ 1.25 fr : 1 fr, stacked below 760 px). Left: a `--surface-2` panel holding the top of page 1 drawn at 13 px (12 px on phones) with its marks and no badges, fading out over its last 56 px. Right: the key, three rows in the order the marks appear on the bill (Never read · Turned into a code · Saved in this browser), each a button with the mark's swatch, a bold name and one plain line; pointing at a row (mouse), focusing it (keyboard) or tapping it (touch, a second tap turns it off) gives it an accent border and fades every other mark to 22 %, the lit ones with a 3 px outline (accent on the black and grey boxes). Under the key a muted line, "Point at one to see it on the bill." or, on touch screens, "Tap one…", then **See the whole example bill →** as a bold accent link to page 1.
 
 ---
 

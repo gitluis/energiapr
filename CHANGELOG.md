@@ -15,6 +15,115 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.18.0] — 2026-12-01
+
+### Home (welcome card)
+- **A close-up of the example bill under the welcome card** (`js/views-bill-preview.js`, `js/ui.js`, `js/i18n/bill-preview.js`, `index.html`): with nothing loaded, the welcome card spans the page and a second card sits under it: "Your privacy", **What we use from a bill**, one sentence (your name is never saved, your account number becomes a code), then the top of page 1 of the example bill marked the way privacy page 1 marks it (the name as a black box, the account number as a grey code with a lock, the period, total owed and usage in green), without the badge numbers, which belong to the full page. Beside it (under it on phones), a key in the order the marks appear on the bill: **Never read** (your name), **Turned into a code** (your account number, so the same bill isn't added twice) and **Saved in this browser** (billing period, total and kWh used). Pointing at a row, or reaching it with the keyboard, keeps only its marks lit and fades the rest; on phones a tap turns a row on and a second tap off, with a line under the key saying which ("Point at one…" / "Tap one…"). **See the whole example bill →** is a plain link under the key that opens privacy page 1 (What do we read from a bill?), and ← Back returns to the welcome card. The drawing comes from the same functions as page 1 (`whoBlock`, `periodBlock`, `totalBox`, `usageBox`), so the two can't drift apart. The text link under the welcome card's buttons is gone (the footer link stays). Design: canvas "EnergíaPR: Bill close-up under the welcome card (#107)", option A (2026-11-26). Closes #106.
+
+### Technical
+- **App checks** (`tools/check_app.py`, `check_welcome_peek`): the close-up sits under the welcome card at its width, its marks match the field map with no badges, the key follows the order the marks appear, pointing (desktop), keyboard focus and taps (phone: on, move, off) light only that row's marks, the right hint shows, the link opens page 1 and Back returns, and the Spanish text is there.
+
+### Docs
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the close-up and its key).
+
+---
+
+## [0.17.0] — 2026-12-01
+
+### Settings
+- **In this browser right now** (#99; `SettingsView.savedNow` in `js/views-settings.js`, `set.saved.*` in `js/i18n/settings.js`, `index.html`): a card in **Your data**, above the buttons, lists what is saved for this visitor as counts and names, never a figure, date or code value. **Bill data**: "From 24 bills" with "Numbers only, PDF files discarded." (ES "De 24 facturas", "Solo los números, los archivos PDF se descartan."), or "From 24 example bills", "Invented, not yours". **Account code**: how many account keys are stored (1 with your own bills, 0 with example bills). **A random code** (the salt; ES "Un código al azar"): 1 once your own bills were added, else 0. **Settings**: Language and/or Explain when you chose them. Each reads **None** (ES "Ninguno") when nothing is saved. It is read from what is stored, so it changes right after adding bills or erasing. It ends with **See where it's kept →** (privacy page 3), which replaces the "See where they're kept →" link that sat in the status line. Design agreed by @gitluis on 2026-11-19 ("Bill Preview side column ideas" canvas, page "3 v2").
+- **Privacy page 1** (`js/views-bill-preview.js`, `bp.seeSaved`): the blue note ends with **See what's saved →** (ES **Mira qué se guarda →**), which opens Settings at Your data.
+- **Word guide** (`UI.DEF_IDS`, `def.randomCode.*` in `js/i18n/core.js`): a new entry, **Random code** / **Código al azar**, says what the random code is for and that it never leaves the browser.
+
+### Docs
+- `docs/DESIGN.md` §5.4 (Settings → Your data).
+
+### Technical
+- **Checks** (`tools/check_app.py`): `check_saved_now`: nothing saved, example bills and three of your own bills (in Spanish, with both settings chosen), no figure, date or code value in the card, no sideways scroll, page 1's link opening Settings at Your data, None again after the erase, and the Word guide entry; desktop and phone.
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (the card, page 1's link and the Word guide entry).
+
+---
+
+## 2026-12-01 · #245
+
+### Technical
+- **Staging bar: a blue line instead of the work-zone stripe** (`tools/make_staging_site.py`; #243): the bar ends in a plain 4 px blue line, so it stays apart from the app without drawing the eye (bar O on the staging design canvas).
+- **Staging Edit button: icon only, opens and closes the edit panel** (`tools/make_staging_site.py`, `tools/staging_edit.js`; #244): the pencil and the word Edit become one square icon, a panel's edge with an arrow, white with a grey border in both states. The arrow is blue in both states: off, it points out of the edge (open); on, back toward it (close). The tooltip and the label follow the state (**Open edit panel** / **Close edit panel**; on Live, greyed out with **Edit panel isn’t available on Live**). On a phone it has a row of its own under Commit, full width, with the words beside the icon instead of a tooltip (on Live, **Open edit panel** greyed out), the edge at the bottom and the arrow pointing up, then down. It turns light grey on hover, and Esc turns Edit off once no text is being edited and nothing else is open (a note, the copy box, or the app's own Word guide, menu or tooltip, which Esc closes first). It still switches today's Edit mode until the edit panel is built.
+- **Checks** (`tools/check_staging_site.py`): the bar's 4 px blue line, desktop and phone; the Edit button is one square blue icon with no words on desktop, white with a grey border, its arrow, label and tooltip following the state; on a phone, its own full-width row under Commit with the phone icon and its words, the tooltip inside the window, the hover, Live's greyed icon and tooltip, and Esc (undoes a text edit, closes a note being typed or the Word guide, or hides a header button's name, first, then turns Edit off).
+- **Docs**: `README.md` (Staging).
+
+---
+
+## 2026-11-27 · #255
+
+### Docs
+- **`/review-qa`'s chat report in a new order** (`.claude/skills/review-qa/SKILL.md`, step 7; #254): Fixed in this PR, Proposed new issues, Knock-on, QA, Checklist, then Outcome last. Its **Lines to delete by hand** item is gone.
+- **Leftover attribution lines aren't reported** (`CLAUDE.md` §0, the skill's rule above step 0; #254): Claude still reads each comment or description back and tries once to remove a line the GitHub connection added after the session link; if it stays, Claude leaves it without listing it.
+
+---
+
+## [0.16.1] — 2026-11-27
+
+### Home, Consumption
+- **Phone charts open at the newest bill** (#101): on narrow screens, Home's **Last 24 bills** now opens scrolled to the newest bill, as Consumption's chart already did; scrolling left reaches the older ones. Before, it opened at the oldest bill with the newest off-screen to the right.
+- **A redraw keeps the scroll** (`js/ui.js`): when a page redraws itself (the Explain button, the language), each sideways chart stays where it was scrolled, even when two redraws come one right after the other. The position is kept as how far across the chart was scrolled, so it still points at the same bills when the chart's width changes. Opening the page again starts at the newest bill.
+
+### Technical
+- **One place for it** (`js/ui.js`): `UI.chart` scrolls any chart inside a `.chart-scroll` box to the newest bill, and `UI.renderView` remembers each chart's position while the same page redraws. Consumption's own copy of the scroll (from #60) is removed (`js/views-consumption.js`). Any page added later that draws its chart this way, such as Costs, gets it too.
+- **Browser checks** (`tools/check_app.py`): a new phone-width pass for Home and Consumption, in both languages and both levels: each chart opens at the newest bill; Explain and language redraws, and two redraws in a row, keep a chart scrolled to the oldest bill; leaving and coming back starts at the newest again. Costs is checked the same way, plus a tap on its oldest bar, once that page exists.
+- **Latest changes** (`js/latest-changes.js`): this release's entry: Home's chart opens at the newest bill, and charts keep their scroll when Explain or the language changes.
+
+### Docs
+- **`docs/VISUAL-DESIGN.md` §7**: charts of bills open at the newest bill on narrow screens and keep their scroll while the page redraws.
+
+---
+
+## 2026-11-27 · #251
+
+### Changed
+- **Staging shows a pull request with its own staging tools** (`tools/staging_prs.py`, `tools/staging_own_tools.sh`, new; `.github/workflows/deploy-staging.yml`, `tools/make_staging_site.py`; #250): a pull request that changes `tools/make_staging_site.py` or `tools/staging_edit.js` now has its folders on dev.mienergiapr.com built with its own copy, so a change to the bar or the Edit panel can be tried there before it merges. The whole site is still built with master's tools first; then each such pull request's `pr-<N>` folder is built again with its own `make_staging_site.py` (run without the GitHub token) and put in its place. Every other folder, the start page and Live keep master's.
+  - **Only while it's current:** if master has changed the staging tools since the branch last took master in, its copy is out of date and master's is used, and the deploy log says so.
+  - **Never stops a deploy:** if its own tools fail to build, its folder keeps master's and the log shows why.
+  - **Edit with no app change:** such a pull request gets the Edit button even when it changes no app files (it's what it changes), tried on the app it shows.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): a pull request with no app change that changes the staging tools has Edit; `staging_own_tools.sh` puts its own build in its folder and leaves the others alone; tools that fail leave master's folder as it was and don't stop the deploy.
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [0.16.0] — 2026-11-27
+
+### Privacy pages (new, Settings → Privacy)
+- **Three pages** that show, on an example bill, what the app reads, how and where it uses each number, and where everything is kept, as agreed in the "Privacy pages final" canvas (2026-11-17). Each opens with ← Back, "Privacy · n of 3" and its title, and ends with links to the previous and next page. Both languages; the bill's printed labels stay in Spanish. Closes #68.
+- **1 · What do we read from a bill?** (`js/views-bill-preview.js`, `js/i18n/bill-preview.js`, `js/billmap-luma.js`; `#/bill-preview`): a redrawn example LUMA bill (all four pages, synthetic figures from `samples/bills/2026-10.json`, no utility logo, an "EXAMPLE · EJEMPLO" watermark) with every field marked: saved on this device (green outline), turned into a code (grey box with a lock), never read (black box, nothing underneath) or not read (dimmed). The whole page shows with no scroll bar; Fit fills the width; edge to edge on phones. Thumbnails and zoom (buttons, pinch, double-tap, Ctrl + wheel, keys; drag to pan) in the side column, above the drawing on phones. A panel sized to its content follows the mark being pointed at (hover, tap or keyboard focus; a bottom sheet on phones): the pages the field is on, its number and name, a status pill, one or two sentences, a link to page 2 for the codes, and ‹ › through all 16 fields. Then the page's counts and the fields not printed on the bill. Page 1 the first time; the same tab returns to where the reader left off, kept in memory only.
+- **2 · How and where do we use the data from a bill?** (`js/views-privacy-use.js`, `js/i18n/privacy-use.js`; `#/privacy-use`): each number joined by lines to the pages that use it (pointing at one draws its lines on top; pages not released yet are faded, their lines dashed), a grid of numbers × pages on phones, and a note saying what the number is for. Then the three codes (Account, Bill and Information code: made from → scrambled → saved, with the real result for an invented number) and *Your data is…*.
+- **3 · Where is the data stored?** (`js/views-privacy-stored.js`, `js/i18n/privacy-stored.js`; `#/privacy-stored`): a diagram of the eight pieces between GitHub Pages and the database, redrawn top to bottom on phones; pointing at a piece fills a panel (a bottom sheet with ‹ › and Close on phones), and moving off clears the highlight but keeps the panel. Then where data goes when you add a bill, look, change a setting, close or clear ("Nothing reaches the internet ①."), how to check it in the browser's developer tools, and how to erase it.
+- **Settings** (`js/views-settings.js`, `js/i18n/settings.js`, `index.html`): Privacy reads "Your bill information never leaves your browser…" and lists the three pages as numbered links joined by a line; Your data adds "See where they're kept →". New colour token `--bad-ink` and icons `tab-costs`, `tab-fuel`, `lock` (`js/ui.js`).
+- **More ways in** (`js/ui.js`, `js/views-import.js`, `js/init.js`, `js/i18n/core.js`): a "What we use from a bill" link on the welcome card (under its buttons), and on the right of the footer on every page (in place of "Your bills never leave this browser."); from the PDF review page, the bills being reviewed are still there on the way back. Each privacy page's **← Back** returns to the page the reader came from before entering the three pages (`PrivacyNav.back`, from the `hashchange` event's old URL; moving between them with Next or the previous link keeps it), or to Settings when opened directly. Hover on the pages' marks, numbers and pieces waits for the pointer to move (`PrivacyNav.settle`), so page 1 opens on the account number even when the pointer rests where the link was.
+- **Welcome card** (`js/ui.js`, `js/i18n/core.js`, `index.html`): reads "Load your bill(s) to start. Everything stays in this browser.", then **Try with example bills** and **Add bills (.pdf)** (now the blue, primary button: adding your own bills is the main action), then the link; the line repeating that nothing is uploaded is gone (the link covers it), and the card now spans the page width like the other cards.
+- **Always Detailed** (`js/ui.js`): a view can register `detailLocked: true`; the header's Explain button then shows on, lit and locked ("Always on for this page", `shell.explainLocked`) without changing the saved setting (`UI.levelLocked`, `UI.level`). The three privacy pages are the first such pages.
+- **The printed history is read** (#134, after #135): field 14 is **Saved** (`js/billmap-luma.js`), its panel says it's read as printed and fills a year on Home and Consumption, page 2 lists it for those two pages, and page 1's drawing of page 4 shows a row of month labels under each chart and costs as `$0.27`, as on the real page.
+
+### Technical
+- **Field map check** (`tools/check_bill_hash.js`): the map in `js/billmap-luma.js` must name every field `Fingerprint.intake` keeps (`ACCOUNT_KEEP`, `METER_KEEP`) as saved and every field it drops (`TOP_DROP`, `SOURCE_DROP`, the meter number) as never read, its example bill must equal the sample, and the codes it shows must be what `js/bill-hash.js` computes.
+- **App checks** (`tools/check_app.py`): `check_bill_preview` (the Settings list and links, footer, welcome-card and review-page links, Back to Settings / to the review page (bill still there) / to Settings when opened directly, the locked switch (setting untouched), the off-bill list, a mark on every page the map names and no other, badge numbers, legend counts, empty black boxes, the watermark, no account number in the drawing, no scroll bar at Fit, hover / focus / stepping and zoom on desktop, the bottom sheet on phones, both languages); `check_privacy_use` (lines lit on top, the phone grid, the codes shown are what `js/bill-hash.js` gives); `check_privacy_stored` (eight pieces, panel and highlight, the phone sheet closed until a tap, both languages); `check_privacy_nav` (a mouse click from Settings opens page 1 on the account number, and Back after Next and the previous link goes to Settings). All three pages are in the every-page loop (both languages, both levels, both widths).
+
+### Docs
+- `docs/DESIGN.md` §5.4 and §5.6, `docs/VISUAL-DESIGN.md` §5.1 and §8.4, `docs/BILL-FORMATS.md` (the LUMA field map), `docs/OPEN-QUESTIONS.md` Q25, `CLAUDE.md` §3, §4 (map kept in step with intake; a locked view; never "encrypted") and §6.
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the privacy pages and the footer link).
+
+## [0.15.2] — 2026-11-26
+
+### Latest changes
+- **One plain line for behind-the-scenes versions** (`js/i18n/changes.js` `lc.quiet`, `js/views-changes.js` `lines()`, `js/latest-changes.js`; #247): every version with nothing visible now reads "Maintenance and minor fixes. Nothing changes for you." / "Mantenimiento y arreglos menores. No cambia nada para ti.", the familiar wording most sites use, instead of its own "Behind-the-scenes work: …" note on developer work a person has no reason to read. The nine entries' `quiet` notes are gone, and an entry with nothing visible is just `lines: []`. The scorecards and the footer's dot are unchanged.
+- **Rules and checks**: `CONTRIBUTING.md` §7, `docs/DESIGN.md` §5.5, the pull request template and `/draft-pr` no longer ask for a note. `tools/check_app.py` expects the new line on every behind-the-scenes version, in both languages, and fails if an entry adds its own `quiet` note again. Closes #247.
+
+## [0.15.1] — 2026-11-26
+
+### Technical
+- **No commit in a local checkout's footer** (`js/core.js` `appLabel()`, `js/init.js`, `js/ui.js`; #239): a local checkout of a pull request's branch reads **Local · PR #N** again, in both languages. `readLocalCommit()` and `appLocalCommit()` are gone, so the app no longer reads the checkout's `.git` folder, and the only fetch at runtime is the app's own files (`CLAUDE.md` §4 loses its exception). Staging and production are unchanged. `tools/check_app.py` expects the shorter label and checks that no code reads `.git`; `CLAUDE.md` §2 and §4, `CONTRIBUTING.md` §4 and `docs/VISUAL-DESIGN.md` (Footer) follow. Closes #239.
+
 ## [0.15.0] — 2026-11-24
 
 ### Home

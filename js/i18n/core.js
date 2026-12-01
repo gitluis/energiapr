@@ -21,6 +21,7 @@ I18N.add({
     'shell.commit': '{sha}',
     'shell.local': 'Local · PR #{n}',
     'shell.language': 'Language',
+    'shell.explainLocked': 'Always on for this page',
     'shell.menu': 'Menu',
     'shell.example': 'Example bills',
     'shell.exampleTip.one': '1 example bill',
@@ -30,15 +31,16 @@ I18N.add({
     'shell.yoursTip.other': '{n} bills, saved only in this browser',
     'shell.add': 'Add bills',
     'shell.privacy': 'Your bills never leave this browser.',
+    'shell.whatWeUse': 'What we use from a bill',
     'shell.changesDot': 'new since your last visit',
     'shell.blocked': "Part of EnergíaPR didn't load, so the page can't open. If you use an ad blocker, allow this site and reload the page.",
 
 
     'empty.eyebrow': 'Welcome',
     'empty.title': 'See where your electricity money goes',
-    'empty.text': 'Load your bills to start. Everything stays in this browser: no account, no upload.',
+    'empty.text': 'Load your bill(s) to start. Everything stays in this browser.',
     'empty.samples': 'Try with example bills',
-    'empty.import': 'Add your bills',
+    'empty.import': 'Add bills (.pdf)',
     'empty.pdfNote': 'Pick the PDF of a bill, or drop it here. It is read on this device and nothing is uploaded.',
 
     'toast.samplesLoaded': 'Loaded {n} example bills. They are invented.',
@@ -136,7 +138,9 @@ I18N.add({
     'def.regulator.term': '{regulator}',
     'def.regulator.text': 'The regulator. It approves every rate and rider on your bill.',
     'def.advocate.term': '{advocate}',
-    'def.advocate.text': 'The consumer advocate. It represents customers before the regulator.'
+    'def.advocate.text': 'The consumer advocate. It represents customers before the regulator.',
+    'def.randomCode.term': 'Random code',
+    'def.randomCode.text': 'A random code this browser makes the first time you add a real bill of your own. It is mixed with your account number to make the account code, so that code can\u2019t be matched to your number outside this browser. It never leaves here, and Erase data deletes it.'
   },
 
   es: {
@@ -160,6 +164,7 @@ I18N.add({
     'shell.commit': '{sha}',
     'shell.local': 'Local · PR #{n}',
     'shell.language': 'Idioma',
+    'shell.explainLocked': 'Siempre activo en esta página',
     'shell.menu': 'Menú',
     'shell.example': 'Facturas de ejemplo',
     'shell.exampleTip.one': '1 factura de ejemplo',
@@ -169,15 +174,16 @@ I18N.add({
     'shell.yoursTip.other': '{n} facturas, guardadas solo en este navegador',
     'shell.add': 'Añadir facturas',
     'shell.privacy': 'Tus facturas nunca salen de este navegador.',
+    'shell.whatWeUse': 'Qué usamos de una factura',
     'shell.changesDot': 'nuevo desde tu última visita',
     'shell.blocked': 'Una parte de EnergíaPR no cargó, así que la página no puede abrir. Si usas un bloqueador de anuncios, permite este sitio y vuelve a cargar la página.',
 
 
     'empty.eyebrow': 'Bienvenido',
     'empty.title': 'Mira a dónde va tu dinero de la luz',
-    'empty.text': 'Carga tus facturas para empezar. Todo se queda en este navegador: sin cuenta y sin subir nada.',
+    'empty.text': 'Carga tu(s) factura(s) para empezar. Todo se queda en este navegador.',
     'empty.samples': 'Probar con facturas de ejemplo',
-    'empty.import': 'Añade tus facturas',
+    'empty.import': 'Añadir facturas (.pdf)',
     'empty.pdfNote': 'Escoge el PDF de una factura, o suéltalo aquí. Se lee en este dispositivo y no se sube nada.',
 
     'toast.samplesLoaded': 'Se cargaron {n} facturas de ejemplo. Son inventadas.',
@@ -275,6 +281,8 @@ I18N.add({
     'def.regulator.term': '{regulator}',
     'def.regulator.text': 'El regulador. Aprueba cada tarifa y cláusula de tu factura.',
     'def.advocate.term': '{advocate}',
-    'def.advocate.text': 'El defensor del consumidor. Representa a los clientes ante el regulador.'
+    'def.advocate.text': 'El defensor del consumidor. Representa a los clientes ante el regulador.',
+    'def.randomCode.term': 'Código al azar',
+    'def.randomCode.text': 'Un código al azar que este navegador crea la primera vez que añades una factura real. Se mezcla con tu número de cuenta para hacer el código de cuenta, así ese código no se puede parear con tu número fuera de este navegador. Nunca sale de aquí, y Borrar datos lo elimina.'
   }
 });
