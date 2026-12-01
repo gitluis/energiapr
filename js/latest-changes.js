@@ -18,7 +18,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.17.0', date: '2026-12-01',
       lines: [
         { tag: 'new', en: 'In **Settings**, under **Your data**, a box called **In this browser right now** lists what is saved here: how many bills, the account code, the random code and the settings you chose. It never shows a figure from your bills.', es: 'En **Configuración**, debajo de **Tus datos**, un recuadro llamado **En este navegador ahora mismo** dice lo que se guarda aquí: cuántas facturas, el código de cuenta, el código al azar y la configuración que escogiste. Nunca muestra una cifra de tus facturas.' },
         { tag: 'improved', en: 'On **What do we read from a bill?**, the blue note now ends with **See what\u2019s saved →**, and the **Word guide** explains the **Random code**.', es: 'En **¿Qué leemos de una factura?**, la nota azul ahora termina con **Mira qué se guarda →**, y la **Guía de palabras** explica el **Código al azar**.' }
