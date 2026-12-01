@@ -176,8 +176,8 @@ def editing(page):
     page.click("#se-toggle")
     if page.get_attribute("#se-toggle", "aria-pressed") != "true" or page.is_hidden("#se-hint"):
         bad("Edit doesn't switch on, or its hint doesn't show")
-    if page.text_content("#se-toggle").strip() != "Edit":
-        bad(f"Edit on reads {page.text_content('#se-toggle')!r}: its label should stay 'Edit' (its colour shows it's on)")
+    page.mouse.move(0, 400)                       # off the button, so its hover doesn't count
+    edit_button(page, True)
     if page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy") or not page.is_disabled("#se-clear"):
         bad("with no changes, the count isn't 'No changes yet' or Copy changes and Clear aren't greyed out")
 
@@ -348,8 +348,107 @@ def editing(page):
     if d["edits"] or d["notes"] or page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy"):
         bad("Clear doesn't empty the list")
     page.click("#se-toggle")
+    page.mouse.move(0, 400)
+    edit_button(page, False)
+    page.hover("#se-toggle")
+    tipbox = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#se-toggle'), '::after');
+        const r = document.querySelector('#se-toggle').getBoundingClientRect();
+        return { content: s.content, right: r.right, width: parseFloat(s.width) + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) }; }""")
+    if tipbox["content"] != '"Open edit panel"' or tipbox["right"] - tipbox["width"] < 0:
+        bad(f"hovering Edit doesn't show 'Open edit panel' inside the window: {tipbox}")
+    if page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).backgroundColor") != "rgb(242, 245, 247)":
+        bad("hovering Edit doesn't turn it light grey")
+    # Esc turns Edit off, but only once no text is being edited.
+    page.click("#se-toggle")
+    page.mouse.move(0, 400)
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false" or page.is_visible("#se-tools"):
+        bad("Esc doesn't turn Edit off")
+    page.click("#se-toggle")
+    leaf = page.evaluate("""() => { for (const el of document.querySelectorAll('#main *'))
+        if (!el.children.length && el.textContent.trim().length > 3 && el.offsetParent) { el.setAttribute('data-check', 'esc'); return true; }
+        return false; }""")
+    if leaf:
+        page.click("[data-check=esc]")
+        page.keyboard.press("Escape")
+        if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+            bad("Esc while editing text turns Edit off instead of undoing that edit first")
+        page.keyboard.press("Escape")
+        if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+            bad("a second Esc after undoing a text edit doesn't turn Edit off")
+    else:
+        bad("no text on the page to check Esc with")
+        page.click("#se-toggle")
+    # Esc closes the app's own Word guide, or a note being typed, and leaves Edit on; the next Esc turns it off.
+    page.click("#se-toggle")
+    page.evaluate("UI.togglePanel(true)")
+    page.keyboard.press("Escape")
+    if page.evaluate("UI._panelOpen") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with the Word guide open doesn't close only the guide, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing the Word guide doesn't turn Edit off")
+    page.click("#se-toggle")
+    page.click("#main h1, #main h2", modifiers=["Alt"])
+    page.focus("#se-pop textarea")
+    page.keyboard.type("x")
+    page.keyboard.press("Escape")
+    if page.query_selector("#se-pop") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc while typing a note doesn't close only the note, leaving Edit on")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after closing a note doesn't turn Edit off")
+    # The same for a round header button showing its name (js/init.js hides that tooltip).
+    page.click("#se-toggle")
+    page.hover(".header .btn.round")
+    if not page.evaluate("[...document.querySelectorAll('.header .btn.round .tag-tip')].some(t => t.getClientRects().length)"):
+        bad("no round header button's name shows on hover, to check Esc with")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc with a round header button's name showing turns Edit off instead of hiding only the name")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
+        bad("Esc after hiding a round header button's name doesn't turn Edit off")
+    page.mouse.move(0, 400)
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
         bad("Edit mode wrote to the app's saved data (localStorage)")
+
+
+def edit_button(page, on, phone=False):
+    """The Edit panel button (#244): icon only (on a phone, with its words beside it), white with a grey border, its arrow and tooltip following the state."""
+    tip = "Close edit panel" if on else "Open edit panel"
+    b = page.evaluate("""() => { const b = document.querySelector('#se-toggle'), s = getComputedStyle(b),
+        svgs = [...b.querySelectorAll('svg')].filter(v => getComputedStyle(v).display !== 'none'),
+        a = svgs[0] && svgs[0].querySelector('[class^=se-arrow]');
+        const l = b.querySelector('.se-tlabel');
+        return { text: l && getComputedStyle(l).display !== 'none' ? l.textContent : '', hidden: b.textContent.replace(l ? l.textContent : '', '').trim(), label: b.getAttribute('aria-label'), tip: b.dataset.tip, bg: s.backgroundColor,
+                 border: s.borderTopColor, color: s.color, w: b.offsetWidth, h: b.offsetHeight, svgs: svgs.length,
+                 phone: svgs[0] && svgs[0].classList.contains('sb-phone'), flip: a && getComputedStyle(a).transform }; }""")
+    if b["hidden"] or b["svgs"] != 1:
+        bad(f"the Edit button doesn't hold one icon and only its label: {b}")
+    if not phone and (b["text"] or b["w"] != b["h"]):
+        bad(f"on desktop the Edit button isn't one square icon with no words: {b}")
+    if phone and b["text"] != tip:
+        bad(f"on a phone the Edit button's words read {b['text']!r}, not {tip!r}")
+    if b["label"] != tip or b["tip"] != tip:
+        bad(f"with Edit {'on' if on else 'off'} the button's label and tooltip read {b['label']!r} / {b['tip']!r}, not {tip!r}")
+    if b["bg"] != "rgb(255, 255, 255)" or b["border"] != "rgb(195, 205, 214)":
+        bad(f"the Edit button isn't white with a grey border while {'on' if on else 'off'}: {b}")
+    if b["color"] != "rgb(31, 92, 158)":
+        bad(f"the Edit icon's colour while {'on' if on else 'off'} is {b['color']}")
+    if b["phone"] != phone:
+        bad(f"the Edit icon shown is the {'phone' if b['phone'] else 'desktop'} one")
+    if (b["flip"] not in (None, "none")) != on:
+        state, verb = ("on", "isn't") if on else ("off", "is")
+        bad(f"the Edit icon's arrow {verb} flipped while Edit is {state}: {b['flip']}")
+
+
+def bar_line(page, where):
+    """The bar's bottom edge is a plain 4 px blue line, not the work-zone stripe (#243)."""
+    after = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#staging-bar'), '::after');
+        return [s.height, s.backgroundColor, s.backgroundImage]; }""")
+    if after != ["4px", "rgb(31, 92, 158)", "none"]:
+        bad(f"{where} the bar's bottom line is {after}, not a 4 px blue line")
 
 
 def wait(page):
@@ -427,10 +526,10 @@ def desktop_rows(page):
 
 def phone_rows(page, width):
     b = rows_at(page)
-    if not (b["commit"]["top"] == b["edit"]["top"] > b["pr"]["top"]):
-        bad(f"at {width} px Commit and Edit aren't side by side under the PR box: {b}")
-    if not b["commit"]["right"] < b["edit"]["left"]:
-        bad(f"at {width} px the second row isn't Commit, Edit")
+    if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"]):
+        bad(f"at {width} px the rows aren't PR, then Commit, then Edit on its own row: {b}")
+    if b["edit"]["right"] - b["edit"]["left"] < width - 2 * 12 - 1 or b["commit"]["right"] - b["commit"]["left"] < width / 2:
+        bad(f"at {width} px Edit doesn't fill its row, or Commit doesn't widen to its own: {b}")
     if min(b[k]["h"] for k in b) < 44:
         bad(f"at {width} px a control is under 44 px tall")
     if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
@@ -485,6 +584,8 @@ def main():
             if not page.query_selector("#staging-commits .sb-sep + a[href^='/pr-999/live/']") or page.query_selector(".sb-live, .sb-foot"):
                 bad("Live isn't the last row of the Commit list, under a line, or there's still a Live button or a bottom line")
             desktop_rows(page)
+            bar_line(page, "on desktop")
+            edit_button(page, False)
             editing(page)
 
             # A commit with no app change: its own footer, greyed in the list, the blue note naming the app it shares.
@@ -511,6 +612,9 @@ def main():
                 bad(f"on Live the PR box reads {page.input_value('#staging-pr')!r}, not its placeholder")
             if not page.is_disabled("#se-toggle") or page.query_selector("#se-tools") or page.evaluate("typeof StagingEdit") != "undefined":
                 bad("on Live Edit isn't greyed out, or Edit mode is there")
+            if page.get_attribute("#se-toggle", "data-tip") != "Edit panel isn’t available on Live" \
+                    or page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).color") != "rgb(169, 182, 194)":
+                bad("on Live the Edit button's tooltip or greyed icon is wrong")
             footer(page, "Staging · Live · ccccccc", "Live")
             if page.get_attribute("html", "data-pr"):
                 bad("Live's copy carries a PR number")
@@ -551,6 +655,12 @@ def main():
                 pp.goto(base + "/pr-999/aaaaaaa/#/home")
                 pp.wait_for_function("State.loaded")
                 phone_rows(pp, width)
+                bar_line(pp, f"at {width} px")
+                edit_button(pp, False, phone=True)
+                pp.click("#se-toggle")
+                pp.mouse.move(0, 600)
+                edit_button(pp, True, phone=True)
+                pp.click("#se-toggle")
                 pp.click("#staging-commit")
                 box = pp.evaluate("(() => { const r = document.querySelector('#staging-commits').getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()")
                 if not (box[0] >= 0 and box[1] <= box[2]):
