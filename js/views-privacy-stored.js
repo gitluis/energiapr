@@ -12,7 +12,7 @@ registerView('privacy-stored', {
   needsData: false,
   detailLocked: true,
   render() { return PrivacyStored.render(); },
-  after(A, root) { PrivacyStored.wire(root); }
+  after(A, root) { PrivacyNav.settle(); PrivacyStored.wire(root); }
 });
 
 const PrivacyStored = {
@@ -84,9 +84,9 @@ const PrivacyStored = {
   draw(kind) {
     const out = [], hits = {};
     const L = k => escapeHtml(t('ps.d.' + k));
-    const C = { ink: 'var(--ink)', ink2: 'var(--ink-2)', muted: 'var(--muted)', acc: 'var(--accent)', ok: 'var(--ok-dot)', okbg: 'var(--ok-bg)', red: 'var(--bad-ink)', bg: 'var(--bg)' };
+    const C = { ink: 'var(--ink)', ink2: 'var(--ink-2)', muted: 'var(--muted)', acc: 'var(--accent)', ok: 'var(--ok-dot)', okbg: 'var(--ok-bg)', red: 'var(--bad-ink)', bg: 'var(--bg)', on: 'var(--on-dark)' };
     const text = (x, y, s, size, color, anchor, mono, weight) => out.push(`<text x="${x}" y="${y}" text-anchor="${anchor || 'start'}" class="${mono ? 'ps-mono' : 'ps-sans'}" style="font-size:${size}px;font-weight:${weight || 400};fill:${color}">${s}</text>`);
-    const num = (cx, cy, n) => { out.push(`<circle cx="${cx}" cy="${cy}" r="12" style="fill:${C.acc}"/>`); text(cx, cy + 4.5, n, 13, '#FFFFFF', 'middle', true, 700); };
+    const num = (cx, cy, n) => { out.push(`<circle cx="${cx}" cy="${cy}" r="12" style="fill:${C.acc}"/>`); text(cx, cy + 4.5, n, 13, C.on, 'middle', true, 700); };
     const label = (x, y, n, name) => { num(x + 12, y + 12, n); text(x + 34, y + 18, name, 16, C.ink, 'start', false, 800); };
     const box = (x, y, w, h, opts) => { const o = opts || {}; out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.rx || 10}" style="fill:${o.fill || C.bg};stroke:${o.stroke || C.ink};stroke-width:1.5"${o.dash ? ' stroke-dasharray="6 4"' : ''}/>`); };
     const pdf = (x, y, w, h) => { const c = 16; out.push(`<path d="M${x},${y} H${x + w - c} L${x + w},${y + c} V${y + h} H${x} Z" style="fill:${C.bg};stroke:${C.ink};stroke-width:1.5"/><path d="M${x + w - c},${y} V${y + c} H${x + w}" style="fill:none;stroke:${C.ink};stroke-width:1.5"/>`); };
@@ -197,7 +197,7 @@ const PrivacyStored = {
     P.hot = ''; P.sheetOpen = false;
     $$('.ps-hit', root).forEach(btn => {
       const n = btn.getAttribute('data-piece');
-      btn.addEventListener('mouseenter', () => P.point(n, root));
+      PrivacyNav.onHover(btn, () => P.point(n, root));
       btn.addEventListener('focus', () => P.point(n, root));
       btn.addEventListener('click', e => { e.stopPropagation(); P.point(n, root); P.openSheet(true, root); });
     });

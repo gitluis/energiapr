@@ -65,6 +65,8 @@ I18N.add({
     'ask.updated.one': 'Your {month} bill has changed since you added it. Replace it with the new one?',
     'ask.updated.other': '{n} bills have changed since you added them. Replace them with the new ones?',
     'ask.replace': 'Replace',
+    'ask.editsLost.one': 'Your changes to this bill will be lost.',
+    'ask.editsLost.other': 'Your changes to {n} of these bills will be lost.',
     'ask.keep': 'Keep what I have',
     'toast.notSaved': "This browser didn't let us save your bill data. It will be gone when you close the page.",
 
@@ -206,6 +208,8 @@ I18N.add({
     'ask.updated.one': 'Tu factura de {month} cambió desde que la añadiste. ¿La reemplazamos por la nueva?',
     'ask.updated.other': '{n} facturas cambiaron desde que las añadiste. ¿Las reemplazamos por las nuevas?',
     'ask.replace': 'Reemplazar',
+    'ask.editsLost.one': 'Los cambios que le hiciste a esta factura se perderán.',
+    'ask.editsLost.other': 'Los cambios que le hiciste a {n} de estas facturas se perderán.',
     'ask.keep': 'Dejar lo que tengo',
     'toast.notSaved': 'Este navegador no dejó guardar los datos de tus facturas. Se perderán al cerrar la página.',
 

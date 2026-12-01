@@ -14,7 +14,7 @@ registerView('privacy-use', {
   needsData: false,
   detailLocked: true,
   render() { return PrivacyUse.render(); },
-  after(A, root) { PrivacyUse.wire(root); }
+  after(A, root) { PrivacyNav.settle(); PrivacyUse.wire(root); }
 });
 
 const PrivacyUse = {
@@ -122,7 +122,7 @@ const PrivacyUse = {
     const P = PrivacyUse;
     $$('[data-use]', root).forEach(el => {
       const id = el.getAttribute('data-use');
-      el.addEventListener('mouseenter', () => P.select(id, root));
+      PrivacyNav.onHover(el, () => P.select(id, root));
       el.addEventListener('focus', () => P.select(id, root));
       el.addEventListener('click', () => P.select(id, root));
     });

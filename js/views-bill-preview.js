@@ -19,10 +19,44 @@ const PrivacyNav = {
     { n: 3, route: 'privacy-stored', key: 'pv.title.3' }
   ],
   href(n) { return '#/' + PrivacyNav.pages[n - 1].route; },
+  /** Where Back goes: the page the reader came from before entering the three pages (Settings when opened directly).
+   *  Moving between the pages (Next, the previous link, "How it works, on page 2") keeps it, so Back never just
+   *  swaps between two privacy pages. In memory only. */
+  entry: null,
+  back() {
+    const from = UI._from, id = from && from.split('?')[0];
+    if (!PrivacyNav.pages.some(pg => pg.route === id)) PrivacyNav.entry = from;
+    return UI.backHref('settings', PrivacyNav.entry);
+  },
+  /* Hover selects only once the pointer has really moved on the page. A pointer left resting where the link to the
+   * page was would otherwise land on whatever mark is drawn under it (Chrome hovers what a still pointer ends up over),
+   * and the page would open on that mark instead of its first one. Keyboard focus and taps are unaffected. */
+  still: false,
+  _at: null,
+  _last: null,
+  /** Called once per render of a privacy page: hover waits for the pointer to move from where it is now. */
+  settle() {
+    PrivacyNav.still = true;
+    PrivacyNav._at = PrivacyNav._last;
+    if (PrivacyNav._listening) return;
+    PrivacyNav._listening = true;
+    document.addEventListener('pointermove', e => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const at = PrivacyNav._at, x = e.clientX, y = e.clientY;
+      PrivacyNav._last = [x, y];
+      if (!PrivacyNav.still || (at && Math.abs(x - at[0]) + Math.abs(y - at[1]) < 3)) return;
+      PrivacyNav.still = false;
+      // the pointer is already over something hoverable: select it now, as if it had just entered
+      const el = e.target && e.target.closest && e.target.closest('[data-field], [data-use], [data-piece]');
+      if (el) el.dispatchEvent(new MouseEvent('mouseenter'));
+    }, { passive: true });
+  },
+  /** mouseenter that waits for settle()'s first real move. */
+  onHover(el, fn) { el.addEventListener('mouseenter', e => { if (!PrivacyNav.still) fn(e); }); },
   /** The page's top: Back, "Privacy · n of 3", its title and the intro (HTML from the caller). */
   top(n, intro) {
     return `<div class="bp-top">
-        <a class="bp-back" href="${escapeAttr(UI.backHref('settings'))}">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
+        <a class="bp-back" href="${escapeAttr(PrivacyNav.back())}">${UI.icon('arrow')}${escapeHtml(t('bp.back'))}</a>
         <div class="eyebrow">${escapeHtml(t('pv.eyebrow', { n }))}</div>
         <h2 class="settings-title">${escapeHtml(t(PrivacyNav.pages[n - 1].key))}</h2>
         ${intro}
@@ -47,7 +81,7 @@ registerView('bill-preview', {
   needsData: false,
   detailLocked: true,
   render() { return BillPreview.render(); },
-  after(A, root) { BillPreview.wire(root); }
+  after(A, root) { PrivacyNav.settle(); BillPreview.wire(root); }
 });
 
 const BillPreview = {
@@ -380,7 +414,7 @@ const BillPreview = {
     const P = BillPreview, root = $('#main');
     $$('[data-field]', scope).forEach(el => {
       const id = el.getAttribute('data-field');
-      el.addEventListener('mouseenter', () => P.select(id, root));
+      PrivacyNav.onHover(el, () => P.select(id, root));
       el.addEventListener('focus', () => P.select(id, root));
       el.addEventListener('click', e => {
         P.select(id, root);
