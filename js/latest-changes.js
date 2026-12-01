@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.18.0', date: '2026-12-01',
+      lines: [
+        { tag: 'improved', en: 'With nothing loaded, Home shows a close-up of an example bill under the welcome card. Point at **Never read**, **Turned into a code** or **Saved in this browser** (tap on a phone) to see which parts of the bill it means.', es: 'Sin facturas cargadas, Inicio muestra de cerca una factura de ejemplo debajo de la bienvenida. Pasa el cursor por **Nunca se lee**, **Se convierte en un código** o **Se guarda en este navegador** (o tócalas en el celular) para ver a qué partes de la factura se refiere.' }
+      ]
+    },
+    {
       version: '0.17.0', date: '2026-12-01',
       lines: [
         { tag: 'new', en: 'In **Settings**, under **Your data**, a box called **In this browser right now** lists what is saved here: how many bills, the account code, the random code and the settings you chose. It never shows a figure from your bills.', es: 'En **Configuración**, debajo de **Tus datos**, un recuadro llamado **En este navegador ahora mismo** dice lo que se guarda aquí: cuántas facturas, el código de cuenta, el código al azar y la configuración que escogiste. Nunca muestra una cifra de tus facturas.' },

@@ -118,6 +118,8 @@ const BillPreview = {
   /** A numbered badge: a button, so keyboard users can reach every mark. */
   badge(f, extraClass) {
     const n = BillMap.number(f.id);
+    // the welcome card's close-up draws no badges (its key names the marks); the numbers belong to the full page
+    if (BillPreview._static === 'bare') return '';
     return `<button type="button" class="bp-badge${extraClass ? ' ' + extraClass : ''}${f.id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(f.id)}"
       aria-label="${escapeAttr(t('bp.markLabel', { n, name: BillPreview.fieldName(f) }))}" aria-pressed="${f.id === BillPreview.sel}">${n}</button>`;
   },
@@ -203,6 +205,93 @@ const BillPreview = {
     return out.join('');
   },
 
+  /* Pieces of page 1 shared with the welcome card's close-up (peek), so the two can't drift apart. */
+  whoBlock() {
+    const P = BillPreview;
+    return `<div class="bp-stack">
+          <b class="bp-h1">Su factura de electricidad</b>
+          ${P.box('name', 150)}
+          <span class="bp-line">Su número de cuenta: ${P.lockBox('account')}</span>
+        </div>`;
+  },
+  periodBlock(b) {
+    const P = BillPreview;
+    return P.mark('period', `<span class="bp-text">Para el periodo del ${escapeHtml(P.esLong(b.period.start))} al ${escapeHtml(P.esLong(b.period.end))}&nbsp; Fecha de expedición de esta factura: ${escapeHtml(P.esLong(b.period.issued))}</span><span class="bp-text">Ciclo de facturación: ${escapeHtml(b.account.cycle)}</span>`, { block: true, cls: 'bp-stack' });
+  },
+  totalBox(b) { return BillPreview.mark('balance', `<span class="bp-boxlabel">CANTIDAD TOTAL ADEUDADA</span><b class="bp-big">${BillPreview.usd(b.balance.total)}</b>`, { block: true, cls: 'bp-boxed' }); },
+  usageBox(b) { return BillPreview.mark('reading', `<span class="bp-boxlabel">CONSUMO</span><b class="bp-big">${BillPreview.kwh(b.kwh)} kWh</b>`, { block: true, cls: 'bp-boxed' }); },
+
+  /** The welcome card's companion, under it: the top of page 1 with a key in the order the marks appear on it.
+   *  Pointing at a key row (focus or a tap on phones) keeps only those marks lit; a plain link opens page 1. */
+  peek() {
+    const P = BillPreview, b = P.bill(), sel = P.sel;
+    P.sel = null; P._static = 'bare';   // nothing highlighted, no badges
+    let paper;
+    try {
+      paper = `<div class="bp-peek-paper" lang="es">
+        ${P.whoBlock()}
+        ${P.periodBlock(b)}
+        <div class="bp-peek-boxes">${P.totalBox(b)}${P.usageBox(b)}</div>
+        <span class="bp-greyline" style="width:70%"></span><span class="bp-greyline" style="width:90%"></span>
+      </div>`;
+    } finally {
+      P.sel = sel; P._static = false;   // even if drawing threw: the full page keeps its badges and selection
+    }
+    // the order the marks appear on the bill: name, account number, then the period, total and usage
+    const rows = ['never', 'code', 'saved'].map(s => `<button type="button" class="bp-peek-row" data-peek="${s}" aria-pressed="false">
+          <span class="bp-sw is-${s}" aria-hidden="true"></span>
+          <span><b>${escapeHtml(t('bp.status.' + s))}</b><span class="bp-peek-sub">${escapeHtml(t('bp.peek.' + s))}</span></span>
+        </button>`).join('');
+    return `<section class="card bp-peek" aria-labelledby="bp-peek-title">
+        <div>
+          <div class="eyebrow">${escapeHtml(t('bp.peek.eyebrow'))}</div>
+          <h2 class="bp-peek-title" id="bp-peek-title">${escapeHtml(t('shell.whatWeUse'))}</h2>
+          <p class="bp-peek-text">${escapeHtml(t('bp.peek.text'))}</p>
+        </div>
+        <div class="bp-peek-body">
+          <div class="bp-peek-frame" aria-hidden="true">${paper}<span class="bp-peek-fade"></span></div>
+          <div class="bp-peek-side">
+            <div class="bp-peek-key" role="group" aria-label="${escapeAttr(t('bp.peek.keyLabel'))}">${rows}</div>
+            <p class="bp-peek-hint is-point">${escapeHtml(t('bp.peek.hintPoint'))}</p>
+            <p class="bp-peek-hint is-tap">${escapeHtml(t('bp.peek.hintTap'))}</p>
+            <a class="bp-peek-more" href="#/bill-preview" data-bp-page="1">${escapeHtml(t('bp.peek.cta'))} <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </section>`;
+  },
+  /** The close-up's key: a mouse lights a row's marks while it points at it, the keyboard while the row has focus,
+   *  a tap (phones) turns them on and a second tap off. */
+  wirePeek(root) {
+    const paper = $('.bp-peek-paper', root), rows = $$('[data-peek]', root);
+    if (!paper || !rows.length) return;
+    const cur = () => paper.dataset.hl || null;
+    const set = s => {
+      if (s) paper.dataset.hl = s; else delete paper.dataset.hl;
+      rows.forEach(r => r.setAttribute('aria-pressed', String(r.dataset.peek === s)));
+    };
+    // keyboard focus; :focus-visible is unknown to older Safari, where matches() throws: any focus counts there
+    const kb = r => { if (document.activeElement !== r) return false; try { return r.matches(':focus-visible'); } catch (e) { return true; } };
+    let mouse = false, before = null;
+    rows.forEach(r => {
+      const s = r.dataset.peek;
+      r.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') set(s); });
+      // moving off goes back to the row the keyboard lit, if one still has the focus
+      r.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { const f = rows.find(kb); set(f ? f.dataset.peek : null); } });
+      r.addEventListener('pointerdown', e => { mouse = e.pointerType === 'mouse'; before = cur(); });
+      r.addEventListener('focus', () => { if (kb(r)) set(s); });
+      r.addEventListener('blur', () => { if (cur() === s) set(null); });
+      r.addEventListener('click', e => {
+        if (e.detail === 0) { set(cur() === s ? null : s); return; }   // Enter or Space
+        if (!mouse) set(before === s ? null : s);                     // a tap
+      });
+    });
+  },
+  /** Opens the page on page n, with its first mark in the panel (the close-up's link). */
+  openOn(n) {
+    const P = BillPreview;
+    P.page = n; P.sel = P.FIRST[n]; P.zoom = null;
+  },
+
   page1() {
     const P = BillPreview, b = P.bill(), c = b.comparison, days = BillMap.example.comparisonDays;
     const bars = [
@@ -219,18 +308,14 @@ const BillPreview = {
     const avg = { day: b.charges.current / b.period.days, kwhDay: b.kwh / b.period.days, rate12: b.history13.slice(1).reduce((s, h) => s + h.costPerKwh, 0) / 12 };
     return `${P.watermark()}
       <div class="bp-head">
-        <div class="bp-stack">
-          <b class="bp-h1">Su factura de electricidad</b>
-          ${P.box('name', 150)}
-          <span class="bp-line">Su número de cuenta: ${P.lockBox('account')}</span>
-        </div>
+        ${P.whoBlock()}
         <span class="bp-muted">${P.pageOf(1)}</span>
       </div>
-      ${P.mark('period', `<span class="bp-text">Para el periodo del ${escapeHtml(P.esLong(b.period.start))} al ${escapeHtml(P.esLong(b.period.end))}&nbsp; Fecha de expedición de esta factura: ${escapeHtml(P.esLong(b.period.issued))}</span><span class="bp-text">Ciclo de facturación: ${escapeHtml(b.account.cycle)}</span>`, { block: true, cls: 'bp-stack' })}
+      ${P.periodBlock(b)}
       <div class="bp-boxes">
-        ${P.mark('balance', `<span class="bp-boxlabel">CANTIDAD TOTAL ADEUDADA</span><b class="bp-big">${P.usd(b.balance.total)}</b>`, { block: true, cls: 'bp-boxed' })}
+        ${P.totalBox(b)}
         ${P.mark('period', `<span class="bp-boxlabel">FECHA DE VENCIMIENTO</span><b class="bp-mid">${escapeHtml(P.esLong(b.period.due))}</b>`, { block: true, cls: 'bp-boxed' })}
-        ${P.mark('reading', `<span class="bp-boxlabel">CONSUMO</span><b class="bp-big">${P.kwh(b.kwh)} kWh</b>`, { block: true, cls: 'bp-boxed' })}
+        ${P.usageBox(b)}
       </div>
       ${P.mark('comparison', `<b class="bp-h2">Comparación de consumo</b><div class="bp-cbars">${barHtml}</div><span class="bp-small">▨ Lectura estimada &nbsp; ■ Lectura actual</span>`, { block: true, cls: 'bp-stack bp-pad' })}
       ${P.mark('averages', `<div class="bp-avg"><span>Costo promedio por día</span><b>${P.usd(avg.day)}</b></div>

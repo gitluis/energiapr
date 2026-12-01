@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-version="0.17.0" data-pr="">
+<html lang="en" data-version="0.18.0" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -399,6 +399,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* Empty state */
 .empty { display: flex; flex-direction: column; gap: 14px; padding: 28px; }
 .empty-title { font-size: 30px; font-weight: 800; }
+/* welcome card, then the Bill Preview close-up under it */
+.welcome { display: flex; flex-direction: column; gap: var(--gap); }
+.welcome .empty { justify-content: center; }
 
 /* Word guide (the definitions panel) */
 .defs-panel {
@@ -936,6 +939,54 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   }
   .bp-panel.is-open { transform: none; }
   .bp-sheet-close { display: inline-flex; }
+}
+/* the welcome card's close-up of page 1 (BillPreview.peek): the bill on the left, its key on the right (stacked on phones) */
+.bp-peek { display: flex; flex-direction: column; gap: 20px; padding: 28px; }
+.bp-peek-title { margin-top: 6px; font-size: 24px; font-weight: 800; }
+.bp-peek-text { margin-top: 6px; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+.bp-peek-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.bp-peek-frame { position: relative; overflow: hidden; border-radius: var(--r-tile); background: var(--surface-2); color: var(--ink); }
+.bp-peek-paper {
+  margin: 22px 22px 0; background: var(--bg); border: 1px solid var(--line); border-bottom: 0; padding: 22px 24px 40px;
+  font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.35; display: flex; flex-direction: column; gap: 16px;
+}
+.bp-peek-paper .bp-boxlabel { font-size: 10px; }
+.bp-peek-paper .bp-stack > .bp-mark.bp-inline { align-self: flex-start; }
+.bp-peek-paper .bp-stack { gap: 14px; }
+.bp-peek-paper .bp-locked { height: 18px; }
+.bp-peek-paper .bp-black { height: 15px; }
+.bp-peek-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.bp-peek-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(to bottom, transparent, var(--surface-2)); pointer-events: none; }
+/* a key row lit: only its marks stay at full strength */
+.bp-peek-paper .bp-mark { transition: opacity .15s; }
+.bp-peek-paper[data-hl] .bp-mark { opacity: .22; }
+.bp-peek-paper[data-hl="saved"] .bp-mark.is-saved, .bp-peek-paper[data-hl="code"] .bp-mark.is-code, .bp-peek-paper[data-hl="never"] .bp-mark.is-never { opacity: 1; }
+.bp-peek-paper[data-hl="saved"] .bp-mark.is-saved { outline-width: 3px; }
+.bp-peek-paper[data-hl="code"] .bp-locked, .bp-peek-paper[data-hl="never"] .bp-black { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bp-peek-side { display: flex; flex-direction: column; gap: 10px; }
+.bp-peek-key { display: flex; flex-direction: column; gap: 10px; }
+.bp-peek-row {
+  display: flex; align-items: flex-start; gap: 14px; width: 100%; min-height: 44px; padding: 14px 16px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer;
+}
+.bp-peek-row[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.bp-peek-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bp-peek-row .bp-sw { width: 22px; height: 16px; margin-top: 3px; }
+.bp-peek-row b { display: block; font-size: 17px; }
+.bp-peek-sub { display: block; margin-top: 3px; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.bp-peek-hint { font-size: 14px; color: var(--muted); }
+.bp-peek-hint.is-tap { display: none; }
+@media (hover: none), (pointer: coarse) { .bp-peek-hint.is-point { display: none; } .bp-peek-hint.is-tap { display: block; } }
+.bp-peek-more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; align-self: flex-start; font-weight: 700; text-decoration: none; }
+.bp-peek-more:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .bp-peek-paper .bp-mark { transition: none; } }
+@media (max-width: 760px) {
+  .bp-peek { padding: 20px; gap: 16px; }
+  .bp-peek-title { font-size: 22px; }
+  .bp-peek-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .bp-peek-paper { margin: 16px 12px 0; padding: 18px 16px 36px; font-size: 12px; }
+  .bp-peek-paper .bp-boxlabel { letter-spacing: .06em; }
+  .bp-peek-paper .bp-locked { width: 90px; }
 }
 /* [/view-css:bill-preview] */
 /* [view-css:privacy-use] */
