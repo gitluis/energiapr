@@ -120,7 +120,6 @@ const BillPreview = {
     const n = BillMap.number(f.id);
     // the welcome card's close-up draws no badges (its key names the marks); the numbers belong to the full page
     if (BillPreview._static === 'bare') return '';
-    if (BillPreview._static) return `<span class="bp-badge${extraClass ? ' ' + extraClass : ''}" aria-hidden="true">${n}</span>`;
     return `<button type="button" class="bp-badge${extraClass ? ' ' + extraClass : ''}${f.id === BillPreview.sel ? ' is-current' : ''}" data-field="${escapeAttr(f.id)}"
       aria-label="${escapeAttr(t('bp.markLabel', { n, name: BillPreview.fieldName(f) }))}" aria-pressed="${f.id === BillPreview.sel}">${n}</button>`;
   },
@@ -227,13 +226,17 @@ const BillPreview = {
   peek() {
     const P = BillPreview, b = P.bill(), sel = P.sel;
     P.sel = null; P._static = 'bare';   // nothing highlighted, no badges
-    const paper = `<div class="bp-peek-paper" lang="es">
+    let paper;
+    try {
+      paper = `<div class="bp-peek-paper" lang="es">
         ${P.whoBlock()}
         ${P.periodBlock(b)}
         <div class="bp-peek-boxes">${P.totalBox(b)}${P.usageBox(b)}</div>
         <span class="bp-greyline" style="width:70%"></span><span class="bp-greyline" style="width:90%"></span>
       </div>`;
-    P.sel = sel; P._static = false;
+    } finally {
+      P.sel = sel; P._static = false;   // even if drawing threw: the full page keeps its badges and selection
+    }
     // the order the marks appear on the bill: name, account number, then the period, total and usage
     const rows = ['never', 'code', 'saved'].map(s => `<button type="button" class="bp-peek-row" data-peek="${s}" aria-pressed="false">
           <span class="bp-sw is-${s}" aria-hidden="true"></span>
@@ -266,13 +269,16 @@ const BillPreview = {
       if (s) paper.dataset.hl = s; else delete paper.dataset.hl;
       rows.forEach(r => r.setAttribute('aria-pressed', String(r.dataset.peek === s)));
     };
+    // keyboard focus; :focus-visible is unknown to older Safari, where matches() throws: any focus counts there
+    const kb = r => { if (document.activeElement !== r) return false; try { return r.matches(':focus-visible'); } catch (e) { return true; } };
     let mouse = false, before = null;
     rows.forEach(r => {
       const s = r.dataset.peek;
       r.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') set(s); });
-      r.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(null); });
+      // moving off goes back to the row the keyboard lit, if one still has the focus
+      r.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { const f = rows.find(kb); set(f ? f.dataset.peek : null); } });
       r.addEventListener('pointerdown', e => { mouse = e.pointerType === 'mouse'; before = cur(); });
-      r.addEventListener('focus', () => { if (r.matches(':focus-visible')) set(s); });
+      r.addEventListener('focus', () => { if (kb(r)) set(s); });
       r.addEventListener('blur', () => { if (cur() === s) set(null); });
       r.addEventListener('click', e => {
         if (e.detail === 0) { set(cur() === s ? null : s); return; }   // Enter or Space

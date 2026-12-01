@@ -1813,12 +1813,13 @@ def check_welcome_peek(page, base, bad, size):
     """The welcome card's close-up of page 1 (#106, reworked in #107): under the card, marked like page 1 without badges,
     a key in the order the marks appear that lights its marks, and a link to page 1."""
     # the welcome card shows only with nothing loaded: set the bills aside and put them back at the end
-    page.evaluate("window._qaKeep = [State.bills, State.source]; UI.setBills([], null)")
+    # (setBills drops the edits of bills it doesn't get, so they are kept and put back too, with the language)
+    page.evaluate("window._qaKeep = [State.bills, State.source, State.billOverrides, State.lang]; UI.setBills([], null)")
     page.wait_for_timeout(200)
     try:
         _check_welcome_peek(page, base, bad, size)
     finally:
-        page.evaluate("UI.setBills(window._qaKeep[0], window._qaKeep[1])")
+        page.evaluate("const k = window._qaKeep; if (State.lang !== k[3]) setLang(k[3]); State.billOverrides = k[2]; UI.setBills(k[0], k[1])")
         page.wait_for_timeout(200)
 
 
@@ -1912,7 +1913,6 @@ def _check_welcome_peek(page, base, bad, size):
     for want in ("Ver la factura de ejemplo completa", "Nunca se lee", "Tu número de cuenta, para no añadir la misma factura dos veces"):
         if want not in es:
             bad(f"welcome close-up: Spanish text missing: {want!r}")
-    page.evaluate("setLang('en')")
 
 
 def check_saved_now(page, base, size, fails):
