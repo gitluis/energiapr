@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_app.py`): `check_saved_now`: nothing saved, example bills and three of your own bills (in Spanish, with both settings chosen), no figure, date or code value in the card, no sideways scroll, page 1's link opening Settings at Your data, None again after the erase, and the Word guide entry; desktop and phone.
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (the card, page 1's link and the Word guide entry).
 
 ---
 

@@ -363,7 +363,10 @@ const BillPreview = {
   /* ---------- Behaviour ---------- */
   wire(root) {
     const saved = $('[data-saved-link]', root);   // "See what's saved": Settings opens at Your data (#99)
-    if (saved) saved.addEventListener('click', () => { UI._savedFrom = true; });
+    if (saved) saved.addEventListener('click', e => {
+      // only a plain click opens Settings in this tab; one opened elsewhere must not leave the flag behind
+      if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) UI._savedFrom = true;
+    });
     const P = BillPreview;
     P.wireViewer(root);
     P.wireNav(root);
