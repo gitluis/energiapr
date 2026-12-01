@@ -16,6 +16,72 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - **Latest changes** (`js/latest-changes.js`): this release's entry (the close-up and its key).
 
+---
+
+## [0.17.0] — 2026-12-01
+
+### Settings
+- **In this browser right now** (#99; `SettingsView.savedNow` in `js/views-settings.js`, `set.saved.*` in `js/i18n/settings.js`, `index.html`): a card in **Your data**, above the buttons, lists what is saved for this visitor as counts and names, never a figure, date or code value. **Bill data**: "From 24 bills" with "Numbers only, PDF files discarded." (ES "De 24 facturas", "Solo los números, los archivos PDF se descartan."), or "From 24 example bills", "Invented, not yours". **Account code**: how many account keys are stored (1 with your own bills, 0 with example bills). **A random code** (the salt; ES "Un código al azar"): 1 once your own bills were added, else 0. **Settings**: Language and/or Explain when you chose them. Each reads **None** (ES "Ninguno") when nothing is saved. It is read from what is stored, so it changes right after adding bills or erasing. It ends with **See where it's kept →** (privacy page 3), which replaces the "See where they're kept →" link that sat in the status line. Design agreed by @gitluis on 2026-11-19 ("Bill Preview side column ideas" canvas, page "3 v2").
+- **Privacy page 1** (`js/views-bill-preview.js`, `bp.seeSaved`): the blue note ends with **See what's saved →** (ES **Mira qué se guarda →**), which opens Settings at Your data.
+- **Word guide** (`UI.DEF_IDS`, `def.randomCode.*` in `js/i18n/core.js`): a new entry, **Random code** / **Código al azar**, says what the random code is for and that it never leaves the browser.
+
+### Docs
+- `docs/DESIGN.md` §5.4 (Settings → Your data).
+
+### Technical
+- **Checks** (`tools/check_app.py`): `check_saved_now`: nothing saved, example bills and three of your own bills (in Spanish, with both settings chosen), no figure, date or code value in the card, no sideways scroll, page 1's link opening Settings at Your data, None again after the erase, and the Word guide entry; desktop and phone.
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (the card, page 1's link and the Word guide entry).
+
+---
+
+## 2026-12-01 · #245
+
+### Technical
+- **Staging bar: a blue line instead of the work-zone stripe** (`tools/make_staging_site.py`; #243): the bar ends in a plain 4 px blue line, so it stays apart from the app without drawing the eye (bar O on the staging design canvas).
+- **Staging Edit button: icon only, opens and closes the edit panel** (`tools/make_staging_site.py`, `tools/staging_edit.js`; #244): the pencil and the word Edit become one square icon, a panel's edge with an arrow, white with a grey border in both states. The arrow is blue in both states: off, it points out of the edge (open); on, back toward it (close). The tooltip and the label follow the state (**Open edit panel** / **Close edit panel**; on Live, greyed out with **Edit panel isn’t available on Live**). On a phone it has a row of its own under Commit, full width, with the words beside the icon instead of a tooltip (on Live, **Open edit panel** greyed out), the edge at the bottom and the arrow pointing up, then down. It turns light grey on hover, and Esc turns Edit off once no text is being edited and nothing else is open (a note, the copy box, or the app's own Word guide, menu or tooltip, which Esc closes first). It still switches today's Edit mode until the edit panel is built.
+- **Checks** (`tools/check_staging_site.py`): the bar's 4 px blue line, desktop and phone; the Edit button is one square blue icon with no words on desktop, white with a grey border, its arrow, label and tooltip following the state; on a phone, its own full-width row under Commit with the phone icon and its words, the tooltip inside the window, the hover, Live's greyed icon and tooltip, and Esc (undoes a text edit, closes a note being typed or the Word guide, or hides a header button's name, first, then turns Edit off).
+- **Docs**: `README.md` (Staging).
+
+---
+
+## 2026-11-27 · #255
+
+### Docs
+- **`/review-qa`'s chat report in a new order** (`.claude/skills/review-qa/SKILL.md`, step 7; #254): Fixed in this PR, Proposed new issues, Knock-on, QA, Checklist, then Outcome last. Its **Lines to delete by hand** item is gone.
+- **Leftover attribution lines aren't reported** (`CLAUDE.md` §0, the skill's rule above step 0; #254): Claude still reads each comment or description back and tries once to remove a line the GitHub connection added after the session link; if it stays, Claude leaves it without listing it.
+
+---
+
+## [0.16.1] — 2026-11-27
+
+### Home, Consumption
+- **Phone charts open at the newest bill** (#101): on narrow screens, Home's **Last 24 bills** now opens scrolled to the newest bill, as Consumption's chart already did; scrolling left reaches the older ones. Before, it opened at the oldest bill with the newest off-screen to the right.
+- **A redraw keeps the scroll** (`js/ui.js`): when a page redraws itself (the Explain button, the language), each sideways chart stays where it was scrolled, even when two redraws come one right after the other. The position is kept as how far across the chart was scrolled, so it still points at the same bills when the chart's width changes. Opening the page again starts at the newest bill.
+
+### Technical
+- **One place for it** (`js/ui.js`): `UI.chart` scrolls any chart inside a `.chart-scroll` box to the newest bill, and `UI.renderView` remembers each chart's position while the same page redraws. Consumption's own copy of the scroll (from #60) is removed (`js/views-consumption.js`). Any page added later that draws its chart this way, such as Costs, gets it too.
+- **Browser checks** (`tools/check_app.py`): a new phone-width pass for Home and Consumption, in both languages and both levels: each chart opens at the newest bill; Explain and language redraws, and two redraws in a row, keep a chart scrolled to the oldest bill; leaving and coming back starts at the newest again. Costs is checked the same way, plus a tap on its oldest bar, once that page exists.
+- **Latest changes** (`js/latest-changes.js`): this release's entry: Home's chart opens at the newest bill, and charts keep their scroll when Explain or the language changes.
+
+### Docs
+- **`docs/VISUAL-DESIGN.md` §7**: charts of bills open at the newest bill on narrow screens and keep their scroll while the page redraws.
+
+---
+
+## 2026-11-27 · #251
+
+### Changed
+- **Staging shows a pull request with its own staging tools** (`tools/staging_prs.py`, `tools/staging_own_tools.sh`, new; `.github/workflows/deploy-staging.yml`, `tools/make_staging_site.py`; #250): a pull request that changes `tools/make_staging_site.py` or `tools/staging_edit.js` now has its folders on dev.mienergiapr.com built with its own copy, so a change to the bar or the Edit panel can be tried there before it merges. The whole site is still built with master's tools first; then each such pull request's `pr-<N>` folder is built again with its own `make_staging_site.py` (run without the GitHub token) and put in its place. Every other folder, the start page and Live keep master's.
+  - **Only while it's current:** if master has changed the staging tools since the branch last took master in, its copy is out of date and master's is used, and the deploy log says so.
+  - **Never stops a deploy:** if its own tools fail to build, its folder keeps master's and the log shows why.
+  - **Edit with no app change:** such a pull request gets the Edit button even when it changes no app files (it's what it changes), tried on the app it shows.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): a pull request with no app change that changes the staging tools has Edit; `staging_own_tools.sh` puts its own build in its folder and leaves the others alone; tools that fail leave master's folder as it was and don't stop the deploy.
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
 ## [0.16.0] — 2026-11-27
 
 ### Privacy pages (new, Settings → Privacy)

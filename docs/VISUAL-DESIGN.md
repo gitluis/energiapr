@@ -201,7 +201,7 @@ Shared rules:
 - **Room**: the two Chart.js charts are 380 px tall; legends are 14 px with 18 px between entries.
 - **Estimated** marks use a 45° hatch (`--est-fill` / `--est-line`). **Corrected** marks get a dashed `--corr` outline.
 - **A hovered bar** gets a thin (1 px) `--ink` outline on every bar chart, and its fill turns a shade darker. A hatch's background turns `--est-fill-hover`, clearly darker so the whole bar changes tone like a plain bar, and its stripes take Chart.js's hover shade of `--est-line` so they keep their contrast. The outline is set once for all charts and is drawn inside the bar, so nothing shifts.
-- Below about 760 px, charts **scroll sideways inside their card** instead of shrinking their labels.
+- Below about 760 px, charts **scroll sideways inside their card** instead of shrinking their labels. A chart of bills opens scrolled to the **newest bill** (bills run oldest to newest), and scrolling left reaches the older ones. When the page redraws itself (the Explain button, the language, a tap on a bar), each chart stays where it was scrolled; opening the page again starts at the newest bill.
 
 | Chart | Tab | Spec |
 |---|---|---|

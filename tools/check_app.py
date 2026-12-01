@@ -1915,6 +1915,88 @@ def _check_welcome_peek(page, base, bad, size):
     page.evaluate("setLang('en')")
 
 
+def check_saved_now(page, base, size, fails):
+    """Settings → Your data → In this browser right now (#99): counts and names only, read from what is stored,
+    for nothing saved, example bills and the user's own bills, in both languages, and back to None after the
+    erase; privacy page 1's note links to it."""
+    tag = f"[{size} saved-now]"
+
+    def rows():
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("[data-saved-now]")
+        return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('[data-saved]')].map(r =>
+            [r.dataset.saved, [r.querySelector('dt').textContent.trim(), r.querySelector('dd b').textContent.trim(),
+             (r.querySelector('dd span') || {textContent: ''}).textContent.trim()]]))""")
+
+    def expect(got, want, state):
+        for k, v in want.items():
+            if got.get(k) != v:
+                fails.append(f"{tag} {state}: {k} reads {got.get(k)}, not {v}")
+
+    def no_figures(state):
+        text = page.inner_text("[data-saved-now]")
+        stored = page.evaluate("[State.salt, ...State.bills.map(b => b.account && b.account.key), ...State.bills.map(b => b.fingerprint && b.fingerprint.id)].filter(Boolean)")
+        if any(v and v in text for v in stored) or re.search(r"\b20\d\d\b|\$|kWh", text):
+            fails.append(f"{tag} {state}: the card shows a figure, date or code value: {text!r}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            fails.append(f"{tag} {state}: Settings scrolls sideways")
+
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en'); localStorage.removeItem('utility-bills.lang')")
+    none = ["None", ""]
+    expect(rows(), {"bills": ["Bill data"] + none, "account": ["Account code"] + none, "random": ["A random code"] + none,
+                    "settings": ["Settings"] + none}, "nothing saved")
+    if page.get_attribute("[data-saved-now] .saved-where a", "href") != "#/privacy-stored":
+        fails.append(f"{tag} the card does not link to page 3")
+    no_figures("nothing saved")
+
+    load_samples(page, base)
+    n = len(BILLS)
+    expect(rows(), {"bills": ["Bill data", f"From {n} example bills", "Invented, not yours"], "account": ["Account code", "0", ""],
+                    "random": ["A random code", "0", ""]}, "example bills")
+    no_figures("example bills")
+
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [own(b) for b in BILLS[:3]])
+    page.evaluate("window.__imp")
+    page.wait_for_function("State.bills.length === 3")
+    page.evaluate("setLang('es'); setDetailLevel('detailed')")
+    expect(rows(), {"bills": ["Datos de facturas", "De 3 facturas", "Solo los números, los archivos PDF se descartan."],
+                    "account": ["Código de cuenta", "1", "Un código de una sola vía, no tu número"],
+                    "random": ["Un código al azar", "1", "Se usa para hacer el código de cuenta"],
+                    "settings": ["Configuración", "Idioma, Explicar", ""]}, "own bills, Spanish")
+    no_figures("own bills")
+    if page.inner_text("[data-saved-now] .saved-where") != "Mira dónde se guarda →":
+        fails.append(f"{tag} the Spanish link reads {page.inner_text('[data-saved-now] .saved-where')!r}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    # Privacy page 1's note: "See what's saved →" opens Settings at Your data.
+    page.goto(f"{base}#/bill-preview")
+    page.wait_for_selector("[data-saved-link]")
+    if page.inner_text("[data-saved-link]").strip() != "See what\u2019s saved →":
+        fails.append(f"{tag} page 1's note link reads {page.inner_text('[data-saved-link]')!r}")
+    page.click("[data-saved-link]")
+    page.wait_for_selector("[data-saved-now]")
+    top = page.evaluate("document.querySelector('#set-data').getBoundingClientRect().top")
+    if "#/settings" not in page.url or not (-2 <= top < 120):
+        fails.append(f"{tag} the note's link does not open Settings at Your data (url {page.url}, top {top})")
+
+    # Erase data: the card goes back to None at once.
+    clear_everything(page, base)
+    page.wait_for_function("State.bills.length === 0")
+    expect(rows(), {"bills": ["Bill data"] + none, "account": ["Account code"] + none, "random": ["A random code"] + none}, "after the erase")
+
+    # Word guide: the random code is defined.
+    terms = page.evaluate("UI.DEF_IDS.map(id => t('def.' + id + '.term'))")
+    if "Random code" not in terms:
+        fails.append(f"{tag} the Word guide has no 'Random code' entry")
+
+
 def check_bill_preview(page, base, fails, tag, size):
     """Bill Preview: pages, marks, panel, legend, codes, the locked switch and the Settings link (docstring above)."""
     def bad(msg):
@@ -2472,6 +2554,96 @@ def check_consumption_timeline(page, base, fails):
     page.evaluate("UI.render()")  # same route, so goto wouldn't redraw: drops the 6-character format
     page.wait_for_timeout(450)
     check_bar_labels(page.evaluate(SEASON_JS), f"{tag} desktop", fails)
+
+
+SCROLL_JS = """id => { const cv = document.getElementById(id); const s = cv && cv.closest('.chart-scroll');
+  return s ? [Math.round(s.scrollLeft), s.scrollWidth - s.clientWidth] : null; }"""
+SCROLLERS = {"home": "home-chart", "consumption": "cons-season", "costs": "costs-chart"}
+SCROLLERS_LATER = {"costs"}   # checked once the page exists (#32 picks this up when master is synced into it)
+
+
+def check_phone_scroll(browser, args, base, fails):
+    """Phone width (#101): every sideways-scrolling bill chart opens at the newest bill; a page that redraws
+    itself (Explain, language, a tap on a Costs bar once Costs exists) keeps the chart where it was scrolled;
+    a page opened again starts at the newest bill."""
+    errors = []
+    ctx, page = open_page(browser, args, errors, viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    try:
+        page.goto(base)
+        load_samples(page, base)
+        registered = page.evaluate("Object.keys(Views)")
+        views = [v for v in SCROLLERS if v in registered]
+        missing = [v for v in SCROLLERS if v not in registered and v not in SCROLLERS_LATER]
+        if missing:
+            fails.append(f"[phone scroll] pages missing: {missing}")
+
+        def pos(view):
+            return page.evaluate(SCROLL_JS, SCROLLERS[view])
+
+        def at_end(p):
+            return p and p[1] > 0 and abs(p[0] - p[1]) <= 1
+
+        for lang in ["en", "es"]:
+            for level in ["simple", "detailed"]:
+                page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+                for view in views:
+                    page.goto(f"{base}#/{view}")
+                    page.wait_for_timeout(250)
+                    p = pos(view)
+                    if not at_end(p):
+                        fails.append(f"[phone scroll {lang} {level} {view}] chart opens at {p}, not at the newest bill")
+        page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+        for view in views:
+            tag = f"[phone scroll {view}]"
+            page.goto(f"{base}#/{view}")
+            page.wait_for_timeout(250)
+            page.evaluate("id => { document.getElementById(id).closest('.chart-scroll').scrollLeft = 0; }", SCROLLERS[view])
+            page.evaluate("setDetailLevel('detailed')")
+            page.wait_for_timeout(250)
+            p = pos(view)
+            if not p or p[0] != 0:
+                fails.append(f"{tag} Explain redraw moved the chart to {p}, not kept at the oldest bill")
+            page.evaluate("setLang('es')")
+            page.wait_for_timeout(250)
+            p = pos(view)
+            if not p or p[0] != 0:
+                fails.append(f"{tag} language redraw moved the chart to {p}, not kept at the oldest bill")
+            page.evaluate("setDetailLevel('simple'); setDetailLevel('detailed')")   # two redraws before the chart is drawn
+            page.wait_for_timeout(250)
+            p = pos(view)
+            if not p or p[0] != 0:
+                fails.append(f"{tag} two redraws in a row moved the chart to {p}, not kept at the oldest bill")
+            page.evaluate("setLang('en'); setDetailLevel('simple')")
+            page.wait_for_timeout(250)
+            page.goto(f"{base}#/settings")
+            page.wait_for_selector("#set-level-btn")   # Settings drawn, so the next page counts as opened afresh
+            page.goto(f"{base}#/{view}")
+            page.wait_for_timeout(250)
+            if not at_end(pos(view)):
+                fails.append(f"{tag} opened again at {pos(view)}, not at the newest bill")
+
+        if "costs" in views:
+            tag = "[phone scroll costs tap]"
+            page.goto(f"{base}#/costs")
+            page.wait_for_timeout(250)
+            page.evaluate("""() => { const s = document.getElementById('costs-chart').closest('.chart-scroll');
+              s.scrollIntoView({ block: 'center' }); s.scrollLeft = 0; }""")
+            pt = page.evaluate("""() => { const cv = document.getElementById('costs-chart'); const c = Chart.getChart(cv);
+              const bar = c.getDatasetMeta(0).data[0]; const r = cv.getBoundingClientRect();
+              return [r.left + bar.x, r.top + (bar.y + bar.base) / 2 - 4]; }""")
+            page.mouse.click(pt[0], pt[1])
+            page.wait_for_timeout(300)
+            first = page.evaluate("CostsView.chartRows(UI.analysis())[0].id")
+            if page.evaluate("CostsView._sel") != first:
+                fails.append(f"{tag} tapping the oldest bar did not select its bill")
+            p = pos("costs")
+            if not p or p[0] != 0:
+                fails.append(f"{tag} tapping a bar moved the chart to {p}, away from the tapped bill")
+    except PlaywrightError as e:
+        fails.append(f"[phone scroll] could not be checked ({first_line(e)})")
+    fails += [f"[phone scroll] {e}" for e in errors]
+    ctx.close()
 
 
 # Words ad-block lists match in a file's URL (#146): an app file named like this is blocked, and the app can't open.
@@ -3986,6 +4158,8 @@ def main():
                 check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
             if size == "desktop" and "privacy-stored" in registered:
                 check_privacy_nav(page, base, fails, "[desktop privacy-nav]")
+            if "bill-preview" in registered:
+                check_saved_now(page, base, size, fails)
             if size == "desktop":
                 if "import" in registered:
                     check_pdf_no_history(page, base, fails, no_page4_path)
@@ -4093,6 +4267,7 @@ def main():
         fails += [f"[desktop reduced-motion] {e}" for e in errors]
         ctx.close()
 
+        check_phone_scroll(browser, args, base, fails)
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
         check_plus_zoom(browser, args, base, fails)
