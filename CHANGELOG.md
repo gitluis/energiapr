@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-02 · #249
+
+### Changed
+- **Staging Edit panel: text, notes and styles** (`tools/staging_edit.js`, `tools/make_staging_site.py`; #246), as designed on the staging design canvas (Edit side panel): the Edit panel button opens a 380 px panel on the right that pushes the page aside (on a phone, a bottom sheet with **Text | Style | Note** tabs). While it's open, a click (tap) picks any element and the app's links and buttons don't act; Esc or the button closes it.
+  - **Applies to:** **All like this** (default: every element with the same classes, with how many are on the page, the others outlined) or **This one only** (an exception, marked so). A change to all is one style rule, so it follows the page as it renders; an exception follows its element too.
+  - **Text:** the wording, matched to its English or Spanish entry, with **Put back**; numbers from the bills can't be changed, and a block that holds other things says to pick its text.
+  - **Style:** text colour, background and border colour from the app's own colours (point at one for its # code), then any colour from a picker or a # code, marked **New colour**; the app's two fonts, size, weight, border width and corners; a warning when text gets hard to read; a note when the elements of a kind don't all look alike for a property ("These 3 don't all use the same text colour now (2 different)."), kept after the change and in the copy; a dot on each changed property; **Reset this element**.
+  - **Note** on anything; a chart shows a placeholder for its settings (#210).
+  - **Footer:** the number of changes, **Undo**, **Reset** (everything) and **Copy**, which shows the comment and copies it: Text, Text with no entry, Style (element, property, before, after, applies to) and Notes.
+  - Replaces editing text in place, Alt-click notes and the bar's second row (**Copy changes**, **Clear**). Changes kept in the tab by the earlier Edit mode carry over.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): the panel on desktop (its place and push, the empty state, the footer greyed out with no changes; a text matched to its entry, Put back, values and bold, a number from the bills, text with no entry, a chart; All like this on every element of a kind, with Before and After, and the note when they didn't all look alike (before, after and in the copy); This one only on one element, kept when the page renders again; a # code, a wrong one, New colour; the readability warning; a note; Undo; links that don't act; a Spanish edit; the copied comment; a reload; Reset and Undo after it; Esc, not while typing) and on a phone at 390 and 360 px (a bottom sheet, Text | Style | Note tabs).
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
 ## [0.18.1] — 2026-12-01
 
 ### Latest changes
