@@ -23,7 +23,8 @@
   var on = false, sel = null, scope = 'all', tab = null, pickOpen = null, copyOpen = false, hoverEl = null, textSnap = false;
   var data = load(), hist = [];
   var originals = new WeakMap();   // each edited element's markup before its first edit
-  var textEls = {};                // edit id → its element, so Undo can bring an edit back
+  var textEls = {};                // edit id → the elements showing it, so Undo can bring an edit back
+  var ownVars = new WeakMap();     // each edited element's own {name} values (two elements can share one entry)
 
   function blank() { return { edits: [], notes: [], groups: {}, ones: [] }; }
   function load() {
@@ -213,7 +214,7 @@
     var css = '';
     Object.keys(data.groups).forEach(function (s) {
       var g = data.groups[s], body = Object.keys(g.after).map(function (p) { return prop(p).css + ':' + cssValue(p, g.after[p]) + '!important'; }).join(';');
-      if (body) css += s.split(',').map(function (x) { return x + ':not(#staging-bar *):not(#se-panel *)'; }).join(',') + '{' + body + '}\n';
+      if (body) css += s.split(',').map(function (x) { return x + ':not(#staging-bar):not(#staging-bar *):not(#se-panel):not(#se-panel *)'; }).join(',') + '{' + body + '}\n';
     });
     if (rules.textContent !== css) rules.textContent = css;
     data.ones.forEach(function (o) {   // an exception follows its element when the page renders again
@@ -235,16 +236,20 @@
   }
   function applyTexts() {   // after Undo or Reset: each edited text shows its latest wording, or its own again
     Object.keys(textEls).forEach(function (id) {
-      var el = textEls[id], e = data.edits.filter(function (x) { return x.id === id; })[0];
-      if (!document.contains(el)) { delete textEls[id]; return; }
-      if (e) {
-        if (!originals.has(el)) originals.set(el, el.innerHTML);
-        if (marked(el) !== norm(e.shown)) setMarked(el, e.shown);
-        el.setAttribute('data-se-id', id); el.classList.add('se-changed');
-      } else {
-        if (originals.has(el)) { el.innerHTML = originals.get(el); originals.delete(el); }
-        el.removeAttribute('data-se-id'); el.classList.remove('se-changed');
-      }
+      var e = data.edits.filter(function (x) { return x.id === id; })[0];
+      textEls[id] = textEls[id].filter(function (el) { return document.contains(el); });
+      if (!textEls[id].length) { delete textEls[id]; return; }
+      textEls[id].forEach(function (el) {
+        if (e) {
+          var shown = e.keys.length && ownVars.has(el) ? fill(e.after, ownVars.get(el)) : e.shown;
+          if (!originals.has(el)) originals.set(el, el.innerHTML);
+          if (marked(el) !== norm(shown)) setMarked(el, shown);
+          el.setAttribute('data-se-id', id); el.classList.add('se-changed');
+        } else {
+          if (originals.has(el)) { el.innerHTML = originals.get(el); originals.delete(el); }
+          el.removeAttribute('data-se-id'); el.classList.remove('se-changed');
+        }
+      });
     });
   }
   function markNotes() {
@@ -266,7 +271,7 @@
     if (el.querySelector('div, p, section, ul, ol, li, table, h1, h2, h3, h4, canvas, input, select, textarea'))
       return { why: 'It holds other things: pick its text to change it.' };
     var id = el.getAttribute('data-se-id'), prev = id && data.edits.filter(function (e) { return e.id === id; })[0];
-    if (prev) return { prev: prev, keys: prev.keys, before: prev.before, vars: prev.vars || [], value: prev.shown };
+    if (prev) return { prev: prev, keys: prev.keys, before: prev.before, vars: ownVars.get(el) || prev.vars || [], value: marked(el) };
     var f = match(marked(el), t, lang());
     if (f.length) return { keys: f.map(function (x) { return x.key; }), before: f[0].tpl, vars: f[0].vars, value: marked(el) };
     if (/\d/.test(t)) return { why: 'This number comes from the bills, so only its look can change.' };
@@ -305,7 +310,9 @@
       id = info.keys.length ? info.keys.join('|') + '@' + lang() : page() + '@' + lang() + '@' + info.before;
       el.setAttribute('data-se-id', id);
     }
-    textEls[id] = el;
+    textEls[id] = textEls[id] || [];
+    if (textEls[id].indexOf(el) < 0) textEls[id].push(el);
+    if (!ownVars.has(el)) ownVars.set(el, info.vars);
     var item = data.edits.filter(function (e) { return e.id === id; })[0];
     var tpl = toTemplate(value, info.vars);
     if (!item) {
@@ -317,9 +324,9 @@
     item.lost = info.keys.length ? tpl.lost : [];
     item.shown = value;
     setMarked(el, value);
-    if (norm(value) === norm(info.keys.length ? fill(item.before, item.vars) : item.before)) {   // back to its own words
+    if (norm(value) === norm(info.keys.length ? fill(item.before, info.vars) : item.before)) {   // back to its own words
       data.edits.splice(data.edits.indexOf(item), 1);
-      el.innerHTML = originals.get(el); originals.delete(el); el.removeAttribute('data-se-id'); el.classList.remove('se-changed');
+      applyTexts();   // every element showing this entry gets its own words back
     } else el.classList.add('se-changed');
     var row = $('se-panel') && $('se-panel').querySelector('.se-row'), pb = $('se-putback'), changed = el.hasAttribute('data-se-id');
     if (row && changed && !pb) row.insertAdjacentHTML('beforeend', '<button type="button" class="se-ghost se-link" id="se-putback">Put back</button>');
@@ -343,9 +350,13 @@
   }
   function oneFor(loc) { return data.ones.filter(function (o) { return o.page === page() && o.sel === loc.sel && o.idx === loc.idx; })[0]; }
   function setProp(p, v) {
-    if (!sel || current(p) === v) return;
-    push();
+    if (!sel) return;
     var loc = locate(sel);
+    if (scope === 'all') {   // nothing to do only when the kind already has it and this one has no exception for it
+      var g0 = data.groups[loc.sel], o0 = oneFor(loc);
+      if (g0 && g0.after[p] === v && !(o0 && p in o0.after)) return;
+    } else if (current(p) === v) return;
+    push();
     if (scope === 'all') {
       var g = data.groups[loc.sel] || (data.groups[loc.sel] = { name: loc.name, before: {}, after: {} });
       if (!(p in g.before)) {   // what the kind shows now: one of them with no exception of its own
@@ -651,7 +662,8 @@
     else if (t.type === 'color' && t.dataset.p) setProp(t.dataset.p, t.value.toUpperCase());   // on close: a redraw mid-pick would shut the picker
     else if (t.dataset.hexfor) {
       var v = hexOf(t.value), err = $('se-err-' + t.dataset.hexfor);
-      if (!v) { if (err) err.hidden = !t.value; return; }
+      if (err) err.hidden = !!v || !t.value;
+      if (!v) return;
       setProp(t.dataset.hexfor, v);
     }
   }
