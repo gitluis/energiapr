@@ -367,18 +367,36 @@ const Calc = {
     return { dir: rel > band ? 'rising' : (rel < -band ? 'falling' : 'flat'), rel, slope, n, from: s[0], mean: ym };
   },
 
-  /** Average a month, average a day, highest and lowest (kWh/day, leaving out estimate/catch-up pairs). */
-  kpis(rows, pairs) {
+  /**
+   * Average a month, average a day, highest and lowest (kWh/day), over the months the Consumption chart shows (#258):
+   * every bill (as before), plus the months known only from a bill's printed history (Calc.history, up to the latest
+   * bill) that fall within the chart's latest `max` months, so a history month never counts unless it has a bar.
+   * Highest and lowest leave out estimate/catch-up pairs; on a tie (at the 0.1 shown) the most recent month wins.
+   * A history month comes back as Calc.historyRow plus `month` (the Calc.history entry the chart slot holds).
+   */
+  kpis(rows, pairs, history, max) {
     const inPair = new Set();
     pairs.forEach(p => { inPair.add(p.estIndex); inPair.add(p.nextIndex); });
-    const normal = rows.filter((r, i) => !inPair.has(i));
-    const byDay = normal.slice().sort((a, b) => b.kwhDay - a.kwhDay);
+    const latest = rows.length ? rows[rows.length - 1].ym : '';
+    const floor = max && latest ? Calc.addMonths(latest, -(max - 1)) : '';   // history months only where the chart shows them
+    const hist = ((history && history.months) || []).filter(m => m.ym <= latest && m.ym >= floor)
+      .map(m => Object.assign(Calc.historyRow(m), { days: Calc.daysInMonth(m.ym), month: m }));
+    const all = rows.concat(hist);
+    const normal = rows.filter((r, i) => !inPair.has(i)).concat(hist);
+    const r1 = v => Math.round(v * 10);
+    const newer = (a, b) => (a.ym < b.ym ? 1 : (a.ym > b.ym ? -1 : 0));
+    const byHigh = normal.slice().sort((a, b) => (r1(b.kwhDay) - r1(a.kwhDay)) || newer(a, b));
+    const byLow = normal.slice().sort((a, b) => (r1(a.kwhDay) - r1(b.kwhDay)) || newer(a, b));
+    const yms = all.map(x => x.ym).sort();
     return {
-      avgMonth: Calc.mean(rows.map(r => r.kwh)),
-      avgDay: Calc.sum(rows.map(r => r.kwh)) / Calc.sum(rows.map(r => r.days)),
-      highest: byDay[0] || null,
-      lowest: byDay[byDay.length - 1] || null,
-      excluded: inPair.size
+      avgMonth: Calc.mean(all.map(r => r.kwh)),
+      avgDay: Calc.sum(all.map(r => r.kwh)) / Calc.sum(all.map(r => r.days)),
+      highest: byHigh[0] || null,
+      lowest: byLow[0] || null,
+      excluded: inPair.size,
+      months: new Set(yms).size,
+      historyMonths: hist.length,
+      from: yms[0] || null
     };
   },
 

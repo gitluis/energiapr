@@ -23,13 +23,14 @@ const ConsumptionView = {
   data(A) {
     if (ConsumptionView._dataOf === A) return ConsumptionView._data;
     const trend = Calc.trend(A.rows, A.pairs);
-    const kpis = Calc.kpis(A.rows, A.pairs);
+    const kpis = Calc.kpis(A.rows, A.pairs, A.history, ConsumptionView.MAX_MONTHS);   // bills + the printed-history months on the chart (#104, #258)
     const line = Calc.timeline(A.rows, A.pairs, ConsumptionView.MAX_MONTHS, A.history);   // printed-history months fill the gaps (#104)
-    // The amber bar is the Highest tile's bill, so the tile and the chart always agree
-    // (-1 when it isn't on the chart: older than the latest months, or no Highest at all).
-    const peakIdx = kpis.highest ? line.findIndex(s => s.row === kpis.highest) : -1;
+    // The amber bar is the Highest tile's month (a bill, or a month from a bill's printed history), so the tile
+    // and the chart always agree (-1 when it isn't on the chart: older than the latest months, or no Highest at all).
+    const h = kpis.highest;
+    const peakIdx = h ? line.findIndex(s => (h.month ? s.history === h.month : s.row === h)) : -1;
     const runs = ConsumptionView.seasonRuns(line);
-    const clipped = line.filter(s => s.row).length < A.rows.length;
+    const clipped = !!line.length && kpis.from < line[0].ym;   // older months (bills or history) left off the chart
     const tiers = A.threshold == null ? [] : Calc.tiers(A.rows, A.periods);
     ConsumptionView._dataOf = A;
     ConsumptionView._data = { trend, kpis, line, peakIdx, runs, clipped, tiers, bench: ConsumptionView.benchmark() };
@@ -56,8 +57,8 @@ const ConsumptionView = {
     });
     return runs;
   },
-  range(A) {
-    const from = Fmt.monthYear(A.rows[0].ym), to = Fmt.monthYear(A.latest.ym);
+  range(A, d) {
+    const from = Fmt.monthYear(d.kpis.from || A.rows[0].ym), to = Fmt.monthYear(A.latest.ym);
     return from === to ? from : from + ' – ' + to;
   },
   /** Change across the trend window relative to the fitted value at its start ("start to end"), not to the window's mean. */
@@ -73,18 +74,24 @@ const ConsumptionView = {
   },
 
   /* ---------- 1. Header ---------- */
+  /** "Oct 2024 – Feb 2026 · 17 months (5 bills)" with printed-history months, else "Oct 2025 – Feb 2026 · 5 bills". */
+  eyebrow(A, d) {
+    const range = ConsumptionView.range(A, d), n = A.rows.length;
+    return d.kpis.historyMonths ? t('cons.eyebrowMonths', { range, n, months: d.kpis.months }) : t('cons.eyebrow', { range, n });
+  },
   head(A, d) {
     if (!isDetailed()) {
-      return `<section class="cons-head"><div class="eyebrow">${escapeHtml(t('cons.eyebrow', { range: ConsumptionView.range(A), n: A.rows.length }))}</div>
+      return `<section class="cons-head"><div class="eyebrow">${escapeHtml(ConsumptionView.eyebrow(A, d))}</div>
         ${d.trend ? `<div class="chips">${ConsumptionView.trendChip(d.trend)}</div>` : ''}</section>`;
     }
-    const s = [tHtml('cons.detailed.avg', { month: Fmt.num(d.kpis.avgMonth), day: Fmt.num(d.kpis.avgDay, 1), n: A.rows.length })];
+    const avg = { month: Fmt.num(d.kpis.avgMonth), day: Fmt.num(d.kpis.avgDay, 1), n: A.rows.length, months: d.kpis.months };
+    const s = [tHtml(d.kpis.historyMonths ? 'cons.detailed.avgMonths' : 'cons.detailed.avg', avg)];
     if (d.trend) {
       s.push(tHtml('cons.detailed.trend.' + d.trend.dir, { n: d.trend.n, pct: Fmt.pct(Math.abs(ConsumptionView.startToEnd(d.trend))) }));
     }
     const days = A.rows.map(r => r.days);
     return `<section class="cons-head detailed">
-      <div class="eyebrow">${escapeHtml(t('cons.eyebrow', { range: ConsumptionView.range(A), n: A.rows.length }))}</div>
+      <div class="eyebrow">${escapeHtml(ConsumptionView.eyebrow(A, d))}</div>
       <p class="lead">${s.join(' ')}</p>
       <p class="second">${escapeHtml(t('cons.detailed.perDayNote', { min: Math.min.apply(null, days), max: Math.max.apply(null, days) }))}</p>
     </section>`;
@@ -166,7 +173,8 @@ const ConsumptionView = {
         labels: yms.map(ym => Fmt.monthYear(ym)),
         datasets: [{
           data: vals,
-          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css('--peak') : (line[i].history ? ChartKit.css('--bar-light') : ChartKit.css('--bar')))),
+          backgroundColor: vals.map((v, i) => (i === peakIdx ? ChartKit.css(line[i].history ? '--peak-light' : '--peak')   // a history month stays lighter, amber or not
+            : (line[i].history ? ChartKit.css('--bar-light') : ChartKit.css('--bar')))),
           borderRadius: 5, maxBarThickness: 64
         }]
       },

@@ -2350,14 +2350,19 @@ SEASON_JS = """() => {
   const c = Chart.getChart('cons-season');
   if (!c) return null;
   const ds = c.data.datasets[0];
-  const peak = ChartKit.css('--peak');
+  const peak = ChartKit.css('--peak'), peakLight = ChartKit.css('--peak-light');
   return {
     n: c.data.labels.length,
     ticks: c.scales.x.ticks.map(k => [].concat(k.label).join(' ')),
     values: ds.data,
-    peakAt: ds.backgroundColor.map((col, i) => (col === peak ? i : -1)).filter(i => i >= 0),
-    highestAt: (() => { const A = UI.analysis(), h = Calc.kpis(A.rows, A.pairs).highest;
-      return h ? Calc.timeline(A.rows, A.pairs, 24).findIndex(s => s.row === h) : -1; })(),
+    peakAt: ds.backgroundColor.map((col, i) => (col === peak || col === peakLight ? i : -1)).filter(i => i >= 0),
+    peakLight: ds.backgroundColor.map((col, i) => (col === peakLight ? i : -1)).filter(i => i >= 0),
+    highestAt: (() => { const A = UI.analysis(), h = Calc.kpis(A.rows, A.pairs, A.history, 24).highest;
+      return h ? Calc.timeline(A.rows, A.pairs, 24, A.history).findIndex(s => (h.month ? s.history === h.month : s.row === h)) : -1; })(),
+    maxAt: ds.data.reduce((m, v, i) => (v != null && (m < 0 || v >= ds.data[m]) ? i : m), -1),
+    minAt: ds.data.reduce((m, v, i) => (v != null && (m < 0 || v <= ds.data[m]) ? i : m), -1),
+    tiles: [...document.querySelectorAll('main .tiles .tile')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()),
+    eyebrow: (document.querySelector('main .cons-head .eyebrow') || {}).textContent || '',
     bands: ((c.options.plugins.epBands || {}).bands || []).map(b => [b.from, b.to, !!b.label]),
     legend: [...document.querySelector('#cons-season').closest('.card').querySelectorAll('.legend > *')].map(e => e.textContent.trim()),
     labels: c.$epBarValues || [],
@@ -2513,6 +2518,30 @@ def check_consumption_timeline(page, base, fails):
     got = read()
     if not got or got["n"] != 2 or got["peakAt"] or "Highest month" in got["legend"]:
         fails.append(f"{tag} estimate + catch-up only: amber at {got and got['peakAt']}, legend {got and got['legend']}")
+    load_samples(page, base)
+
+    # Five bills with their printed histories (#258): Oct 2024 → Feb 2026 on the chart, and every number above it
+    # covers the same 17 months. Highest and Lowest are the tallest and shortest bars, here both history months, so
+    # the amber bar is the lighter one; the header counts months and bills.
+    page.evaluate("""() => UI.setBills(State.bills.filter(b => b.period.end.slice(0, 7) >= '2025-10'
+      && b.period.end.slice(0, 7) <= '2026-02'), 'user')""")
+    got = read()
+    if not got or got["n"] != 17:
+        fails.append(f"{tag} five bills + history: {got and got['n']} bars, expected 17")
+    else:
+        hi, lo = got["ticks"][got["maxAt"]], got["ticks"][got["minAt"]]
+        if got["highestAt"] != got["maxAt"] or got["peakAt"] != [got["maxAt"]] or got["peakLight"] != [got["maxAt"]]:
+            fails.append(f"{tag} five bills + history: tallest bar {got['maxAt']}, Highest at {got['highestAt']}, amber {got['peakAt']} (light {got['peakLight']})")
+        mo = lambda tick: tick.split(" ")[0]
+        if not any(t.startswith("Highest") and mo(hi) in t for t in got["tiles"]) or not any(t.startswith("Lowest") and mo(lo) in t for t in got["tiles"]):
+            fails.append(f"{tag} five bills + history: tiles {got['tiles']}, tallest {hi}, shortest {lo}")
+        if "17 months (5 bills)" not in got["eyebrow"]:
+            fails.append(f"{tag} five bills + history: header {got['eyebrow']!r}")
+        page.evaluate("setLang('es')")
+        page.wait_for_timeout(250)
+        if "17 meses (5 facturas)" not in page.text_content("main .cons-head .eyebrow"):
+            fails.append(f"{tag} [es] five bills + history: header {page.text_content('main .cons-head .eyebrow')!r}")
+        page.evaluate("setLang('en')")
     load_samples(page, base)
 
     # Six bills crossing New Year (the bug): Sep 2025 → Feb 2026, in order, with both years.

@@ -83,6 +83,28 @@ check('latest bill: nothing carried over', Calc.owed(A.latest).carried === 0);
 // Consumption KPIs.
 const k = Calc.kpis(A.rows, A.pairs);
 check('highest/lowest leave out the 4 pair bills', k.excluded === 4 && k.highest.readingType === 'actual' && !k.highest.isCatchUp);
+// #258: with printed-history months, every KPI covers the chart's months (bills + history), not the bills alone.
+const A5 = Calc.analyze(bills.filter(b => b.period.end.slice(0, 7) >= '2025-10' && b.period.end.slice(0, 7) <= '2026-02'));
+const k5 = Calc.kpis(A5.rows, A5.pairs, A5.history, 24), tl5 = Calc.timeline(A5.rows, A5.pairs, 24, A5.history);
+const vals5 = tl5.map(s => s.value);
+check('kpis + history: 17 months (5 bills + 12 printed), from the first printed month', k5.months === 17 && k5.historyMonths === 12 && k5.from === tl5[0].ym,
+  k5.months + ' / ' + k5.historyMonths + ' / ' + k5.from);
+check('kpis + history: Highest and Lowest are the tallest and shortest bars on the chart',
+  near(k5.highest.kwhDay, Math.max.apply(null, vals5), 1e-9) && near(k5.lowest.kwhDay, Math.min.apply(null, vals5), 1e-9) && !!k5.highest.month);
+const kwh5 = A5.rows.map(r => r.kwh).concat(A5.history.months.filter(m => m.ym <= A5.latest.ym).map(m => m.kwh));
+check('kpis + history: averages over the 17 months', near(k5.avgMonth, Calc.mean(kwh5), 1e-9));
+const kNo = Calc.kpis(A5.rows, A5.pairs);
+check('kpis without history: the bills alone, as before', kNo.months === 5 && kNo.historyMonths === 0 && !kNo.highest.month);
+// All 24 bills: the oldest bill's 12 printed months fall before the chart's 24 months, so nothing changes.
+const A24 = Calc.analyze(bills), k24 = Calc.kpis(A24.rows, A24.pairs, A24.history, 24), k24old = Calc.kpis(A24.rows, A24.pairs);
+check('kpis + history, 24 bills: history before the chart\'s 24 months is left out, same as the bills alone',
+  k24.historyMonths === 0 && k24.months === k24old.months && k24.highest === k24old.highest && k24.lowest === k24old.lowest && near(k24.avgDay, k24old.avgDay, 1e-12));
+// 14 bills: history fills the 10 older months, up to 24.
+const A14 = Calc.analyze(bills.slice(-14)), k14 = Calc.kpis(A14.rows, A14.pairs, A14.history, 24);
+check('kpis + history, 14 bills: 10 printed months fill up to 24', k14.historyMonths === 10 && k14.months === 24, k14.historyMonths + ' / ' + k14.months);
+const tie = [{ ym: '2025-01', kwh: 310, days: 31, kwhDay: 10 }, { ym: '2025-02', kwh: 280, days: 28, kwhDay: 10 }];
+const kt = Calc.kpis(tie, []);
+check('kpis: a tie goes to the most recent month', kt.highest.ym === '2025-02' && kt.lowest.ym === '2025-02');
 // Consumption chart (#59): one slot per month, oldest to newest, latest 24 months at most.
 const tl = Calc.timeline(A.rows, A.pairs, 24);
 check('timeline: 24 slots Nov 2024 → Oct 2026, in order', tl.length === 24 && tl[0].ym === '2024-11' && tl[23].ym === '2026-10' &&
