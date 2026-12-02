@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-02
+
+### Latest changes
+- **Each change's text under its tag, on every screen** (#267), option A on the design canvas: on a computer, each line's tag now sits on its own row, with the version pill (and **Live**) on the right of the first tag's row, and the line's text runs full width under its tag, as phones already showed it. The text gets about 250 px more width on a computer, so it wraps less; the page gets taller (one tag row per line). A version whose only line is the general maintenance line gives the pill a row of its own above it, as on phones. Phones look the same. Lines of a version are 16 px apart on a computer (12 px on phones). `index.html` (the Latest changes slot: the desktop grid is gone, the phone rules apply everywhere), `js/views-changes.js` (comments only).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the Latest changes layout check is the same at every width (the version on the first tag's row, to its right; each line's text full width and under its tag; a behind-the-scenes line under the version's row), replacing the desktop check for the pill's own column.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`docs/VISUAL-DESIGN.md`** (Latest changes tag, Version pill): one layout on every screen.
+
+---
+
 ## 2026-12-02 · #249
 
 ### Changed
