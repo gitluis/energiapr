@@ -44,7 +44,7 @@ const ChangesView = {
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },
 
   lines(entry) {
-    // Nothing visible: the one general line (#247). Only the version in use gets here; the others aren't listed (#253)
+    // Nothing visible: the one general line (#247). Only the version in use and a branch's empty preview get here; the others aren't listed (#253)
     if (!entry.lines.length) return `<p class="lc-quiet muted">${escapeHtml(t('lc.quiet'))}</p>`;
     return entry.lines.map(l => `<div class="lc-item">${ChangesView.tag(l.tag)}<p>${LatestChanges.html(l)}</p></div>`).join('');
   },

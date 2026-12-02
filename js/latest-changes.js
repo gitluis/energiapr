@@ -304,10 +304,10 @@ const LatestChanges = {
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */
   html(line) { return escapeHtml(line[State.lang] || line.en).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); },
-  /** True for a version the page can list (#253): one with something visible, or the version in use (`data-version`),
+  /** True for a released version (version and date) the page can list (#253): one with something visible, or the version in use (`data-version`),
    *  which shows with Live and the general line even when nothing visible changed, so Live, the Last update card and the
    *  footer always show the same version. Once a newer version is in use, a behind-the-scenes one drops out. */
-  listed(e) { return !!e.version && (e.lines.length > 0 || e.version === appVersion()); },
+  listed(e) { return !!e.version && !!e.date && (e.lines.length > 0 || e.version === appVersion()); },
   /** The entries the page lists (listed()), newest first: the newest SHOW of them, plus any more from the same day as
    *  the last of them, so the last day shown is complete (#185). The unversioned entry (a branch) is left out. */
   shown() {
@@ -335,14 +335,14 @@ const LatestChanges = {
   },
   /** Whole days from one 'YYYY-MM-DD' to a later one. */
   daysBetween(from, to) { return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); },
-  /** The scorecards (#202): the newest version the page lists and how many days ago it came out (0 when today, never
-   *  below 0; on master, the version in use, #253), the lines tagged New, Improved and Fixed in the versions the page lists
+  /** The scorecards (#202): the version in use when the page lists it (#253; else the newest version listed, as on a
+   *  branch) and how many days ago it came out (0 when today, never below 0), the lines tagged New, Improved and Fixed in the versions the page lists
    *  (shown()), so every number can be found by scrolling, and how many dates those versions span (days(), the date
    *  headings below the cards). Removed lines and a branch's preview don't count. */
   stats(now) {
     const today = LatestChanges.todayPR(now);
     const listed = LatestChanges.shown();
-    const latest = listed[0] || null;
+    const latest = listed.find(e => e.version === appVersion()) || listed[0] || null;
     if (!latest) return null;
     const lines = listed.flatMap(e => e.lines);
     return {

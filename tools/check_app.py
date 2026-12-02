@@ -3081,8 +3081,8 @@ def check_listed_rule(page, base, size, bad):
         bad(f"a behind-the-scenes version in use: {rule['quietLive']}, expected it listed first (Last update), the older ones left out and their days gone")
     if rule["visibleLive"] != {"vers": ["9.9.3", "9.9.1"], "days": [1, 1], "last": "9.9.3"}:
         bad(f"a visible version in use: {rule['visibleLive']}, expected every behind-the-scenes version left out")
-    if rule["older"]["vers"] != ["9.9.3", "9.9.2", "9.9.1"]:
-        bad(f"an older behind-the-scenes version in use (a cached page): {rule['older']}, expected it listed in its place")
+    if rule["older"] != {"vers": ["9.9.3", "9.9.2", "9.9.1"], "days": [1, 2], "last": "9.9.2"}:
+        bad(f"an older behind-the-scenes version in use (a cached page): {rule['older']}, expected it listed in its place and on Last update")
     # on the page: the newest behind-the-scenes version as the one in use (as when such a version was the last to merge)
     quiet = page.evaluate("(e => e && e.version)(LatestChanges.entries.find(e => e.version && !e.lines.length))")
     if not quiet:
@@ -3151,7 +3151,7 @@ def check_scorecards(page, base, size, fails):
         const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })) });
         const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
         for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
-        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
+        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 14th and 15th (0.9.8 isn't listed), the last of their day
         list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
         try {
             LatestChanges.entries = list;
