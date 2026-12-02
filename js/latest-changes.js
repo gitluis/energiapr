@@ -18,6 +18,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'improved', en: 'The footer link to the privacy pages now just reads **Privacy**.', es: 'El enlace del pie de página a las páginas de privacidad ahora solo dice **Privacidad**.' }
+      ]
+    },
+    {
       version: '0.18.0', date: '2026-12-01',
       lines: [
         { tag: 'improved', en: 'With nothing loaded, Home shows a close-up of an example bill under the welcome card. Point at **Never read**, **Turned into a code** or **Saved in this browser** (tap on a phone) to see which parts of the bill it means.', es: 'Sin facturas cargadas, Inicio muestra de cerca una factura de ejemplo debajo de la bienvenida. Pasa el cursor por **Nunca se lee**, **Se convierte en un código** o **Se guarda en este navegador** (o tócalas en el celular) para ver a qué partes de la factura se refiere.' }
