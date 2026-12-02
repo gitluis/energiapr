@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.18.1] — 2026-12-01
 
 ### Latest changes
 - **Only versions you can see a change in** (#253): a version whose only line is "Maintenance and minor fixes. Nothing changes for you." is no longer listed, so the numbers can jump (v0.15.0 → v0.16.0), and a day left with none has no heading. The title's count, each day's count and the New / Improved / Fixes cards count only what's listed, and the page still shows the newest 15 (plus the rest of the 15th's day), so it reaches further back.

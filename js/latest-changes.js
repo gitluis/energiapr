@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '0.18.1', date: '2026-12-01',
       lines: [
         { tag: 'improved', en: '**Latest changes** lists only the versions that change something you can see. The version in use always shows, so it matches the number at the bottom of the page.', es: '**Últimos cambios** muestra solo las versiones que cambian algo que puedes ver. La versión en uso siempre aparece, así que coincide con el número al final de la página.' }
       ]
