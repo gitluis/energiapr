@@ -12,8 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The version in use always shows** (#253): when it's a behind-the-scenes version, it's listed with **Live** and the general line, so Live, the **Last update** card and the footer always show the same version. Once a newer version is in use, it drops out like the others.
 
 ### Technical
-- **One rule** (`js/latest-changes.js`): `LatestChanges.listed()` decides what the page lists (something visible, or the version in use); `shown()`, `days()` and `stats()` all go through it, and **Last update** is now the newest version listed. The footer's dot is unchanged (#196).
-- **Browser checks** (`tools/check_app.py`): the recounts follow the new rule; a new check on made-up entries (a behind-the-scenes version in use, a visible one in use, an older one in use) and on the page with the newest behind-the-scenes version in use, in both languages: Live, Last update and the footer show it, it's the only behind-the-scenes row, no empty days, and every count matches the rows.
+- **One rule** (`js/latest-changes.js`): `LatestChanges.listed()` decides what the page lists (a version with a date and something visible, or the version in use); `shown()`, `days()` and `stats()` all go through it, and **Last update** is now the version in use when it's listed (the newest version listed otherwise, as on a branch). The footer's dot is unchanged (#196).
+- **Browser checks** (`tools/check_app.py`): the recounts follow the new rule; a new check on made-up entries (a behind-the-scenes version in use, a visible one in use, an older one in use, which Last update follows too) and on the page with the newest behind-the-scenes version in use, in both languages: Live, Last update and the footer show it, it's the only behind-the-scenes row, no empty days, and every count matches the rows.
 - **Latest changes** (`js/latest-changes.js`): this release's entry.
 
 ### Docs
