@@ -1809,6 +1809,194 @@ def check_ask(page, bad):
         bad(f"a question with no #ask element: {r['noElement']}, confirm box asked {r.get('confirmAsked')!r}")
 
 
+def check_welcome_peek(page, base, bad, size):
+    """The welcome card's close-up of page 1 (#106, reworked in #107): under the card, marked like page 1 without badges,
+    a key in the order the marks appear that lights its marks, and a link to page 1."""
+    # the welcome card shows only with nothing loaded: set the bills aside and put them back at the end
+    # (setBills drops the edits of bills it doesn't get, so they are kept and put back too, with the language)
+    page.evaluate("window._qaKeep = [State.bills, State.source, State.billOverrides, State.lang]; UI.setBills([], null)")
+    page.wait_for_timeout(200)
+    try:
+        _check_welcome_peek(page, base, bad, size)
+    finally:
+        page.evaluate("const k = window._qaKeep; if (State.lang !== k[3]) setLang(k[3]); State.billOverrides = k[2]; UI.setBills(k[0], k[1])")
+        page.wait_for_timeout(200)
+
+
+def _check_welcome_peek(page, base, bad, size):
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    if not page.query_selector(".welcome .empty") or not page.query_selector(".welcome .bp-peek"):
+        bad("welcome close-up: the welcome card and its close-up are not shown together")
+        return
+    if page.query_selector(".empty a[href='#/bill-preview']"):
+        bad("welcome close-up: the old text link is still under the welcome buttons")
+    # under the welcome card, same left edge and width, at every size
+    a = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.welcome .empty'), r('.bp-peek')].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]); })()")
+    if not (a[1][1] >= a[0][1] + a[0][3] - 1 and abs(a[1][0] - a[0][0]) <= 1 and abs(a[1][2] - a[0][2]) <= 1):
+        bad(f"welcome close-up: not under the welcome card at its width ({a})")
+    # the key sits beside the bill on desktop, under it on a phone
+    k = page.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.bp-peek-frame'), r('.bp-peek-key')].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.height)]); })()")
+    if size == "desktop" and not (k[1][0] > k[0][0] and abs(k[1][1] - k[0][1]) <= 1):
+        bad(f"welcome close-up: the key is not beside the bill ({k})")
+    if size == "phone" and not (k[1][1] >= k[0][1] + k[0][2] - 1):
+        bad(f"welcome close-up: the key is not under the bill on a phone ({k})")
+    # marks: the same fields and statuses as the field map, no badges; no account number, empty black boxes
+    marks = page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-mark')).map(m => [m.dataset.field, (m.className.match(/is-(saved|code|never|skip)/) || [])[1]])")
+    want = page.evaluate("['name', 'account', 'period', 'balance', 'reading'].map(id => [id, BillMap.field(id).status])")
+    if marks != want:
+        bad(f"welcome close-up: marks {marks} != field map {want}")
+    if page.query_selector(".bp-peek .bp-badge"):
+        bad("welcome close-up: badge numbers are drawn (they belong to the full page)")
+    text = page.inner_text(".bp-peek")
+    acct = page.evaluate("BillMap.example.account")
+    if acct in text or acct[-4:] in text.replace(",", ""):
+        bad("welcome close-up: the account number (or its last 4) is drawn")
+    if page.evaluate("Array.from(document.querySelectorAll('.bp-peek .bp-black')).some(b => b.textContent.trim())"):
+        bad("welcome close-up: a black box holds text")
+    # the key: the order the marks first appear on the bill, every row a button
+    order = page.evaluate("Array.from(document.querySelectorAll('.bp-peek-row')).map(r => r.dataset.peek)")
+    first = page.evaluate("(() => { const seen = []; document.querySelectorAll('.bp-peek .bp-mark').forEach(m => { const s = (m.className.match(/is-(saved|code|never)/) || [])[1]; if (s && seen.indexOf(s) < 0) seen.push(s); }); return seen; })()")
+    if order != first or order != ["never", "code", "saved"]:
+        bad(f"welcome close-up: key order {order}, marks appear as {first}")
+    lit = "(() => { const p = document.querySelector('.bp-peek-paper'); return [p.dataset.hl || null, Array.from(p.querySelectorAll('.bp-mark')).filter(m => getComputedStyle(m).opacity === '1').map(m => m.dataset.field), Array.from(document.querySelectorAll('.bp-peek-row[aria-pressed=true]')).map(r => r.dataset.peek)]; })()"
+    page.wait_for_timeout(200)
+    if page.evaluate(lit)[0] is not None:
+        bad("welcome close-up: a key row is lit before anything points at it")
+    if size == "desktop":
+        page.hover(".bp-peek-row[data-peek='code']"); page.wait_for_timeout(250)
+        got = page.evaluate(lit)
+        if got != ["code", ["account"], ["code"]]:
+            bad(f"welcome close-up: pointing at 'Turned into a code' lit {got}")
+        page.mouse.move(2, 2); page.wait_for_timeout(250)
+        if page.evaluate(lit)[0] is not None:
+            bad("welcome close-up: moving off the key left a row lit")
+        # keyboard: Tab onto the key lights the row with focus
+        page.focus(".bp-peek-row[data-peek='never']")
+        page.keyboard.press("Shift+Tab"); page.keyboard.press("Tab"); page.wait_for_timeout(250)
+        got = page.evaluate(lit)
+        if got != ["never", ["name"], ["never"]]:
+            bad(f"welcome close-up: keyboard focus on 'Never read' lit {got}")
+        page.evaluate("document.activeElement.blur()")
+    else:
+        # a tap, as a touch screen sends it (the phone pass may run without touch emulation)
+        tap = lambda sel: page.evaluate("s => { const el = document.querySelector(s); el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); }", sel)
+        tap(".bp-peek-row[data-peek='saved']"); page.wait_for_timeout(250)
+        got = page.evaluate(lit)
+        if got != ["saved", ["period", "balance", "reading"], ["saved"]]:
+            bad(f"welcome close-up: a tap on 'Saved in this browser' lit {got}")
+        tap(".bp-peek-row[data-peek='never']"); page.wait_for_timeout(250)
+        if page.evaluate(lit)[0] != "never":
+            bad("welcome close-up: a tap on another row didn't move the light")
+        tap(".bp-peek-row[data-peek='never']"); page.wait_for_timeout(250)
+        if page.evaluate(lit)[0] is not None:
+            bad("welcome close-up: a second tap didn't turn the row off")
+    hint = page.evaluate("Array.from(document.querySelectorAll('.bp-peek-hint')).filter(h => getComputedStyle(h).display !== 'none').map(h => h.className)")
+    touch = page.evaluate("matchMedia('(hover: none), (pointer: coarse)').matches")
+    if hint != ["bp-peek-hint " + ("is-tap" if touch else "is-point")]:
+        bad(f"welcome close-up: hint shown {hint}")
+    # the link: opens the Bill Preview on page 1, Back returns here
+    page.evaluate("BillPreview.page = 3")
+    page.focus(".bp-peek-more")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    got = page.evaluate("[State.view, BillPreview.page, BillPreview.sel]")
+    if got != ["bill-preview", 1, "account"]:
+        bad(f"welcome close-up: the link opened {got}, not page 1 with the account number")
+    back = page.get_attribute(".bp-back", "href") if page.query_selector(".bp-back") else None
+    if back != "#/home":
+        bad(f"welcome close-up: Back goes to {back!r}, not the welcome card")
+    page.evaluate("setLang('es')")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+    es = page.inner_text(".bp-peek")
+    for want in ("Ver la factura de ejemplo completa", "Nunca se lee", "Tu número de cuenta, para no añadir la misma factura dos veces"):
+        if want not in es:
+            bad(f"welcome close-up: Spanish text missing: {want!r}")
+
+
+def check_saved_now(page, base, size, fails):
+    """Settings → Your data → In this browser right now (#99): counts and names only, read from what is stored,
+    for nothing saved, example bills and the user's own bills, in both languages, and back to None after the
+    erase; privacy page 1's note links to it."""
+    tag = f"[{size} saved-now]"
+
+    def rows():
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("[data-saved-now]")
+        return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll('[data-saved]')].map(r =>
+            [r.dataset.saved, [r.querySelector('dt').textContent.trim(), r.querySelector('dd b').textContent.trim(),
+             (r.querySelector('dd span') || {textContent: ''}).textContent.trim()]]))""")
+
+    def expect(got, want, state):
+        for k, v in want.items():
+            if got.get(k) != v:
+                fails.append(f"{tag} {state}: {k} reads {got.get(k)}, not {v}")
+
+    def no_figures(state):
+        text = page.inner_text("[data-saved-now]")
+        stored = page.evaluate("[State.salt, ...State.bills.map(b => b.account && b.account.key), ...State.bills.map(b => b.fingerprint && b.fingerprint.id)].filter(Boolean)")
+        if any(v and v in text for v in stored) or re.search(r"\b20\d\d\b|\$|kWh", text):
+            fails.append(f"{tag} {state}: the card shows a figure, date or code value: {text!r}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            fails.append(f"{tag} {state}: Settings scrolls sideways")
+
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en'); localStorage.removeItem('utility-bills.lang')")
+    none = ["None", ""]
+    expect(rows(), {"bills": ["Bill data"] + none, "account": ["Account code"] + none, "random": ["A random code"] + none,
+                    "settings": ["Settings"] + none}, "nothing saved")
+    if page.get_attribute("[data-saved-now] .saved-where a", "href") != "#/privacy-stored":
+        fails.append(f"{tag} the card does not link to page 3")
+    no_figures("nothing saved")
+
+    load_samples(page, base)
+    n = len(BILLS)
+    expect(rows(), {"bills": ["Bill data", f"From {n} example bills", "Invented, not yours"], "account": ["Account code", "0", ""],
+                    "random": ["A random code", "0", ""]}, "example bills")
+    no_figures("example bills")
+
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("b => { window.__imp = UI.addBills(b); }", [own(b) for b in BILLS[:3]])
+    page.evaluate("window.__imp")
+    page.wait_for_function("State.bills.length === 3")
+    page.evaluate("setLang('es'); setDetailLevel('detailed')")
+    expect(rows(), {"bills": ["Datos de facturas", "De 3 facturas", "Solo los números, los archivos PDF se descartan."],
+                    "account": ["Código de cuenta", "1", "Un código de una sola vía, no tu número"],
+                    "random": ["Un código al azar", "1", "Se usa para hacer el código de cuenta"],
+                    "settings": ["Configuración", "Idioma, Explicar", ""]}, "own bills, Spanish")
+    no_figures("own bills")
+    if page.inner_text("[data-saved-now] .saved-where") != "Mira dónde se guarda →":
+        fails.append(f"{tag} the Spanish link reads {page.inner_text('[data-saved-now] .saved-where')!r}")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+    # Privacy page 1's note: "See what's saved →" opens Settings at Your data.
+    page.goto(f"{base}#/bill-preview")
+    page.wait_for_selector("[data-saved-link]")
+    if page.inner_text("[data-saved-link]").strip() != "See what\u2019s saved →":
+        fails.append(f"{tag} page 1's note link reads {page.inner_text('[data-saved-link]')!r}")
+    page.click("[data-saved-link]")
+    page.wait_for_selector("[data-saved-now]")
+    top = page.evaluate("document.querySelector('#set-data').getBoundingClientRect().top")
+    if "#/settings" not in page.url or not (-2 <= top < 120):
+        fails.append(f"{tag} the note's link does not open Settings at Your data (url {page.url}, top {top})")
+
+    # Erase data: the card goes back to None at once.
+    clear_everything(page, base)
+    page.wait_for_function("State.bills.length === 0")
+    expect(rows(), {"bills": ["Bill data"] + none, "account": ["Account code"] + none, "random": ["A random code"] + none}, "after the erase")
+
+    # Word guide: the random code is defined.
+    terms = page.evaluate("UI.DEF_IDS.map(id => t('def.' + id + '.term'))")
+    if "Random code" not in terms:
+        fails.append(f"{tag} the Word guide has no 'Random code' entry")
+
+
 def check_bill_preview(page, base, fails, tag, size):
     """Bill Preview: pages, marks, panel, legend, codes, the locked switch and the Settings link (docstring above)."""
     def bad(msg):
@@ -1862,6 +2050,7 @@ def check_bill_preview(page, base, fails, tag, size):
         bad("the footer has no link to the page")
     if "#/bill-preview" not in page.evaluate("UI.emptyState()"):
         bad("the welcome card has no link to the page")
+    check_welcome_peek(page, base, bad, size)
     page.evaluate("ImportView.drafts = [{ key: 'qa', file: 'not-a-bill.pdf', failed: 'notBill', warnings: [] }]; UI.go('import')")
     page.wait_for_timeout(200)
     if page.query_selector(".imp-actions a[href='#/bill-preview']"):
@@ -4022,6 +4211,8 @@ def main():
                 check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
             if size == "desktop" and "privacy-stored" in registered:
                 check_privacy_nav(page, base, fails, "[desktop privacy-nav]")
+            if "bill-preview" in registered:
+                check_saved_now(page, base, size, fails)
             if size == "desktop":
                 if "import" in registered:
                     check_pdf_no_history(page, base, fails, no_page4_path)

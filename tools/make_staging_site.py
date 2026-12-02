@@ -43,10 +43,9 @@ import sys
 KEEP = 5   # commits listed per pull request
 
 STYLE = """<style>
-#staging-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px 14px;background:#F2F5F7;color:#13202D;
+#staging-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px 12px;background:#F2F5F7;color:#13202D;
   font:14px/1.3 'Atkinson Hyperlegible Next',system-ui,sans-serif}
-#staging-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;
-  background:repeating-linear-gradient(-45deg,#F4C77A 0 10px,#13202D 10px 20px)}
+#staging-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#1F5C9E}
 #staging-bar *{box-sizing:border-box}
 #staging-bar label,#staging-bar .sb-word{font-weight:700}
 #staging-bar .sb-field{order:1;position:relative;display:flex;align-items:center;gap:8px;min-width:0}
@@ -97,10 +96,17 @@ STYLE = """<style>
   background:#E5F4EA;border-radius:999px;padding:1px 8px 1px 7px;white-space:nowrap}
 #staging-bar .sb-livepill::before{content:"";width:7px;height:7px;border-radius:999px;background:#2E9150}
 #staging-bar .sb-sep{display:block;height:1px;margin:2px 0;background:#D6DEE5}
-#staging-bar #se-toggle{order:1;margin-left:auto;height:36px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
-#staging-bar #se-toggle[aria-pressed="true"]{background:#13202D;border-color:#13202D;color:#FFFFFF}
-#staging-bar #se-toggle[aria-pressed="true"] svg{color:#F4C77A}
-#staging-bar #se-toggle:disabled{color:#8A99A8;background:#F7F9FA;border-color:#E3E9EE}
+#staging-bar #se-toggle{order:1;position:relative;margin-left:auto;width:36px;height:36px;padding:0;display:flex;align-items:center;
+  justify-content:center;color:#1F5C9E;background:#FFFFFF;border:1px solid #C3CDD6}
+#staging-bar #se-toggle:disabled{color:#A9B6C2;background:#FFFFFF;border-color:#C3CDD6}
+#staging-bar .se-tlabel{display:none}
+#staging-bar #se-toggle[aria-pressed="true"] .se-arrow-x{transform:translate(13.5px,0) scale(-1,1)}
+#staging-bar #se-toggle[aria-pressed="true"] .se-arrow-y{transform:translate(0,13.5px) scale(1,-1)}
+@media (hover:hover){
+  #staging-bar #se-toggle:not(:disabled):hover{background:#F2F5F7}
+  #staging-bar #se-toggle:hover::after{content:attr(data-tip);position:absolute;z-index:1001;top:calc(100% + 6px);right:0;padding:4px 8px;
+    font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;color:#FFFFFF;background:#13202D;border-radius:6px;pointer-events:none}
+}
 #staging-bar #se-tools button{height:36px;padding:0 14px}
 #staging-bar .sb-note{order:3;flex:1 1 100%;display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;font-size:13px;
   color:#13202D;background:#FFFFFF;border:1px dashed #1F5C9E;border-radius:8px}
@@ -114,15 +120,18 @@ STYLE = """<style>
 #staging-bar .se-btns{order:2;margin-left:auto;display:flex;gap:8px}
 #staging-bar .sb-phone{display:none}
 @media (max-width:760px){
-  #staging-bar{padding:10px 12px 16px}
+  #staging-bar{padding:10px 12px 14px}
   #staging-bar .sb-field{flex:1 1 100%}
   #staging-bar .sb-box{width:auto;flex:1 1 auto}
-  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-toggle,#staging-bar #se-tools button{height:44px}
-  #staging-bar .sb-commits{order:2;flex:1 1 170px}
+  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-tools button{height:44px}
+  #staging-bar #se-toggle{width:44px;height:44px}
+  #staging-bar .sb-commits{order:2;flex:1 1 100%}
   #staging-bar .sb-cfield{flex:1 1 auto}
   #staging-bar #staging-commit{width:auto;flex:1 1 auto;font-size:13px}
   #staging-bar #staging-commit .sb-msg:not(.sb-keep){display:none}
-  #staging-bar #se-toggle{order:2;margin-left:0;padding:0 10px;font-size:13px}
+  #staging-bar #se-toggle{order:3;flex:1 1 100%;width:auto;margin-left:0;gap:8px;padding:0 12px;font-size:14px}
+  #staging-bar #se-toggle .se-tlabel{display:inline;color:#13202D}
+  #staging-bar #se-toggle:disabled .se-tlabel{color:#8A99A8}
   #staging-bar .sb-pop{position:fixed;top:auto;left:12px;right:12px;width:auto !important}
   #staging-bar .sb-list{max-height:300px}
   #staging-bar .sb-row{min-height:44px}
@@ -243,8 +252,12 @@ SCRIPT = """<script>
 })();
 </script>"""
 
-PENCIL = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" '
-          'stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></svg>')
+# The Edit panel button (#244): icon only on a desktop; on a phone, its own row with the icon and its words. A panel edge with an arrow out of it when off (open), back toward it when on (close; flipped in CSS).
+# The panel opens from the right on a desktop (edge on the right) and from the bottom on a phone (edge at the bottom).
+_PANEL = ('<svg aria-hidden="true" class="{cls}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
+          'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{edge}"/><path class="{arrow}" d="{d}"/></svg>')
+PANEL_ICON = (_PANEL.format(cls="sb-desk", edge="M13.5 2.5v11", arrow="se-arrow-x", d="M11 8H2.5M5.5 5 2.5 8l3 3")
+              + _PANEL.format(cls="sb-phone", edge="M2.5 13.5h11", arrow="se-arrow-y", d="M8 11V2.5M5 5.5 8 2.5l3 3"))
 CHEVRON = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
            'stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>')
 TICK = ('<svg role="img" aria-label="Showing now" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -357,8 +370,10 @@ def bar(prs, pr=None, commit=None, live=None):
                      '</div></span></span>')
         if pr["app"] or pr.get("tools"):   # Edits become a comment on the PR: greyed out on Live, none on a PR with no app text to change,
             # unless it changes the staging tools (#250): then Edit is what it changes, tried on the app it shows
-            off = ' disabled title="Edit isn’t available on Live"' if on_live else ""
-            parts.append(f'<button type="button" id="se-toggle" aria-pressed="false"{off}>{PENCIL}<span id="se-label">Edit</span></button>')
+            tip = "Edit panel isn’t available on Live" if on_live else "Open edit panel"
+            off = " disabled" if on_live else ""
+            parts.append(f'<button type="button" id="se-toggle" aria-pressed="false" aria-label="{tip}" data-tip="{tip}"{off}>'
+                         f'{PANEL_ICON}<span class="se-tlabel">Open edit panel</span></button>')
         if shown and not shown["app"]:
             same_sha = (shown.get("same") or "")[:7]
             text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha
