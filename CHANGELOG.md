@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [X.Y.Z] — 2026-12-01
 
 ### Consumption
 - **Highest and Lowest count the months from your bills' printed history** (#258): the Highest and Lowest tiles, and the amber bar, now pick from every month on "kWh a day, by month": the bills plus the months read from the 13-month history printed on them, within the chart's latest 24 months, instead of the bills alone. History only fills the months the bills don't cover, up to 24 in all (14 bills get 10 printed months, 9 bills get 12; with 24 bills nothing changes). A tile can no longer name one month while a taller or shorter bar sits beside it. When the Highest month comes from history, its bar is a lighter amber (`--peak-light`), as history bars are lighter blue. On a tie at the 0.1 shown, the most recent month wins.
