@@ -6,7 +6,7 @@ Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files
 that changes the app, then make_staging_site.py --builds --live), serves it locally and checks: the start page (a card per
 pull request, lowest number first, with Ready, Draft or No app change); the PR box (every pull request on focus, a number
 matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
-number only on a phone); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
+number only on a phone; "PR" and "Commit" inside their boxes, #262); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
 behind · N or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest
 commit that changes the app; a commit with no app change (its own footer, the blue note, the app it shares); a pull request
 with no app change (no Edit, the note naming Live); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
@@ -514,7 +514,21 @@ def rows_at(page):
         return [k, { top: Math.round(r.top + r.height / 2), left: r.left, right: r.right, h: r.height }]; }))""")
 
 
+def labels_inside(page, where):
+    """#262: "PR" and "Commit" sit inside their boxes, and still name them."""
+    got = page.evaluate("""() => { const inside = (a, b) => a && b && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+        const r = (el) => el && el.getBoundingClientRect(), input = document.querySelector('#staging-pr'), lab = document.querySelector('label[for="staging-pr"]');
+        const cbtn = document.querySelector('#staging-commit'), word = cbtn && cbtn.querySelector('.sb-word');
+        const text = lab && input ? r(lab).right <= r(input).left + parseFloat(getComputedStyle(input).paddingLeft) : false;
+        return { pr: inside(r(lab), r(input)) && text && lab.textContent === 'PR' && input.labels.length === 1,
+                 commit: cbtn ? inside(r(word), r(cbtn)) && cbtn.textContent.trim().startsWith('Commit') && !cbtn.hasAttribute('aria-labelledby') : null,
+                 outside: [...document.querySelectorAll('#staging-bar .sb-word, #staging-bar label')].filter(e => !e.closest('.sb-box, #staging-commit')).length }; }""")
+    if not got["pr"] or got["commit"] is False or got["outside"]:
+        bad(f"{where}: \"PR\" and \"Commit\" aren't inside their boxes, or don't name them: {got}")
+
+
 def desktop_rows(page):
+    labels_inside(page, "on desktop")
     b = rows_at(page)
     if len({b[k]["top"] for k in b}) != 1:
         bad(f"on desktop the bar isn't one row: {b}")
@@ -525,6 +539,7 @@ def desktop_rows(page):
 
 
 def phone_rows(page, width):
+    labels_inside(page, f"at {width} px")
     b = rows_at(page)
     if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"]):
         bad(f"at {width} px the rows aren't PR, then Commit, then Edit on its own row: {b}")
@@ -563,6 +578,7 @@ def main():
             page.goto(base + "/")
             if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
                 bad("the start page has Edit mode, a Commit list or Live")
+            labels_inside(page, "on the start page")
             cards = page.evaluate("[...document.querySelectorAll('.card')].map(c => c.querySelector('.num').textContent + '|' + c.querySelector('.sb-pill').textContent)")
             if cards != ["#997|No app change", "#998|Draft", "#999|Ready"]:
                 bad(f"the start page's cards are {cards}")
@@ -616,6 +632,7 @@ def main():
                     or page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).color") != "rgb(169, 182, 194)":
                 bad("on Live the Edit button's tooltip or greyed icon is wrong")
             footer(page, "Staging · Live · ccccccc", "Live")
+            labels_inside(page, "on Live")
             if page.get_attribute("html", "data-pr"):
                 bad("Live's copy carries a PR number")
             got = commit_list(page, "", 999)
