@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Technical
+- **Staging footer names the commit on older commits too** (`tools/make_staging_site.py`; #259): each staging copy runs its own commit's app code, so a commit from before the commit label showed "Preview · PR #N", or just "EnergíaPR vX.Y.Z" when older than the PR label, instead of "Staging · PR #N · abc1234". A copy whose `js/core.js` never reads `data-commit` now gets a few lines just before `js/init.js`: they replace `appLabel()` when the app has it (the footer and Settings → About), and otherwise set the footer's label every time the app redraws it. Copies with today's code, and Live, are left as they are. This also keeps `/review-qa`'s staging check from failing when a PR's latest commit shares an older commit's app.
+- **Checks** (`tools/check_staging_site.py`): two builds with older footer code, one per label, each reading "Staging · PR #N · abc1234" in the footer, after a page change and in Spanish, and in Settings → About when it uses the label; a copy with today's code and Live don't get the fix.
+- **Docs**: `README.md` (Staging).
+
+---
+
 ## 2026-12-01 · #245
 
 ### Technical
