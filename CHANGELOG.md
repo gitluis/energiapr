@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## 2026-11-27 · #249
+## 2026-12-02 · #249
 
 ### Changed
 - **Staging Edit panel: text, notes and styles** (`tools/staging_edit.js`, `tools/make_staging_site.py`; #246), as designed on the staging design canvas (Edit side panel): the Edit panel button opens a 380 px panel on the right that pushes the page aside (on a phone, a bottom sheet with **Text | Style | Note** tabs). While it's open, a click (tap) picks any element and the app's links and buttons don't act; Esc or the button closes it.
