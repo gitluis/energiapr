@@ -18,6 +18,19 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.18.0', date: '2026-12-01',
+      lines: [
+        { tag: 'improved', en: 'With nothing loaded, Home shows a close-up of an example bill under the welcome card. Point at **Never read**, **Turned into a code** or **Saved in this browser** (tap on a phone) to see which parts of the bill it means.', es: 'Sin facturas cargadas, Inicio muestra de cerca una factura de ejemplo debajo de la bienvenida. Pasa el cursor por **Nunca se lee**, **Se convierte en un código** o **Se guarda en este navegador** (o tócalas en el celular) para ver a qué partes de la factura se refiere.' }
+      ]
+    },
+    {
+      version: '0.17.0', date: '2026-12-01',
+      lines: [
+        { tag: 'new', en: 'In **Settings**, under **Your data**, a box called **In this browser right now** lists what is saved here: how many bills, the account code, the random code and the settings you chose. It never shows a figure from your bills.', es: 'En **Configuración**, debajo de **Tus datos**, un recuadro llamado **En este navegador ahora mismo** dice lo que se guarda aquí: cuántas facturas, el código de cuenta, el código al azar y la configuración que escogiste. Nunca muestra una cifra de tus facturas.' },
+        { tag: 'improved', en: 'On **What do we read from a bill?**, the blue note now ends with **See what\u2019s saved →**, and the **Word guide** explains the **Random code**.', es: 'En **¿Qué leemos de una factura?**, la nota azul ahora termina con **Mira qué se guarda →**, y la **Guía de palabras** explica el **Código al azar**.' }
+      ]
+    },
+    {
       version: '0.16.1', date: '2026-11-27',
       lines: [
         { tag: 'fixed', en: 'On a phone, the **Last 24 bills** chart on **Home** now opens at your newest bill. Scroll left to see older ones.', es: 'En el celular, la gráfica **Últimas 24 facturas** en **Inicio** ahora abre en tu factura más reciente. Desliza a la izquierda para ver las anteriores.' },

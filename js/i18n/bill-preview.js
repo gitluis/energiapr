@@ -40,10 +40,20 @@ I18N.add({
 
     // legend
     'bp.legend.title': 'On this page',
+    'bp.peek.text': 'A close-up of an example bill. Your name is never saved, and your account number becomes a code.',
+    'bp.peek.cta': 'See the whole example bill',
+    'bp.peek.eyebrow': 'Your privacy',
+    'bp.peek.keyLabel': 'What happens to each part',
+    'bp.peek.never': 'Your name',
+    'bp.peek.code': "Your account number, so the same bill isn't added twice",
+    'bp.peek.saved': 'Billing period, total and kWh used',
+    'bp.peek.hintPoint': 'Point at one to see it on the bill.',
+    'bp.peek.hintTap': 'Tap one to see it on the bill.',
     'bp.status.saved': 'Saved in this browser',
     'bp.status.code': 'Turned into a code',
     'bp.status.never': 'Never read',
     'bp.status.skip': 'Not read',
+    'bp.seeSaved': 'See what\u2019s saved →',
     'bp.note': 'Nothing is sent to us or anyone else. Everything saved is kept only in this browser, on this device, and **Erase data** in Settings deletes all of it.',
 
     // fields: name · where on the bill · short (side panel) · how (table)
@@ -119,10 +129,20 @@ I18N.add({
     'bp.panel.close': 'Cerrar',
 
     'bp.legend.title': 'En esta página',
+    'bp.peek.text': 'Un acercamiento a una factura de ejemplo. Tu nombre nunca se guarda y tu número de cuenta se convierte en un código.',
+    'bp.peek.cta': 'Ver la factura de ejemplo completa',
+    'bp.peek.eyebrow': 'Tu privacidad',
+    'bp.peek.keyLabel': 'Qué pasa con cada parte',
+    'bp.peek.never': 'Tu nombre',
+    'bp.peek.code': 'Tu número de cuenta, para no añadir la misma factura dos veces',
+    'bp.peek.saved': 'Periodo de facturación, total y kWh usados',
+    'bp.peek.hintPoint': 'Pasa el cursor por una para verla en la factura.',
+    'bp.peek.hintTap': 'Toca una para verla en la factura.',
     'bp.status.saved': 'Se guarda en este navegador',
     'bp.status.code': 'Se convierte en un código',
     'bp.status.never': 'Nunca se lee',
     'bp.status.skip': 'No se lee',
+    'bp.seeSaved': 'Mira qué se guarda →',
     'bp.note': 'No se envía nada a nosotros ni a nadie más. Todo lo que se guarda se queda solo en este navegador, en este dispositivo, y **Borrar datos** en Configuración lo elimina por completo.',
 
 
