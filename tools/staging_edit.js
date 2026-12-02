@@ -11,7 +11,8 @@
  * - Text: matched to its English or Spanish entry in the app's text files (I18N.dict, the language on screen); {name} values come
  *   back as {name}, **bold** as **bold**. Numbers from the bills can't be changed. Put back undoes it.
  * - Style: the app's colours (docs/VISUAL-DESIGN.md §5.1) as circles, then any colour from a picker or a # code (marked New
- *   colour); the app's two fonts, size, weight, border width and colour, corners; a warning when text gets hard to read.
+ *   colour); a see-through colour shows how opaque it is ("accent at 50%"); the app's two fonts, size, weight, border width
+ *   and colour, corners; a warning when text gets hard to read (see-through colours blended over what's behind them).
  * - Note: a note on anything. A chart has a placeholder for its settings (phase 2).
  * - Footer: N changes, Undo, Reset (puts back everything) and Copy (Text, Style and Notes for the PR).
  * Kept in this tab only (sessionStorage 'staging-edit'), apart from the app's saved data.
@@ -161,8 +162,13 @@
     var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c || '');
     if (!m) return 'transparent';
     if (m[4] !== undefined && +m[4] === 0) return 'transparent';
-    return '#' + [m[1], m[2], m[3]].map(function (v) { return ('0' + Math.round(+v).toString(16)).slice(-2); }).join('').toUpperCase();
+    var parts = [m[1], m[2], m[3]];
+    if (m[4] !== undefined && +m[4] < 1) parts.push(+m[4] * 255);   // see-through: keep it as #RRGGBBAA (#269)
+    return '#' + parts.map(function (v) { return ('0' + Math.round(+v).toString(16)).slice(-2); }).join('').toUpperCase();
   }
+  function solid(v) { return /^#[0-9A-F]{8}$/.test(v) ? v.slice(0, 7) : v; }                       // the colour without its transparency
+  function opacity(v) { return /^#[0-9A-F]{8}$/.test(v) ? Math.round(parseInt(v.slice(7), 16) / 2.55) : 100; }   // how opaque, in %
+  function seeThrough(v) { return opacity(v) < 100; }
   function hexOf(raw) {
     var v = String(raw || '').trim().toUpperCase();
     if (v && v[0] !== '#') v = '#' + v;
@@ -188,21 +194,34 @@
   function token(list, v) { var f = list.filter(function (x) { return x[1] === v; })[0]; return f ? f[0] : null; }
   function show(p, v) {
     var d = prop(p);
+    if (d.list && seeThrough(v)) { var st = token(d.list, solid(v)); return (st ? st + ' ' : '') + solid(v) + ' at ' + opacity(v) + '%' + (st ? '' : ' (new colour)'); }
     if (d.list) { var t = token(d.list, v); return t ? t + (v === 'transparent' ? '' : ' ' + v) : v + ' (new colour)'; }
     if (p === 'font') return v === 'mono' ? 'Mono' : 'Next';
     if (p === 'weight') return (WEIGHTS.filter(function (w) { return w[0] === v; })[0] || [0, String(v)])[1];
     if (p === 'radius') return v >= 999 ? 'Pill' : v + ' px';
     return v + ' px';
   }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function over(top, under) {   // a see-through colour laid over a solid one, as the screen shows it (#269)
+    var a = opacity(top) / 100, t = rgb(top), u = rgb(under);
+    return '#' + t.map(function (v, i) { return ('0' + Math.round(v * a + u[i] * (1 - a)).toString(16)).slice(-2); }).join('').toUpperCase();
+  }
   function lum(h) {
     if (!h || h === 'transparent') return 1;
-    var c = [1, 3, 5].map(function (i) { var v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    var c = rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
-  function contrast(el) {   // the text colour against the first background behind it
-    var fg = read(el, 'color'), x = el, bg = 'transparent';
-    while (x && x.nodeType === 1 && bg === 'transparent') { bg = hex(getComputedStyle(x).backgroundColor); x = x.parentElement; }
-    if (bg === 'transparent') bg = '#FFFFFF';
+  function contrast(el) {   // the text colour against what's behind it, see-through layers blended (#269)
+    var fg = read(el, 'color'), x = el, layers = [], bg;
+    while (x && x.nodeType === 1) {
+      bg = hex(getComputedStyle(x).backgroundColor);
+      if (bg !== 'transparent') { layers.push(bg); if (!seeThrough(bg)) break; }
+      x = x.parentElement;
+    }
+    bg = layers.length && !seeThrough(layers[layers.length - 1]) ? layers.pop() : '#FFFFFF';
+    while (layers.length) bg = over(layers.pop(), bg);
+    if (fg === 'transparent') fg = bg;
+    else if (seeThrough(fg)) fg = over(fg, bg);
     var a = lum(fg), b = lum(bg);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   }
@@ -568,13 +587,13 @@
                ' aria-label="' + c[0] + (c[1] === 'transparent' ? '' : ', ' + c[1]) + '" title="' + (c[1] === 'transparent' ? 'none' : c[1]) + '"' +
                ' style="background:' + (c[1] === 'transparent' ? '#FFFFFF' : c[1]) + '">' + (c[1] === 'transparent' ? '<span class="se-none"></span>' : '') + '</button>';
         });
-        var isNew = v !== 'transparent' && !token(d.list, v);
+        var isNew = v !== 'transparent' && !seeThrough(v) && !token(d.list, v);   // a see-through colour matches no circle (#269)
         h += '<button type="button" class="se-sw se-pick" data-pickfor="' + d.p + '" aria-expanded="' + (pickOpen === d.p) + '" aria-label="' + d.label + ': any colour"' +
              ' title="Any colour"' + (isNew ? ' aria-checked="true" style="background:' + v + '"' : '') + '>' + ICON.pipette + '</button></span>';
         if (pickOpen === d.p) {
-          var hv = v === 'transparent' ? '#FFFFFF' : v;
+          var hv = v === 'transparent' ? '#FFFFFF' : solid(v);
           h += '<span class="se-picker"><input type="color" id="se-color-' + d.p + '" data-p="' + d.p + '" value="' + hv.toLowerCase() + '" aria-label="' + d.label + ': pick any colour">' +
-               '<input type="text" id="se-hex-' + d.p + '" data-hexfor="' + d.p + '" value="' + (v === 'transparent' ? '' : v) + '" placeholder="#1F5C9E" maxlength="7" spellcheck="false" autocomplete="off" aria-label="' + d.label + ' as a # colour">' +
+               '<input type="text" id="se-hex-' + d.p + '" data-hexfor="' + d.p + '" value="' + (v === 'transparent' ? '' : solid(v)) + '" placeholder="#1F5C9E" maxlength="7" spellcheck="false" autocomplete="off" aria-label="' + d.label + ' as a # colour">' +
                (isNew ? '<span class="se-new">New colour</span>' : '') + '<span class="se-err" id="se-err-' + d.p + '" hidden>Use # and 6 digits or letters A to F, like #1F5C9E.</span></span>';
         }
       } else if (d.p === 'font') {
@@ -602,6 +621,7 @@
     return h + '</section>';
   }
   function label(d, v) {   // the value beside a property's name, as the canvas shows it
+    if (d.list && seeThrough(v)) { var st = token(d.list, solid(v)); return (st ? st.replace(' (white)', '') : solid(v)) + ' at ' + opacity(v) + '%' + (st ? '' : ' \u00b7 new colour'); }
     if (d.list) { var t = token(d.list, v); return t ? t.replace(' (white)', '') : v === 'transparent' ? 'none' : v + ' \u00b7 new colour'; }
     return show(d.p, v);
   }

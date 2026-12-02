@@ -306,6 +306,22 @@ def editing(page):
     page.click("#se-panel .se-sw[data-p=color][data-v='#FFFFFF']")
     if not page.query_selector("#se-panel .se-warn"):
         bad("white text on white gives no warning that it's hard to read")
+    # A see-through colour (#269): shown with how opaque it is, matched to no circle, and blended for the readability check.
+    page.evaluate("""() => { const e = document.createElement('p'); e.id = 'check-see'; e.className = 'check-see'; e.textContent = 'See-through';
+        const r = document.createElement('style'); r.textContent = '.check-see{background:rgba(31, 92, 158, 0.5);color:#FFFFFF}';
+        document.head.appendChild(r); document.querySelector('#main').appendChild(e); }""")
+    page.click("#check-see")
+    now = page.text_content("#se-panel #se-l-bg .se-now") or ""
+    if now != "accent at 50%" or page.query_selector("#se-panel .se-sw[data-p=bg][aria-checked=true]"):
+        bad(f"a see-through background doesn't read 'accent at 50%', or a circle looks selected: {now!r}")
+    if not page.query_selector("#se-panel .se-warn"):
+        bad("white text on a see-through blue over white gives no warning: the check didn't blend it")
+    page.click("#se-panel .se-sw[data-p=bg][data-v='#13202D']")
+    if "accent #1F5C9E at 50%" not in page.evaluate("StagingEdit.markdown()"):
+        bad("Before in the copied comment doesn't keep the colour's transparency")
+    if page.query_selector("#se-panel .se-warn"):
+        bad("white text on ink still warns after the background is solid")
+    page.click("#check-a")
 
     # A note.
     page.fill("#se-note", "Shorter, please")
