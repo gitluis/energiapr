@@ -15,6 +15,10 @@ newest older commit of the pull request that changes the app, even one older tha
 Live then) and the files it changes ("files", #261; only in a pull request that changes the app: otherwise the pull
 request's own "files" say it).
 
+For the start page's cards (#272), from the pull request itself (no extra request): its link on GitHub ("url"), the first
+paragraph of its description's Summary as plain text ("summary", "" when it has none) and the issues it closes ("closes",
+from its "Closes #N" lines).
+
 Needs the GitHub CLI (gh) and GH_TOKEN; reads APP_FILES, REPO and MASTER from the environment.
 
   python3 tools/staging_prs.py BUILDS > prs.json
@@ -37,6 +41,42 @@ def api(path, jq=None, paginate=False):
 
 def lines(text):
     return [line for line in text.splitlines() if line.strip()]
+
+
+def plain(md):
+    """Markdown to plain text, for a card: links keep their words, and emphasis, code and HTML comments go."""
+    md = re.sub(r"<!--.*?-->", "", md, flags=re.S)
+    md = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"<[^>]+>", "", md)
+    md = re.sub(r"(\*\*|__|`)", "", md)
+    md = re.sub(r"(?<!\w)[*_](\S(?:.*?\S)?)[*_](?!\w)", r"\1", md)
+    return " ".join(md.split())
+
+
+def section(body, name):
+    """The lines under a pull request description's "## <name>" heading, up to the next heading of that level or higher."""
+    m = re.search(rf"^##\s+{name}\s*$(.*?)(?=^#{{1,2}}\s|\Z)", body or "", flags=re.M | re.S | re.I)
+    return m.group(1) if m else ""
+
+
+def summary(body):
+    """The first paragraph under ## Summary, as plain text (#272)."""
+    for para in re.split(r"\n\s*\n", re.sub(r"<!--.*?-->", "", section(body, "Summary"), flags=re.S)):
+        text = plain(para)
+        if text and not text.startswith("Suggested version:"):
+            return text
+    return ""
+
+
+def closes(body):
+    """The issues a pull request closes: the lines that start with "Closes #N" (or Fixes, Resolves), as the template writes one
+    per issue, in order. A "close #N" in the middle of a sentence (a decision about another PR, say) doesn't count."""
+    found = []
+    text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
+    for n in re.findall(r"^[ \t]*(?:[-*][ \t]+)?(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+#(\d+)", text, flags=re.I | re.M):
+        if int(n) not in found:
+            found.append(int(n))
+    return found
 
 
 def main():
@@ -90,6 +130,7 @@ def main():
             if not pr_app and len(commits) >= KEEP:
                 break
         prs.append({"number": pr["number"], "title": pr["title"], "draft": pr["draft"], "updated": pr["updated_at"],
+                    "url": pr["html_url"], "summary": summary(pr.get("body")), "closes": closes(pr.get("body")),
                     "app": pr_app, "tools": pr_tools, **({} if pr_app else {"files": files}), "head": pr["head"]["sha"], "behind": behind, "conflict": None if mergeable is None else not mergeable,
                     "commits": commits})
         print(f"#{pr['number']}: " + " ".join(c["sha"][:7] + ("" if c["app"] else "~") for c in commits)

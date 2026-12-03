@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Technical
+- **Staging: an All PRs button** (`tools/make_staging_site.py`; #274): the staging bar starts with a button back to the start page from any pull request and from Live. On a desktop it's a 36 px house icon styled like the Edit panel button; on a phone, a full-width row of its own with the words "All PRs" beside the icon. On the start page it has a blue border, is marked as the page you're on and isn't a link.
+- **Staging start page: richer cards** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #272): each card's number links to the pull request on GitHub (new tab), its title opens it on staging (so does a click anywhere else on the card), and under the title come the first paragraph of the description's Summary as plain text (three lines at most) and "Closes:" with a link to each issue. The "Opens at abc1234" line is gone. `staging_prs.py` reads them from the pull request it already fetches (`url`, `summary`, `closes`, from the lines that start with "Closes #N"); a list from before this change gives cards without them.
+- **Staging pills** (`tools/make_staging_site.py`; #273): Draft is soft blue, on the cards and in the PR list. A pull request with no app change shows its Ready or Draft pill, greyed by its card or row; the No app change pill is gone, and the blue note still says it once the pull request is picked.
+- **Staging on a phone: the Edit panel keeps only its button** (`tools/make_staging_site.py`; #275): while the panel is open, the bar hides All PRs, the PR box, the Commit list and the blue note, and shows them again when it closes. Desktop keeps the whole bar.
+- **Checks** (`tools/check_staging_site.py`): the cards (links, Summary escaped, Closes, no Opens at, a list from before #272), the soft blue Draft and no No app change pill, All PRs on the start page, a pull request and Live, its place on desktop and phone, and the phone bar with the Edit panel open and closed.
+- `README.md` (Staging), `CLAUDE.md` (§2, §3): the button, the cards and the pills.
+
+---
+
 ## 2026-12-02 · #265
 
 ### Technical
