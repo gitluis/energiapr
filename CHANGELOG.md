@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-03 · #210
+
+### Added
+- **Staging Edit panel: chart settings** (`tools/staging_edit.js`; #210, phase 2 of the panel), option B from the staging design canvas (Edit panel: charts). Picking a chart (Home's Last 24 bills, Consumption's) shows **Chart** in place of Style (the Chart tab on a phone), headed "Chart" over the chart's card title, with no Applies to: a setting changes that chart only.
+  - **Search** at the top, always open, with an example in it ("Try “gridlines”, “colour” or “legend”"): the settings filter as you type, matching a group's name, a setting's name or one of its options; no match says so, with **Clear search**.
+  - **Seven groups, all closed to start**, one open at a time, each saying how many of its settings changed: **Size** (height), **Y axis** (shown, starts at, headroom, ticks, gridlines, title; the right axis where there is one), **X axis** (month labels: all, every 2nd, 3rd or 6th; label angle), **Series** (each series shown or hidden, its colour from the app's own, a line's width and dots), **Bars** (thickness), **Labels** (legend, and the chart's own labels: the line's end label, bar values, the season band, the new-rates lines…) and **Tooltip**.
+  - A staging-only Chart.js plugin keeps what each chart was built with and lays the settings over it each time it draws, so they stay through Explain, a language switch and a reload; Undo, Reset this element and Reset put it back as built. Its data never changes.
+  - **Copy** adds a **Charts** table: page, chart, setting, Before, After.
+- **Section titles** in the panel (Text, Style, Note) are 16 px extra bold, a step above the settings under them.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`, new `--chartjs PATH` for offline runs; otherwise it fetches the pinned Chart.js): with the example bills, the chart's head and no Applies to, the search's example, every group closed, searches by name, by option and with no match, one group open at a time, each kind of setting on the drawn chart (height, gridlines, label angle, colour, legend, end label, tooltip), the count and each group's count, the Charts table, settings kept through Explain and a reload, Undo and Reset this element; Consumption's own labels (bar values, season band) and hiding its bars; the Chart tab with the search on a phone; section titles at 16 px extra bold.
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
 ## [0.18.2] — 2026-12-03
 
 ### Latest changes

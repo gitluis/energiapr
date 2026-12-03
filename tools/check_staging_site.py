@@ -13,10 +13,13 @@ and a link to it on GitHub, #261), also one before any app change in its pull re
 with no app change (no Edit, the note naming production and what the pull request changes, with a link to its files); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
 out, its own footer); the bar's rows at desktop and phone widths; in Edit mode, a text edit matched to its English and its Spanish
 entry, an entry with {name} values and **bold**, text with no entry, a note, links not acting, the copied comment and its
-closing check, Esc and Undo, the count, Clear; and that a production copy (--release) has none of it. No network: the app's
-CDN scripts aren't needed for these checks and are refused.
+closing check, Esc and Undo, the count, Clear; the Chart section (#210) on Home's and Consumption's charts, with the example
+bills: the search, the closed groups, each kind of setting applied to the drawn chart, the Charts table in the copy, settings
+kept through Explain and a reload, Undo and Reset, and the Chart tab on a phone; and that a production copy (--release) has
+none of it. No network: the app's CDN scripts are refused, except Chart.js for the chart checks, served from --chartjs
+when given (offline runs), else fetched from its pinned CDN address.
 
-  python3 tools/check_staging_site.py [--chrome PATH]
+  python3 tools/check_staging_site.py [--chrome PATH] [--chartjs PATH]
 """
 import argparse
 import functools
@@ -258,8 +261,8 @@ def editing(page):
     if len(loose) != 1 or loose[0]["after"] != "Changed words" or "No entry" not in (page.text_content("#se-panel .se-entry") or ""):
         bad(f"text with no entry isn't kept, or isn't marked as having none: {loose}")
     page.click("#check-chart")
-    if page.query_selector("#se-text") or "Chart settings and layout come later" not in (page.text_content("#se-panel") or ""):
-        bad("a chart has a text box, or no placeholder for its settings")
+    if page.query_selector("#se-text") or "hasn\u2019t drawn" not in (page.text_content("#se-panel") or ""):
+        bad("a chart has a text box, or a chart that didn't draw doesn't say it has no settings")
 
     # Style, All like this: one rule for the kind, everywhere; Before is what it showed.
     page.click("#check-a")
@@ -475,6 +478,174 @@ def editing(page):
         bad("the Edit panel wrote to the app's saved data (localStorage)")
 
 
+CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
+
+
+def chart_context(browser, args, **opts):
+    """A context with no network but Chart.js: a local copy with --chartjs, else the pinned CDN file."""
+    ctx = browser.new_context(**opts)
+    if args.chartjs:
+        body = pathlib.Path(args.chartjs).read_bytes()
+        ctx.route(CDN_CHART, lambda r: r.fulfill(status=200, body=body, headers={"content-type": "application/javascript",
+                                                                                "access-control-allow-origin": "*"}))
+    ctx.route(re.compile(r"https://(?!cdn\.jsdelivr\.net/npm/chart\.js@).*"), lambda r: r.abort())
+    return ctx
+
+
+def with_samples(page, base, path):
+    """Opens a PR copy with the example bills loaded, on path."""
+    page.goto(base + "/pr-999/aaaaaaa/#/settings")
+    page.wait_for_function("State.loaded")
+    if not page.evaluate("State.bills.length"):
+        page.click("[data-action=samples]")
+        page.wait_for_function("State.bills.length > 0")
+    page.goto(base + "/pr-999/aaaaaaa/" + path)
+    page.wait_for_function("State.loaded")
+
+
+def drawn(page, canvas):
+    """Waits for a chart to draw, and gives what the panel changes on it."""
+    page.wait_for_function("c => typeof Chart !== 'undefined' && document.querySelector(c) && Chart.getChart(document.querySelector(c))", arg=canvas)
+    return page.evaluate("""c => { const el = document.querySelector(c), ch = Chart.getChart(el), o = ch.options, d = ch.config.data.datasets;
+        return { h: el.parentElement.style.height, grid: o.scales.y.grid.display, title: o.scales.y.title.display, zero: o.scales.y.beginAtZero,
+                 rot: o.scales.x.ticks.maxRotation, legend: !!(o.plugins.legend && o.plugins.legend.display), tip: o.plugins.tooltip.enabled,
+                 end: o.plugins.epEndLabel, values: o.plugins.epBarValues, colours: Array.isArray(d[0].backgroundColor) ? d[0].backgroundColor.filter(x => typeof x === 'string') : [d[0].backgroundColor],
+                 hidden: d.map(x => !!x.hidden), id: ch.id }; }""", canvas)
+
+
+def charts(browser, args, base, errors):
+    """The Chart section (#210): search, closed groups, each kind of setting on the drawn chart, copy, kept, Undo, Reset."""
+    ctx = chart_context(browser, args, viewport={"width": 1280, "height": 900})
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    with_samples(page, base, "#/home")
+    try:
+        built = drawn(page, "#home-chart")
+    except Exception:
+        bad("Home's chart didn't draw: is Chart.js reachable (or given with --chartjs)?")
+        ctx.close()
+        return
+    if not page.evaluate("StagingEdit.hooked()"):
+        bad("the Edit panel's Chart.js plugin isn't registered")
+    page.click("#se-toggle")
+    page.click("#home-chart")
+    head = page.text_content("#se-panel .se-head") or ""
+    if page.query_selector("#se-scope") or page.text_content("#se-panel .se-kind") != "chart" or page.text_content("#se-panel .se-head .se-h") != "Last 24 bills chart":
+        bad(f"a chart shows Applies to, or its head doesn't name it: {head!r}")
+    if page.evaluate("[...document.querySelectorAll('#se-panel .se-h3')].map(h => h.textContent)") != ["Note"]:
+        bad("a chart shows a Text or Chart title under the panel's head on desktop")
+    if page.evaluate("getComputedStyle(document.querySelector('#se-panel .se-h3')).fontSize + ' ' + getComputedStyle(document.querySelector('#se-panel .se-h3')).fontWeight") != "16px 800":
+        bad("the panel's section titles (Text, Style, Note) aren't 16 px extra bold")
+    if page.get_attribute("#se-cq", "placeholder") != "Try \u201cgridlines\u201d, \u201ccolour\u201d or \u201clegend\u201d":
+        bad(f"the chart search's example reads {page.get_attribute('#se-cq', 'placeholder')!r}")
+    groups = page.evaluate("[...document.querySelectorAll('#se-panel .se-cgh')].map(b => b.querySelector('.se-cgn').textContent + ':' + b.getAttribute('aria-expanded'))")
+    if groups != [g + ":false" for g in ("Size", "Y axis", "X axis", "Series", "Bars", "Labels", "Tooltip")] or page.query_selector("#se-panel .se-crow"):
+        bad(f"the Chart section's groups don't all start closed: {groups}")
+    # Search: a setting by name, by one of its options, and no match.
+    for q, want in (("grid", ["Gridlines"]), ("tilt", ["Label angle"]), ("y axis", ["Left axis", "Right axis", "Starts at", "Headroom", "Ticks", "Gridlines", "Title"])):
+        page.fill("#se-cq", q)
+        rows = page.evaluate("[...document.querySelectorAll('#se-panel .se-crow .se-plabel')].map(x => x.textContent)")
+        if rows != want or page.evaluate("document.activeElement.id") != "se-cq":
+            bad(f"searching {q!r} shows {rows}, not {want}, or the field lost the cursor")
+    page.fill("#se-cq", "zzz")
+    if "No setting matches \u201czzz\u201d" not in (page.text_content("#se-panel .se-none-found") or ""):
+        bad("a search with no match doesn't say so")
+    page.click("#se-cqclear2")
+    if page.input_value("#se-cq") or page.query_selector("#se-panel .se-crow"):
+        bad("Clear search doesn't empty the search and close the groups")
+    # One group open at a time; each kind of setting changes the drawn chart.
+    page.click("#se-panel [data-cgroup=y]")
+    page.click("#se-panel [data-cgroup=x]")
+    if page.evaluate("[...document.querySelectorAll('#se-panel .se-cgh[aria-expanded=true]')].map(b => b.dataset.cgroup)") != ["x"]:
+        bad("opening a group doesn't close the one that was open")
+    page.click("#se-panel [data-ck=xAngle][data-cv=tilt]")
+    page.click("#se-panel [data-cgroup=y]")
+    page.click("#se-panel [data-ck=yGrid][data-cv=off]")
+    page.click("#se-panel [data-cgroup=size]")
+    page.click("#se-panel [data-ck=height][data-cstep='1']")
+    page.click("#se-panel [data-cgroup=series]")
+    page.click("#se-panel [data-ck=color0][data-cv='#1F5C9E']")
+    page.click("#se-panel [data-cgroup=labels]")
+    page.click("#se-panel [data-ck=legend][data-cv=top]")
+    page.click("#se-panel [data-ck='pl:epEndLabel'][data-cv=off]")
+    page.click("#se-panel [data-cgroup=tooltip]")
+    page.click("#se-panel [data-ck=tooltip][data-cv=off]")
+    now = drawn(page, "#home-chart")
+    want_h = str(int(built["h"].replace("px", "")) + 20) + "px"
+    if not (now["h"] == want_h and now["grid"] is False and now["rot"] == 45 and now["legend"] and now["tip"] is False and now["end"] is False
+            and "#1F5C9E" in now["colours"] and "#2F6DB0" not in now["colours"] and now["id"] == built["id"]):
+        bad(f"the settings aren't all on the drawn chart: {now} (built {built})")
+    if page.text_content("#se-count") != "7 changes" or "1 changed" not in (page.text_content("#se-panel [data-cgroup=y]") or ""):
+        bad(f"the footer or a group's head doesn't count the chart's changes: {page.text_content('#se-count')!r}")
+    md = page.evaluate("StagingEdit.markdown()")
+    if "**Charts** (7)" not in md or "| `#/home` | Last 24 bills (`#home-chart`) | Y axis · Gridlines | On | Off |" not in md \
+            or "Series · kWh (bars) · Colour | bar #2F6DB0 | accent #1F5C9E |" not in md:
+        bad("the copied comment's Charts table is wrong:\n" + md)
+    # Kept when the page draws the chart again (Explain) and after a reload.
+    page.click("#se-toggle")
+    page.click("#level-btn")
+    page.wait_for_function("id => Chart.getChart(document.querySelector('#home-chart')).id !== id", arg=now["id"])
+    again = drawn(page, "#home-chart")
+    if again["grid"] is not False or again["h"] != want_h or again["legend"] is not True:
+        bad(f"the chart's settings are lost when Explain draws it again: {again}")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    again = drawn(page, "#home-chart")
+    if again["grid"] is not False or again["h"] != want_h:
+        bad(f"the chart's settings are lost after a reload: {again}")
+    # Undo takes back one; Reset this element puts the chart back as built.
+    page.click("#se-toggle")
+    page.click("#home-chart")
+    page.click("#se-panel [data-cgroup=size]")
+    page.click("#se-panel [data-ck=height][data-cstep='1']")
+    page.click("#se-undo")
+    if drawn(page, "#home-chart")["h"] != want_h or page.text_content("#se-count") != "7 changes":
+        bad("Undo doesn't take back a chart setting")
+    page.click("#se-reset-el")
+    back = drawn(page, "#home-chart")
+    if back["h"] != built["h"] or back["grid"] is False or back["legend"] or back["tip"] is False or "#2F6DB0" not in back["colours"]:
+        bad(f"Reset this element doesn't put the chart back as built: {back}")
+    # Consumption's chart: its own labels (bar values, season band), and hiding its bars.
+    page.click("#se-toggle")
+    page.goto(base + "/pr-999/aaaaaaa/#/consumption")
+    page.wait_for_function("State.loaded")
+    drawn(page, "#cons-season")
+    page.click("#se-toggle")
+    page.click("#cons-season")
+    page.click("#se-panel [data-cgroup=labels]")
+    labels = page.evaluate("[...document.querySelectorAll('#se-panel .se-crow .se-plabel')].map(x => x.textContent)")
+    if "Bar values" not in labels or "Season band" not in labels:
+        bad(f"Consumption's chart doesn't offer its own labels: {labels}")
+    page.click("#se-panel [data-ck='pl:epBarValues'][data-cv=off]")
+    page.click("#se-panel [data-cgroup=series]")
+    page.click("#se-panel [data-ck=show0][data-cv=off]")
+    c = drawn(page, "#cons-season")
+    if c["values"] is not False or c["hidden"][0] is not True:
+        bad(f"Consumption's bar values or bars don't turn off: {c}")
+    if "`#/consumption`" not in page.evaluate("StagingEdit.markdown()"):
+        bad("the Charts table doesn't name the chart's page")
+    if page.evaluate("getComputedStyle(document.querySelector('#se-panel .se-cgh')).fontSize") != "14px":
+        bad("a group's head isn't 14 px")
+    page.click("#se-reset")
+    page.click("#se-toggle")
+    ctx.close()
+
+    # Phone: the Chart tab, with the search.
+    ctx = chart_context(browser, args, viewport={"width": 390, "height": 844})
+    pp = ctx.new_page()
+    pp.on("pageerror", lambda e: errors.append(str(e)))
+    with_samples(pp, base, "#/home")
+    drawn(pp, "#home-chart")
+    pp.click("#se-toggle")
+    pp.click("#home-chart")
+    tabs = pp.evaluate("[...document.querySelectorAll('#se-panel .se-tab')].map(t => t.textContent + ':' + t.getAttribute('aria-selected') + ':' + t.disabled)")
+    if tabs != ["Text:false:true", "Chart:true:false", "Note:false:false"] or pp.is_hidden("#se-cq"):
+        bad(f"on a phone a chart doesn't open on its Chart tab with the search: {tabs}")
+    if pp.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        bad("on a phone the Chart tab makes the page scroll sideways")
+    ctx.close()
+
+
 def editing_phone(page, width):
     """The Edit panel on a phone: a bottom sheet with Text | Style | Note tabs."""
     page.click("#se-toggle")
@@ -663,6 +834,7 @@ def phone_rows(page, width):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
+    ap.add_argument("--chartjs", help="local chart.umd.min.js for the chart checks (default: its pinned CDN address)")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory() as t:
         tmp = pathlib.Path(t)
@@ -710,6 +882,7 @@ def main():
             bar_line(page, "on desktop")
             edit_button(page, False)
             editing(page)
+            charts(browser, args, base, errors)
 
             # A commit with no app change: its own footer, greyed in the list, the blue note naming the app it shares.
             page.goto(base + "/pr-999/ddddddd/#/consumption")
