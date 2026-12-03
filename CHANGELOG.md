@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## YYYY-MM-DD · #276
 
 ### Technical
 - **Staging: an All PRs button** (`tools/make_staging_site.py`; #274): the staging bar starts with a button back to the start page from any pull request and from Live. On a desktop it's a 36 px house icon styled like the Edit panel button; on a phone, a full-width row of its own with the words "All PRs" beside the icon. On the start page it has a blue border, is marked as the page you're on and isn't a link.
