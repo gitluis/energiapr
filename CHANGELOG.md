@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-02 · #270
+
+### Fixed
+- **Staging Edit panel: see-through colours** (`tools/staging_edit.js`; #269). A partly transparent text, background or border colour was read as solid. It now shows with how opaque it is ("accent at 50%", or "#123456 at 50% · new colour"), beside the property and in Before and After in the copied comment ("accent #1F5C9E at 50%"); no circle looks selected for it; and the readability warning blends it over what's behind it before comparing.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): white text on a see-through blue over white reads "accent at 50%", selects no circle, warns, and keeps its transparency in Before; with a solid ink background the warning goes.
+
+---
+
 ## 2026-12-02 · #264
 
 ### Technical
