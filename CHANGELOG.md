@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.18.3] — 2026-12-03
+
+### Footer
+- **The footer's privacy link reads "Privacy"** (`js/ui.js`, `js/i18n/core.js`): the link on the right of the footer (every page) to privacy page 1, and the welcome card's fallback link when the close-up can't be drawn, now read **Privacy** / **Privacidad** instead of "What we use from a bill" / "Qué usamos de una factura" (new key `shell.privacyLink`). On phones it now fits on the footer's line instead of wrapping under it. The close-up card's heading keeps "What we use from a bill".
+
+### Technical
+- **Staging footer names the commit on older commits too** (`tools/make_staging_site.py`; #259): each staging copy runs its own commit's app code, so a commit from before the commit label showed "Preview · PR #N", or just "EnergíaPR vX.Y.Z" when older than the PR label, instead of "Staging · PR #N · abc1234". A copy whose `js/core.js` never reads `data-commit` now gets a few lines just before `js/init.js`: they replace `appLabel()` when the app has it (the footer and Settings → About), and otherwise set the footer's label every time the app redraws it and Settings → About's `set.about.version` string, in both languages. Copies with today's code, and Live, are left as they are. This also keeps `/review-qa`'s staging check from failing when a PR's latest commit shares an older commit's app.
+- **Checks** (`tools/check_staging_site.py`): two builds with older footer code, one per label, each reading "Staging · PR #N · abc1234" in the footer and Settings → About, after a page change and in Spanish; a copy with today's code and Live don't get the fix.
+- **Docs**: `README.md` (Staging); `docs/DESIGN.md` §5.6 and `docs/VISUAL-DESIGN.md` (the footer link's text); **Latest changes** (`js/latest-changes.js`): this version's entry (the footer link).
+
+---
+
 ## 2026-12-03 · #276
 
 ### Technical
