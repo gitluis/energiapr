@@ -481,12 +481,16 @@ def check_sha(sha, what):
 # A copy whose app code is older than the commit in its label (#187, #225) gets this just before js/init.js (#259), so it
 # still reads "Staging · PR #N · abc1234". Code that has appLabel() but no commit ("Preview · PR #N", from before #187) gets
 # appLabel() replaced, which also covers Settings → About. Code from before the PR label (#121) writes "EnergíaPR vX.Y.Z"
-# straight into the footer, so the footer's first part is set again every time the app redraws it.
+# straight into the footer, so the footer's first part is set again every time the app redraws it, and shows it in Settings
+# → About through its 'set.about.version' string, which is set to the label in both languages.
 OLD_LABEL_JS = """<script>/* Staging only (#259): this commit's app is older than the commit in its label. */
 (function () {
   var root = document.documentElement;
   var label = 'Staging \\u00b7 PR #' + root.getAttribute('data-pr') + ' \\u00b7 ' + (root.getAttribute('data-commit') || '').slice(0, 7);
   if (typeof appLabel === 'function') { appLabel = function () { return label; }; return; }
+  if (typeof I18N === 'object' && I18N && typeof I18N.add === 'function') {
+    I18N.add({ en: { 'set.about.version': label }, es: { 'set.about.version': label } });
+  }
   var footer = document.getElementById('footer');
   if (!footer) return;
   function fix() { var s = footer.firstElementChild; if (s && s.textContent !== label) s.textContent = label; }

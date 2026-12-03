@@ -90,7 +90,10 @@ def old_label_build(folder, before_pr_label):
     edit("core.js", r"/\*\* The commit a staging preview.*?\nfunction appLabel\(\) \{.*?\n\}\n", label, 1)
     if before_pr_label:
         edit("ui.js", r"escapeHtml\(appLabel\(\)\)", "'EnergíaPR v' + escapeHtml(appVersion())")
-        edit("views-settings.js", r"escapeHtml\(appLabel\(\)\)", "'EnergíaPR v' + escapeHtml(appVersion())")
+        # Settings → About read the version through its own string then, 'set.about.version' ("EnergíaPR v{v}").
+        edit("views-settings.js", r"escapeHtml\(appLabel\(\)\)", "escapeHtml(t('set.about.version', { v: appVersion() }))")
+        edit("i18n/settings.js", r"(    'set\.about\.title': 'About',\n)", "\\1    'set.about.version': 'EnergíaPR v{v}',\n", 1)
+        edit("i18n/settings.js", r"(    'set\.about\.title': 'Acerca de',\n)", "\\1    'set.about.version': 'EnergíaPR v{v}',\n", 1)
     index = folder / "index.html"
     index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
 
@@ -188,7 +191,7 @@ def old_labels(tmp, browser, errors):
     page = browser.new_page()
     page.route("https://**/*", lambda r: r.abort())
     page.on("pageerror", lambda e: errors.append(str(e)))
-    for sha, kind, about in ((OLD_P, "Preview · PR #N", True), (OLD_V, "EnergíaPR vX.Y.Z", False)):
+    for sha, kind in ((OLD_P, "Preview · PR #N"), (OLD_V, "EnergíaPR vX.Y.Z")):
         want, where = f"Staging · PR #996 · {sha[:7]}", f"a commit with the old {kind} label"
         page.goto(f"{base}/pr-996/{sha[:7]}/#/home")
         wait(page)
@@ -196,10 +199,12 @@ def old_labels(tmp, browser, errors):
         page.goto(f"{base}/pr-996/{sha[:7]}/#/settings")
         page.wait_for_function("location.hash === '#/settings' && !!document.querySelector('#footer span')")
         footer(page, want, f"{where}, after a page change")
-        if about and want not in (page.text_content("#main") or ""):
+        if want not in (page.text_content("#main") or "") or "EnergíaPR v" in (page.text_content("#main") or ""):
             bad(f"{where}: Settings → About doesn't read {want!r}")
         page.evaluate("setLang('es')")
         footer(page, want, f"{where}, in Spanish")
+        if want not in (page.text_content("#main") or ""):
+            bad(f"{where}: Settings → About doesn't read {want!r} in Spanish")
         page.evaluate("setLang('en')")
         if "Preview" in page.text_content("#footer") or "EnergíaPR v" in page.text_content("#footer"):
             bad(f"{where}: the footer still has the old label: {page.text_content('#footer')!r}")
