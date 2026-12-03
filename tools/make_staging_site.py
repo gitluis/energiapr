@@ -12,7 +12,7 @@ commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character c
   word matches titles) listing every open pull request, lowest number first, with Ready, Draft or No app change; a Commit
   list of the pull request's last 5 commits, greyed when they change no app files, the latest marked "behind · N" or
   "conflicts" when it isn't up to date with master, then, under a line, Live (master as production has it, with a green
-  Live pill); a blue note when the commit shown changes no app files; and Edit mode (tools/staging_edit.js, inlined), greyed
+  Live pill); a blue note when the commit shown changes no app files; and the Edit panel (tools/staging_edit.js, inlined), greyed
   out on Live and left out on a pull request with no app change. On Live the PR box shows its placeholder. Every switch keeps the page
   you're on (#/consumption stays #/consumption);
 - SITE/pr-<N>/live/: a copy of master (--live), one per pull request so its bar knows which pull request you came from; its
@@ -108,23 +108,16 @@ STYLE = """<style>
   #staging-bar #se-toggle:hover::after{content:attr(data-tip);position:absolute;z-index:1001;top:calc(100% + 6px);right:0;padding:4px 8px;
     font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;color:#FFFFFF;background:#13202D;border-radius:6px;pointer-events:none}
 }
-#staging-bar #se-tools button{height:36px;padding:0 14px}
 #staging-bar .sb-note{order:3;flex:1 1 100%;display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;font-size:13px;
   color:#13202D;background:#FFFFFF;border:1px dashed #1F5C9E;border-radius:8px}
 #staging-bar .sb-note svg{flex:0 0 auto;margin-top:1px;color:#1F5C9E}
 #staging-bar select:focus-visible,#staging-bar a:focus-visible,#staging-bar button:focus-visible,#staging-bar input:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}
-#staging-bar #se-tools{order:4;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:8px;border-top:1px solid #D6DEE5}
-#staging-bar #se-tools[hidden]{display:none}
-#staging-bar #se-count{order:0;font-weight:700}
-#staging-bar #se-hint{order:1;flex:1 1 480px;display:flex;flex-wrap:wrap;gap:4px 16px;color:#4A5866;font-size:13px}
-#staging-bar #se-hint b{color:#13202D}
-#staging-bar .se-btns{order:2;margin-left:auto;display:flex;gap:8px}
 #staging-bar .sb-phone{display:none}
 @media (max-width:760px){
   #staging-bar{padding:10px 12px 14px}
   #staging-bar .sb-field{flex:1 1 100%}
   #staging-bar .sb-box{width:auto;flex:1 1 auto}
-  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-tools button{height:44px}
+  #staging-bar #staging-pr,#staging-bar #staging-commit{height:44px}
   #staging-bar #se-toggle{width:44px;height:44px}
   #staging-bar .sb-commits{order:2;flex:1 1 100%}
   #staging-bar .sb-cfield{flex:1 1 auto}
@@ -138,8 +131,6 @@ STYLE = """<style>
   #staging-bar .sb-row{min-height:44px}
   #staging-bar .sb-desk{display:none}
   #staging-bar .sb-phone{display:inline}
-  #staging-bar #se-hint{order:0;flex:1 1 100%}
-  #staging-bar #se-count{order:1}
 }
 </style>"""
 
@@ -266,11 +257,6 @@ TICK = ('<svg role="img" aria-label="Showing now" width="16" height="16" viewBox
 INFO = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
         'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>')
 
-HINT = ('<span id="se-hint">'
-        '<span><b>1</b> <span class="sb-desk">Click</span><span class="sb-phone">Tap</span> text to change it.</span>'
-        '<span><b>2</b> <span class="sb-desk">Alt-click anything</span><span class="sb-phone">Press and hold</span> to leave a note.</span>'
-        '<span><b>3</b> Copy changes, then paste them in a PR comment.</span></span>')
-
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "staging_edit.js"), encoding="utf-8") as _f:
     EDIT_JS = _f.read()
@@ -381,10 +367,6 @@ def bar(prs, pr=None, commit=None, live=None):
             text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha
                     else f"No commit in this PR changes the app, so this is the same app as Live ({live['sha'][:7]}).")
             parts.append(f'<p class="sb-note" role="status">{INFO}<span>{html.escape(text)}</span></p>')
-        if shown and (pr["app"] or pr.get("tools")):
-            parts.append('<div id="se-tools" hidden><span id="se-count">No changes yet</span>' + HINT +
-                         '<span class="se-btns"><button type="button" id="se-copy">Copy changes</button>'
-                         '<button type="button" id="se-clear">Clear</button></span></div>')
     parts.append(SCRIPT)
     if pr and commit and (pr["app"] or pr.get("tools")):
         parts.append("<script>\n" + EDIT_JS + "</script>")

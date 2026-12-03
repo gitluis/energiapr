@@ -14,6 +14,39 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-02 · #249
+
+### Changed
+- **Staging Edit panel: text, notes and styles** (`tools/staging_edit.js`, `tools/make_staging_site.py`; #246), as designed on the staging design canvas (Edit side panel): the Edit panel button opens a 380 px panel on the right that pushes the page aside (on a phone, a bottom sheet with **Text | Style | Note** tabs). While it's open, a click (tap) picks any element and the app's links and buttons don't act; Esc or the button closes it.
+  - **Applies to:** **All like this** (default: every element with the same classes, with how many are on the page, the others outlined) or **This one only** (an exception, marked so). A change to all is one style rule, so it follows the page as it renders; an exception follows its element too.
+  - **Text:** the wording, matched to its English or Spanish entry, with **Put back**; numbers from the bills can't be changed, and a block that holds other things says to pick its text.
+  - **Style:** text colour, background and border colour from the app's own colours (point at one for its # code), then any colour from a picker or a # code, marked **New colour**; the app's two fonts, size, weight, border width and corners; a warning when text gets hard to read; a note when the elements of a kind don't all look alike for a property ("These 3 don't all use the same text colour now (2 different)."), kept after the change and in the copy; a dot on each changed property; **Reset this element**.
+  - **Note** on anything; a chart shows a placeholder for its settings (#210).
+  - **Footer:** the number of changes, **Undo**, **Reset** (everything) and **Copy**, which shows the comment and copies it: Text, Text with no entry, Style (element, property, before, after, applies to) and Notes.
+  - Replaces editing text in place, Alt-click notes and the bar's second row (**Copy changes**, **Clear**). Changes kept in the tab by the earlier Edit mode carry over.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): the panel on desktop (its place and push, the empty state, the footer greyed out with no changes; a text matched to its entry, Put back, values and bold, a number from the bills, text with no entry, a chart; All like this on every element of a kind, with Before and After, and the note when they didn't all look alike (before, after and in the copy); This one only on one element, kept when the page renders again; a # code, a wrong one, New colour; the readability warning; a note; Undo; links that don't act; a Spanish edit; the copied comment; a reload; Reset and Undo after it; Esc, not while typing) and on a phone at 390 and 360 px (a bottom sheet, Text | Style | Note tabs).
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [0.18.1] — 2026-12-01
+
+### Latest changes
+- **Only versions you can see a change in** (#253): a version whose only line is "Maintenance and minor fixes. Nothing changes for you." is no longer listed, so the numbers can jump (v0.15.0 → v0.16.0), and a day left with none has no heading. The title's count, each day's count and the New / Improved / Fixes cards count only what's listed, and the page still shows the newest 15 (plus the rest of the 15th's day), so it reaches further back.
+- **The version in use always shows** (#253): when it's a behind-the-scenes version, it's listed with **Live** and the general line, so Live, the **Last update** card and the footer always show the same version. Once a newer version is in use, it drops out like the others.
+
+### Technical
+- **One rule** (`js/latest-changes.js`): `LatestChanges.listed()` decides what the page lists (a version with a date and something visible, or the version in use); `shown()`, `days()` and `stats()` all go through it, and **Last update** is now the version in use when it's listed (the newest version listed otherwise, as on a branch). The footer's dot is unchanged (#196).
+- **Browser checks** (`tools/check_app.py`): the recounts follow the new rule; a new check on made-up entries (a behind-the-scenes version in use, a visible one in use, an older one in use, which Last update follows too) and on the page with the newest behind-the-scenes version in use, in both languages: Live, Last update and the footer show it, it's the only behind-the-scenes row, no empty days, and every count matches the rows.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`CONTRIBUTING.md` §7**: the rule.
+
+---
+
 ## [0.18.0] — 2026-12-01
 
 ### Home (welcome card)
