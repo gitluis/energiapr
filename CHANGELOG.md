@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-12-02 · #264
 
 ### Technical
 - **Staging note: what a commit with no app change changes** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #261): the blue note under the staging bar keeps one line saying which app you're seeing, reworded ("This PR doesn't change app files. The app is the same as production, live at abc1234." · "Commit abc1234 doesn't change app files. The app is the same as the last app change, commit def5678."), and gains a second: what the pull request (no app change) or that one commit changes, in plain areas in a fixed order (PR number, Docs, Skills, Workflows, Templates, Tools, Samples, Design images, Changelog, Other), each listing its files on hover, with a link to the pull request's Files changed tab or to the commit on GitHub ("Files" / "Commit" on a phone). `staging_prs.py` now keeps the file lists it already fetched (plus each "Set PR number" commit's), and a list from before this change gives the first line alone.
