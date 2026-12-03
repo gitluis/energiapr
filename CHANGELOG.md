@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-12-02 · #265
 
 ### Technical
 - **Staging bar: "PR" and "Commit" inside their boxes** (`tools/make_staging_site.py`; #262): the two labels move from the left of their boxes to inside them, in bold, before the pull request and the commit (alternative P on the staging design canvas). The PR box's label stays its `<label>`; the Commit button is named by its own text. The boxes are 40 px and 60 px wider on a desktop to keep the room for the title and the commit message. Phones keep their rows, with Edit on its own.
