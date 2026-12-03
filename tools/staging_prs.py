@@ -47,7 +47,8 @@ def plain(md):
     """Markdown to plain text, for a card: links keep their words, and emphasis, code and HTML comments go."""
     md = re.sub(r"<!--.*?-->", "", md, flags=re.S)
     md = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", md)
-    md = re.sub(r"<[^>]+>", "", md)
+    md = re.sub(r"</?[A-Za-z][^>]*>", "", md)   # real tags only: "a < b and c > d" keeps its words
+    md = re.sub(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+", "", md, flags=re.M)   # list markers, so a bulleted Summary reads as text
     md = re.sub(r"(\*\*|__|`)", "", md)
     md = re.sub(r"(?<!\w)[*_](\S(?:.*?\S)?)[*_](?!\w)", r"\1", md)
     return " ".join(md.split())
@@ -73,7 +74,8 @@ def closes(body):
     per issue, in order. A "close #N" in the middle of a sentence (a decision about another PR, say) doesn't count."""
     found = []
     text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
-    for n in re.findall(r"^[ \t]*(?:[-*][ \t]+)?(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+#(\d+)", text, flags=re.I | re.M):
+    repo = re.escape(os.environ.get("REPO") or "gitluis/energiapr")   # "Closes gitluis/energiapr#N" is this repository's too
+    for n in re.findall(rf"^[ \t]*(?:[-*][ \t]+)?(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:{repo})?#(\d+)", text, flags=re.I | re.M):
         if int(n) not in found:
             found.append(int(n))
     return found
