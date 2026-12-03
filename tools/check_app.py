@@ -3262,7 +3262,7 @@ def check_scorecards(page, base, size, fails):
             bad(f"[{lang}] behind-the-scenes lines that don't read {end!r}: {quiet_bad[:2]}")
         if page.evaluate("ChangesView.ICON.new") != "sparkles":
             bad(f"[{lang}] New doesn't use the sparkles icon")
-        # the layout (#214), at this width and, on phones, at 360 px too
+        # the layout (#214, #267), at this width and, on phones, at 360 px too
         widths = [None] if size == "desktop" else [None, 360]
         for wpx in widths:
             if wpx:
@@ -3305,23 +3305,17 @@ def check_scorecards(page, base, size, fails):
                     bad(f"{tag} {x['ver']}: Live is not just before its pill, on the same line")
                 if abs(x["head"]["right"] - x["sec"]["right"]) > 1:
                     bad(f"{tag} {x['ver']}: the version is not on the right ({x['head']['right']:.0f} vs {x['sec']['right']:.0f})")
+                # one layout on every screen (#267): the version on the first tag's row, to its right; each line's text
+                # full width under its tag; a behind-the-scenes line under the version's row
                 first = x["chips"][0]["b"] if x["chips"] else None
-                if size == "desktop":
-                    if first and abs(x["head"]["top"] - first["top"]) > 1:
-                        bad(f"{tag} {x['ver']}: the version is not level with the first tag")
-                    if any(p_["right"] > x["head"]["left"] - 12 for p_ in x["ps"]):
-                        bad(f"{tag} {x['ver']}: a line runs into the version instead of wrapping before it")
-                else:
-                    if first and (abs((x["head"]["top"] + x["head"]["bottom"]) / 2 - (first["top"] + first["bottom"]) / 2) > 1 or first["right"] > x["head"]["left"]):
-                        bad(f"{tag} {x['ver']}: the version is not on the first tag's row, to its right")
-                    if any(abs(p_["left"] - x["sec"]["left"]) > 1 or abs(p_["right"] - x["sec"]["right"]) > 1 for p_ in x["rows"]) or any(p_["left"] < x["sec"]["left"] - 1 or p_["right"] > x["sec"]["right"] + 1 for p_ in x["ps"]):
-                        bad(f"{tag} {x['ver']}: a line's text is not full width")
-                    if x["quiet"] and x["ps"] and x["ps"][0]["top"] < x["head"]["bottom"]:
-                        bad(f"{tag} {x['ver']}: the behind-the-scenes line runs into the version's row")
-            if size == "desktop":
-                lefts = {round(p_["left"]) for x in rels_g if x["chips"] for p_ in x["ps"]}
-                if len(lefts) > 1:
-                    bad(f"{tag} the text after the tags doesn't start in one place: {sorted(lefts)}")
+                if first and (abs((x["head"]["top"] + x["head"]["bottom"]) / 2 - (first["top"] + first["bottom"]) / 2) > 1 or first["right"] > x["head"]["left"]):
+                    bad(f"{tag} {x['ver']}: the version is not on the first tag's row, to its right")
+                if any(abs(p_["left"] - x["sec"]["left"]) > 1 or abs(p_["right"] - x["sec"]["right"]) > 1 for p_ in x["rows"]) or any(p_["left"] < x["sec"]["left"] - 1 or p_["right"] > x["sec"]["right"] + 1 for p_ in x["ps"]):
+                    bad(f"{tag} {x['ver']}: a line's text is not full width")
+                if x["chips"] and any(p_["top"] < c["b"]["bottom"] for c, p_ in zip(x["chips"], x["ps"])):
+                    bad(f"{tag} {x['ver']}: a line's text is beside its tag, not under it")
+                if x["quiet"] and x["ps"] and x["ps"][0]["top"] < x["head"]["bottom"]:
+                    bad(f"{tag} {x['ver']}: the behind-the-scenes line runs into the version's row")
             if wpx:
                 page.set_viewport_size(keep)
                 page.wait_for_timeout(200)
