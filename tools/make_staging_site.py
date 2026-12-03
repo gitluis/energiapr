@@ -53,8 +53,9 @@ STYLE = """<style>
 #staging-bar *{box-sizing:border-box}
 #staging-bar label,#staging-bar .sb-word{font-weight:700}
 #staging-bar .sb-field{order:1;position:relative;display:flex;align-items:center;gap:8px;min-width:0}
-#staging-bar .sb-box{position:relative;display:flex;align-items:center;width:360px;min-width:0}
-#staging-bar #staging-pr{width:100%;min-width:0;height:36px;padding:0 34px 0 10px;font:inherit;color:#13202D;background:#FFFFFF;
+#staging-bar .sb-box{position:relative;display:flex;align-items:center;width:400px;min-width:0}
+#staging-bar .sb-box > label{position:absolute;left:11px;top:0;bottom:0;z-index:1;display:flex;align-items:center;pointer-events:none}
+#staging-bar #staging-pr{width:100%;min-width:0;height:36px;padding:0 34px 0 40px;font:inherit;color:#13202D;background:#FFFFFF;
   border:1px solid #C3CDD6;border-radius:8px;text-overflow:ellipsis}
 #staging-bar #staging-pr::placeholder{color:#6B7A88}
 #staging-bar.sb-has-pr #staging-pr,#staging-bar #staging-pr[aria-expanded="true"]{border-color:#1F5C9E}
@@ -90,7 +91,7 @@ STYLE = """<style>
 .sb-conflict{color:#8E1F1F;background:#FDECEC;border-color:#D46A6A !important}
 #staging-bar .sb-commits{order:1;display:flex;align-items:center;gap:8px;min-width:0}
 #staging-bar .sb-cfield{position:relative;display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
-#staging-bar #staging-commit{display:flex;align-items:center;gap:8px;width:300px;min-width:0;height:36px;padding:0 8px 0 10px;font:inherit;
+#staging-bar #staging-commit{display:flex;align-items:center;gap:8px;width:360px;min-width:0;height:36px;padding:0 8px 0 10px;font:inherit;
   text-align:left;color:#13202D;background:#FFFFFF;border:1px solid #1F5C9E;border-radius:8px;cursor:pointer}
 #staging-bar #staging-commit > svg{flex:0 0 auto;margin-left:auto;color:#4A5866}
 #staging-bar #staging-commit.sb-grey .sb-sha,#staging-bar #staging-commit.sb-grey .sb-msg{color:#6B7A88}
@@ -377,7 +378,7 @@ def bar(prs, pr=None, commit=None, live=None):
              f'<script type="application/json" id="staging-data">{json_for_script(data)}</script>']
     noapp = " sb-noapp" if pr and not pr["app"] else ""
     title = f' title="#{pr["number"]} · {html.escape(pr["title"])}"' if pr and not on_live else ""
-    parts.append(f'<span class="sb-field{noapp}"><label for="staging-pr">PR</label><span class="sb-box">'
+    parts.append(f'<span class="sb-field{noapp}"><span class="sb-box"><label for="staging-pr">PR</label>'
                  f'<input id="staging-pr" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" '
                  f'aria-controls="staging-prs" autocomplete="off" spellcheck="false" placeholder="Type a PR number or a word from its title"{title}>'
                  f'<button type="button" id="staging-chev" class="sb-chev" tabindex="-1" aria-label="Show every pull request">{CHEVRON}</button>'
@@ -411,10 +412,11 @@ def bar(prs, pr=None, commit=None, live=None):
                     f'title="What mienergiapr.com shows right now"><span class="sb-sha">{live["sha"][:7]}</span>'
                     f'<span class="sb-msg">master <span class="sb-livepill">Live</span></span>'
                     f'<span class="sb-tick">{TICK if on_live else ""}</span></a>')
-        parts.append('<span class="sb-commits"><span class="sb-cfield"><span class="sb-word" id="staging-commit-word">Commit</span>'
+        # "PR" and "Commit" sit inside their boxes (#262): the label over the PR box's left padding, the word as the button's first text.
+        parts.append('<span class="sb-commits"><span class="sb-cfield">'
                      f'<button type="button" id="staging-commit" class="{grey.strip()}" aria-haspopup="true" aria-expanded="false" '
-                     f'aria-controls="staging-commits" aria-labelledby="staging-commit-word staging-commit" title="{html.escape(ctitle)}">'
-                     f'{face}{CHEVRON}</button>'
+                     f'aria-controls="staging-commits" title="{html.escape(ctitle)}">'
+                     f'<span class="sb-word">Commit</span>{face}{CHEVRON}</button>'
                      f'<div id="staging-commits" class="sb-pop" hidden><span class="sb-head">{head}</span>{"".join(rows)}{live_row}'
                      '</div></span></span>')
         if pr["app"] or pr.get("tools"):   # Edits become a comment on the PR: greyed out on Live, none on a PR with no app text to change,
