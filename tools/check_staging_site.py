@@ -587,7 +587,7 @@ def labels_inside(page, where):
         const cbtn = document.querySelector('#staging-commit'), word = cbtn && cbtn.querySelector('.sb-word');
         const text = lab && input ? r(lab).right <= r(input).left + parseFloat(getComputedStyle(input).paddingLeft) : false;
         return { pr: inside(r(lab), r(input)) && text && lab.textContent === 'PR' && input.labels.length === 1,
-                 commit: cbtn ? inside(r(word), r(cbtn)) && cbtn.textContent.trim().startsWith('Commit') && !cbtn.hasAttribute('aria-labelledby') : null,
+                 commit: cbtn ? !!(inside(r(word), r(cbtn)) && cbtn.textContent.trim().startsWith('Commit') && !cbtn.hasAttribute('aria-labelledby')) : null,
                  outside: [...document.querySelectorAll('#staging-bar .sb-word, #staging-bar label')].filter(e => !e.closest('.sb-box, #staging-commit')).length }; }""")
     if not got["pr"] or got["commit"] is False or got["outside"]:
         bad(f"{where}: \"PR\" and \"Commit\" aren't inside their boxes, or don't name them: {got}")
