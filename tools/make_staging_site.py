@@ -8,29 +8,36 @@ commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character c
   no app change). Each copy's <html> tag gets the commit you picked (data-commit) and the PR number (data-pr, when the commit
   didn't set it yet), so the footer reads "Staging · PR #N · abc1234", that commit, even when it changes no
   app files (so /review-qa finds the pull request's latest commit);
-- right after <body> in each copy, the staging bar: a PR box you can type in (a number matches the start of PR numbers, a
-  word matches titles) listing every open pull request, lowest number first, with Ready, Draft or No app change; a Commit
+- right after <body> in each copy, the staging bar: an All PRs button back to the start page (a house icon; on a phone, a
+  row of its own with its words; #274); a PR box you can type in (a number matches the start of PR numbers, a
+  word matches titles) listing every open pull request, lowest number first, with Ready or Draft (soft blue), a pull
+  request with no app change greyed (#273); a Commit
   list of the pull request's last 5 commits, greyed when they change no app files, the latest marked "behind · N" or
   "conflicts" when it isn't up to date with master, then, under a line, Live (master as production has it, with a green
   Live pill); a blue note when the commit shown changes no app files, saying which app it is and what the commit (or, in
   a pull request with no app change, the pull request) changes instead, with a link to it on GitHub (#261); and the Edit
   panel (tools/staging_edit.js, inlined), greyed
-  out on Live and left out on a pull request with no app change. On Live the PR box shows its placeholder. Every switch keeps the page
+  out on Live and left out on a pull request with no app change; on a phone, while the panel is open, the bar shows only
+  its button (#275). On Live the PR box shows its placeholder. Every switch keeps the page
   you're on (#/consumption stays #/consumption);
 - SITE/pr-<N>/live/: a copy of master (--live), one per pull request so its bar knows which pull request you came from; its
   <html> tag gets data-commit and data-live, so the footer reads "Staging · Live · abc1234";
 - SITE/pr-<N>/index.html: sends you to that pull request's newest commit that changes the app (its latest, when none does);
-- SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request;
+- SITE/index.html, the start page: the same bar with nothing chosen (All PRs marked as the page you're on), and a card per
+  pull request: its number (a link to it on GitHub), Ready or Draft, its title (opening it on staging), the first
+  paragraph of its description's Summary, and the issues it closes (#272);
 - SITE/favicon.ico and SITE/icons/: master's icon files (#232), linked from the start page and the redirect pages, and what a
   browser asks for at the site root when a copy from a branch older than the icons (#227) links none.
 
 The bar is added here, at deploy time, never in the repository: the app's own code doesn't change and production never has it.
-Input on stdin: a JSON array of the open pull requests, each {"number", "title", "draft", "updated" (ISO 8601), "app"
+Input on stdin: a JSON array of the open pull requests, each {"number", "title", "draft", "updated" (ISO 8601), "url" (on
+GitHub), "summary" (plain text, or ""), "closes" (issue numbers), "app"
 (whether the pull request changes app files), "files" (when it doesn't: the files it changes), "behind" (commits behind
 master, or null), "conflict" (true, false or null: not known yet), "commits": [{"sha" (40 characters), "message", "date",
 "app", "same" (for a commit with no app change: the 40-character commit whose app it shows, or null for production's, Live),
 "files" (for a commit with no app change in a pull request that changes the app: the files it changes)}, ...] newest first,
-at most 5}. Without "files" (a list from before #261), the blue note has its first line only. Plain HTML, CSS and a few lines
+at most 5}. Without "files" (a list from before #261), the blue note has its first line only; without "url", "summary" or
+"closes" (a list from before #272), a card links to the pull request by its number and shows no summary or Closes line. Plain HTML, CSS and a few lines
 of script; no request at runtime, nothing from another site; the note's links open GitHub in a new tab.
 
   python3 tools/make_staging_site.py SITE --builds DIR --live DIR --live-sha SHA [--live-message TEXT] < prs.json
@@ -52,6 +59,11 @@ STYLE = """<style>
 #staging-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#1F5C9E}
 #staging-bar *{box-sizing:border-box}
 #staging-bar label,#staging-bar .sb-word{font-weight:700}
+#staging-bar #sb-home{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;width:36px;height:36px;padding:0;
+  color:#1F5C9E;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px;text-decoration:none;font-weight:700}
+#staging-bar #sb-home[href]:hover{background:#F2F5F7}
+#staging-bar #sb-home[aria-current]{border-color:#1F5C9E;cursor:default}
+#staging-bar #sb-home .sb-phone{color:#13202D}
 #staging-bar .sb-field{order:1;position:relative;display:flex;align-items:center;gap:8px;min-width:0}
 #staging-bar .sb-box{position:relative;display:flex;align-items:center;width:400px;min-width:0}
 #staging-bar .sb-box > label{position:absolute;left:11px;top:0;bottom:0;z-index:1;display:flex;align-items:center;pointer-events:none}
@@ -84,8 +96,7 @@ STYLE = """<style>
 #staging-bar .sb-pill{flex:0 0 auto;font-size:12px;font-weight:600;border-radius:999px;padding:0 7px;white-space:nowrap;border:1px solid}
 #staging-bar .sb-none{margin:0;padding:14px 12px;font-size:14px;color:#4A5866}
 .sb-ready{color:#1E6B3F;background:#EEF8F1;border-color:#6DB58A !important}
-.sb-draft{color:#4A5866;background:#FFFFFF;border-color:#C3CDD6 !important}
-.sb-noapp-pill{color:#4A5866;background:#F7F9FA;border-color:#A9B6C2 !important;border-style:dashed !important}
+.sb-draft{color:#173F66;background:#E7F0F9;border-color:#7FA6D1 !important}
 .sb-latest{color:#1F5C9E;background:#FFFFFF;border-color:#9DBBDC !important}
 .sb-behind{color:#7A4B00;background:#FFF4DE;border-color:#C98A1F !important}
 .sb-conflict{color:#8E1F1F;background:#FDECEC;border-color:#D46A6A !important}
@@ -140,6 +151,8 @@ STYLE = """<style>
   #staging-bar .sb-row{min-height:44px}
   #staging-bar .sb-desk{display:none}
   #staging-bar .sb-phone{display:inline}
+  #staging-bar #sb-home{flex:1 1 100%;width:auto;height:44px;padding:0 12px;font-size:14px}
+  body.se-on #staging-bar > :not(#se-toggle){display:none}
 }
 </style>"""
 
@@ -164,7 +177,7 @@ SCRIPT = """<script>
     var n = norm(raw);
     return data.prs.map(function (p) { return { p: p, at: norm(p.t).indexOf(n), len: raw.length }; }).filter(function (m) { return m.at >= 0; });
   }
-  function pill(p) { return !p.a ? '<span class="sb-pill sb-noapp-pill">No app change</span>' : p.d ? '<span class="sb-pill sb-draft">Draft</span>' : '<span class="sb-pill sb-ready">Ready</span>'; }
+  function pill(p) { return p.d ? '<span class="sb-pill sb-draft">Draft</span>' : '<span class="sb-pill sb-ready">Ready</span>'; }
   function draw() {
     var q = input.value;
     rows = search(open ? q : '');
@@ -246,7 +259,7 @@ SCRIPT = """<script>
 
   // Every link in the bar keeps the page you're on (#/consumption stays #/consumption).
   function keepPage() {
-    Array.prototype.forEach.call(bar.querySelectorAll('a[href^="/"]'), function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
+    Array.prototype.forEach.call(bar.querySelectorAll('a[href^="/"]:not(#sb-home)'), function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
   }
   keepPage();
   window.addEventListener('hashchange', keepPage);
@@ -265,6 +278,10 @@ TICK = ('<svg role="img" aria-label="Showing now" width="16" height="16" viewBox
         'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>')
 INFO = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
         'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>')
+
+HOUSE = ('<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+         'stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/>'
+         '<path d="M10 20v-5.5h4V20"/></svg>')
 
 EXTERNAL = ('<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
             'stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/>'
@@ -304,8 +321,7 @@ def landing(pr):
 
 
 def pill(pr):
-    if not pr["app"]:
-        return '<span class="sb-pill sb-noapp-pill">No app change</span>'
+    """Ready or Draft; a pull request with no app change gets its own too, greyed by its card or row (#273)."""
     return '<span class="sb-pill sb-draft">Draft</span>' if pr["draft"] else '<span class="sb-pill sb-ready">Ready</span>'
 
 
@@ -376,6 +392,13 @@ def bar(prs, pr=None, commit=None, live=None):
             "prs": [{"n": p["number"], "t": p["title"], "d": bool(p["draft"]), "a": bool(p["app"])} for p in prs]}
     parts = [STYLE, f'<div id="staging-bar" class="{" ".join(classes)}" role="region" aria-label="Staging">',
              f'<script type="application/json" id="staging-data">{json_for_script(data)}</script>']
+    # All PRs (#274): back to the start page; on the start page itself, marked as the page you're on and not a link.
+    home = f'{HOUSE}<span class="sb-phone">All PRs</span>'
+    if pr:
+        parts.append(f'<a id="sb-home" href="/" aria-label="All PRs: staging start page" title="All PRs: staging start page">{home}</a>')
+    else:
+        parts.append(f'<a id="sb-home" aria-current="page" aria-label="All PRs: staging start page (you’re here)" '
+                     f'title="All PRs: staging start page">{home}</a>')
     noapp = " sb-noapp" if pr and not pr["app"] else ""
     title = f' title="#{pr["number"]} · {html.escape(pr["title"])}"' if pr and not on_live else ""
     parts.append(f'<span class="sb-field{noapp}"><span class="sb-box"><label for="staging-pr">PR</label>'
@@ -518,12 +541,20 @@ def redirect_page(target, title, icons=False):
 def start_page(prs, live, icons=False):
     cards = []
     for p in prs:
-        opens = landing(p)["sha"][:7]
-        cards.append(f"""<a class="card{'' if p['app'] else ' grey'}" href="/pr-{p["number"]}/">
-<span class="top"><span class="num">#{p["number"]}</span>{pill(p)}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
-<span class="title">{html.escape(p["title"])}</span>
-<span class="meta">{"Opens at" if p["app"] else "No app change · opens"} <span class="mono">{opens}</span></span>
-</a>""")
+        # #272: the number opens the pull request on GitHub, the title opens it here (the whole card is the title's link);
+        # then the first paragraph of its Summary and the issues it closes, when it has them.
+        n = p["number"]
+        url = p.get("url") or f"https://github.com/{REPO}/pull/{n}"
+        summary = (p.get("summary") or "").strip()
+        closes = [int(i) for i in p.get("closes") or []]
+        extra = f'\n<p class="summary">{html.escape(summary)}</p>' if summary else ""
+        if closes:
+            links = " ".join(f'<a href="https://github.com/{REPO}/issues/{i}" target="_blank" rel="noopener">#{i}</a>' for i in closes)
+            extra += f'\n<p class="closes">Closes: {links}</p>'
+        cards.append(f"""<article class="card{'' if p['app'] else ' grey'}"{'' if p['app'] else ' title="No app change in this PR: it shows the app as Live has it"'}>
+<span class="top"><a class="num" href="{html.escape(url)}" target="_blank" rel="noopener" title="Open #{n} on GitHub" aria-label="#{n} on GitHub (opens a new tab)">#{n}</a>{pill(p)}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
+<a class="title" href="/pr-{n}/">{html.escape(p["title"])}</a>{extra}
+</article>""")
     body = ('<div class="cards">\n' + "\n".join(cards) + "\n</div>") if prs else '<p class="muted">No pull request is open right now.</p>'
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -539,20 +570,24 @@ main{{max-width:960px;margin:0 auto;padding:56px 20px 40px;display:flex;flex-dir
 h1{{margin:0;font-size:28px}}
 .muted{{margin:0;color:#4A5866}}
 .cards{{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;text-align:left}}
-.card{{display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:#FFFFFF;border:1px solid #D6DEE5;border-radius:12px;
-  text-decoration:none;color:#13202D}}
-.card.grey{{color:#6B7A88}}
-.card:hover,.card:focus-visible{{border-color:#1F5C9E;outline:none}}
+.card{{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:#FFFFFF;border:1px solid #D6DEE5;
+  border-radius:12px;color:#13202D}}
+.card.grey,.card.grey .title{{color:#6B7A88}}
+.card:hover,.card:focus-within{{border-color:#1F5C9E}}
 .top{{display:flex;align-items:center;gap:8px;font-size:13px;color:#4A5866}}
-.num,.mono{{font-family:ui-monospace,monospace}}
-.num{{font-size:14px}}
+.num{{position:relative;z-index:1;font-family:ui-monospace,monospace;font-size:14px;color:#1F5C9E;text-underline-offset:2px}}
 .sb-pill{{font-size:12px;font-weight:600;border-radius:999px;padding:0 8px;border:1px solid;white-space:nowrap}}
 .sb-ready{{color:#1E6B3F;background:#EEF8F1;border-color:#6DB58A}}
-.sb-draft{{color:#4A5866;background:#FFFFFF;border-color:#C3CDD6}}
-.sb-noapp-pill{{color:#4A5866;background:#F7F9FA;border-color:#A9B6C2;border-style:dashed}}
+.sb-draft{{color:#173F66;background:#E7F0F9;border-color:#7FA6D1}}
 .when{{margin-left:auto}}
-.title{{font-size:17px;font-weight:700}}
-.meta{{font-size:13px;color:#4A5866}}
+.title{{font-size:17px;font-weight:700;line-height:1.3;color:#13202D;text-decoration:none}}
+.title::after{{content:"";position:absolute;inset:0;border-radius:12px}}
+.title:focus-visible{{outline:none}}
+.card:has(.title:focus-visible){{outline:3px solid #8DB8E8;outline-offset:2px}}
+.num:focus-visible,.closes a:focus-visible{{outline:3px solid #8DB8E8;outline-offset:2px;border-radius:3px}}
+.summary{{margin:0;font-size:14px;line-height:1.45;color:#4A5866;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.closes{{margin:0;font-size:13px;color:#4A5866}}
+.closes a{{position:relative;z-index:1;color:#1F5C9E;text-underline-offset:2px}}
 </style>
 </head>
 <body>
