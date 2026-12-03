@@ -117,7 +117,8 @@ const Tour = {
     });
     if (sheet) return;   // the sheet sits at the bottom (CSS)
     const w = card.offsetWidth;
-    const vw = document.documentElement.clientWidth;
+    // Inside the page, not just the window: something beside the app (staging's Edit panel) narrows it
+    const vw = Math.min(document.documentElement.clientWidth, document.body.getBoundingClientRect().right);
     const mid = r.left + r.width / 2;
     const left = Math.max(16, Math.min(mid - w / 2, vw - w - 16));
     card.style.left = left + sx + 'px';

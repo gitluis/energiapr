@@ -2502,6 +2502,9 @@ def check_tour(browser, args, base, fails):
                 if move.endswith("'380px'"):
                     page.click("#tour [data-tour=next]")    # the next step is placed while the page is moved too
                     page.wait_for_timeout(200)
+                    if size == "desktop" and page.evaluate(
+                            "document.querySelector('#tour .tour-card').getBoundingClientRect().right > document.body.getBoundingClientRect().right"):
+                        fails.append(f"{tag} the card runs past the page's right edge, under what sits beside it")
         except PlaywrightError as e:
             fails.append(f"{tag} could not be checked ({first_line(e)})")
         fails += [f"{tag} {e}" for e in errors]
