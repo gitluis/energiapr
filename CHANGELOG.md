@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [0.18.3] — 2026-12-03
 
 ### Footer
 - **The footer's privacy link reads "Privacy"** (`js/ui.js`, `js/i18n/core.js`): the link on the right of the footer (every page) to privacy page 1, and the welcome card's fallback link when the close-up can't be drawn, now read **Privacy** / **Privacidad** instead of "What we use from a bill" / "Qué usamos de una factura" (new key `shell.privacyLink`). On phones it now fits on the footer's line instead of wrapping under it. The close-up card's heading keeps "What we use from a bill".
