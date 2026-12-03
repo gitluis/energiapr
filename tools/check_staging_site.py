@@ -8,8 +8,9 @@ pull request, lowest number first, with Ready, Draft or No app change); the PR b
 matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
 number only on a phone; "PR" and "Commit" inside their boxes, #262); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
 behind · N or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest
-commit that changes the app; a commit with no app change (its own footer, the blue note, the app it shares); a pull request
-with no app change (no Edit, the note naming Live); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
+commit that changes the app; a commit with no app change (its own footer, the blue note: the app it shares, what it changes
+and a link to it on GitHub, #261), also one before any app change in its pull request (production's app); a pull request
+with no app change (no Edit, the note naming production and what the pull request changes, with a link to its files); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
 out, its own footer); the bar's rows at desktop and phone widths; in Edit mode, a text edit matched to its English and its Spanish
 entry, an entry with {name} values and **bold**, text with no entry, a note, links not acting, the copied comment and its
 closing check, Esc and Undo, the count, Clear; and that a production copy (--release) has none of it. No network: the app's
@@ -33,8 +34,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # A and B change the app, C is master (Live), D changes no app files (it shares A's app), E and F belong to a pull request
-# with no app change.
-A, B, C, D, E, F = ("a" * 40, "b" * 40, "c" * 40, "d" * 40, "e" * 40, "f" * 40)
+# with no app change, and G changes no app files and comes before any app change in its pull request (it shares Live's).
+A, B, C, D, E, F, G = ("a" * 40, "b" * 40, "c" * 40, "d" * 40, "e" * 40, "f" * 40, "1" * 40)
 failures = []
 
 
@@ -75,14 +76,20 @@ def build(site, tweak=None):
         # As on master and on a commit from before the PR number was set: no number, so the deploy writes the PR's own.
         index = folder / "index.html"
         index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
-    c = lambda sha, msg, day, app, same=None: {"sha": sha, "message": msg, "date": f"2026-11-{day}T16:00:00Z", "app": app, "same": same}
+    def c(sha, msg, day, app, same=None, files=None):
+        out = {"sha": sha, "message": msg, "date": f"2026-11-{day}T16:00:00Z", "app": app, "same": same}
+        if files is not None:   # what a commit with no app change changes (#261)
+            out["files"] = files
+        return out
     prs = [{"number": 999, "title": "Check | the bar", "draft": False, "updated": "2026-11-23T12:00:00Z", "app": True,
             "behind": 3, "conflict": False,
-            "commits": [c(D, "Set PR number #999", 23, False, A), c(A, "After", 23, True), c(B, "Before", 22, True)]},
+            "commits": [c(D, "Set PR number #999", 23, False, A, ["index.html"]), c(A, "After", 23, True), c(B, "Before", 22, True)]},
            {"number": 998, "title": "One commit", "draft": True, "updated": "2026-11-21T12:00:00Z", "app": True,
-            "behind": 0, "conflict": True, "commits": [c(A, "Only", 21, True)]},
+            "behind": 0, "conflict": True,
+            "commits": [c(A, "Only", 21, True), c(G, "Docs first", 21, False, None, ["docs/DESIGN.md", "CHANGELOG.md"])]},
            {"number": 997, "title": "Docs only", "draft": False, "updated": "2026-11-20T12:00:00Z", "app": False,
             "behind": None, "conflict": None,
+            "files": ["docs/DESIGN.md", "README.md", ".claude/skills/review-qa/SKILL.md", "tools/check_staging_site.py", "CHANGELOG.md"],
             "commits": [c(E, "CHANGELOG entry", 20, False), c(F, "Docs", 19, False)]}]
     if tweak:
         tweak(prs)
@@ -306,6 +313,22 @@ def editing(page):
     page.click("#se-panel .se-sw[data-p=color][data-v='#FFFFFF']")
     if not page.query_selector("#se-panel .se-warn"):
         bad("white text on white gives no warning that it's hard to read")
+    # A see-through colour (#269): shown with how opaque it is, matched to no circle, and blended for the readability check.
+    page.evaluate("""() => { const e = document.createElement('p'); e.id = 'check-see'; e.className = 'check-see'; e.textContent = 'See-through';
+        const r = document.createElement('style'); r.textContent = '.check-see{background:rgba(31, 92, 158, 0.5);color:#FFFFFF}';
+        document.head.appendChild(r); document.querySelector('#main').appendChild(e); }""")
+    page.click("#check-see")
+    now = page.text_content("#se-panel #se-l-bg .se-now") or ""
+    if now != "accent at 50%" or page.query_selector("#se-panel .se-sw[data-p=bg][aria-checked=true]"):
+        bad(f"a see-through background doesn't read 'accent at 50%', or a circle looks selected: {now!r}")
+    if not page.query_selector("#se-panel .se-warn"):
+        bad("white text on a see-through blue over white gives no warning: the check didn't blend it")
+    page.click("#se-panel .se-sw[data-p=bg][data-v='#13202D']")
+    if "accent #1F5C9E at 50%" not in page.evaluate("StagingEdit.markdown()"):
+        bad("Before in the copied comment doesn't keep the colour's transparency")
+    if page.query_selector("#se-panel .se-warn"):
+        bad("white text on ink still warns after the background is solid")
+    page.click("#check-a")
 
     # A note.
     page.fill("#se-note", "Shorter, please")
@@ -563,6 +586,24 @@ def pr_box(page, base):
     wait(page)
 
 
+def the_note(page, first, label, want, href, link, what):
+    """The blue note (#261): its first line, then the label, the areas (each naming its files on hover) and the link to GitHub."""
+    got = page.evaluate("""() => { const n = document.querySelector('#staging-bar .sb-note'); if (!n) return null;
+        const t = n.querySelector('.sb-note-text > span'), ch = n.querySelector('.sb-changes'), a = ch && ch.querySelector('a.sb-gh');
+        return { first: t && t.textContent, label: ch && ch.querySelector('b').textContent,
+                 areas: ch ? [...ch.querySelectorAll('.sb-area')].map(s => [s.textContent, s.title]) : [],
+                 href: a && a.getAttribute('href'), target: a && a.target, link: a && a.innerText.trim() }; }""")
+    if not got:
+        bad(f"{what}: no blue note")
+        return
+    if got["first"] != first:
+        bad(f"{what}: the note's first line reads {got['first']!r}")
+    if got["label"] != label or got["areas"] != [list(x) for x in want]:
+        bad(f"{what}: the note's second line is {got['label']!r} {got['areas']}, expected {label!r} {want}")
+    if got["href"] != href or got["target"] != "_blank" or got["link"] != link:
+        bad(f"{what}: the note's link is {got['link']!r} → {got['href']!r} ({got['target']!r})")
+
+
 def commit_list(page, here, n=999):
     """The Commit list: the last commits as links, newest first, greyed when they change no app files, the one shown ticked."""
     page.click("#staging-commit")
@@ -674,9 +715,9 @@ def main():
             page.goto(base + "/pr-999/ddddddd/#/consumption")
             wait(page)
             footer(page, "Staging · PR #999 · ddddddd", "a commit with no app change")
-            note = page.text_content(".sb-note") or ""
-            if "ddddddd changes no app files, so this is the same app as aaaaaaa." not in note:
-                bad(f"the note on a commit with no app change reads {note!r}")
+            the_note(page, "Commit ddddddd doesn’t change app files. The app is the same as the last app change, commit aaaaaaa.",
+                     "This commit changes:", [("PR number", "index.html")], f"https://github.com/gitluis/energiapr/commit/{D}",
+                     "View commit", "a commit with no app change")
             if "sb-grey" not in (page.get_attribute("#staging-commit", "class") or "") or not page.query_selector("#se-toggle"):
                 bad("a commit with no app change isn't greyed in the Commit button, or has no Edit")
             if page.get_attribute("html", "data-pr") != "999":
@@ -714,8 +755,16 @@ def main():
             wait(page)
             pr_box(page, base)
             got = commit_list(page, "aaaaaaa", 998)
-            if got != [["/pr-998/aaaaaaa/#/consumption", False, True, "Latest,conflicts"], ["/pr-998/live/#/consumption", False, False, "Live"]]:
+            if got != [["/pr-998/aaaaaaa/#/consumption", False, True, "Latest,conflicts"], ["/pr-998/1111111/#/consumption", True, False, ""],
+                       ["/pr-998/live/#/consumption", False, False, "Live"]]:
                 bad(f"#998's Commit list is {got}")
+            # A commit with no app change before any app change in its PR: production's app, and what it changes.
+            page.goto(base + "/pr-998/1111111/#/consumption")
+            wait(page)
+            footer(page, "Staging · PR #998 · 1111111", "a commit before any app change")
+            the_note(page, "Commit 1111111 doesn’t change app files. The app is the same as production, live at ccccccc.",
+                     "This commit changes:", [("Docs", "docs/DESIGN.md"), ("Changelog", "CHANGELOG.md")],
+                     f"https://github.com/gitluis/energiapr/commit/{G}", "View commit", "a commit before any app change")
 
             # A pull request with no app change: listed, no Edit, the note naming Live.
             page.goto(base + "/pr-997/#/home")
@@ -724,8 +773,10 @@ def main():
             footer(page, "Staging · PR #997 · eeeeeee", "a PR with no app change")
             if page.query_selector("#se-toggle") or page.evaluate("typeof StagingEdit") != "undefined":
                 bad("a PR with no app change has Edit mode")
-            if "same app as Live (ccccccc)" not in (page.text_content(".sb-note") or ""):
-                bad(f"a PR with no app change's note reads {page.text_content('.sb-note')!r}")
+            the_note(page, "This PR doesn’t change app files. The app is the same as production, live at ccccccc.", "Changes:",
+                     [("Docs", "docs/DESIGN.md\nREADME.md"), ("Skills", ".claude/skills/review-qa/SKILL.md"),
+                      ("Tools", "tools/check_staging_site.py"), ("Changelog", "CHANGELOG.md")],
+                     "https://github.com/gitluis/energiapr/pull/997/files", "Files changed", "a PR with no app change")
             got = commit_list(page, "eeeeeee", 997)
             if [g[1] for g in got] != [True, True, False]:
                 bad(f"a PR with no app change's commits aren't all greyed: {got}")
@@ -749,6 +800,14 @@ def main():
                 box = pp.evaluate("(() => { const r = document.querySelector('#staging-commits').getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()")
                 if not (box[0] >= 0 and box[1] <= box[2]):
                     bad(f"at {width} px the Commit list runs off the screen: {box}")
+                # The note's links on a phone: shorter words, and nothing runs off the screen.
+                for path, want in (("/pr-997/eeeeeee/#/home", "Files"), ("/pr-999/ddddddd/#/home", "Commit")):
+                    pp.goto(base + path)
+                    pp.wait_for_function("State.loaded")
+                    if pp.inner_text("#staging-bar .sb-gh").strip() != want:
+                        bad(f"at {width} px the note's link on {path} reads {pp.inner_text('#staging-bar .sb-gh')!r}, not {want!r}")
+                    if pp.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                        bad(f"at {width} px {path} scrolls sideways with the note")
                 phone.close()
             browser.close()
         httpd.shutdown()
