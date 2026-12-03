@@ -18,6 +18,35 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-02 · #265
+
+### Technical
+- **Staging bar: "PR" and "Commit" inside their boxes** (`tools/make_staging_site.py`; #262): the two labels move from the left of their boxes to inside them, in bold, before the pull request and the commit (alternative P on the staging design canvas). The PR box's label stays its `<label>`; the Commit button is named by its own text. The boxes are 40 px and 60 px wider on a desktop to keep the room for the title and the commit message. Phones keep their rows, with Edit on its own.
+- **Checks** (`tools/check_staging_site.py`): both labels inside their boxes and naming them, on the start page, a pull request, Live, desktop and phone.
+- `README.md` (Staging): the labels.
+
+---
+
+## 2026-12-02 · #270
+
+### Fixed
+- **Staging Edit panel: see-through colours** (`tools/staging_edit.js`; #269). A partly transparent text, background or border colour was read as solid. It now shows with how opaque it is ("accent at 50%", or "#123456 at 50% · new colour"), beside the property and in Before and After in the copied comment ("accent #1F5C9E at 50%"); no circle looks selected for it; and the readability warning blends it over what's behind it before comparing.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): white text on a see-through blue over white reads "accent at 50%", selects no circle, warns, and keeps its transparency in Before; with a solid ink background the warning goes.
+
+---
+
+## 2026-12-02 · #264
+
+### Technical
+- **Staging note: what a commit with no app change changes** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #261): the blue note under the staging bar keeps one line saying which app you're seeing, reworded ("This PR doesn't change app files. The app is the same as production, live at abc1234." · "Commit abc1234 doesn't change app files. The app is the same as the last app change, commit def5678."), and gains a second: what the pull request (no app change) or that one commit changes, in plain areas in a fixed order (PR number, Docs, Skills, Workflows, Templates, Tools, Samples, Design images, Changelog, Other), each listing its files on hover, with a link to the pull request's Files changed tab or to the commit on GitHub ("Files" / "Commit" on a phone). `staging_prs.py` now keeps the file lists it already fetched (plus each "Set PR number" commit's), and a list from before this change gives the first line alone.
+- **Fix:** a commit that comes before any app change in its pull request (often its first) showed production's app, but the note said no commit in the pull request changes the app. It now names the commit: "Commit abc1234 doesn't change app files. The app is the same as production, live at def5678."
+- **Checks** (`tools/check_staging_site.py`): the three wordings, the areas and their files, the links (desktop and phone words), and a commit before any app change in its pull request.
+- `README.md` (Staging): the note.
+
+---
+
 ## 2026-12-02 · #249
 
 ### Changed
