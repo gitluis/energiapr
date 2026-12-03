@@ -3,7 +3,8 @@
 first, and which of them change the app. Writes the JSON that tools/make_staging_site.py reads to stdout, and to BUILDS the
 commits whose app files must be built, one 40-character commit per line.
 
-For each pull request: whether it changes app files at all ("app"); whether it changes the staging tools ("tools":
+For each pull request: whether it changes app files at all ("app"), and when it doesn't, the files it changes ("files",
+#261); whether it changes the staging tools ("tools":
 tools/make_staging_site.py or tools/staging_edit.js, so deploy-staging.yml builds its folders with its own copy, #250,
 unless master has changed them since the branch last took master in: then its copy is out of date and master's is used) and
 its latest commit ("head"); how many commits it is behind master ("behind", from
@@ -11,7 +12,8 @@ GitHub's compare) and whether merging it would conflict ("conflict", from GitHub
 worked it out yet); and for each commit, whether it changes the app ("app": its files match APP_FILES, and it isn't a
 "Set PR number" commit, which only labels the draft) and, for one that doesn't, which commit's app it shows ("same": the
 newest older commit of the pull request that changes the app, even one older than the 5 listed, or null when none does:
-Live then).
+Live then) and the files it changes ("files", #261; only in a pull request that changes the app: otherwise the pull
+request's own "files" say it).
 
 Needs the GitHub CLI (gh) and GH_TOKEN; reads APP_FILES, REPO and MASTER from the environment.
 
@@ -68,8 +70,10 @@ def main():
         for c in everything:
             if len(commits) >= KEEP and not waiting:
                 break
-            app = (pr_app and not c["message"].startswith("Set PR number")
-                   and changes_app(lines(api(f"repos/{repo}/commits/{c['sha']}", ".files[].filename"))))
+            # In a PR that changes the app, every commit's files: whether it changes the app, and for one that doesn't, what it
+            # changes, for the blue note (#261). A "Set PR number" commit only labels the draft, so it never counts as an app change.
+            files_c = lines(api(f"repos/{repo}/commits/{c['sha']}", ".files[].filename")) if pr_app else []
+            app = pr_app and not c["message"].startswith("Set PR number") and changes_app(files_c)
             if app:
                 for w in waiting:   # the commits with no app change above it show this one's app
                     w["same"] = c["sha"]
@@ -78,13 +82,15 @@ def main():
                     builds.append(c["sha"])
             if len(commits) < KEEP:
                 entry = {"sha": c["sha"], "message": c["message"], "date": c["date"], "app": app, "same": None}
+                if pr_app and not app:
+                    entry["files"] = files_c
                 commits.append(entry)
                 if not app and pr_app:
                     waiting.append(entry)
             if not pr_app and len(commits) >= KEEP:
                 break
         prs.append({"number": pr["number"], "title": pr["title"], "draft": pr["draft"], "updated": pr["updated_at"],
-                    "app": pr_app, "tools": pr_tools, "head": pr["head"]["sha"], "behind": behind, "conflict": None if mergeable is None else not mergeable,
+                    "app": pr_app, "tools": pr_tools, **({} if pr_app else {"files": files}), "head": pr["head"]["sha"], "behind": behind, "conflict": None if mergeable is None else not mergeable,
                     "commits": commits})
         print(f"#{pr['number']}: " + " ".join(c["sha"][:7] + ("" if c["app"] else "~") for c in commits)
               + ("" if pr_app else " (no app change)") + (" (own staging tools)" if pr_tools else " (its staging tools are behind master's: master's used)" if stale else "") + f", behind {behind}, mergeable {mergeable}", file=sys.stderr)
