@@ -2472,6 +2472,40 @@ def check_tour(browser, args, base, fails):
         fails.append(f"{tag} could not be checked ({first_line(e)})")
     fails += [f"{tag} {e}" for e in errors]
     ctx.close()
+    # The page moving under the tips without a render: a block above the app (like staging's bar) and a margin beside it
+    # (like staging's Edit panel). The ring follows its control; on a phone the control isn't left under the sheet.
+    for size, opts in [("desktop", {"viewport": {"width": 1280, "height": 800}}),
+                       ("phone", {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True})]:
+        tag = f"[tour {size} page moves]"
+        errors = []
+        ctx, page = open_page(browser, args, errors, tour=True, **opts)
+        try:
+            page.add_init_script("""document.addEventListener('DOMContentLoaded', () => {
+              const d = document.createElement('div'); d.id = 'check-above'; d.style.height = '240px';
+              document.body.prepend(d); })""")
+            page.goto(f"{base}#/home")
+            page.wait_for_selector("#tour .tour-card", timeout=5000)
+            page.wait_for_timeout(300)
+            covered = page.evaluate("""() => { const el = Tour.target(Tour.batch[Tour.step]);
+              const r = el.getBoundingClientRect(), c = document.querySelector('#tour .tour-card').getBoundingClientRect();
+              return r.top < 0 || (r.bottom > c.top && r.top < c.bottom && r.right > c.left && r.left < c.right); }""")
+            if covered:
+                fails.append(f"{tag} the card covers the control it rings, or it is off screen")
+            for move in ["document.getElementById('check-above').style.height = '60px'",
+                         "document.body.style.marginRight = '380px'",
+                         "document.body.style.marginRight = ''"]:
+                page.evaluate(move)
+                page.wait_for_timeout(200)
+                got = page.evaluate(TOUR_RING_JS)
+                if not got or got["off"] is None or got["off"] > 1:
+                    fails.append(f"{tag} the ring didn't follow its control after `{move}` ({got})")
+                if move.endswith("'380px'"):
+                    page.click("#tour [data-tour=next]")    # the next step is placed while the page is moved too
+                    page.wait_for_timeout(200)
+        except PlaywrightError as e:
+            fails.append(f"{tag} could not be checked ({first_line(e)})")
+        fails += [f"{tag} {e}" for e in errors]
+        ctx.close()
     # Skip tips, × and Esc on the welcome screen end every card, also the ones that would come with bills.
     for how in ["skip", "close", "esc"]:
         tag = f"[tour desktop {how}]"

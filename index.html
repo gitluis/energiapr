@@ -512,6 +512,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .tour-card.is-sheet::before { display: none; }
 @media (max-width: 760px) { body.has-bar .tour-card.is-sheet { bottom: calc(64px + max(6px, env(safe-area-inset-bottom))); padding-bottom: 18px; } }
+/* While the sheet is open the page gets its height as room below, so what it covers can be scrolled above it */
+body.tour-sheet { padding-bottom: calc(var(--tour-sheet, 0px) + 16px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body.has-bar.tour-sheet { padding-bottom: calc(64px + max(6px, env(safe-area-inset-bottom)) + var(--tour-sheet, 0px) + 16px); } }
 
 /* [view-css:settings] */
 .settings-title { font-size: 30px; font-weight: 800; }

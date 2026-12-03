@@ -12,6 +12,9 @@ const Tour = {
   step: -1,          // index in batch; -1: not showing
   _drawn: '',        // what the card shows now (step, language, data), so a re-render keeps focus
   _from: null,       // focus before the tour, given back when it ends
+  _ro: null,         // watches the page and the ringed control for size changes while the tour shows
+  _watched: null,    // the control it watches now
+  _frame: 0,         // a placing already asked for this frame
   STEPS: [
     // The welcome card's Add bills first (the screen a first visit sees), else the header's
     { id: 'add', sel: 'main .empty [data-action="import"], #controls [data-action="import"]' },
@@ -57,6 +60,17 @@ const Tour = {
       if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' });
     }
     Tour.place();
+    // Phones: the sheet covers the lower part of the screen, so a control under it (or above the screen) is scrolled
+    // into the space above the sheet. The bottom bar is fixed and sits below the sheet already.
+    const card = $('#tour .tour-card');
+    if (el && card && Tour.phone() && !el.closest('#bottom-bar')) {
+      const r = el.getBoundingClientRect();
+      const room = card.getBoundingClientRect().top;
+      if (r.top < 0 || r.bottom > room - 12) {
+        window.scrollBy(0, r.top + r.height / 2 - room / 2);
+        Tour.place();
+      }
+    }
     const next = $('#tour [data-tour="next"]');
     if (next) next.focus({ preventScroll: true });
   },
@@ -77,7 +91,7 @@ const Tour = {
       box.innerHTML = Tour.html();
       Tour.wire(box);
     }
-    if (box.hidden) return;
+    if (box.hidden) { document.body.classList.remove('tour-sheet'); return; }
     const ring = $('.tour-ring', box);
     const card = $('.tour-card', box);
     const el = Tour.target(Tour.batch[Tour.step]);
@@ -86,6 +100,10 @@ const Tour = {
     card.classList.toggle('is-sheet', sheet);
     ring.hidden = !el;
     if (sheet) card.style.left = card.style.top = '';
+    // The page gets room below for the sheet, so nothing on it stays out of reach under the sheet while it's open
+    document.body.classList.toggle('tour-sheet', sheet);
+    if (sheet) document.body.style.setProperty('--tour-sheet', card.offsetHeight + 'px');
+    Tour._watch(el);
     if (!el) return;
     const r = el.getBoundingClientRect();
     // A control in a fixed bar (the phones' bottom bar) stays put as the page scrolls, so its ring is fixed too
@@ -153,6 +171,8 @@ const Tour = {
     Tour.listen(false);
     const box = $('#tour');
     if (box) box.remove();
+    document.body.classList.remove('tour-sheet');
+    document.body.style.removeProperty('--tour-sheet');
     if (Tour._from && document.contains(Tour._from)) Tour._from.focus();
     Tour._from = null;
     if (done) Tour.maybeStart();   // bills arrived while the tour was showing: their cards follow now
@@ -162,6 +182,22 @@ const Tour = {
     const f = on ? 'addEventListener' : 'removeEventListener';
     document[f]('keydown', Tour._esc, true);   // before the header's own Esc handling (js/init.js)
     window[f]('resize', Tour._resize);
+    // The page can move under the ring without a render or a resize: fonts finishing loading, a late image or chart,
+    // something added above the app or beside it. Any change in the page's size, or the control's, places it again.
+    if (Tour._ro) { Tour._ro.disconnect(); Tour._ro = null; Tour._watched = null; }
+    if (on && window.ResizeObserver) {
+      Tour._ro = new ResizeObserver(Tour._resize);
+      Tour._ro.observe(document.documentElement);
+      Tour._ro.observe(document.body);
+    }
+    if (on && document.fonts) document.fonts.ready.then(Tour._resize);
+  },
+  /** Watches the ringed control's own size too (the one after a re-render, when the header draws it again). */
+  _watch(el) {
+    if (!Tour._ro || Tour._watched === el) return;
+    if (Tour._watched) Tour._ro.unobserve(Tour._watched);
+    Tour._watched = el;
+    if (el) Tour._ro.observe(el);
   },
   _esc(e) {
     const box = $('#tour');
@@ -169,5 +205,8 @@ const Tour = {
     e.stopImmediatePropagation();
     Tour.end(false);
   },
-  _resize() { Tour.place(); }
+  _resize() {   // at most once a frame, however many changes come in
+    if (Tour._frame) return;
+    Tour._frame = requestAnimationFrame(() => { Tour._frame = 0; Tour.place(); });
+  },
 };
