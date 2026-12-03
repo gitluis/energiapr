@@ -4,7 +4,11 @@ checkout, and Edit mode (tools/staging_edit.js).
 
 Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files.sh into BUILDS/<commit>/ for each commit
 that changes the app, then make_staging_site.py --builds --live), serves it locally and checks: the start page (a card per
-pull request, lowest number first, with Ready, Draft or No app change); the PR box (every pull request on focus, a number
+pull request, lowest number first, with Ready or a soft blue Draft, a pull request with no app change greyed, #273; its
+number linking to GitHub, its title to staging, its Summary and the issues it closes, a list from before #272 without
+them; #272); the All PRs button (#274: back to the start page from a pull request and Live, marked and not a link on
+the start page, at the bar's left on desktop and on its own row on a phone); on a phone with the Edit panel open, the bar
+showing only its button (#275); the PR box (every pull request on focus, a number
 matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
 number only on a phone; "PR" and "Commit" inside their boxes, #262); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
 behind · N or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest
@@ -82,7 +86,8 @@ def build(site, tweak=None):
             out["files"] = files
         return out
     prs = [{"number": 999, "title": "Check | the bar", "draft": False, "updated": "2026-11-23T12:00:00Z", "app": True,
-            "behind": 3, "conflict": False,
+            "behind": 3, "conflict": False, "url": "https://github.com/gitluis/energiapr/pull/999",
+            "summary": "The bar <b>checks</b> & every card", "closes": [12, 34],
             "commits": [c(D, "Set PR number #999", 23, False, A, ["index.html"]), c(A, "After", 23, True), c(B, "Before", 22, True)]},
            {"number": 998, "title": "One commit", "draft": True, "updated": "2026-11-21T12:00:00Z", "app": True,
             "behind": 0, "conflict": True,
@@ -557,7 +562,7 @@ def pr_box(page, base):
     if page.input_value("#staging-pr") != "#999 · Check | the bar":
         bad(f"the closed PR box reads {page.input_value('#staging-pr')!r}")
     page.click("#staging-pr")
-    want = ["#997|No app change|true", "#998|Draft|false", "#999|Ready|false"]
+    want = ["#997|Ready|true", "#998|Draft|false", "#999|Ready|false"]
     if page.is_hidden("#staging-prs") or rows() != want:
         bad(f"on focus the PR list shows {rows()}, expected {want}")
     if "3 open PRs" not in page.text_content("#staging-prs .sb-head"):
@@ -616,7 +621,7 @@ def commit_list(page, here, n=999):
 
 
 def rows_at(page):
-    return page.evaluate("""() => Object.fromEntries([['pr', '#staging-pr'], ['commit', '#staging-commit'],
+    return page.evaluate("""() => Object.fromEntries([['home', '#sb-home'], ['pr', '#staging-pr'], ['commit', '#staging-commit'],
         ['edit', '#se-toggle']].filter(([k, s]) => document.querySelector(s)).map(([k, s]) => { const r = document.querySelector(s).getBoundingClientRect();
         return [k, { top: Math.round(r.top + r.height / 2), left: r.left, right: r.right, h: r.height }]; }))""")
 
@@ -639,8 +644,10 @@ def desktop_rows(page):
     b = rows_at(page)
     if len({b[k]["top"] for k in b}) != 1:
         bad(f"on desktop the bar isn't one row: {b}")
-    if not b["pr"]["right"] < b["commit"]["left"] < b["commit"]["right"] < b["edit"]["left"]:
-        bad("on desktop the order isn't PR, Commit, then Edit at the right")
+    if not b["home"]["right"] < b["pr"]["left"] < b["pr"]["right"] < b["commit"]["left"] < b["commit"]["right"] < b["edit"]["left"]:
+        bad("on desktop the order isn't All PRs, PR, Commit, then Edit at the right")
+    if b["home"]["right"] - b["home"]["left"] != 36 or b["home"]["h"] != 36 or page.inner_text("#sb-home").strip():
+        bad(f"on desktop All PRs isn't a 36 px icon-only button: {b['home']}")
     if page.query_selector("#staging-bar .sb-tag") or "STAGING" in page.text_content("#staging-bar").upper().split("PR")[0]:
         bad("the bar still has a Staging badge")
 
@@ -648,8 +655,10 @@ def desktop_rows(page):
 def phone_rows(page, width):
     labels_inside(page, f"at {width} px")
     b = rows_at(page)
-    if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"]):
-        bad(f"at {width} px the rows aren't PR, then Commit, then Edit on its own row: {b}")
+    if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"] > b["home"]["top"]):
+        bad(f"at {width} px the rows aren't All PRs, PR, then Commit, then Edit on its own row: {b}")
+    if b["home"]["right"] - b["home"]["left"] < width - 2 * 12 - 1 or page.inner_text("#sb-home").strip() != "All PRs":
+        bad(f"at {width} px All PRs doesn't fill its row with its words: {b['home']}, {page.inner_text('#sb-home')!r}")
     if b["edit"]["right"] - b["edit"]["left"] < width - 2 * 12 - 1 or b["commit"]["right"] - b["commit"]["left"] < width / 2:
         bad(f"at {width} px Edit doesn't fill its row, or Commit doesn't widen to its own: {b}")
     if min(b[k]["h"] for k in b) < 44:
@@ -686,9 +695,39 @@ def main():
             if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
                 bad("the start page has Edit mode, a Commit list or Live")
             labels_inside(page, "on the start page")
-            cards = page.evaluate("[...document.querySelectorAll('.card')].map(c => c.querySelector('.num').textContent + '|' + c.querySelector('.sb-pill').textContent)")
-            if cards != ["#997|No app change", "#998|Draft", "#999|Ready"]:
-                bad(f"the start page's cards are {cards}")
+            cards = page.evaluate("[...document.querySelectorAll('.card')].map(c => c.querySelector('.num').textContent + '|' + c.querySelector('.sb-pill').textContent + '|' + c.classList.contains('grey'))")
+            if cards != ["#997|Ready|true", "#998|Draft|false", "#999|Ready|false"] or page.query_selector(".sb-noapp-pill"):
+                bad(f"the start page's cards are {cards}, or a No app change pill is left (#273)")
+            draft = page.evaluate("(() => { const s = getComputedStyle(document.querySelector('.card .sb-draft')); return [s.color, s.backgroundColor, s.borderTopColor]; })()")
+            if draft != ["rgb(23, 63, 102)", "rgb(231, 240, 249)", "rgb(127, 166, 209)"]:
+                bad(f"the Draft pill isn't soft blue: {draft}")
+            # #272: the number links to GitHub, the title to staging; the Summary and the issues it closes; none of it from a list before #272.
+            got = page.evaluate("""() => [...document.querySelectorAll('.card')].map(c => { const n = c.querySelector('a.num'), t = c.querySelector('a.title');
+                return { num: n && [n.getAttribute('href'), n.target], title: t && t.getAttribute('href'),
+                         summary: c.querySelector('.summary') && c.querySelector('.summary').textContent,
+                         closes: c.querySelector('.closes') && [c.querySelector('.closes').textContent, [...c.querySelectorAll('.closes a')].map(a => a.getAttribute('href'))],
+                         opens: c.textContent.includes('Opens at') || c.textContent.includes('opens') }; })""")
+            want = [{"num": ["https://github.com/gitluis/energiapr/pull/997", "_blank"], "title": "/pr-997/", "summary": None, "closes": None, "opens": False},
+                    {"num": ["https://github.com/gitluis/energiapr/pull/998", "_blank"], "title": "/pr-998/", "summary": None, "closes": None, "opens": False},
+                    {"num": ["https://github.com/gitluis/energiapr/pull/999", "_blank"], "title": "/pr-999/",
+                     "summary": "The bar <b>checks</b> & every card",
+                     "closes": ["Closes: #12 #34", ["https://github.com/gitluis/energiapr/issues/12", "https://github.com/gitluis/energiapr/issues/34"]],
+                     "opens": False}]
+            if got != want:
+                bad(f"the start page's cards read {got}, expected {want}")
+            # All PRs on the start page: marked as the page you're on, not a link.
+            if page.get_attribute("#sb-home", "aria-current") != "page" or page.get_attribute("#sb-home", "href") is not None:
+                bad("on the start page All PRs isn't marked as the page you're on, or is a link")
+            if page.evaluate("getComputedStyle(document.querySelector('#sb-home')).borderTopColor") != "rgb(31, 92, 158)":
+                bad("on the start page All PRs has no blue border")
+            # A click anywhere on a card (here its summary) opens the pull request on staging.
+            page.click(".card:last-child .summary", force=True)   # the title's link covers the card
+            page.wait_for_url("**/pr-999/aaaaaaa/")
+            wait(page)
+            if page.get_attribute("#sb-home", "href") != "/" or page.get_attribute("#sb-home", "aria-current"):
+                bad("on a pull request All PRs isn't a link to the start page")
+            page.click("#sb-home")
+            page.wait_for_url(base + "/")
 
             # A pull request opens at its newest commit that changes the app, on the page you asked for.
             page.goto(base + "/pr-999/#/home")
@@ -740,6 +779,8 @@ def main():
                 bad("on Live the Edit button's tooltip or greyed icon is wrong")
             footer(page, "Staging · Live · ccccccc", "Live")
             labels_inside(page, "on Live")
+            if page.get_attribute("#sb-home", "href") != "/":
+                bad("on Live All PRs isn't a link to the start page")
             if page.get_attribute("html", "data-pr"):
                 bad("Live's copy carries a PR number")
             got = commit_list(page, "", 999)
@@ -794,7 +835,12 @@ def main():
                 pp.click("#se-toggle")
                 pp.mouse.move(0, 600)
                 edit_button(pp, True, phone=True)
+                shown = lambda: pp.evaluate("['#sb-home', '#staging-pr', '#staging-commit', '#se-toggle'].map(s => !!document.querySelector(s).offsetParent)")
+                if shown() != [False, False, False, True]:
+                    bad(f"at {width} px with the Edit panel open the bar shows more than its button (#275): {shown()}")
                 pp.click("#se-toggle")
+                if shown() != [True, True, True, True]:
+                    bad(f"at {width} px closing the Edit panel doesn't bring the bar back: {shown()}")
                 editing_phone(pp, width)
                 pp.click("#staging-commit")
                 box = pp.evaluate("(() => { const r = document.querySelector('#staging-commits').getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()")
