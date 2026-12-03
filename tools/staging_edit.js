@@ -163,7 +163,7 @@
     if (!m) return 'transparent';
     if (m[4] !== undefined && +m[4] === 0) return 'transparent';
     var parts = [m[1], m[2], m[3]];
-    if (m[4] !== undefined && +m[4] < 1) parts.push(+m[4] * 255);   // see-through: keep it as #RRGGBBAA (#269)
+    if (m[4] !== undefined && Math.round(+m[4] * 100) < 100) parts.push(+m[4] * 255);   // see-through: keep it as #RRGGBBAA (#269); 99.5% and up reads as solid
     return '#' + parts.map(function (v) { return ('0' + Math.round(+v).toString(16)).slice(-2); }).join('').toUpperCase();
   }
   function solid(v) { return /^#[0-9A-F]{8}$/.test(v) ? v.slice(0, 7) : v; }                       // the colour without its transparency
