@@ -17,6 +17,81 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.18.2] — 2026-12-03
+
+### Latest changes
+- **Each change's text under its tag, on every screen** (#267), option A on the design canvas: on a computer, each line's tag now sits on its own row, with the version pill (and **Live**) on the right of the first tag's row, and the line's text runs full width under its tag, as phones already showed it. The text gets about 250 px more width on a computer, so it wraps less; the page gets taller (one tag row per line). A version whose only line is the general maintenance line gives the pill a row of its own above it, as on phones. Phones look the same. Lines of a version are 12 px apart, as on phones. `index.html` (the Latest changes slot: the desktop grid is gone, the phone rules apply everywhere), `js/views-changes.js` (comments only).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the Latest changes layout check is the same at every width (the version on the first tag's row, to its right; each line's text full width and under its tag; a behind-the-scenes line under the version's row), replacing the desktop check for the pill's own column.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`docs/VISUAL-DESIGN.md`** (Latest changes tag, Version pill): one layout on every screen.
+
+---
+
+## 2026-12-02 · #265
+
+### Technical
+- **Staging bar: "PR" and "Commit" inside their boxes** (`tools/make_staging_site.py`; #262): the two labels move from the left of their boxes to inside them, in bold, before the pull request and the commit (alternative P on the staging design canvas). The PR box's label stays its `<label>`; the Commit button is named by its own text. The boxes are 40 px and 60 px wider on a desktop to keep the room for the title and the commit message. Phones keep their rows, with Edit on its own.
+- **Checks** (`tools/check_staging_site.py`): both labels inside their boxes and naming them, on the start page, a pull request, Live, desktop and phone.
+- `README.md` (Staging): the labels.
+
+---
+
+## 2026-12-02 · #270
+
+### Fixed
+- **Staging Edit panel: see-through colours** (`tools/staging_edit.js`; #269). A partly transparent text, background or border colour was read as solid. It now shows with how opaque it is ("accent at 50%", or "#123456 at 50% · new colour"), beside the property and in Before and After in the copied comment ("accent #1F5C9E at 50%"); no circle looks selected for it; and the readability warning blends it over what's behind it before comparing.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): white text on a see-through blue over white reads "accent at 50%", selects no circle, warns, and keeps its transparency in Before; with a solid ink background the warning goes.
+
+---
+
+## 2026-12-02 · #264
+
+### Technical
+- **Staging note: what a commit with no app change changes** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #261): the blue note under the staging bar keeps one line saying which app you're seeing, reworded ("This PR doesn't change app files. The app is the same as production, live at abc1234." · "Commit abc1234 doesn't change app files. The app is the same as the last app change, commit def5678."), and gains a second: what the pull request (no app change) or that one commit changes, in plain areas in a fixed order (PR number, Docs, Skills, Workflows, Templates, Tools, Samples, Design images, Changelog, Other), each listing its files on hover, with a link to the pull request's Files changed tab or to the commit on GitHub ("Files" / "Commit" on a phone). `staging_prs.py` now keeps the file lists it already fetched (plus each "Set PR number" commit's), and a list from before this change gives the first line alone.
+- **Fix:** a commit that comes before any app change in its pull request (often its first) showed production's app, but the note said no commit in the pull request changes the app. It now names the commit: "Commit abc1234 doesn't change app files. The app is the same as production, live at def5678."
+- **Checks** (`tools/check_staging_site.py`): the three wordings, the areas and their files, the links (desktop and phone words), and a commit before any app change in its pull request.
+- `README.md` (Staging): the note.
+
+---
+
+## 2026-12-02 · #249
+
+### Changed
+- **Staging Edit panel: text, notes and styles** (`tools/staging_edit.js`, `tools/make_staging_site.py`; #246), as designed on the staging design canvas (Edit side panel): the Edit panel button opens a 380 px panel on the right that pushes the page aside (on a phone, a bottom sheet with **Text | Style | Note** tabs). While it's open, a click (tap) picks any element and the app's links and buttons don't act; Esc or the button closes it.
+  - **Applies to:** **All like this** (default: every element with the same classes, with how many are on the page, the others outlined) or **This one only** (an exception, marked so). A change to all is one style rule, so it follows the page as it renders; an exception follows its element too.
+  - **Text:** the wording, matched to its English or Spanish entry, with **Put back**; numbers from the bills can't be changed, and a block that holds other things says to pick its text.
+  - **Style:** text colour, background and border colour from the app's own colours (point at one for its # code), then any colour from a picker or a # code, marked **New colour**; the app's two fonts, size, weight, border width and corners; a warning when text gets hard to read; a note when the elements of a kind don't all look alike for a property ("These 3 don't all use the same text colour now (2 different)."), kept after the change and in the copy; a dot on each changed property; **Reset this element**.
+  - **Note** on anything; a chart shows a placeholder for its settings (#210).
+  - **Footer:** the number of changes, **Undo**, **Reset** (everything) and **Copy**, which shows the comment and copies it: Text, Text with no entry, Style (element, property, before, after, applies to) and Notes.
+  - Replaces editing text in place, Alt-click notes and the bar's second row (**Copy changes**, **Clear**). Changes kept in the tab by the earlier Edit mode carry over.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): the panel on desktop (its place and push, the empty state, the footer greyed out with no changes; a text matched to its entry, Put back, values and bold, a number from the bills, text with no entry, a chart; All like this on every element of a kind, with Before and After, and the note when they didn't all look alike (before, after and in the copy); This one only on one element, kept when the page renders again; a # code, a wrong one, New colour; the readability warning; a note; Undo; links that don't act; a Spanish edit; the copied comment; a reload; Reset and Undo after it; Esc, not while typing) and on a phone at 390 and 360 px (a bottom sheet, Text | Style | Note tabs).
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [0.18.1] — 2026-12-01
+
+### Latest changes
+- **Only versions you can see a change in** (#253): a version whose only line is "Maintenance and minor fixes. Nothing changes for you." is no longer listed, so the numbers can jump (v0.15.0 → v0.16.0), and a day left with none has no heading. The title's count, each day's count and the New / Improved / Fixes cards count only what's listed, and the page still shows the newest 15 (plus the rest of the 15th's day), so it reaches further back.
+- **The version in use always shows** (#253): when it's a behind-the-scenes version, it's listed with **Live** and the general line, so Live, the **Last update** card and the footer always show the same version. Once a newer version is in use, it drops out like the others.
+
+### Technical
+- **One rule** (`js/latest-changes.js`): `LatestChanges.listed()` decides what the page lists (a version with a date and something visible, or the version in use); `shown()`, `days()` and `stats()` all go through it, and **Last update** is now the version in use when it's listed (the newest version listed otherwise, as on a branch). The footer's dot is unchanged (#196).
+- **Browser checks** (`tools/check_app.py`): the recounts follow the new rule; a new check on made-up entries (a behind-the-scenes version in use, a visible one in use, an older one in use, which Last update follows too) and on the page with the newest behind-the-scenes version in use, in both languages: Live, Last update and the footer show it, it's the only behind-the-scenes row, no empty days, and every count matches the rows.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`CONTRIBUTING.md` §7**: the rule.
+
+---
+
 ## [0.18.0] — 2026-12-01
 
 ### Home (welcome card)

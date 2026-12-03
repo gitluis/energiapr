@@ -6,10 +6,11 @@ Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files
 that changes the app, then make_staging_site.py --builds --live), serves it locally and checks: the start page (a card per
 pull request, lowest number first, with Ready, Draft or No app change); the PR box (every pull request on focus, a number
 matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
-number only on a phone); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
+number only on a phone; "PR" and "Commit" inside their boxes, #262); the Commit list (the last commits, newest first, greyed when they change no app files, Latest and
 behind · N or conflicts on the latest only, the commit shown ticked, the page kept); a pull request opening at its newest
-commit that changes the app; a commit with no app change (its own footer, the blue note, the app it shares); a pull request
-with no app change (no Edit, the note naming Live); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
+commit that changes the app; a commit with no app change (its own footer, the blue note: the app it shares, what it changes
+and a link to it on GitHub, #261), also one before any app change in its pull request (production's app); a pull request
+with no app change (no Edit, the note naming production and what the pull request changes, with a link to its files); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
 out, its own footer); commits whose app code is older than the commit in the footer (#259: "Preview · PR #N" and a bare
 version, both reading "Staging · PR #N · abc1234" in the footer and Settings → About, after a page change and in Spanish); the bar's rows at desktop and phone widths; in Edit mode, a text edit matched to its English and its Spanish
 entry, an entry with {name} values and **bold**, text with no entry, a note, links not acting, the copied comment and its
@@ -34,10 +35,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # A and B change the app, C is master (Live), D changes no app files (it shares A's app), E and F belong to a pull request
-# with no app change.
-A, B, C, D, E, F = ("a" * 40, "b" * 40, "c" * 40, "d" * 40, "e" * 40, "f" * 40)
-# G and H change the app with older app code (#259): G's label has no commit, H's has no PR either.
-G, H = "1" * 40, "2" * 40
+# with no app change, and G changes no app files and comes before any app change in its pull request (it shares Live's).
+A, B, C, D, E, F, G = ("a" * 40, "b" * 40, "c" * 40, "d" * 40, "e" * 40, "f" * 40, "1" * 40)
+# OLD_P and OLD_V change the app with older app code (#259): OLD_P's label has no commit, OLD_V's has no PR either.
+OLD_P, OLD_V = "2" * 40, "3" * 40
 failures = []
 
 
@@ -101,14 +102,20 @@ def build(site, tweak=None, extra=None):
         # As on master and on a commit from before the PR number was set: no number, so the deploy writes the PR's own.
         index = folder / "index.html"
         index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
-    c = lambda sha, msg, day, app, same=None: {"sha": sha, "message": msg, "date": f"2026-11-{day}T16:00:00Z", "app": app, "same": same}
+    def c(sha, msg, day, app, same=None, files=None):
+        out = {"sha": sha, "message": msg, "date": f"2026-11-{day}T16:00:00Z", "app": app, "same": same}
+        if files is not None:   # what a commit with no app change changes (#261)
+            out["files"] = files
+        return out
     prs = [{"number": 999, "title": "Check | the bar", "draft": False, "updated": "2026-11-23T12:00:00Z", "app": True,
             "behind": 3, "conflict": False,
-            "commits": [c(D, "Set PR number #999", 23, False, A), c(A, "After", 23, True), c(B, "Before", 22, True)]},
+            "commits": [c(D, "Set PR number #999", 23, False, A, ["index.html"]), c(A, "After", 23, True), c(B, "Before", 22, True)]},
            {"number": 998, "title": "One commit", "draft": True, "updated": "2026-11-21T12:00:00Z", "app": True,
-            "behind": 0, "conflict": True, "commits": [c(A, "Only", 21, True)]},
+            "behind": 0, "conflict": True,
+            "commits": [c(A, "Only", 21, True), c(G, "Docs first", 21, False, None, ["docs/DESIGN.md", "CHANGELOG.md"])]},
            {"number": 997, "title": "Docs only", "draft": False, "updated": "2026-11-20T12:00:00Z", "app": False,
             "behind": None, "conflict": None,
+            "files": ["docs/DESIGN.md", "README.md", ".claude/skills/review-qa/SKILL.md", "tools/check_staging_site.py", "CHANGELOG.md"],
             "commits": [c(E, "CHANGELOG entry", 20, False), c(F, "Docs", 19, False)]}]
     if tweak:
         tweak(prs)
@@ -158,15 +165,15 @@ def old_labels(tmp, browser, errors):
     site = tmp / "labels" / "site"
     site.parent.mkdir()
     def builds(folder):
-        old_label_build(folder / G[:7], False)
-        old_label_build(folder / H[:7], True)
+        old_label_build(folder / OLD_P[:7], False)
+        old_label_build(folder / OLD_V[:7], True)
     def add_pr(prs):
         prs.append({"number": 996, "title": "Old app code", "draft": False, "updated": "2026-11-18T12:00:00Z", "app": True,
                     "behind": 40, "conflict": False,
-                    "commits": [{"sha": G, "message": "Preview label", "date": "2026-11-18T16:00:00Z", "app": True, "same": None},
-                                {"sha": H, "message": "Version label", "date": "2026-11-12T16:00:00Z", "app": True, "same": None}]})
+                    "commits": [{"sha": OLD_P, "message": "Preview label", "date": "2026-11-18T16:00:00Z", "app": True, "same": None},
+                                {"sha": OLD_V, "message": "Version label", "date": "2026-11-12T16:00:00Z", "app": True, "same": None}]})
     build(site, add_pr, builds)
-    for path, want in ((site / "pr-996" / G[:7], True), (site / "pr-996" / H[:7], True),
+    for path, want in ((site / "pr-996" / OLD_P[:7], True), (site / "pr-996" / OLD_V[:7], True),
                        (site / "pr-999" / A[:7], False), (site / "pr-999" / "live", False)):
         if ("Staging only (#259)" in (path / "index.html").read_text(encoding="utf-8")) != want:
             bad(f"{path.relative_to(site)}: the old-label fix is {'missing' if want else 'there, though its app code is current'}")
@@ -176,7 +183,7 @@ def old_labels(tmp, browser, errors):
     page = browser.new_page()
     page.route("https://**/*", lambda r: r.abort())
     page.on("pageerror", lambda e: errors.append(str(e)))
-    for sha, kind, about in ((G, "Preview · PR #N", True), (H, "EnergíaPR vX.Y.Z", False)):
+    for sha, kind, about in ((OLD_P, "Preview · PR #N", True), (OLD_V, "EnergíaPR vX.Y.Z", False)):
         want, where = f"Staging · PR #996 · {sha[:7]}", f"a commit with the old {kind} label"
         page.goto(f"{base}/pr-996/{sha[:7]}/#/home")
         wait(page)
@@ -238,187 +245,259 @@ def check_production(tmp):
         bad("the production copy's index.html differs from the repository's")
 
 
-def editing(page):
-    """Edit mode on the PR copy, in English then in Spanish."""
-    if page.is_visible("#se-tools"):
-        bad("the Edit row shows while Edit is off")
-    page.click("#se-toggle")
-    if page.get_attribute("#se-toggle", "aria-pressed") != "true" or page.is_hidden("#se-hint"):
-        bad("Edit doesn't switch on, or its hint doesn't show")
-    page.mouse.move(0, 400)                       # off the button, so its hover doesn't count
-    edit_button(page, True)
-    if page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy") or not page.is_disabled("#se-clear"):
-        bad("with no changes, the count isn't 'No changes yet' or Copy changes and Clear aren't greyed out")
-
-    # A fixed English text: tag the first leaf in the app whose text is exactly one entry.
-    key = page.evaluate("""() => {
-        const d = I18N.dict.en, byText = {};
+def find_text(page, lang, tag):
+    """Tag the first leaf in the app whose text is exactly one entry in that language; its key."""
+    return page.evaluate("""([l, tag]) => {
+        const d = I18N.dict[l], byText = {};
         Object.keys(d).forEach(k => { if (typeof d[k] === 'string' && !/[{*]/.test(d[k])) (byText[d[k].trim()] = byText[d[k].trim()] || []).push(k); });
         for (const el of document.querySelectorAll('#main *, #footer *')) {
           if (el.children.length) continue;
           const keys = byText[el.textContent.trim()];
-          if (keys && keys.length === 1 && el.offsetParent) { el.setAttribute('data-check', 'en'); return keys[0]; }
+          if (keys && keys.length === 1 && el.offsetParent) { el.setAttribute('data-check', tag); return keys[0]; }
         }
         return null;
-    }""")
+    }""", [lang, tag])
+
+
+def color(page, sel):
+    return page.evaluate("s => getComputedStyle(document.querySelector(s)).color", sel)
+
+
+def editing(page):
+    """The Edit panel (#246) on the PR copy, desktop: text, style, notes, copy, undo, reset, in English then Spanish."""
+    if page.is_visible("#se-panel"):
+        bad("the Edit panel shows while Edit is off")
+    page.click("#se-toggle")
+    page.mouse.move(0, 400)                       # off the button, so its hover doesn't count
+    edit_button(page, True)
+    box = page.evaluate("""() => { const r = document.querySelector('#se-panel').getBoundingClientRect();
+        return [Math.round(r.left), Math.round(r.width), Math.round(r.top), getComputedStyle(document.body).marginRight, innerWidth]; }""")
+    if page.is_hidden("#se-panel") or box[1] != 380 or box[0] != box[4] - 380 or box[2] != 0 or box[3] != "380px":
+        bad(f"the Edit panel isn't a 380 px panel on the right that pushes the page aside: {box}")
+    if "anything on the page to change it" not in (page.text_content("#se-panel") or ""):
+        bad("the open panel doesn't say to click anything on the page")
+    if page.text_content("#se-count") != "No changes yet" or not (page.is_disabled("#se-copy") and page.is_disabled("#se-reset") and page.is_disabled("#se-undo")):
+        bad("with no changes, the footer doesn't read 'No changes yet' with Undo, Reset and Copy greyed out")
+
+    # Text: a fixed English text, matched to its entry; Put back.
+    key = find_text(page, "en", "en")
     if not key:
         bad("no English text on the page matches one entry")
         return
+    was = page.text_content("[data-check=en]")
     page.click("[data-check=en]")
-    page.keyboard.press("Control+A")
-    page.keyboard.type("Checked text")
-    page.keyboard.press("Enter")
+    if page.input_value("#se-text") != was or key not in (page.text_content("#se-panel .se-entry") or ""):
+        bad(f"picking a text doesn't show it and its entry {key} in the panel")
+    page.fill("#se-text", "Checked text")
     edits = page.evaluate("StagingEdit.data().edits")
-    if not (len(edits) == 1 and edits[0]["keys"] == [key] and edits[0]["lang"] == "en" and edits[0]["after"] == "Checked text"):
-        bad(f"an English edit isn't matched to {key}: {edits}")
-
-    # Esc undoes an edit in progress.
-    page.click("[data-check=en]")
-    page.keyboard.press("Control+A")
-    page.keyboard.type("Not kept")
-    page.keyboard.press("Escape")
-    if page.text_content("[data-check=en]") != "Checked text" or len(page.evaluate("StagingEdit.data().edits")) != 1:
-        bad("Esc doesn't undo an edit")
-
-    # Undo, under the text being edited, does the same; Keep and Add a note sit next to it.
-    page.click("[data-check=en]")
-    page.keyboard.press("Control+A")
-    page.keyboard.type("Not kept either")
-    if not (page.is_visible("#se-keep") and page.is_visible("#se-addnote")):
-        bad("Keep and Add a note don't show under the text being edited")
-    page.click("#se-undo")
-    if page.text_content("[data-check=en]") != "Checked text" or page.is_visible("#se-undo"):
-        bad("Undo doesn't undo an edit, or stays on screen")
-
-    # Editing the same text again updates its one edit, still matched to its entry.
-    page.click("[data-check=en]")
-    page.keyboard.press("Control+A")
-    page.keyboard.type("Checked text again")
-    page.keyboard.press("Enter")
+    if page.text_content("[data-check=en]") != "Checked text" or not (len(edits) == 1 and edits[0]["keys"] == [key] and edits[0]["lang"] == "en" and edits[0]["after"] == "Checked text"):
+        bad(f"an English edit isn't shown on the page or matched to {key}: {edits}")
+    page.click("#se-putback")
+    if page.text_content("[data-check=en]") != was or page.evaluate("StagingEdit.data().edits").__len__():
+        bad("Put back doesn't bring back the text's own words")
+    page.fill("#se-text", "Checked text again")
     edits = page.evaluate("StagingEdit.data().edits")
-    if not (len(edits) == 1 and edits[0]["keys"] == [key] and edits[0]["after"] == "Checked text again"
-            and edits[0]["before"] == page.evaluate("k => I18N.dict.en[k].trim()", key)):
-        bad(f"editing a text twice doesn't update its one edit for {key}: {edits}")
+    if not (len(edits) == 1 and edits[0]["after"] == "Checked text again" and edits[0]["before"] == page.evaluate("k => I18N.dict.en[k].trim()", key)):
+        bad(f"editing a text again doesn't keep one edit for {key}: {edits}")
 
-    # An entry with {name} values and **bold**: the new text comes back as an entry.
+    # An entry with {name} values and **bold**; a number from the bills; text with no entry; a chart; two of one kind.
     page.evaluate("""() => {
         I18N.add({ en: { 'check.staging': 'Hello {name}, **you** have {n} bills' } });
-        const p = document.createElement('p');
-        p.id = 'check-vars';
-        p.innerHTML = 'Hello Ana, <strong>you</strong> have 3 bills';
-        document.querySelector('#main').appendChild(p);
-        const q = document.createElement('p');
-        q.id = 'check-loose';
-        q.textContent = 'Account ending 0000 · 123 kWh';
-        document.querySelector('#main').appendChild(q);
+        const add = (tag, id, html, cls) => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; if (cls) e.className = cls;
+          document.querySelector('#main').appendChild(e); return e; };
+        add('p', 'check-vars', 'Hello Ana, <strong>you</strong> have 3 bills');
+        add('p', 'check-number', 'Account ending 0000 · 123 kWh');
+        add('p', 'check-loose', 'Words with no entry');
+        add('canvas', 'check-chart', '');
+        add('span', 'check-a', 'First of a kind', 'check-kind');
+        add('span', 'check-b', 'Second of a kind', 'check-kind').style.color = '#2C3B49';   // a kind that doesn't all look alike
     }""")
     page.click("#check-vars")
-    page.evaluate("document.querySelector('#check-vars').innerHTML = 'Hi Ana, <strong>you</strong> own 3 bills'")
-    page.keyboard.press("Enter")
+    page.fill("#se-text", "Hi Ana, **you** own 3 bills")
     e = [x for x in page.evaluate("StagingEdit.data().edits") if x["keys"] == ["check.staging"]]
-    if not e or e[0]["after"] != "Hi {name}, **you** own {n} bills" or e[0]["before"] != "Hello {name}, **you** have {n} bills":
-        bad(f"an entry with values and bold doesn't come back as an entry: {e}")
-
-    # Text with no entry is kept, marked so.
+    if not e or e[0]["after"] != "Hi {name}, **you** own {n} bills" or e[0]["before"] != "Hello {name}, **you** have {n} bills" \
+            or page.inner_html("#check-vars") != "Hi Ana, <strong>you</strong> own 3 bills":
+        bad(f"an entry with values and bold doesn't come back as an entry, or isn't shown in bold: {e}")
+    page.click("#check-number")
+    if page.query_selector("#se-text") or "comes from the bills" not in (page.text_content("#se-panel") or ""):
+        bad("a number from the bills can be edited, or the panel doesn't say why not")
     page.click("#check-loose")
-    page.keyboard.press("Control+A")
-    page.keyboard.type("Changed number")
-    page.keyboard.press("Enter")
+    page.fill("#se-text", "Changed words")
     loose = [x for x in page.evaluate("StagingEdit.data().edits") if not x["keys"]]
-    if len(loose) != 1 or loose[0]["after"] != "Changed number":
-        bad(f"text with no entry isn't kept: {loose}")
+    if len(loose) != 1 or loose[0]["after"] != "Changed words" or "No entry" not in (page.text_content("#se-panel .se-entry") or ""):
+        bad(f"text with no entry isn't kept, or isn't marked as having none: {loose}")
+    page.click("#check-chart")
+    if page.query_selector("#se-text") or "Chart settings and layout come later" not in (page.text_content("#se-panel") or ""):
+        bad("a chart has a text box, or no placeholder for its settings")
 
-    # Links don't act while Edit is on.
+    # Style, All like this: one rule for the kind, everywhere; Before is what it showed.
+    page.click("#check-a")
+    if page.input_value("#se-scope") != "all" or "All “check-kind” elements (2 on this page)" not in (page.text_content("#se-scope") or ""):
+        bad(f"Applies to doesn't default to All like this with its count: {page.text_content('#se-scope')!r}")
+    if not page.evaluate("document.querySelector('#check-b').classList.contains('se-like')"):
+        bad("the others of its kind aren't outlined")
+    mixed = page.text_content("#se-panel .se-mixed") or ""
+    if "These 2 don\u2019t all use the same text colour now (2 different)" not in mixed:
+        bad(f"a kind whose elements don't all look alike isn't flagged before the change: {mixed!r}")
+    page.click("#se-panel .se-sw[data-p=color][data-v='#1F5C9E']")
+    if "These 2 didn\u2019t all use the same text colour (2 different)" not in (page.text_content("#se-panel") or ""):
+        bad("after the change, the panel no longer says they didn't all look alike")
+    if "All like this (they had 2 different)" not in page.evaluate("StagingEdit.markdown()"):
+        bad("the copied comment doesn't say the kind didn't all look alike")
+    if color(page, "#check-a") != "rgb(31, 92, 158)" or color(page, "#check-b") != "rgb(31, 92, 158)":
+        bad("All like this doesn't change every element of the kind")
+    if not page.query_selector("#se-panel #se-l-color .se-dot"):
+        bad("a changed property isn't marked")
+    page.click("#se-panel [data-step=size][data-d='1']")
+    g = page.evaluate("StagingEdit.data().groups['.check-kind']")
+    if not g or g["after"].get("color") != "#1F5C9E" or g["after"].get("size") != g["before"].get("size", 0) + 1:
+        bad(f"the kind's change isn't kept as Before and After: {g}")
+    # This one only: an exception on that element alone, which follows it when the page renders again.
+    page.select_option("#se-scope", "one")
+    if "An exception" not in (page.text_content("#se-panel .se-scope") or ""):
+        bad("This one only doesn't say it's an exception")
+    page.click("#se-panel .se-sw[data-p=color][data-v='#B5474B']")
+    if color(page, "#check-a") != "rgb(181, 71, 75)" or color(page, "#check-b") != "rgb(31, 92, 158)":
+        bad("This one only doesn't change that element alone")
+    page.evaluate("""() => { const m = document.querySelector('#main'), a = m.querySelector('#check-a'), b = m.querySelector('#check-b');
+        const a2 = a.cloneNode(true), b2 = b.cloneNode(true); a2.removeAttribute('style'); a2.removeAttribute('data-se-one');
+        a.remove(); b.remove(); m.appendChild(a2); m.appendChild(b2); }""")
+    page.wait_for_timeout(150)
+    if color(page, "#check-a") != "rgb(181, 71, 75)":
+        bad("an exception is lost when the page renders again")
+    # Any colour: a # code, checked; one that isn't the app's is a New colour.
+    page.click("#check-a")
+    page.click("#se-panel [data-pickfor=color]")
+    page.fill("#se-hex-color", "#12")
+    page.dispatch_event("#se-hex-color", "change")
+    if page.is_hidden("#se-err-color"):
+        bad("a wrong # code doesn't say how to write one")
+    page.fill("#se-hex-color", "#123456")
+    page.dispatch_event("#se-hex-color", "change")
+    if color(page, "#check-a") != "rgb(18, 52, 86)" or page.is_hidden("#se-panel .se-new"):
+        bad("a # code isn't applied, or isn't marked New colour")
+    if "#123456 (new colour)" not in page.evaluate("StagingEdit.markdown()"):
+        bad("the copied comment doesn't flag a colour that isn't the app's as new colour")
+    # Hard to read: white text on white.
+    page.click("#se-panel .se-sw[data-p=color][data-v='#FFFFFF']")
+    if not page.query_selector("#se-panel .se-warn"):
+        bad("white text on white gives no warning that it's hard to read")
+    # A see-through colour (#269): shown with how opaque it is, matched to no circle, and blended for the readability check.
+    page.evaluate("""() => { const e = document.createElement('p'); e.id = 'check-see'; e.className = 'check-see'; e.textContent = 'See-through';
+        const r = document.createElement('style'); r.textContent = '.check-see{background:rgba(31, 92, 158, 0.5);color:#FFFFFF}';
+        document.head.appendChild(r); document.querySelector('#main').appendChild(e); }""")
+    page.click("#check-see")
+    now = page.text_content("#se-panel #se-l-bg .se-now") or ""
+    if now != "accent at 50%" or page.query_selector("#se-panel .se-sw[data-p=bg][aria-checked=true]"):
+        bad(f"a see-through background doesn't read 'accent at 50%', or a circle looks selected: {now!r}")
+    if not page.query_selector("#se-panel .se-warn"):
+        bad("white text on a see-through blue over white gives no warning: the check didn't blend it")
+    page.click("#se-panel .se-sw[data-p=bg][data-v='#13202D']")
+    if "accent #1F5C9E at 50%" not in page.evaluate("StagingEdit.markdown()"):
+        bad("Before in the copied comment doesn't keep the colour's transparency")
+    if page.query_selector("#se-panel .se-warn"):
+        bad("white text on ink still warns after the background is solid")
+    page.click("#check-a")
+
+    # A note.
+    page.fill("#se-note", "Shorter, please")
+    notes = page.evaluate("StagingEdit.data().notes")
+    if len(notes) != 1 or notes[0]["text"] != "Shorter, please" or notes[0]["page"] != "#/home" or \
+            not page.evaluate("document.querySelector('#check-a').classList.contains('se-noted')"):
+        bad(f"the note isn't kept or marked: {notes}")
+
+    # Undo takes back the last change; links don't act while the panel is open.
+    n = page.evaluate("StagingEdit.count()")
+    page.click("#se-undo")
+    if page.evaluate("StagingEdit.count()") != n - 1:
+        bad("Undo doesn't take back the last change")
+    page.fill("#se-note", "Shorter, please")
     before = page.evaluate("location.href")
     link = page.query_selector("#footer a")
     if link:
         link.click()
-        page.keyboard.press("Escape")
         page.wait_for_timeout(200)
         if page.evaluate("location.href") != before:
-            bad("a link acted while Edit was on")
-
-    # A note, from Alt-click.
-    page.click("[data-check=en]", modifiers=["Alt"])
-    if not page.is_visible("#se-note"):
-        bad("Alt-click doesn't open a note")
-    else:
-        page.fill("#se-note", "Shorter, please")
-        page.click("#se-save")
-        notes = page.evaluate("StagingEdit.data().notes")
-        if len(notes) != 1 or notes[0]["text"] != "Shorter, please" or notes[0]["page"] != "#/home":
-            bad(f"the note isn't kept: {notes}")
+            bad("a link acted while the Edit panel was open")
 
     # Spanish: the same kind of edit, matched in Spanish.
-    page.click("#se-toggle")                      # off, so the language switch acts
+    page.click("#se-toggle")                      # closed, so the language switch acts
     page.evaluate("setLang('es')")
     page.wait_for_timeout(300)
     page.click("#se-toggle")
-    key_es = page.evaluate("""() => {
-        const d = I18N.dict.es, byText = {};
-        Object.keys(d).forEach(k => { if (typeof d[k] === 'string' && !/[{*]/.test(d[k])) (byText[d[k].trim()] = byText[d[k].trim()] || []).push(k); });
-        for (const el of document.querySelectorAll('#main *, #footer *')) {
-          if (el.children.length) continue;
-          const keys = byText[el.textContent.trim()];
-          if (keys && keys.length === 1 && el.offsetParent) { el.setAttribute('data-check', 'es'); return keys[0]; }
-        }
-        return null;
-    }""")
+    key_es = find_text(page, "es", "es")
     if not key_es:
         bad("no Spanish text on the page matches one entry")
     else:
         page.click("[data-check=es]")
-        page.keyboard.press("Control+A")
-        page.keyboard.type("Texto revisado")
-        page.keyboard.press("Enter")
+        if "ES" not in (page.text_content("#se-panel .se-lang") or ""):
+            bad("a Spanish text isn't marked ES in the panel")
+        page.fill("#se-text", "Texto revisado")
         es = [x for x in page.evaluate("StagingEdit.data().edits") if x["lang"] == "es"]
         if len(es) != 1 or es[0]["keys"] != [key_es] or es[0]["after"] != "Texto revisado":
             bad(f"a Spanish edit isn't matched to {key_es}: {es}")
 
-    # The comment.
-    md = page.evaluate("StagingEdit.markdown()")
-    for want in ("### Staging edits · PR #999 · commit `aaaaaaa`", "| `" + key + "` | EN | ", "Checked text",
-                 "Hi {name}, **you** own {n} bills", "**Text with no entry** (1", "**Notes** (1)", "Shorter, please",
-                 "| ES |" if key_es else "**Text**", "**Before applying:** check each edit\u2019s Language."):
+    # Copy: the comment, with Text, Style and Notes.
+    page.click("#se-copy")
+    md = page.input_value("#se-out")
+    for want in ("### Staging edits · PR #999 · commit `aaaaaaa`", "| `" + key + "` | EN | ", "Checked text again",
+                 "Hi {name}, **you** own {n} bills", "**Text with no entry** (1", "| Element | Property | Before | After | Applies to |",
+                 "(`.check-kind`) | Text colour | ", "accent #1F5C9E | All like this (they had 2 different) |", "| Size | ", "This one only (exception)",
+                 "**Notes** (1)", "Shorter, please", "| ES |" if key_es else "**Text**",
+                 "**Before applying:** check each text edit\u2019s Language.", "ask before building it"):
         if want not in md:
             bad(f"the copied comment has no {want!r}")
-    if page.text_content("#se-count") != "5 changes":
-        bad(f"the count reads {page.text_content('#se-count')!r}, expected '5 changes'")
+    if "Paste it as a comment on the PR." not in (page.text_content("#se-panel") or ""):
+        bad("Copy doesn't say to paste it as a comment")
+    page.click("#se-closecopy")
+    if page.text_content("#se-count") != f"{page.evaluate('StagingEdit.count()')} changes":
+        bad(f"the count reads {page.text_content('#se-count')!r}")
 
-    # Kept across a reload in this tab; Clear empties it.
+    # Kept across a reload in this tab, with the kind's style back on the page; Reset puts everything back.
     page.reload()
     page.wait_for_function("State.loaded")
-    if len(page.evaluate("StagingEdit.data().edits")) != 4:
-        bad("edits aren't kept across a reload")
+    d = page.evaluate("StagingEdit.data()")
+    if len(d["edits"]) != 4 or ".check-kind" not in d["groups"] or len(d["notes"]) != 1:
+        bad(f"changes aren't kept across a reload: {d}")
+    page.evaluate("setLang('en')")
+    page.wait_for_timeout(200)
     page.click("#se-toggle")
-    if page.is_hidden("#se-tools") or page.is_disabled("#se-copy"):
-        bad("Copy changes isn't there while Edit is on and there are changes")
-    # A text edited now goes back to its own wording on Clear (#215), not only out of the list.
     was = page.evaluate("""() => {
         for (const el of document.querySelectorAll('#main *, #footer *'))
-          if (!el.children.length && el.textContent.trim().length > 3 && el.offsetParent && !el.closest('#staging-bar')) {
+          if (!el.children.length && el.textContent.trim().length > 3 && el.offsetParent && !/\\d/.test(el.textContent)) {
             el.setAttribute('data-check', 'clear'); return el.innerHTML;
           }
         return null;
     }""")
-    if was is None:
-        bad("after the reload, no text on the page to edit before Clear")
-    else:
+    eyebrow = page.query_selector("#main .eyebrow")
+    if eyebrow:
+        eyebrow.click()
+        page.click("#se-panel .se-sw[data-p=color][data-v='#1F5C9E']")
+        if color(page, "#main .eyebrow") != "rgb(31, 92, 158)":
+            bad("a kind's colour isn't applied after a reload")
+    if was is not None:
         page.click("[data-check=clear]")
-        page.keyboard.press("Control+A")
-        page.keyboard.type("Cleared later")
-        page.keyboard.press("Enter")
-        if page.evaluate("document.querySelector('[data-check=clear]').textContent") != "Cleared later":
-            bad("the text picked to check Clear wasn't edited")
-    page.click("#se-clear")
-    if was is not None and page.evaluate("document.querySelector('[data-check=clear]').innerHTML") != was:
-        bad("Clear leaves the edited text on the page instead of its original wording")
+        if page.query_selector("#se-text"):
+            page.fill("#se-text", "Reset later")
+    page.click("#se-reset")
     d = page.evaluate("StagingEdit.data()")
-    if d["edits"] or d["notes"] or page.text_content("#se-count") != "No changes yet" or not page.is_disabled("#se-copy"):
-        bad("Clear doesn't empty the list")
+    if d["edits"] or d["notes"] or d["groups"] or d["ones"] or page.text_content("#se-count") != "No changes yet":
+        bad(f"Reset doesn't put everything back: {d}")
+    if was is not None and page.evaluate("document.querySelector('[data-check=clear]').innerHTML") != was:
+        bad("Reset leaves an edited text on the page instead of its own words")
+    if eyebrow and color(page, "#main .eyebrow") == "rgb(31, 92, 158)":
+        bad("Reset leaves a kind's colour on the page")
+    page.click("#se-undo")
+    if not page.evaluate("StagingEdit.count()"):
+        bad("Undo doesn't bring back what Reset put back")
+    page.click("#se-reset")
+
+    # The button: closed, its tooltip and hover; Esc closes the panel, but not while typing in it.
     page.click("#se-toggle")
     page.mouse.move(0, 400)
     edit_button(page, False)
+    if page.is_visible("#se-panel") or page.evaluate("getComputedStyle(document.body).marginRight") != "0px":
+        bad("closing the panel doesn't hide it, or leaves the page pushed aside")
     page.hover("#se-toggle")
     tipbox = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#se-toggle'), '::after');
         const r = document.querySelector('#se-toggle').getBoundingClientRect();
@@ -427,28 +506,19 @@ def editing(page):
         bad(f"hovering Edit doesn't show 'Open edit panel' inside the window: {tipbox}")
     if page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).backgroundColor") != "rgb(242, 245, 247)":
         bad("hovering Edit doesn't turn it light grey")
-    # Esc turns Edit off, but only once no text is being edited.
     page.click("#se-toggle")
     page.mouse.move(0, 400)
+    find_text(page, "en", "esc")
+    page.click("[data-check=esc]")
+    page.focus("#se-text")
     page.keyboard.press("Escape")
-    if page.get_attribute("#se-toggle", "aria-pressed") != "false" or page.is_visible("#se-tools"):
-        bad("Esc doesn't turn Edit off")
-    page.click("#se-toggle")
-    leaf = page.evaluate("""() => { for (const el of document.querySelectorAll('#main *'))
-        if (!el.children.length && el.textContent.trim().length > 3 && el.offsetParent) { el.setAttribute('data-check', 'esc'); return true; }
-        return false; }""")
-    if leaf:
-        page.click("[data-check=esc]")
-        page.keyboard.press("Escape")
-        if page.get_attribute("#se-toggle", "aria-pressed") != "true":
-            bad("Esc while editing text turns Edit off instead of undoing that edit first")
-        page.keyboard.press("Escape")
-        if page.get_attribute("#se-toggle", "aria-pressed") != "false":
-            bad("a second Esc after undoing a text edit doesn't turn Edit off")
-    else:
-        bad("no text on the page to check Esc with")
-        page.click("#se-toggle")
-    # Esc closes the app's own Word guide, or a note being typed, and leaves Edit on; the next Esc turns it off.
+    if page.get_attribute("#se-toggle", "aria-pressed") != "true":
+        bad("Esc while typing in the panel closes it")
+    page.click("#se-count")
+    page.keyboard.press("Escape")
+    if page.get_attribute("#se-toggle", "aria-pressed") != "false" or page.is_visible("#se-panel"):
+        bad("Esc doesn't close the panel")
+    # Esc closes the app's own Word guide and leaves the panel open; the next Esc closes the panel.
     page.click("#se-toggle")
     page.evaluate("UI.togglePanel(true)")
     page.keyboard.press("Escape")
@@ -457,18 +527,9 @@ def editing(page):
     page.keyboard.press("Escape")
     if page.get_attribute("#se-toggle", "aria-pressed") != "false":
         bad("Esc after closing the Word guide doesn't turn Edit off")
-    page.click("#se-toggle")
-    page.click("#main h1, #main h2", modifiers=["Alt"])
-    page.focus("#se-pop textarea")
-    page.keyboard.type("x")
-    page.keyboard.press("Escape")
-    if page.query_selector("#se-pop") or page.get_attribute("#se-toggle", "aria-pressed") != "true":
-        bad("Esc while typing a note doesn't close only the note, leaving Edit on")
-    page.keyboard.press("Escape")
-    if page.get_attribute("#se-toggle", "aria-pressed") != "false":
-        bad("Esc after closing a note doesn't turn Edit off")
     # The same for a round header button showing its name (js/init.js hides that tooltip).
     page.click("#se-toggle")
+    page.mouse.move(0, 400)
     page.hover(".header .btn.round")
     if not page.evaluate("[...document.querySelectorAll('.header .btn.round .tag-tip')].some(t => t.getClientRects().length)"):
         bad("no round header button's name shows on hover, to check Esc with")
@@ -480,7 +541,35 @@ def editing(page):
         bad("Esc after hiding a round header button's name doesn't turn Edit off")
     page.mouse.move(0, 400)
     if page.evaluate("Object.keys(localStorage).some(k => k.indexOf('staging') >= 0)"):
-        bad("Edit mode wrote to the app's saved data (localStorage)")
+        bad("the Edit panel wrote to the app's saved data (localStorage)")
+
+
+def editing_phone(page, width):
+    """The Edit panel on a phone: a bottom sheet with Text | Style | Note tabs."""
+    page.click("#se-toggle")
+    sheet = page.evaluate("""() => { const r = document.querySelector('#se-panel').getBoundingClientRect();
+        return [Math.round(r.left), Math.round(r.right), Math.round(r.bottom), innerWidth, innerHeight, Math.round(r.height)]; }""")
+    if sheet[0] != 0 or sheet[1] != sheet[3] or sheet[2] != sheet[4] or not (0.4 * sheet[4] < sheet[5] < 0.7 * sheet[4]):
+        bad(f"at {width} px the Edit panel isn't a bottom sheet: {sheet}")
+    if "Tap anything" not in (page.text_content("#se-panel") or ""):
+        bad(f"at {width} px the panel doesn't say to tap anything")
+    key = find_text(page, "en", "ph")
+    if key:
+        page.click("[data-check=ph]")
+        tabs = page.evaluate("[...document.querySelectorAll('#se-panel .se-tab')].map(t => t.textContent + ':' + t.getAttribute('aria-selected'))")
+        if tabs != ["Text:true", "Style:false", "Note:false"] or page.is_hidden("#se-text") or page.query_selector("#se-note"):
+            bad(f"at {width} px a text opens with Text | Style | Note tabs on Text: {tabs}")
+        page.click("#se-panel .se-tab[data-tab=style]")
+        if page.query_selector("#se-text") or not page.query_selector("#se-panel .se-sw[data-p=color]"):
+            bad(f"at {width} px the Style tab doesn't show the colours alone")
+        page.click("#se-panel .se-tab[data-tab=note]")
+        if page.is_hidden("#se-note"):
+            bad(f"at {width} px the Note tab has no note")
+        if page.is_hidden("#se-copy") or page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            bad(f"at {width} px the footer is hidden or the page scrolls sideways")
+    page.click("#se-toggle")
+    if page.is_visible("#se-panel"):
+        bad(f"at {width} px the panel doesn't close")
 
 
 def edit_button(page, on, phone=False):
@@ -566,6 +655,24 @@ def pr_box(page, base):
     wait(page)
 
 
+def the_note(page, first, label, want, href, link, what):
+    """The blue note (#261): its first line, then the label, the areas (each naming its files on hover) and the link to GitHub."""
+    got = page.evaluate("""() => { const n = document.querySelector('#staging-bar .sb-note'); if (!n) return null;
+        const t = n.querySelector('.sb-note-text > span'), ch = n.querySelector('.sb-changes'), a = ch && ch.querySelector('a.sb-gh');
+        return { first: t && t.textContent, label: ch && ch.querySelector('b').textContent,
+                 areas: ch ? [...ch.querySelectorAll('.sb-area')].map(s => [s.textContent, s.title]) : [],
+                 href: a && a.getAttribute('href'), target: a && a.target, link: a && a.innerText.trim() }; }""")
+    if not got:
+        bad(f"{what}: no blue note")
+        return
+    if got["first"] != first:
+        bad(f"{what}: the note's first line reads {got['first']!r}")
+    if got["label"] != label or got["areas"] != [list(x) for x in want]:
+        bad(f"{what}: the note's second line is {got['label']!r} {got['areas']}, expected {label!r} {want}")
+    if got["href"] != href or got["target"] != "_blank" or got["link"] != link:
+        bad(f"{what}: the note's link is {got['link']!r} → {got['href']!r} ({got['target']!r})")
+
+
 def commit_list(page, here, n=999):
     """The Commit list: the last commits as links, newest first, greyed when they change no app files, the one shown ticked."""
     page.click("#staging-commit")
@@ -583,7 +690,21 @@ def rows_at(page):
         return [k, { top: Math.round(r.top + r.height / 2), left: r.left, right: r.right, h: r.height }]; }))""")
 
 
+def labels_inside(page, where):
+    """#262: "PR" and "Commit" sit inside their boxes, and still name them."""
+    got = page.evaluate("""() => { const inside = (a, b) => a && b && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+        const r = (el) => el && el.getBoundingClientRect(), input = document.querySelector('#staging-pr'), lab = document.querySelector('label[for="staging-pr"]');
+        const cbtn = document.querySelector('#staging-commit'), word = cbtn && cbtn.querySelector('.sb-word');
+        const text = lab && input ? r(lab).right <= r(input).left + parseFloat(getComputedStyle(input).paddingLeft) : false;
+        return { pr: inside(r(lab), r(input)) && text && lab.textContent === 'PR' && input.labels.length === 1,
+                 commit: cbtn ? !!(inside(r(word), r(cbtn)) && cbtn.textContent.trim().startsWith('Commit') && !cbtn.hasAttribute('aria-labelledby')) : null,
+                 outside: [...document.querySelectorAll('#staging-bar .sb-word, #staging-bar label')].filter(e => !e.closest('.sb-box, #staging-commit')).length }; }""")
+    if not got["pr"] or got["commit"] is False or got["outside"]:
+        bad(f"{where}: \"PR\" and \"Commit\" aren't inside their boxes, or don't name them: {got}")
+
+
 def desktop_rows(page):
+    labels_inside(page, "on desktop")
     b = rows_at(page)
     if len({b[k]["top"] for k in b}) != 1:
         bad(f"on desktop the bar isn't one row: {b}")
@@ -594,6 +715,7 @@ def desktop_rows(page):
 
 
 def phone_rows(page, width):
+    labels_inside(page, f"at {width} px")
     b = rows_at(page)
     if not (b["edit"]["top"] > b["commit"]["top"] > b["pr"]["top"]):
         bad(f"at {width} px the rows aren't PR, then Commit, then Edit on its own row: {b}")
@@ -633,6 +755,7 @@ def main():
             page.goto(base + "/")
             if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
                 bad("the start page has Edit mode, a Commit list or Live")
+            labels_inside(page, "on the start page")
             cards = page.evaluate("[...document.querySelectorAll('.card')].map(c => c.querySelector('.num').textContent + '|' + c.querySelector('.sb-pill').textContent)")
             if cards != ["#997|No app change", "#998|Draft", "#999|Ready"]:
                 bad(f"the start page's cards are {cards}")
@@ -662,9 +785,9 @@ def main():
             page.goto(base + "/pr-999/ddddddd/#/consumption")
             wait(page)
             footer(page, "Staging · PR #999 · ddddddd", "a commit with no app change")
-            note = page.text_content(".sb-note") or ""
-            if "ddddddd changes no app files, so this is the same app as aaaaaaa." not in note:
-                bad(f"the note on a commit with no app change reads {note!r}")
+            the_note(page, "Commit ddddddd doesn’t change app files. The app is the same as the last app change, commit aaaaaaa.",
+                     "This commit changes:", [("PR number", "index.html")], f"https://github.com/gitluis/energiapr/commit/{D}",
+                     "View commit", "a commit with no app change")
             if "sb-grey" not in (page.get_attribute("#staging-commit", "class") or "") or not page.query_selector("#se-toggle"):
                 bad("a commit with no app change isn't greyed in the Commit button, or has no Edit")
             if page.get_attribute("html", "data-pr") != "999":
@@ -680,12 +803,13 @@ def main():
                 bad(f"on Live the Commit picker reads {face!r}")
             if page.input_value("#staging-pr") != "" or "sb-has-pr" in (page.get_attribute("#staging-bar", "class") or ""):
                 bad(f"on Live the PR box reads {page.input_value('#staging-pr')!r}, not its placeholder")
-            if not page.is_disabled("#se-toggle") or page.query_selector("#se-tools") or page.evaluate("typeof StagingEdit") != "undefined":
+            if not page.is_disabled("#se-toggle") or page.query_selector("#se-panel") or page.evaluate("typeof StagingEdit") != "undefined":
                 bad("on Live Edit isn't greyed out, or Edit mode is there")
             if page.get_attribute("#se-toggle", "data-tip") != "Edit panel isn’t available on Live" \
                     or page.evaluate("getComputedStyle(document.querySelector('#se-toggle')).color") != "rgb(169, 182, 194)":
                 bad("on Live the Edit button's tooltip or greyed icon is wrong")
             footer(page, "Staging · Live · ccccccc", "Live")
+            labels_inside(page, "on Live")
             if page.get_attribute("html", "data-pr"):
                 bad("Live's copy carries a PR number")
             got = commit_list(page, "", 999)
@@ -701,8 +825,16 @@ def main():
             wait(page)
             pr_box(page, base)
             got = commit_list(page, "aaaaaaa", 998)
-            if got != [["/pr-998/aaaaaaa/#/consumption", False, True, "Latest,conflicts"], ["/pr-998/live/#/consumption", False, False, "Live"]]:
+            if got != [["/pr-998/aaaaaaa/#/consumption", False, True, "Latest,conflicts"], ["/pr-998/1111111/#/consumption", True, False, ""],
+                       ["/pr-998/live/#/consumption", False, False, "Live"]]:
                 bad(f"#998's Commit list is {got}")
+            # A commit with no app change before any app change in its PR: production's app, and what it changes.
+            page.goto(base + "/pr-998/1111111/#/consumption")
+            wait(page)
+            footer(page, "Staging · PR #998 · 1111111", "a commit before any app change")
+            the_note(page, "Commit 1111111 doesn’t change app files. The app is the same as production, live at ccccccc.",
+                     "This commit changes:", [("Docs", "docs/DESIGN.md"), ("Changelog", "CHANGELOG.md")],
+                     f"https://github.com/gitluis/energiapr/commit/{G}", "View commit", "a commit before any app change")
 
             # A pull request with no app change: listed, no Edit, the note naming Live.
             page.goto(base + "/pr-997/#/home")
@@ -711,8 +843,10 @@ def main():
             footer(page, "Staging · PR #997 · eeeeeee", "a PR with no app change")
             if page.query_selector("#se-toggle") or page.evaluate("typeof StagingEdit") != "undefined":
                 bad("a PR with no app change has Edit mode")
-            if "same app as Live (ccccccc)" not in (page.text_content(".sb-note") or ""):
-                bad(f"a PR with no app change's note reads {page.text_content('.sb-note')!r}")
+            the_note(page, "This PR doesn’t change app files. The app is the same as production, live at ccccccc.", "Changes:",
+                     [("Docs", "docs/DESIGN.md\nREADME.md"), ("Skills", ".claude/skills/review-qa/SKILL.md"),
+                      ("Tools", "tools/check_staging_site.py"), ("Changelog", "CHANGELOG.md")],
+                     "https://github.com/gitluis/energiapr/pull/997/files", "Files changed", "a PR with no app change")
             got = commit_list(page, "eeeeeee", 997)
             if [g[1] for g in got] != [True, True, False]:
                 bad(f"a PR with no app change's commits aren't all greyed: {got}")
@@ -731,10 +865,19 @@ def main():
                 pp.mouse.move(0, 600)
                 edit_button(pp, True, phone=True)
                 pp.click("#se-toggle")
+                editing_phone(pp, width)
                 pp.click("#staging-commit")
                 box = pp.evaluate("(() => { const r = document.querySelector('#staging-commits').getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()")
                 if not (box[0] >= 0 and box[1] <= box[2]):
                     bad(f"at {width} px the Commit list runs off the screen: {box}")
+                # The note's links on a phone: shorter words, and nothing runs off the screen.
+                for path, want in (("/pr-997/eeeeeee/#/home", "Files"), ("/pr-999/ddddddd/#/home", "Commit")):
+                    pp.goto(base + path)
+                    pp.wait_for_function("State.loaded")
+                    if pp.inner_text("#staging-bar .sb-gh").strip() != want:
+                        bad(f"at {width} px the note's link on {path} reads {pp.inner_text('#staging-bar .sb-gh')!r}, not {want!r}")
+                    if pp.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                        bad(f"at {width} px {path} scrolls sideways with the note")
                 phone.close()
             browser.close()
         httpd.shutdown()

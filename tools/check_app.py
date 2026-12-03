@@ -2795,8 +2795,9 @@ def check_whats_new(page, base, size, fails):
     version = page.evaluate("appVersion()")
     samples = page.evaluate("State.bills")   # put back at the end (the page reloads meanwhile)
     entries = page.evaluate("LatestChanges.entries.map(e => ({ v: e.version, d: e.date, n: e.lines.length }))")
-    versioned = [e for e in entries if e["v"]]
-    n_shown = min(15, len(versioned))   # the newest 15, plus the rest of the 15th's day (#185)
+    # listed: something visible, or the version in use (#253); the newest 15 of them, plus the rest of the 15th's day (#185)
+    versioned = [e for e in entries if e["v"] and (e["n"] > 0 or e["v"] == version)]
+    n_shown = min(15, len(versioned))
     while n_shown < len(versioned) and versioned[n_shown]["d"] == versioned[n_shown - 1]["d"]:
         n_shown += 1
     shown = versioned[:n_shown]
@@ -2825,7 +2826,7 @@ def check_whats_new(page, base, size, fails):
     # the rule itself, on made-up entries (#185): 15, plus the rest of the 15th's day; fewer than 15 all show; one version, singular note
     got = page.evaluate("""() => {
         const keep = LatestChanges.entries;
-        const mk = (v, d) => ({ version: v, date: d, lines: [] });
+        const mk = (v, d) => ({ version: v, date: d, lines: [{ tag: 'new', en: 'x', es: 'x' }] });
         const run = list => { LatestChanges.entries = list; const r = { n: LatestChanges.shown().length, days: LatestChanges.days().map(d => d.entries.length) }; return r; };
         const many = [];
         for (let i = 0; i < 20; i++) many.push(mk('0.0.' + (20 - i), i < 13 ? '2026-01-02' : '2026-01-01'));   // 15th falls on the second day, which has 7
@@ -2843,8 +2844,9 @@ def check_whats_new(page, base, size, fails):
         bad(f"the 15th is the last of its day: {got['edge']}, expected 15 and nothing from the next day")
     if got["draft"]["n"] != 3:
         bad(f"the unversioned entry counts: {got['draft']}")
+    check_listed_rule(page, base, size, bad)
     page.evaluate("setLang('en')")
-    page.evaluate("LatestChanges._keep = LatestChanges.entries; LatestChanges.entries = LatestChanges.entries.filter(e => e.version).slice(0, 1)")
+    page.evaluate("LatestChanges._keep = LatestChanges.entries; LatestChanges.entries = LatestChanges.entries.filter(e => e.version && e.lines.length).slice(0, 1)")
     page.goto(f"{base}#/changes")
     page.wait_for_timeout(200)
     for lang, want in (("en", "1 version"), ("es", "1 versión")):
@@ -3063,6 +3065,56 @@ def check_whats_new(page, base, size, fails):
     page.wait_for_timeout(200)
 
 
+def check_listed_rule(page, base, size, bad):
+    """#253: versions with nothing visible are left out, except the version in use, which shows with Live and the general
+    line; a day left with none disappears; the counts, Last update and the footer follow. Leaves the real entries and version."""
+    rule = page.evaluate("""() => {
+        const keep = LatestChanges.entries, ver = document.documentElement.getAttribute('data-version');
+        const mk = (v, d, n) => ({ version: v, date: d, lines: Array.from({ length: n }, () => ({ tag: 'improved', en: 'x', es: 'x' })) });
+        const list = [mk('9.9.4', '2026-03-12', 0), mk('9.9.3', '2026-03-11', 1), mk('9.9.2', '2026-03-10', 0), mk('9.9.1', '2026-03-10', 1), mk('9.9.0', '2026-03-09', 0)];
+        const run = v => { document.documentElement.setAttribute('data-version', v); return { vers: LatestChanges.shown().map(e => e.version),
+            days: LatestChanges.days().map(d => d.entries.length), last: LatestChanges.stats(new Date('2026-03-12T16:00:00Z')).latest.version }; };
+        try { LatestChanges.entries = list; return { quietLive: run('9.9.4'), visibleLive: run('9.9.3'), older: run('9.9.2') }; }
+        finally { LatestChanges.entries = keep; document.documentElement.setAttribute('data-version', ver); }
+    }""")
+    if rule["quietLive"] != {"vers": ["9.9.4", "9.9.3", "9.9.1"], "days": [1, 1, 1], "last": "9.9.4"}:
+        bad(f"a behind-the-scenes version in use: {rule['quietLive']}, expected it listed first (Last update), the older ones left out and their days gone")
+    if rule["visibleLive"] != {"vers": ["9.9.3", "9.9.1"], "days": [1, 1], "last": "9.9.3"}:
+        bad(f"a visible version in use: {rule['visibleLive']}, expected every behind-the-scenes version left out")
+    if rule["older"] != {"vers": ["9.9.3", "9.9.2", "9.9.1"], "days": [1, 2], "last": "9.9.2"}:
+        bad(f"an older behind-the-scenes version in use (a cached page): {rule['older']}, expected it listed in its place and on Last update")
+    # on the page: the newest behind-the-scenes version as the one in use (as when such a version was the last to merge)
+    quiet = page.evaluate("(e => e && e.version)(LatestChanges.entries.find(e => e.version && !e.lines.length))")
+    if not quiet:
+        return
+    # the entries as they stood when it was the newest: it and the versions before it
+    page.evaluate("""v => { document.documentElement.dataset.keepVersion = appVersion(); document.documentElement.setAttribute('data-version', v);
+        LatestChanges._keep = LatestChanges.entries; LatestChanges.entries = LatestChanges.entries.slice(LatestChanges.entries.findIndex(e => e.version === v)); }""", quiet)
+    page.goto(f"{base}#/changes")
+    page.wait_for_timeout(200)
+    for lang in ("en", "es"):
+        page.evaluate("l => setLang(l)", lang)
+        page.wait_for_timeout(150)
+        got = page.evaluate("""() => ({
+            quiet: [...document.querySelectorAll('.lc-rel.is-quiet .lc-ver')].map(v => v.textContent.trim()),
+            live: [...document.querySelectorAll('.lc-live')].map(l => l.closest('.lc-rel').querySelector('.lc-ver').textContent.trim()),
+            card: document.querySelector('.lc-card-last .lc-card-value').textContent.trim(),
+            footer: document.querySelector('#footer span:first-child').textContent.trim(),
+            empty: [...document.querySelectorAll('.lc-day')].filter(d => !d.querySelector('.lc-rel')).length,
+            counts: [...document.querySelectorAll('.lc-day')].every(d => parseInt(d.querySelector('.lc-day-count').textContent, 10) === d.querySelectorAll('.lc-rel').length),
+            title: parseInt(document.querySelector('.lc-title-count').textContent, 10) === document.querySelectorAll('.lc-rel:not(.lc-preview)').length })""")
+        want = f"v{quiet}"
+        if got["quiet"] != [want] or got["live"] != [want]:
+            bad(f"[{lang}] v{quiet} in use: behind-the-scenes rows {got['quiet']}, Live on {got['live']}, expected {want} alone for both")
+        if got["card"] != want or got["footer"] not in (f"EnergíaPR {want}", f"Local · PR #{page.get_attribute('html', 'data-pr')}"):
+            bad(f"[{lang}] v{quiet} in use: Last update {got['card']!r}, footer {got['footer']!r}, expected {want} in both")
+        if got["empty"] or not got["counts"] or not got["title"]:
+            bad(f"[{lang}] v{quiet} in use: {got['empty']} empty days, day counts match: {got['counts']}, title count matches: {got['title']}")
+    page.evaluate("() => { document.documentElement.setAttribute('data-version', document.documentElement.dataset.keepVersion); delete document.documentElement.dataset.keepVersion; LatestChanges.entries = LatestChanges._keep; delete LatestChanges._keep; setLang('en'); }")
+    page.goto(f"{base}#/home")
+    page.wait_for_timeout(200)
+
+
 def check_scorecards(page, base, size, fails):
     """The scorecards above the Latest changes title and the current-version dot (#202), in both languages. Leaves the page on Home in English."""
     import datetime
@@ -3077,7 +3129,7 @@ def check_scorecards(page, base, size, fails):
 
     # the counts, recounted here from the entries: the versions the list shows (newest 15, then the rest of that day), New, Improved and Fixed lines
     got = page.evaluate("(s => s && { v: s.latest.version, d: s.daysAgo, n: s.newCount, i: s.improvedCount, f: s.fixCount })(LatestChanges.stats())")
-    rel = page.evaluate("LatestChanges.entries.filter(e => e.version && e.date).map(e => ({ v: e.version, d: e.date, tags: e.lines.map(l => l.tag) }))")
+    rel = page.evaluate("LatestChanges.entries.filter(e => e.version && e.date && (e.lines.length || e.version === appVersion())).map(e => ({ v: e.version, d: e.date, tags: e.lines.map(l => l.tag) }))")   # what's listed (#253)
     today = datetime.date.fromisoformat(page.evaluate("LatestChanges.todayPR()"))
     k = min(15, len(rel))
     while k < len(rel) and rel[k]["d"] == rel[k - 1]["d"]:
@@ -3091,14 +3143,15 @@ def check_scorecards(page, base, size, fails):
     if got != want:
         bad(f"stats are {got}, recounted {want}")
 
-    # the rule on made-up entries: only the versions listed (the 15th's whole day in, the day before out), Removed / quiet / preview left out,
+    # the rule on made-up entries: only the versions listed (the 15th's whole day in, the day before out; 0.9.8 has nothing visible
+    # and isn't the one in use, so it isn't listed, #253), Removed / preview left out,
     # zero; and Last update on fixed clocks, by the Puerto Rico date
     rule = page.evaluate("""() => {
         const keep = LatestChanges.entries;
         const mk = (v, d, tags) => ({ version: v, date: d, lines: tags.map(t => ({ tag: t, en: 'x', es: 'x' })) });
         const list = [mk(null, null, ['new', 'improved', 'fixed']), mk('1.0.0', '2026-03-10', ['new', 'fixed', 'removed']), mk('0.9.9', '2026-03-10', ['improved']), mk('0.9.8', '2026-03-10', [])];
         for (let i = 0; i < 11; i++) list.push(mk('0.5.' + i, '2026-03-09', ['new']));   // versions 4 to 14
-        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 15th and the rest of its day
+        list.push(mk('0.8.1', '2026-03-08', ['improved']), mk('0.8.0', '2026-03-08', ['fixed']));                    // the 14th and 15th (0.9.8 isn't listed), the last of their day
         list.push(mk('0.7.0', '2026-03-07', ['new', 'improved', 'fixed']));                                          // not listed
         try {
             LatestChanges.entries = list;
@@ -3114,8 +3167,8 @@ def check_scorecards(page, base, size, fails):
     }""")
     if rule["dates"] != 3:
         bad(f"made-up list spans {rule['dates']} dates, expected 3")
-    if rule["shown"] != 16:
-        bad(f"made-up list shows {rule['shown']} versions, expected 16 (15 and the rest of the 15th's day)")
+    if rule["shown"] != 15:
+        bad(f"made-up list shows {rule['shown']} versions, expected 15 (0.9.8 not listed, so 0.8.0 is the 15th and the last of its day)")
     if rule["noon"] != ["1.0.0", 0, 12, 2, 2]:
         bad(f"same day: {rule['noon']}, expected v1.0.0, today, 12 new, 2 improved, 2 fixes (the unlisted 0.7.0 and the preview left out)")
     if rule["lateNight"] != ["1.0.0", 0, 12, 2, 2]:
@@ -3209,7 +3262,7 @@ def check_scorecards(page, base, size, fails):
             bad(f"[{lang}] behind-the-scenes lines that don't read {end!r}: {quiet_bad[:2]}")
         if page.evaluate("ChangesView.ICON.new") != "sparkles":
             bad(f"[{lang}] New doesn't use the sparkles icon")
-        # the layout (#214), at this width and, on phones, at 360 px too
+        # the layout (#214, #267), at this width and, on phones, at 360 px too
         widths = [None] if size == "desktop" else [None, 360]
         for wpx in widths:
             if wpx:
@@ -3252,23 +3305,17 @@ def check_scorecards(page, base, size, fails):
                     bad(f"{tag} {x['ver']}: Live is not just before its pill, on the same line")
                 if abs(x["head"]["right"] - x["sec"]["right"]) > 1:
                     bad(f"{tag} {x['ver']}: the version is not on the right ({x['head']['right']:.0f} vs {x['sec']['right']:.0f})")
+                # one layout on every screen (#267): the version on the first tag's row, to its right; each line's text
+                # full width under its tag; a behind-the-scenes line under the version's row
                 first = x["chips"][0]["b"] if x["chips"] else None
-                if size == "desktop":
-                    if first and abs(x["head"]["top"] - first["top"]) > 1:
-                        bad(f"{tag} {x['ver']}: the version is not level with the first tag")
-                    if any(p_["right"] > x["head"]["left"] - 12 for p_ in x["ps"]):
-                        bad(f"{tag} {x['ver']}: a line runs into the version instead of wrapping before it")
-                else:
-                    if first and (abs((x["head"]["top"] + x["head"]["bottom"]) / 2 - (first["top"] + first["bottom"]) / 2) > 1 or first["right"] > x["head"]["left"]):
-                        bad(f"{tag} {x['ver']}: the version is not on the first tag's row, to its right")
-                    if any(abs(p_["left"] - x["sec"]["left"]) > 1 or abs(p_["right"] - x["sec"]["right"]) > 1 for p_ in x["rows"]) or any(p_["left"] < x["sec"]["left"] - 1 or p_["right"] > x["sec"]["right"] + 1 for p_ in x["ps"]):
-                        bad(f"{tag} {x['ver']}: a line's text is not full width")
-                    if x["quiet"] and x["ps"] and x["ps"][0]["top"] < x["head"]["bottom"]:
-                        bad(f"{tag} {x['ver']}: the behind-the-scenes line runs into the version's row")
-            if size == "desktop":
-                lefts = {round(p_["left"]) for x in rels_g if x["chips"] for p_ in x["ps"]}
-                if len(lefts) > 1:
-                    bad(f"{tag} the text after the tags doesn't start in one place: {sorted(lefts)}")
+                if first and (abs((x["head"]["top"] + x["head"]["bottom"]) / 2 - (first["top"] + first["bottom"]) / 2) > 1 or first["right"] > x["head"]["left"]):
+                    bad(f"{tag} {x['ver']}: the version is not on the first tag's row, to its right")
+                if any(abs(p_["left"] - x["sec"]["left"]) > 1 or abs(p_["right"] - x["sec"]["right"]) > 1 for p_ in x["rows"]) or any(p_["left"] < x["sec"]["left"] - 1 or p_["right"] > x["sec"]["right"] + 1 for p_ in x["ps"]):
+                    bad(f"{tag} {x['ver']}: a line's text is not full width")
+                if x["chips"] and any(p_["top"] < c["b"]["bottom"] for c, p_ in zip(x["chips"], x["ps"])):
+                    bad(f"{tag} {x['ver']}: a line's text is beside its tag, not under it")
+                if x["quiet"] and x["ps"] and x["ps"][0]["top"] < x["head"]["bottom"]:
+                    bad(f"{tag} {x['ver']}: the behind-the-scenes line runs into the version's row")
             if wpx:
                 page.set_viewport_size(keep)
                 page.wait_for_timeout(200)
