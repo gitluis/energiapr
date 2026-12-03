@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Technical
+- **Live-site check for third-party scripts** (#229; `tools/check_live_hosts.py`): fetches the pages as mienergiapr.com and dev.mienergiapr.com serve them and fails when one carries Cloudflare's Web Analytics beacon (`static.cloudflareinsights.com`, `/cdn-cgi/rum`, `data-cf-beacon`) or a script from a host other than the page's own and the pinned jsDelivr CDN (`CLAUDE.md` §2). Cloudflare writes the beacon into the HTML as it serves it, so no browser is needed. Behind Cloudflare Access it sends the service token from `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (never printed); a page that answers with the sign-in is reported as not checked, never as passed (exit 0 clean, 1 failed, 2 not checked). `--url` adds pages; `--self-test` checks the rules on built-in pages with no network. Run by hand: no workflow runs it.
+
+### Docs
+- `CLAUDE.md` §3 and §8 list the new check.
+
+---
+
 ## 2026-12-03 · #276
 
 ### Technical
