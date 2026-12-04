@@ -126,7 +126,7 @@ energiapr/
 │   ├── make_staging_site.py ← Finishes the staging site: the bar (All PRs, PR box, Commit list, Live, Edit) and the commit in each copy, each PR's Live, and the start page with a card per PR (run by `deploy-staging.yml`)
 │   ├── staging_edit.js   ← Staging Edit panel: change a PR's text and look, leave notes, copy them as one comment (inlined by make_staging_site.py; never served by production)
 │   ├── check_staging_site.py ← Playwright: builds a throwaway staging site from the checkout; the PR box, the Commit list, commits and PRs with no app change, Live, the footer label, the Edit panel, and a PR shown with its own staging tools
-│   ├── check_live_hosts.py ← Fetches the live pages (mienergiapr.com, dev.mienergiapr.com) past Cloudflare Access with the service token, and fails on Cloudflare's analytics beacon or a script from a host not listed in §2 (#229; run by hand, `--self-test` offline)
+│   ├── check_live_hosts.py ← Fetches the live pages (mienergiapr.com, dev.mienergiapr.com) past Cloudflare Access with the service token, and fails on Cloudflare's analytics beacon or anything loaded from a host not listed in §2 (#229; run by hand, `--self-test` offline)
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 └── js/
