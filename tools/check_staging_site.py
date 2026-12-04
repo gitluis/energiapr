@@ -15,7 +15,8 @@ behind · N or conflicts on the latest only, the commit shown ticked, the page k
 commit that changes the app; a commit with no app change (its own footer, the blue note: the app it shares, what it changes
 and a link to it on GitHub, #261), also one before any app change in its pull request (production's app); a pull request
 with no app change (no Edit, the note naming production and what the pull request changes, with a link to its files); Live (the last row of the Commit list: master's commit and the Live pill in the picker, the PR box empty, Edit greyed
-out, its own footer); the bar's rows at desktop and phone widths; in Edit mode, a text edit matched to its English and its Spanish
+out, its own footer); commits whose app code is older than the commit in the footer (#259: "Preview · PR #N" and a bare
+version, both reading "Staging · PR #N · abc1234" in the footer and Settings → About, after a page change and in Spanish); the bar's rows at desktop and phone widths; in Edit mode, a text edit matched to its English and its Spanish
 entry, an entry with {name} values and **bold**, text with no entry, a note, links not acting, the copied comment and its
 closing check, Esc and Undo, the count, Clear; and that a production copy (--release) has none of it. No network: the app's
 CDN scripts aren't needed for these checks and are refused.
@@ -40,6 +41,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # A and B change the app, C is master (Live), D changes no app files (it shares A's app), E and F belong to a pull request
 # with no app change, and G changes no app files and comes before any app change in its pull request (it shares Live's).
 A, B, C, D, E, F, G = ("a" * 40, "b" * 40, "c" * 40, "d" * 40, "e" * 40, "f" * 40, "1" * 40)
+# OLD_P and OLD_V change the app with older app code (#259): OLD_P's label has no commit, OLD_V's has no PR either.
+OLD_P, OLD_V = "2" * 40, "3" * 40
 failures = []
 
 
@@ -71,8 +74,34 @@ def old_branch(tmp):
     return tree
 
 
-def build(site, tweak=None):
+def old_label_build(folder, before_pr_label):
+    """#259: this checkout's build with the footer label as older app code had it. before_pr_label False: appLabel() with no
+    commit, "Preview · PR #N" (before #187). True: no appLabel() at all, the footer and Settings → About writing the version
+    straight in (before #121)."""
+    subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(folder)], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    def edit(name, old, new, count=0):
+        f = folder / "js" / name
+        text, n = re.subn(old, new, f.read_text(encoding="utf-8"), count=count, flags=re.S)
+        if not n:
+            sys.exit(f"old_label_build: {name} no longer matches {old!r}; update this check")
+        f.write_text(text, encoding="utf-8")
+    label = "" if before_pr_label else \
+        "function appLabel() { const pr = appPr(); return pr ? 'Preview · PR #' + pr : 'EnergíaPR v' + appVersion(); }\n"
+    edit("core.js", r"/\*\* The commit a staging preview.*?\nfunction appLabel\(\) \{.*?\n\}\n", label, 1)
+    if before_pr_label:
+        edit("ui.js", r"escapeHtml\(appLabel\(\)\)", "'EnergíaPR v' + escapeHtml(appVersion())")
+        # Settings → About read the version through its own string then, 'set.about.version' ("EnergíaPR v{v}").
+        edit("views-settings.js", r"escapeHtml\(appLabel\(\)\)", "escapeHtml(t('set.about.version', { v: appVersion() }))")
+        edit("i18n/settings.js", r"(    'set\.about\.title': 'About',\n)", "\\1    'set.about.version': 'EnergíaPR v{v}',\n", 1)
+        edit("i18n/settings.js", r"(    'set\.about\.title': 'Acerca de',\n)", "\\1    'set.about.version': 'EnergíaPR v{v}',\n", 1)
+    index = folder / "index.html"
+    index.write_text(re.sub(r'data-pr="\d*"', 'data-pr=""', index.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+
+
+def build(site, tweak=None, extra=None):
     builds, live = site.parent / "builds", site.parent / "live-src"
+    if extra:
+        extra(builds)
     old = old_branch(site.parent)
     for folder, src in ((builds / A[:7], ROOT), (builds / B[:7], old), (live, ROOT)):
         subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(folder)],
@@ -136,6 +165,51 @@ def own_tools(tmp):
     r = run(998, broken)
     if r.returncode or "keeps master's" not in r.stdout or "broken on purpose" not in r.stdout or page(998, A) != before:
         bad(f"when a PR's own tools fail, its folder doesn't keep master's, or the deploy stops: {r.stdout}{r.stderr}")
+
+
+def old_labels(tmp, browser, errors):
+    """#259: a commit whose app code is older than the commit in its label still reads "Staging · PR #N · abc1234", in the
+    footer and Settings → About, after a page change and in Spanish; a copy with today's code doesn't get the fix."""
+    site = tmp / "labels" / "site"
+    site.parent.mkdir()
+    def builds(folder):
+        old_label_build(folder / OLD_P[:7], False)
+        old_label_build(folder / OLD_V[:7], True)
+    def add_pr(prs):
+        prs.append({"number": 996, "title": "Old app code", "draft": False, "updated": "2026-11-18T12:00:00Z", "app": True,
+                    "behind": 40, "conflict": False,
+                    "commits": [{"sha": OLD_P, "message": "Preview label", "date": "2026-11-18T16:00:00Z", "app": True, "same": None},
+                                {"sha": OLD_V, "message": "Version label", "date": "2026-11-12T16:00:00Z", "app": True, "same": None}]})
+    build(site, add_pr, builds)
+    for path, want in ((site / "pr-996" / OLD_P[:7], True), (site / "pr-996" / OLD_V[:7], True),
+                       (site / "pr-999" / A[:7], False), (site / "pr-999" / "live", False)):
+        if ("Staging only (#259)" in (path / "index.html").read_text(encoding="utf-8")) != want:
+            bad(f"{path.relative_to(site)}: the old-label fix is {'missing' if want else 'there, though its app code is current'}")
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    page = browser.new_page()
+    page.route("https://**/*", lambda r: r.abort())
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    for sha, kind in ((OLD_P, "Preview · PR #N"), (OLD_V, "EnergíaPR vX.Y.Z")):
+        want, where = f"Staging · PR #996 · {sha[:7]}", f"a commit with the old {kind} label"
+        page.goto(f"{base}/pr-996/{sha[:7]}/#/home")
+        wait(page)
+        footer(page, want, where)
+        page.goto(f"{base}/pr-996/{sha[:7]}/#/settings")
+        page.wait_for_function("location.hash === '#/settings' && !!document.querySelector('#footer span')")
+        footer(page, want, f"{where}, after a page change")
+        if want not in (page.text_content("#main") or "") or "EnergíaPR v" in (page.text_content("#main") or ""):
+            bad(f"{where}: Settings → About doesn't read {want!r}")
+        page.evaluate("setLang('es')")
+        footer(page, want, f"{where}, in Spanish")
+        if want not in (page.text_content("#main") or ""):
+            bad(f"{where}: Settings → About doesn't read {want!r} in Spanish")
+        page.evaluate("setLang('en')")
+        if "Preview" in page.text_content("#footer") or "EnergíaPR v" in page.text_content("#footer"):
+            bad(f"{where}: the footer still has the old label: {page.text_content('#footer')!r}")
+    page.close()
+    httpd.shutdown()
 
 
 def check_icons(site, tmp, page, base):
@@ -691,6 +765,7 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
 
             check_icons(site, tmp, page, base)
+            old_labels(tmp, browser, errors)
             page.goto(base + "/")
             if page.query_selector("#se-toggle") or page.query_selector("#staging-commit"):
                 bad("the start page has Edit mode, a Commit list or Live")

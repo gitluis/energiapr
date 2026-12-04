@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.18.3', date: '2026-12-03',
+      lines: [
+        { tag: 'improved', en: 'The footer link to the privacy pages now just reads **Privacy**.', es: 'El enlace del pie de página a las páginas de privacidad ahora solo dice **Privacidad**.' }
+      ]
+    },
+    {
       version: '0.18.2', date: '2026-12-03',
       lines: [
         { tag: 'improved', en: 'On **Latest changes**, each change\u2019s text now sits under its tag and uses the full width on a computer too, like on a phone, so it\u2019s easier to read.', es: 'En **Últimos cambios**, el texto de cada cambio ahora va debajo de su etiqueta y usa todo el ancho también en la computadora, como en el celular, para que se lea más fácil.' }
