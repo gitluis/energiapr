@@ -22,7 +22,7 @@ The token is sent only to the hosts of the pages checked (never on a redirect to
     python3 tools/check_live_hosts.py --self-test     # the checks on built-in pages, no network
 
 Exit code: 0 every page checked and clean, 1 a page failed, 2 a page couldn't be checked (and none failed).
-Maintainer script, run by hand: nothing runs it on a schedule or in a workflow.
+Maintainer script: run by hand, and by /review-qa's QA after the staging copy (#279); no workflow or schedule runs it.
 """
 import argparse, http.client, os, sys, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
