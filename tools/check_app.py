@@ -88,7 +88,23 @@ import sys
 import tempfile
 import threading
 
-from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright, Page
+
+
+# The app's Content Security Policy (#280) refuses eval, and Playwright polls a wait_for_function given as a bare expression
+# ("State.loaded") through eval in the page. Given as a function it's passed in without eval, so a bare expression is
+# wrapped as one here, and every check runs with the policy on.
+_IS_FUNCTION = re.compile(r"^\s*(async\s+)?(function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)")
+_wait_for_function = Page.wait_for_function
+
+
+def _wait_for_function_no_eval(self, expression, *args, **kwargs):
+    if isinstance(expression, str) and not _IS_FUNCTION.match(expression):
+        expression = f"() => ({expression})"
+    return _wait_for_function(self, expression, *args, **kwargs)
+
+
+Page.wait_for_function = _wait_for_function_no_eval
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CDN_CHART = re.compile(r"https://cdn\.jsdelivr\.net/npm/chart\.js@[^/]+/dist/chart\.umd\.min\.js")
@@ -2688,6 +2704,82 @@ def check_bills_kept_wording(page, fails):
                 fails.append(f"[bill data wording] {lang} {key}: {m.group(0)!r} says the bills are kept; say their data or numbers are (#206)")
 
 
+CSP_META = re.compile(r'<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"', re.I)
+# What a host adds to a page on its way to the browser, the way Cloudflare's Web Analytics did (#229).
+BEACON_HTML = ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "x"}\'></script>'
+               '<script>window.__injected = true;</script>')
+
+
+def check_policy(browser, args, base, fails):
+    """The Content Security Policy (#280): first in <head>, before anything it covers; every CDN script the app loads is
+    allowed by it (CLAUDE.md §2); and a script added to the page on the way to the browser, from another host or inline,
+    never runs and sends nothing, while the app opens as usual."""
+    tag = "[policy]"
+    page_html = (ROOT / "index.html").read_text(encoding="utf-8")
+    m = CSP_META.search(page_html)
+    if not m:
+        fails.append(f"{tag} index.html has no Content Security Policy")
+        return
+    head = page_html[: m.start()]
+    if re.search(r"<(script|link|style)\b", re.sub(r"<!--.*?-->", "", head, flags=re.S), re.I):
+        fails.append(f"{tag} a script, link or style comes before the policy in index.html, so the policy doesn't cover it")
+    script_src = next((d.split()[1:] for d in m.group(1).split(";") if d.split()[:1] == ["script-src"]), [])
+    cdn = set(re.findall(r"https://cdn\.jsdelivr\.net/[^\s'\"]+", page_html + (ROOT / "js" / "pdf-text.js").read_text(encoding="utf-8")))
+    for url in sorted(cdn):
+        if not any(s.endswith("/") and url.startswith(s) for s in script_src):
+            fails.append(f"{tag} {url} isn't allowed by the policy's script-src: add its pinned path (CLAUDE.md §2)")
+
+    errors, hits = [], []
+    ctx, page = open_page(browser, args, errors)
+    ctx.route("https://static.cloudflareinsights.com/**",
+              lambda route: (hits.append(route.request.url), route.fulfill(status=200, body="window.__injected = true;")))
+
+    def add_beacon(route):
+        resp = route.fetch()
+        route.fulfill(response=resp, body=resp.text().replace("</body>", BEACON_HTML + "</body>", 1))
+    ctx.route("**/index.html", add_beacon)
+    try:
+        page.goto(base)
+        page.wait_for_selector("main [data-action=samples]", timeout=10000)
+        page.wait_for_timeout(500)
+        if hits:
+            fails.append(f"{tag} the added beacon was requested: {hits}")
+        if page.evaluate("window.__injected === true"):
+            fails.append(f"{tag} a script added to the page ran")
+        refused = [e for e in errors if "Content Security Policy" in e]
+        if len(refused) < 2:
+            fails.append(f"{tag} the policy refused {len(refused)} of the 2 added scripts: {refused}")
+        others = [e for e in errors if "Content Security Policy" not in e]
+        if others:
+            fails.append(f"{tag} {others[0]}")
+    except PlaywrightError as e:
+        fails.append(f"{tag} the app didn't open with a script added ({first_line(e)})")
+    ctx.close()
+
+
+def check_policy_file(browser, args, fails):
+    """Opened from disk (file://, CLAUDE.md §2) under the policy: an example PDF still reads, though pdf.js runs its worker
+    code on the page there (a blob: script), and nothing is refused."""
+    tag = "[policy file://]"
+    errors = []
+    ctx, page = open_page(browser, args, errors)
+    try:
+        page.goto((ROOT / "index.html").as_uri())
+        page.wait_for_selector("main [data-action=import]", timeout=10000)
+        with page.expect_file_chooser() as fc:
+            page.click("main [data-action=import]")
+        fc.value.set_files(str(sorted((ROOT / "samples" / "pdf").glob("*.pdf"))[0]))
+        page.wait_for_selector(".imp-card", timeout=20000)
+        if "couldn't be opened" in page.inner_text(".imp-card"):
+            fails.append(f"{tag} the example PDF couldn't be opened: {page.inner_text('.imp-card')[:120]!r}")
+    except PlaywrightError as e:
+        fails.append(f"{tag} {first_line(e)}")
+    refused = [e for e in errors if "Content Security Policy" in e]
+    if refused:
+        fails.append(f"{tag} {refused[0]}")
+    ctx.close()
+
+
 def check_blocked_boot(browser, args, base, fails):
     """A blocked file (an ad blocker) shows the "didn't load" notice instead of a blank page (#146):
     in the visitor's language while the translations load, in both languages when they don't."""
@@ -4317,6 +4409,8 @@ def main():
         check_phone_scroll(browser, args, base, fails)
         check_clear_everything(browser, args, base, fails)
         check_blocked_boot(browser, args, base, fails)
+        check_policy(browser, args, base, fails)
+        check_policy_file(browser, args, fails)
         check_plus_zoom(browser, args, base, fails)
         check_phone_compact(browser, args, base, fails)
         check_holiday_logo(browser, args, base, fails)

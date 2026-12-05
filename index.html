@@ -1,8 +1,16 @@
 <!doctype html>
-<html lang="en" data-version="0.18.3" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Content Security Policy (#280): the browser runs, loads and connects to nothing but what's listed here, so a script
+     added on the way to the browser (such as Cloudflare's analytics beacon, #229) is refused and sends nothing. A meta
+     tag, because GitHub Pages can't send headers; it covers only what comes after it, so it stays first in <head>.
+     The app's own files; Chart.js and pdf.js only at their pinned paths (CLAUDE.md §2: a CDN script added goes here too);
+     the pdf.js worker, fetched with its hash and run from a blob: URL (as a worker, or as a script where a worker can't
+     start, as on file://; only the page's own code can make a blob: URL); style="" attributes, which the views write.
+     Staging adds the hashes of the inline scripts it injects (tools/make_staging_site.py). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://cdn.jsdelivr.net/npm/chart.js@4.6.1/ https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/; connect-src 'self' https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>EnergíaPR</title>
 <meta name="description" content="Understand your electricity bill. Your bills never leave this browser.">
 <!-- Tab and home-screen icons: the logo mark (#227). The SVG swaps its colours on dark browsers; the .ico is for

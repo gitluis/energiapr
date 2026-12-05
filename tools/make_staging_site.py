@@ -44,7 +44,9 @@ of script; no request at runtime, nothing from another site; the note's links op
   python3 tools/make_staging_site.py SITE --builds DIR --live DIR --live-sha SHA [--live-message TEXT] < prs.json
 """
 import argparse
+import base64
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -520,6 +522,44 @@ def add_old_label(path):
         f.write(page)
 
 
+# The app's Content Security Policy (#280) runs no inline script, so a copy whose index.html has one gets the hash of each
+# inline script it now holds (the bar, the Edit panel, the old-label fix) added to its script-src, and the staging tools run
+# there as they do without a policy. A copy from before the policy has no such tag and is left as it is.
+CSP_META = re.compile(r'(<meta\s+http-equiv="Content-Security-Policy"\s+content=")([^"]*)(")', re.I)
+INLINE_SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S | re.I)
+
+
+def runs_as_script(attrs):
+    """Whether a <script> with these attributes is code the browser runs (not JSON data, not a src= file)."""
+    if re.search(r"\bsrc\s*=", attrs, re.I):
+        return False
+    m = re.search(r"""\btype\s*=\s*["']?([^"'\s>]+)""", attrs, re.I)
+    return m is None or m.group(1).lower() in ("text/javascript", "application/javascript", "module")
+
+
+def allow_inline_scripts(path):
+    """Adds the sha256 of every inline script in the copy at path to its policy's script-src, if it has a policy."""
+    with open(path, encoding="utf-8") as f:
+        page = f.read()
+    m = CSP_META.search(page)
+    if not m:
+        return
+    hashes = []
+    for s in INLINE_SCRIPT.finditer(page):
+        if runs_as_script(s.group(1)):
+            digest = base64.b64encode(hashlib.sha256(s.group(2).encode("utf-8")).digest()).decode("ascii")
+            if f"'sha256-{digest}'" not in hashes:
+                hashes.append(f"'sha256-{digest}'")
+    if not hashes:
+        return
+    policy, n = re.subn(r"(\bscript-src\b[^;]*)", lambda d: d.group(1).rstrip() + " " + " ".join(hashes), m.group(2), count=1)
+    if n != 1:
+        sys.exit(f"{path}: its Content Security Policy has no script-src")
+    page = page[: m.start()] + m.group(1) + policy + m.group(3) + page[m.end():]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(page)
+
+
 def finish_copy(site, builds, live_dir, pr, commit, prs, live):
     """One commit's copy: its own build, or the build of the app it shares (Live when the PR changes no app files)."""
     sha = commit["sha"]
@@ -544,6 +584,7 @@ def finish_copy(site, builds, live_dir, pr, commit, prs, live):
     add_bar(f"{dest}/index.html", tag_fix, bar(prs, pr, sha, live))
     if old_label(dest):
         add_old_label(f"{dest}/index.html")
+    allow_inline_scripts(f"{dest}/index.html")
 
 
 def finish_live(site, pr, live_dir, live, prs):
@@ -555,6 +596,7 @@ def finish_live(site, pr, live_dir, live, prs):
         tag = re.sub(r'\s*\bdata-pr="[^"]*"', "", tag)
         return tag.replace("<html", f'<html data-commit="{live["sha"]}" data-live="true"', 1)
     add_bar(f"{dest}/index.html", tag_fix, bar(prs, pr, None, live))
+    allow_inline_scripts(f"{dest}/index.html")
 
 
 # The site's own pages (start page, redirects) use master's icon files, copied to the site root by copy_icons (#232).

@@ -24,7 +24,9 @@ CDN scripts aren't needed for these checks and are refused.
   python3 tools/check_staging_site.py [--chrome PATH]
 """
 import argparse
+import base64
 import functools
+import hashlib
 import http.server
 import json
 import pathlib
@@ -35,7 +37,23 @@ import sys
 import tempfile
 import threading
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Page
+
+
+# The app's Content Security Policy (#280) refuses eval, and Playwright polls a wait_for_function given as a bare expression
+# ("State.loaded") through eval in the page. Given as a function it's passed in without eval, so a bare expression is
+# wrapped as one here, and every check runs with the policy on.
+_IS_FUNCTION = re.compile(r"^\s*(async\s+)?(function\b|\([^()]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)")
+_wait_for_function = Page.wait_for_function
+
+
+def _wait_for_function_no_eval(self, expression, *args, **kwargs):
+    if isinstance(expression, str) and not _IS_FUNCTION.match(expression):
+        expression = f"() => ({expression})"
+    return _wait_for_function(self, expression, *args, **kwargs)
+
+
+Page.wait_for_function = _wait_for_function_no_eval
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # A and B change the app, C is master (Live), D changes no app files (it shares A's app), E and F belong to a pull request
@@ -167,6 +185,40 @@ def own_tools(tmp):
         bad(f"when a PR's own tools fail, its folder doesn't keep master's, or the deploy stops: {r.stdout}{r.stderr}")
 
 
+def csp_errors(errors):
+    """A console listener that records anything the app's Content Security Policy (#280) refuses, such as a bar script."""
+    return lambda m: errors.append(f"refused by the Content Security Policy: {m.text}") if m.type == "error" and "Content Security Policy" in m.text else None
+
+
+def check_policy(site):
+    """#280: every copy of the app keeps the checkout's policy, with the hash of each inline script staging adds (and of no
+    other) in its script-src, so the bar and the Edit panel run and nothing else does."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_staging_site as mss
+    want = mss.CSP_META.search((ROOT / "index.html").read_text(encoding="utf-8"))
+    if not want:
+        bad("index.html has no Content Security Policy (#280)")
+        return
+    copies = sorted(site.glob("pr-*/*/index.html"))
+    if not copies:
+        bad("no app copies to check the policy on")
+    for f in copies:
+        page = f.read_text(encoding="utf-8")
+        m = mss.CSP_META.search(page)
+        where = f.relative_to(site).parent
+        if not m:
+            bad(f"{where}: no Content Security Policy")
+            continue
+        scripts = [x.group(2) for x in mss.INLINE_SCRIPT.finditer(page) if mss.runs_as_script(x.group(1))]
+        hashes = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(x.encode("utf-8")).digest()).decode() + "'" for x in scripts})
+        got = m.group(2)
+        added = sorted(h for h in re.findall(r"'sha256-[^']+'", got))
+        if added != hashes:
+            bad(f"{where}: script-src lists {len(added)} hashes for {len(hashes)} inline scripts")
+        if re.sub(r"\s*'sha256-[^']+'", "", got) != want.group(2):
+            bad(f"{where}: the policy differs from index.html's beyond the script hashes: {got!r}")
+
+
 def old_labels(tmp, browser, errors):
     """#259: a commit whose app code is older than the commit in its label still reads "Staging · PR #N · abc1234", in the
     footer and Settings → About, after a page change and in Spanish; a copy with today's code doesn't get the fix."""
@@ -191,6 +243,7 @@ def old_labels(tmp, browser, errors):
     page = browser.new_page()
     page.route("https://**/*", lambda r: r.abort())
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", csp_errors(errors))
     for sha, kind in ((OLD_P, "Preview · PR #N"), (OLD_V, "EnergíaPR vX.Y.Z")):
         want, where = f"Staging · PR #996 · {sha[:7]}", f"a commit with the old {kind} label"
         page.goto(f"{base}/pr-996/{sha[:7]}/#/home")
@@ -763,7 +816,9 @@ def main():
             ctx.route("https://**/*", lambda r: r.abort())   # nothing from another site
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", csp_errors(errors))
 
+            check_policy(site)
             check_icons(site, tmp, page, base)
             old_labels(tmp, browser, errors)
             page.goto(base + "/")
@@ -902,6 +957,7 @@ def main():
                 phone.route("https://**/*", lambda r: r.abort())
                 pp = phone.new_page()
                 pp.on("pageerror", lambda e: errors.append(str(e)))
+                pp.on("console", csp_errors(errors))
                 pp.goto(base + "/pr-999/aaaaaaa/#/home")
                 pp.wait_for_function("State.loaded")
                 phone_rows(pp, width)

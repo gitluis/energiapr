@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Technical
+- **Content Security Policy** (`index.html`; #280): a `<meta http-equiv="Content-Security-Policy">` tag, first in `<head>` (GitHub Pages can't send headers), so the browser runs, loads and connects to nothing but what the app uses: its own files; Chart.js and pdf.js only at their pinned jsDelivr paths (`script-src`, and `connect-src` for the pdf.js worker it fetches); the pdf.js worker from a `blob:` URL (`worker-src`, and `script-src` for where a worker can't start, as on `file://`, where pdf.js runs that code on the page); `style="…"` attributes, which the views write (`style-src 'unsafe-inline'`); no plugins, no form posts, no `<base>` elsewhere. A script added on the way to the browser, such as Cloudflare's Web Analytics beacon (#229), is refused and sends nothing, even if that setting is turned back on. Nothing changes for people using the app.
+- **Staging** (`tools/make_staging_site.py`): each copy of the app gets the sha256 of every inline script it holds (the bar, the Edit panel, the old-label fix of #259) added to its policy's `script-src`, so the staging tools run under the same policy; a copy from before the policy is left as it is.
+- **Checks**: `tools/check_app.py` checks that the policy comes before any script, link or style; that every jsDelivr URL the app loads is allowed by it; that a page with the beacon and an inline script added (the way Cloudflare does it) opens as usual, never requests the beacon and runs neither; and that an example PDF still reads when the app is opened from disk (`file://`). `tools/check_staging_site.py` checks every copy's policy (the app's, plus exactly one hash per inline script) and fails on anything the policy refuses. Both scripts now pass a `wait_for_function` expression to Playwright as a function, since the policy refuses the `eval` it would otherwise poll with.
+- **Docs**: `CLAUDE.md` §2 (a CDN script added also goes in the policy) and §7; `README.md` (Hosting); **Latest changes** (`js/latest-changes.js`): an entry with nothing visible.
+
+---
+
 ## 2026-12-04 · #278
 
 ### Technical
