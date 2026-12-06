@@ -36,7 +36,7 @@ Notes:
 - **Related issues:** one per line, `Blocked by #N`, `Blocks #N` or `Related to #N`, or "None". Check open issues and pull requests for any that touch the same code or goal.
 - **Privacy:** the form's checkbox, ticked: `- [X] <the checkbox's text from the form>`. Tick it only after checking the whole body: no figures, dates or months from a real bill, and no name, address, account, meter or phone number. If the issue can't be written without them, stop and ask.
 - **Screenshots** can't be attached from a session: write `_No response_`, or describe them and say they are in the session.
-- End the body with `Session: <link>` (`CLAUDE.md` §0). A later session that edits the issue adds its link as `Sessions:` with one bullet per session.
+- End the body with `Session: <link>` (`CLAUDE.md` §0). A later session that edits the issue adds its link as `Sessions:` with one bullet per session, oldest first, unless it's already listed.
 
 ## 3. Labels, assignee, milestone
 
