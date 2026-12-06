@@ -1,4 +1,4 @@
-/* EnergíaPR — tour.js: first-visit tips (#157, DESIGN.md §5.6, VISUAL-DESIGN.md §4).
+/* EnergíaPR — tour.js: first-visit tips (#157, DESIGN.md §5.7, VISUAL-DESIGN.md §4).
  * One card per control. Desktop: Add bills, Explain, the data tag, the gear menu. Phones (#213): Add bills, Explain, the
  * bottom bar with the pages, the gear menu (phones have no data tag). A card shows only when its control can be on screen,
  * so a first visit (the welcome screen, no bills yet) shows the cards that need no bills, and the first time bills are on
@@ -35,6 +35,7 @@ const Tour = {
     return null;
   },
   seen() { const v = lsGet('tourSeen', []); return Array.isArray(v) ? v : []; },
+
 
   /** Called after every full render (UI.render): keeps a showing card in place, or starts the cards not seen yet
    *  whose controls exist now. */
