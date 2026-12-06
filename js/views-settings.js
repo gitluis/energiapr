@@ -12,7 +12,11 @@ registerView('settings', {
     return `<h2 class="settings-title">${escapeHtml(t('set.title'))}</h2>
       <div class="settings">${[S.language(), S.level(), S.data(A), S.privacy(), S.about()].join('')}</div>`;
   },
-  after(A, root) { SettingsView.wire(root); }
+  after(A, root) {
+    SettingsView.wire(root);
+    // Opened from privacy page 1's "See what's saved": go straight to Your data.
+    if (UI._savedFrom) { UI._savedFrom = false; const d = $('#set-data', root); if (d) d.scrollIntoView({ block: 'start' }); }
+  }
 });
 
 const SettingsView = {
@@ -55,8 +59,9 @@ const SettingsView = {
     const waiting = SettingsView._waiting
       ? `<div class="confirm" role="status" data-clear-waiting><p>${UI.icon('warn')}<span>${escapeHtml(t('set.data.waiting'))}</span></p></div>` : '';
     const busy = SettingsView._waiting ? ' disabled' : '';   // nothing may save or clear again until the delete is done
-    return `<section class="card set-card stack">
+    return `<section class="card set-card stack" id="set-data">
       <div><h3>${escapeHtml(t('set.data.title'))}</h3><p class="muted">${escapeHtml(status)}</p></div>
+      ${SettingsView.savedNow()}
       <div class="btn-row">
         <button type="button" class="btn primary" data-action="import"${busy}><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('set.data.import'))}</span></button>
         ${n ? '' : `<button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>`}
@@ -67,10 +72,40 @@ const SettingsView = {
     </section>`;
   },
 
+  /** In this browser right now (#99): what is saved for this visitor, as counts and names, never a figure, date or
+   *  code value. Read from what is actually stored (State, lsGet), so it follows adding bills and Erase data. */
+  savedNow() {
+    const n = State.bills.length, sample = State.source === 'sample';
+    const keys = n && !sample ? Fingerprint.keys(State.bills).length : 0;
+    const salt = State.salt ? 1 : 0;
+    const settings = [lsGet('lang', null) != null ? t('set.saved.settings.lang') : null,
+      lsGet('detailLevel', null) != null ? t('set.saved.settings.level') : null].filter(Boolean);
+    const none = t('set.saved.none');
+    const codes = n || salt;   // with no bills and no salt there is nothing to count
+    const rows = [
+      { id: 'bills', v: n ? t(sample ? 'set.saved.bills.sample' : 'set.saved.bills.user', { n }) : none,
+        sub: n ? t(sample ? 'set.saved.bills.sampleSub' : 'set.saved.bills.userSub') : '' },
+      { id: 'account', v: codes ? String(keys) : none, sub: keys ? t('set.saved.account.sub') : '' },
+      { id: 'random', v: codes ? String(salt) : none, sub: salt ? t('set.saved.random.sub') : '' },
+      { id: 'settings', v: settings.length ? settings.join(', ') : none, sub: '' }
+    ];
+    const where = Views['privacy-stored'] ? `<p class="saved-where"><a href="#/privacy-stored">${escapeHtml(t('set.saved.where'))}</a></p>` : '';
+    return `<div class="saved-now" data-saved-now>
+      <h4 class="eyebrow" id="saved-now-title">${escapeHtml(t('set.saved.title'))}</h4>
+      <dl class="saved-rows" aria-labelledby="saved-now-title">${rows.map(r => `<div class="saved-row" data-saved="${r.id}">
+        <dt>${escapeHtml(t('set.saved.' + r.id))}</dt>
+        <dd><b>${escapeHtml(r.v)}</b>${r.sub ? `<span>${escapeHtml(r.sub)}</span>` : ''}</dd></div>`).join('')}</dl>
+      ${where}
+    </div>`;
+  },
+
   privacy() {
+    const pages = Views['bill-preview'] ? PrivacyNav.pages.filter(pg => Views[pg.route]) : [];
+    const list = pages.length ? `<ol class="set-pv">${pages.map((pg, i) => `<li><a href="#/${pg.route}"><span class="set-pv-n">${i + 1}</span><span>${escapeHtml(t(pg.key))}</span></a></li>`).join('')}</ol>` : '';
     return `<section class="card set-card stack">
       <div><h3>${escapeHtml(t('set.privacy.title'))}</h3>
-      <p>${escapeHtml(t('set.privacy.text'))}</p></div>
+      <p>${escapeHtml(t(pages.length ? 'set.privacy.lead' : 'set.privacy.text'))}</p></div>
+      ${list}
     </section>`;
   },
 
