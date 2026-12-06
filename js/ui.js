@@ -23,25 +23,40 @@ function registerView(id, def) {
 const UI = {
   _charts: [],
   _open: {},          // expander state, kept across re-renders
+  _scrollKeep: {},    // sideways chart scroll per canvas id ('end' or the share of the way across), kept while the same page redraws (UI.chart)
+  _scrollView: null,
   _analysis: null,
   _analysisOf: null,
   _panelOpen: false,
 
   /* ---------- Analysis cache ---------- */
+  /** Every page reads the bills with the user's edits applied (Calc.editedBills, #79). */
   analysis() {
-    if (UI._analysisOf !== State.bills) {
-      UI._analysis = Calc.analyze(State.bills);
+    if (UI._analysisOf !== State.bills || UI._analysisOv !== State.billOverrides) {
+      UI._analysis = Calc.analyze(Calc.editedBills(State.bills, State.billOverrides));
       UI._analysisOf = State.bills;
+      UI._analysisOv = State.billOverrides;
     }
     return UI._analysis;
   },
 
   /* ---------- Routing ---------- */
   route() {
-    const id = (window.location.hash || '').replace(/^#\/?/, '');
+    const id = (window.location.hash || '').replace(/^#\/?/, '').split('?')[0];
     return Views[id] ? id : (Views.home ? 'home' : Object.keys(Views)[0]);
   },
+  /** A value after the page in the address: #/edit?bill=bill_2026-08-20 → param('bill') = 'bill_2026-08-20'. */
+  param(name) {
+    const q = (window.location.hash || '').split('?')[1] || '';
+    const m = q.split('&').map(kv => kv.split('=')).find(kv => kv[0] === name);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1] || ''); } catch (e) { return null; }   // a malformed address: no value
+  },
   go(id) { window.location.hash = '#/' + id; },
+  /** True on a page that is always Detailed (def.detailLocked): the switch shows on and does nothing, the saved setting is untouched. */
+  levelLocked() { const v = Views[State.view]; return !!(v && v.detailLocked); },
+  /** The level a page is rendered at: the saved setting, or Detailed on a locked page. */
+  level() { return UI.levelLocked() ? 'detailed' : State.detailLevel; },
 
   /* ---------- Full render ---------- */
   render() {
@@ -57,10 +72,26 @@ const UI = {
   },
 
   renderView() {
+    // A page that redraws itself (a tap on a bar, the Explain button, the language) keeps each sideways
+    // chart where it was scrolled; a page opened afresh starts at the newest bill (UI.chart).
+    // A position is kept as the share of the way across, so it still points at the same bills when the chart's width
+    // changes (other labels, another bill). A canvas not drawn yet (two redraws in a row) keeps what it was given.
+    const keep = {};
+    const prev = UI._scrollKeep;
+    if (State.view === UI._scrollView) {
+      $$('#main .chart-scroll canvas[id]').forEach(cv => {
+        if (typeof Chart === 'undefined' || !Chart.getChart(cv)) { if (cv.id in prev) keep[cv.id] = prev[cv.id]; return; }
+        const sc = cv.closest('.chart-scroll');
+        const max = sc.scrollWidth - sc.clientWidth;
+        keep[cv.id] = sc.scrollLeft >= max - 1 ? 'end' : (max > 0 ? sc.scrollLeft / max : 0);
+      });
+    }
+    UI._scrollKeep = keep;
+    UI._scrollView = State.view;
     UI.destroyCharts();
     const main = $('#main');
     const view = Views[State.view];
-    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : State.detailLevel);
+    main.className = 'main level-' + (view && view.oneLevel ? 'simple' : UI.level());
     if (!State.loaded) { main.innerHTML = ''; return; }
     const A = UI.analysis();
     if (!view) {   // no page registered yet: the shell still loads data and shows what it holds
@@ -147,21 +178,26 @@ const UI = {
 
   /** "Explain" button: off = Simple (the default), on = Detailed. A light bulb: an outline when off, lit when on.
    *  Header: a round icon button, the same size as Add bills, white in both states; only the bulb changes (#155). Its name
-   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button. */
+   *  is in the label for assistive tech and in a tooltip on hover and keyboard focus. Settings: a labelled button.
+   *  On a page that is always Detailed (UI.levelLocked(), the privacy pages) the header's button shows on, lit and locked
+   *  ("Always on for this page"); clicking it says so and leaves the saved setting alone. Settings' button is never locked. */
   explainButton(id, action) {
-    const on = isDetailed();
+    const locked = !action && UI.levelLocked();
+    const on = locked || isDetailed();
     // Settings (action): the card already says "Explain", so the button names the action, Turn on / Turn off, and its bulb shows what you'll get.
     if (action) {
       return `<button type="button" class="btn compact explain" id="${escapeAttr(id)}" data-lit="${!on}" title="${escapeAttr(t('shell.explainTip'))}">
         ${UI.icon('bulb')}${escapeHtml(t(on ? 'set.level.off' : 'set.level.on'))}</button>`;
     }
-    // Header: a toggle that shows the state (pressed, bulb lit while on).
-    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}" aria-label="${escapeAttr(t('shell.explain'))}">
-      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(t('shell.explain'))}</span></button>`;
+    // Header: a toggle that shows the state (pressed, bulb lit while on); locked on the privacy pages.
+    const tip = locked ? t('shell.explainLocked') : t('shell.explain');
+    return `<button type="button" class="btn compact explain round" id="${escapeAttr(id)}" aria-pressed="${on}" data-lit="${on}"${locked ? ' aria-disabled="true"' : ''} aria-label="${escapeAttr(t('shell.explain'))}">
+      ${UI.icon('bulb')}<span class="tag-tip" aria-hidden="true">${escapeHtml(tip)}</span></button>`;
   },
   wireLevelSwitch(btn) {
     const id = btn.id;
     btn.addEventListener('click', () => {
+      if (btn.getAttribute('aria-disabled') === 'true') { UI.toast(t('shell.explainLocked'), 'info'); return; }
       setDetailLevel(isDetailed() ? 'simple' : 'detailed');
       const again = $('#' + id);   // the header and page re-render; keep keyboard focus on the switch
       if (again) again.focus();
@@ -213,16 +249,27 @@ const UI = {
   },
 
   renderFooter() {
-    // Left: the version (or, on a PR branch, "Staging · PR #N · abc1234" / "Local · PR #N · abc1234") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
+    // Left: the version (or, on a PR branch, "Staging · PR #N · abc1234" / "Local · PR #N") and the Latest changes link, with a dot while a release the person hasn't seen has something visible (#153, #196).
     // Right: the privacy line. The label stays alone in the first span (tools/check_app.py reads it there).
     if (!Views.changes) {   // the page's files didn't load: the footer as before, with no link to a page that isn't there
-      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
+      $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
       return;
     }
     const pending = UI.changesPending();
     const dot = pending ? `<span class="new-dot" aria-hidden="true"></span><span class="sr-only"> (${escapeHtml(t('shell.changesDot'))})</span>` : '';
     const link = `<a class="footer-link" href="#/changes"${State.view === 'changes' ? ' aria-current="page"' : ''}>${escapeHtml(t('tab.changes'))}${dot}</a>`;
-    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${escapeHtml(t('shell.privacy'))}</span>`;
+    $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
+  },
+
+  /** Link to the Bill Preview page (privacy page 1), labelled "Privacy", when that page exists. prefix goes before it. */
+  keepLink(prefix, cls) {
+    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.privacyLink'))}</a>` : '';
+  },
+  /** Where "Back" goes on a page reached from several places: the page we came from in this tab (or from, when given), or fallback. */
+  backHref(fallback, from) {
+    if (from === undefined) from = UI._from;
+    const id = from && from.split('?')[0];   // #/edit?bill=… → the edit page, with its bill
+    return id && id !== State.view && Views[id] ? '#/' + from : '#/' + fallback;
   },
 
   /* ---------- Latest changes: the footer's dot (#153, #196) ---------- */
@@ -255,6 +302,13 @@ const UI = {
 
   /* ---------- Empty state ---------- */
   emptyState() {
+    // With the Bill Preview page, a close-up of the example bill sits under the welcome card.
+    // Its drawing needs the field map (js/billmap-luma.js): without it, the welcome card keeps its plain link instead.
+    const peek = Views['bill-preview'] && typeof BillPreview !== 'undefined' && typeof BillMap !== 'undefined';
+    const card = UI.welcomeCard(!peek);
+    return peek ? `<div class="welcome">${card}${BillPreview.peek()}</div>` : card;
+  },
+  welcomeCard(withLink) {
     return `<section class="card empty" data-drop>
       <div class="eyebrow">${escapeHtml(t('empty.eyebrow'))}</div>
       <h2 class="empty-title">${escapeHtml(t('empty.title'))}</h2>
@@ -263,7 +317,7 @@ const UI = {
         <button type="button" class="btn primary" data-action="import"><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('empty.import'))}</span></button>
         <button type="button" class="btn" data-action="samples">${escapeHtml(t('empty.samples'))}</button>
       </div>
-      <p class="small muted">${escapeHtml(t('empty.pdfNote'))}</p>
+      ${withLink && Views['bill-preview'] ? `<p>${UI.keepLink()}</p>` : ''}
     </section>`;
   },
   wireEmpty(root) {
@@ -272,6 +326,13 @@ const UI = {
     const card = $('[data-drop]', root);
     ['dragenter', 'dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('is-over'); }));
     ['dragleave', 'drop'].forEach(ev => card.addEventListener(ev, () => card.classList.remove('is-over')));
+    const peek = $('[data-bp-page]', root);
+    if (peek) peek.addEventListener('click', () => {
+      // A first visit has no #/… in the address, so Back would have nowhere to return to (Settings): name this page first.
+      if (!window.location.hash) history.replaceState(null, '', '#/' + State.view);
+      BillPreview.openOn(Number(peek.dataset.bpPage));
+    });
+    if (typeof BillPreview !== 'undefined' && $('.bp-peek', root)) BillPreview.wirePeek(root);
   },
 
   /* ---------- Data in ---------- */
@@ -416,8 +477,10 @@ const UI = {
       const current = existing.map(stamp);   // bills stored before the account was known take its key
       const sorted = Fingerprint.classify(current, taken.map(stamp));
       const a = sorted.added.length, d = sorted.duplicates.length, u = sorted.updated.length;
+      // A bill the user edited (#79) loses those edits if it is replaced: the question says so.
+      const edited = sorted.updated.filter(x => State.billOverrides[x.old.id]).length;
       const question = !u ? Promise.resolve(false) : UI.ask({
-        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }),
+        text: t('ask.updated', { n: u, month: Fmt.monthYearLong(sorted.updated[0].next.period.end.slice(0, 7)) }) + (edited ? ' ' + t('ask.editsLost', { n: edited }) : ''),
         yes: t('ask.replace'), no: t('ask.keep')
       });
       return question.then(replace => {
@@ -431,6 +494,11 @@ const UI = {
           return old && !(old.history13 || []).length && (b.history13 || []).length ? { old, next: Object.assign({}, old, { history13: b.history13 }) } : null;
         }).filter(Boolean);
         const gone = new Set(swap.concat(fill).map(x => x.old));
+        if (swap.some(x => State.billOverrides[x.old.id])) {   // a replaced bill comes in clean: its edits go (#79)
+          const ov = Object.assign({}, State.billOverrides);
+          swap.forEach(x => { delete ov[x.old.id]; });
+          State.billOverrides = ov;
+        }
         const stored = swap.map(x => x.next).concat(sorted.added);
         const merged = current.filter(b => !gone.has(b)).concat(stored, fill.map(x => x.next));
         // Nothing added, replaced or filled in: save only if the stored bills just took the account key.
@@ -453,17 +521,72 @@ const UI = {
     });
   },
 
+  /**
+   * Deletes one of the user's own bills (Home's bills table), after asking. opts: { month, text } — the question
+   * shown (a string, or a function called when the question shows) and the month named in the toast. Example bills are never deleted one by one. Deleting the last bill is a
+   * fresh start for the data: source and account-key salt reset, so a different account may be added next and no
+   * pseudonym stays behind; language and level stay. Resolves true when the bill was deleted.
+   * Queued with the imports (UI.addBills): an import waiting on its question would otherwise save its list over the
+   * delete (bringing the bill back), or the delete would save over the bills the import just added.
+   */
+  removeBill(id, opts) {
+    if (UI.deleting() || State.source !== 'user') return Promise.resolve(false);
+    if (!State.bills.some(b => b.id === id)) return Promise.resolve(false);
+    const gen = UI._gen;
+    const run = UI._importing.then(() => {
+      if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
+      return UI.ask({ text: typeof opts.text === 'function' ? opts.text() : opts.text, yes: t('home.del.yes'), no: t('home.del.no'), danger: true }).then(yes => {
+        if (!yes || UI.stale(gen)) return false;
+        const left = State.bills.filter(b => b.id !== id);
+        if (!left.length) State.salt = null;
+        return UI.setBills(left, left.length ? 'user' : null).then(() => {
+          UI.toast(t(left.length ? 'home.del.done' : 'home.del.last', { month: opts.month }), 'ok');
+          return true;
+        });
+      });
+    });
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
+  /**
+   * Stores the user's edits to one bill (#79), or removes them (ov empty or null): "Save changes" and "Reset to
+   * original" in the editor. The bill as read is never touched. Queued with the imports, like a delete, so an
+   * import's open question can't save over the edits. Resolves true when stored.
+   */
+  saveEdits(id, ov) {
+    if (UI.deleting()) return Promise.resolve(false);
+    const gen = UI._gen;
+    const run = UI._importing.then(() => {
+      if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
+      const all = Object.assign({}, State.billOverrides);
+      if (ov && Object.keys(ov).length) all[id] = ov; else delete all[id];
+      State.billOverrides = all;
+      return DB.save(State.bills, State.source, State.salt, all).then(res => {
+        if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
+        return true;
+      });
+    });
+    UI._importing = run.catch(() => {});
+    return run;
+  },
+
   setBills(bills, source) {
     State.bills = bills;
     State.source = source;
-    return DB.save(bills, source, State.salt).then(res => {
+    // Edits only for bills that are still here (#79): a bill deleted or replaced takes its edits with it.
+    const ov = {};
+    bills.forEach(b => { if (State.billOverrides[b.id]) ov[b.id] = State.billOverrides[b.id]; });
+    State.billOverrides = ov;
+    return DB.save(bills, source, State.salt, ov).then(res => {
       if (!res.persisted) UI.toast(t('toast.notSaved'), 'warn', 9000);
       UI.render();
     });
   },
 
   /**
-   * One question, two answers. o: { text, yes, no } → Promise<boolean> (true = yes).
+   * One question, two answers. o: { text, yes, no, danger } → Promise<boolean> (true = yes). danger (a delete): the
+   * safe answer comes first as a plain button and the action second in red, so nothing invites the action (#70).
    * Esc or closing the dialog counts as no, so the safe answer goes in `no`. Without <dialog>, the browser's
    * confirm box asks o.text (OK = yes), so the question should read well with OK and Cancel too.
    */
@@ -475,14 +598,13 @@ const UI = {
     if (typeof d.showModal !== 'function') {
       try { return Promise.resolve(!!window.confirm(o.text)); } catch (e) { return Promise.resolve(false); }
     }
-    // A question already open: keep what is stored. Not reached from the app (UI.addBills is the only caller, and imports
-    // are queued); kept as a guard so a second question can never replace the first one's text or buttons.
+    // A question already open: keep what is stored. Not reached from the app (UI.addBills and UI.removeBill are the callers,
+    // and both are queued); kept as a guard so a second question can never replace the first one's text or buttons.
     if (d.open) return Promise.resolve(false);
+    const yes = `<button type="button" class="btn ${o.danger ? 'destructive' : 'primary'}" data-ask="yes">${escapeHtml(o.yes)}</button>`;
+    const no = `<button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>`;
     d.innerHTML = `<p id="ask-text">${escapeHtml(o.text)}</p>
-      <div class="btn-row">
-        <button type="button" class="btn primary" data-ask="yes">${escapeHtml(o.yes)}</button>
-        <button type="button" class="btn" data-ask="no">${escapeHtml(o.no)}</button>
-      </div>`;
+      <div class="btn-row">${o.danger ? no + yes : yes + no}</div>`;
     return new Promise(resolve => {
       d.returnValue = '';
       $$('[data-ask]', d).forEach(b => b.addEventListener('click', () => d.close(b.getAttribute('data-ask'))));
@@ -494,7 +616,7 @@ const UI = {
 
   /* ---------- Word guide (the definitions panel) ---------- */
   DEF_IDS: ['kwh', 'kwhDay', 'allIn', 'periodCharges', 'totalDue', 'actual', 'estimated', 'catchUp', 'corrected',
-    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate'],
+    'fixed', 'base', 'rider', 'fuel', 'purchased', 'ratePeriod', 'regulator', 'advocate', 'randomCode'],
 
   togglePanel(force, focusBack) {
     UI._panelOpen = force == null ? !UI._panelOpen : force;
@@ -513,7 +635,7 @@ const UI = {
     }
   },
 
-  /** Under the header: its height changes when it wraps or the phone menu is open. */
+  /** Under the header: its height changes when it wraps. */
   placePanel() { $('#defs-panel').style.top = ($('.header').offsetHeight + 6) + 'px'; },
 
   /** Word guide search (#191): open or not, and what's typed. Never saved; closing the Word guide resets it. */
@@ -643,6 +765,9 @@ const UI = {
       // Consumption: a plug (prongs, body, cord), so the selected tab never looks like the Explain bulb beside it (#200)
       'tab-consumption': '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v5"/>',
       'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
+      // pages not built yet, for the privacy pages' map
+      'tab-costs': '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.8 9.2c-.4-1-1.4-1.5-2.8-1.5-1.7 0-2.8.8-2.8 2 0 2.6 5.6 1.4 5.6 4.1 0 1.3-1.2 2.1-2.8 2.1-1.6 0-2.7-.7-3-1.8"/>',
+      'tab-fuel': '<path d="M12 3.5c-3 3.6-5.5 6.6-5.5 9.8a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-9.8z"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
@@ -677,7 +802,9 @@ const UI = {
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
       wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
       trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
-      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
+      lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+      pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+      undo: '<path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="m8 5-4 4 4 4"/>'
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name] || ''}</svg>`;
   },
@@ -799,6 +926,13 @@ const UI = {
     if (!el || typeof Chart === 'undefined') return null;
     const c = new Chart(el, config);
     UI._charts.push(c);
+    // Bills run oldest to newest, so a chart that scrolls sideways (narrow screens) opens at the newest bill,
+    // the one people look for first, unless the page is redrawing and the chart was scrolled elsewhere.
+    const sc = el.closest('.chart-scroll');
+    if (sc) {
+      const k = UI._scrollKeep[canvasId];
+      sc.scrollLeft = k === undefined || k === 'end' ? sc.scrollWidth : Math.round(k * (sc.scrollWidth - sc.clientWidth));
+    }
     return c;
   }
 };

@@ -34,10 +34,10 @@ Fetch `master`. If the branch is behind it, rebase onto `master` when the branch
 
 First check whether the branch changes any app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
 
-- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date in Puerto Rico (`TZ=America/Puerto_Rico date +%F`; the version commit sets it again before merging), in the §7 format, and set `data-version="X.Y.Z"` in `index.html`. Add its Latest changes entry at the top of `js/latest-changes.js` (§7, Latest changes): `version` and `date` null, the lines the person notices in both languages; nothing visible changed: `lines: []` and a one-line `quiet` note in both languages on the behind-the-scenes work.
+- **It does:** a draft has no version yet (`CONTRIBUTING.md` §4, Drafts). Add this change's `CHANGELOG.md` entry above `master`'s, headed `## [X.Y.Z] — YYYY-MM-DD` with today's date in Puerto Rico (`TZ=America/Puerto_Rico date +%F`; the version commit sets it again before merging), in the §7 format, and set `data-version="X.Y.Z"` in `index.html`. Add its Latest changes entry at the top of `js/latest-changes.js` (§7, Latest changes): `version` and `date` null, the lines the person notices in both languages; nothing visible changed: just `lines: []` (the page shows the one general line; no note of its own).
 - **It doesn't:** it gets no version (§7, No version). Add the entry headed `## YYYY-MM-DD · #N`, written literally, and leave `index.html` alone.
 
-Either way, `README.md` and **Current version** in `CLAUDE.md` stay at `master`'s. Commit these if they're missing.
+Either way, **Current version** in `CLAUDE.md` stays at `master`'s. Commit these if they're missing.
 
 ## 3. Run the automated checks
 
@@ -70,7 +70,7 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 - **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.
 - **Manual QA steps:** for each closed bug, a step that follows its issue's **Steps to reproduce** on this branch and expects its **What should happen**; then the main change, persistence and regressions.
 - **Checklist before merge:** one `#N: *Done when* is met` item per closed issue, then decisions for @gitluis.
-- End with `Session: <link>` (`CLAUDE.md` §0).
+- End with `Session: <link>`, or `Sessions:` with one bullet per session (`- <link>`, oldest first) when more than one different session worked on it (`CLAUDE.md` §0).
 
 ## 6. Open the draft
 
