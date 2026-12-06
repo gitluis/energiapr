@@ -6,7 +6,7 @@ Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files
 that changes the app, then make_staging_site.py --builds --live), serves it locally and checks: the start page (a card per
 pull request, lowest number first, with Ready or a soft blue Draft, a pull request with no app change greyed, #273; its
 number linking to GitHub, its title to staging, its Summary and the issues it closes, a list from before #272 without
-them; #272); the All PRs button (#274: back to the start page from a pull request and Live, marked and not a link on
+them; #272; staging_prs.py's Closes and Summary, however a description writes its Closes lines, #283); the All PRs button (#274: back to the start page from a pull request and Live, marked and not a link on
 the start page, at the bar's left on desktop and on its own row on a phone); on a phone with the Edit panel open, the bar
 showing only its button (#275); the PR box (every pull request on focus, a number
 matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
@@ -743,6 +743,38 @@ def phone_rows(page, width):
         bad(f"at {width} px the PR box reads {page.input_value('#staging-pr')!r}")
 
 
+def card_fields():
+    """tools/staging_prs.py's card fields, without GitHub: the issues a pull request closes, however its Closes lines write
+    them (#283), and the Summary as plain text (#272)."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import staging_prs
+    body = """## Summary
+- **One** thing, a < b and c > d
+- Two [link](https://example.com)
+
+**Suggested version:** None (no app change)
+
+## Issues
+- Closes #5
+- Closes gitluis/energiapr#6
+- Closes [#151](https://github.com/gitluis/energiapr/issues/151)
+- Fixes https://github.com/gitluis/energiapr/issues/7
+- resolves: <https://github.com/gitluis/energiapr/issues/8>
+- Closes #5
+- Closes [#9](https://github.com/other/repo/issues/9)
+- Closes https://github.com/other/repo/issues/10
+- Related to [#225](https://github.com/gitluis/energiapr/issues/225)
+<!-- - Closes #12 -->
+We'll close #11 once the other PR merges.
+"""
+    if staging_prs.closes(body) != [5, 6, 151, 7, 8]:
+        bad(f"staging_prs.closes reads {staging_prs.closes(body)}, expected [5, 6, 151, 7, 8] (#283)")
+    if staging_prs.summary(body) != "One thing, a < b and c > d Two link":
+        bad(f"staging_prs.summary reads {staging_prs.summary(body)!r}")
+    if staging_prs.closes(None) != [] or staging_prs.summary(None) != "":
+        bad("staging_prs reads Closes or a Summary from a pull request with no description")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -751,6 +783,7 @@ def main():
         tmp = pathlib.Path(t)
         site = tmp / "site"
         build(site)
+        card_fields()
         check_production(tmp)
         own_tools(tmp)
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
