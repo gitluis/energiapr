@@ -238,6 +238,17 @@ def check_icons(site, tmp, page, base):
                        cwd=tmp / "old-branch", capture_output=True, text=True)
     if r.returncode == 0 or "favicon.ico is missing" not in r.stdout:
         bad("a release from a branch without the icon files isn't refused")
+    # #293: LICENSE is optional the same way (served as LICENSE.txt), and a release must have it.
+    if (b / "LICENSE.txt").exists():
+        bad("the copy built from a branch without LICENSE has a LICENSE.txt")
+    shutil.copy2(ROOT / "favicon.ico", tmp / "old-branch")
+    shutil.copytree(ROOT / "icons", tmp / "old-branch" / "icons")
+    r = subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(tmp / "old-release-2"), "--release"],
+                       cwd=tmp / "old-branch", capture_output=True, text=True)
+    shutil.rmtree(tmp / "old-branch" / "icons")
+    (tmp / "old-branch" / "favicon.ico").unlink()
+    if r.returncode == 0 or "LICENSE is missing" not in r.stdout:
+        bad("a release from a branch without LICENSE isn't refused")
 
 
 def check_production(tmp):
