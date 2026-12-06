@@ -133,6 +133,31 @@ Net effect, worked from the published rates for an **illustrative 1,000-kWh mont
 - The parser still accepts a label appearing twice with different rates (cheap insurance; LUMA could prorate in a future rate change).
 - **App implication:** when a bill's period starts before a rate change's effective date but is billed wholly at the new rates, the rate-change card says so plainly and shows the difference against a day-weighted split, computed from the user's own bill. The card presents this as information, not an accusation, and cites the order's wording.
 
+### Privacy pages field map (`js/billmap-luma.js`)
+
+What privacy page 1 (`docs/DESIGN.md` §5.7) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_bill_hash.js` keeps this list and `js/bill-hash.js` in step.
+
+| # | Field | Pages | Status | Model |
+|---|---|---|---|---|
+| 1 | Customer name | 1 (header, stub) | never | `customer`, `customerName`, `name` |
+| 2 | Mailing and service address, ID localidad | 1, 3, 4 | never | `address`, `serviceAddress`, `mailingAddress` |
+| 3 | Account number | 1 (header, stub) | code | `account.number` → account key |
+| 4 | Period, issue date, due date, cycle | 1 | saved | `period.start/end/issued/due`, `account.cycle` |
+| 5 | Three-bar comparison | 1 | saved | `comparison` |
+| 6 | 12-month averages | 1 | skip | — (derived by the app) |
+| 7 | Explanation of charges | 2 | skip | — (static text) |
+| 8 | Detalle de la cuenta, and the total-due line atop every page | 1–4 | saved | `balance` |
+| 9 | Desglose pie | 3 | skip | — (derived by Costs) |
+| 10 | Tarifa and Periodo line | 3 | saved | `account.tariff`, `account.tariffLabel` |
+| 11 | Meter number | 3 | never | `meter.number` |
+| 12 | Meter row: readings, dates, kWh, days, constant, marker | 3 (and the kWh box on 1) | saved | `meter.prev/curr/constant/readingType/marker`, `kwh`, `period.days` |
+| 13 | Detalle de los cargos corrientes | 3 | saved | `charges` |
+| 14 | 13-month history | 4 | saved | `history13` (kWh and cost per kWh per month; the reading type is colour only, so every month is `unknown`) |
+| 15 | The PDF's file name | — | never | `source.file` |
+| 16 | Bill codes (made by the app) | — | code | `fingerprint.id`, `fingerprint.content` |
+
+The example drawn is the synthetic sample `samples/bills/2026-10.json` with an invented account number and salt (no real figures, CLAUDE.md §7).
+
 ### Generation mix (for the Fuel Check, not built yet: `docs/DESIGN.md` §12.2)
 
 - Fuel rider (FCA) ↔ oil and gas burned by PREPA/Genera units: **No. 6 residual** (steam units), **No. 2 diesel** (combustion turbines), **LNG** at San Juan 5&6 (proxy: Henry Hub).
