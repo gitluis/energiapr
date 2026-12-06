@@ -247,9 +247,9 @@ const UI = {
     $('#footer').innerHTML = `<span>${escapeHtml(appLabel())}</span><span class="footer-sep" aria-hidden="true">·</span>${link}<span class="footer-right">${UI.keepLink() || escapeHtml(t('shell.privacy'))}</span>`;
   },
 
-  /** Link to the Bill Preview page (what the app uses from a bill), when that page exists. prefix goes before it. */
+  /** Link to the Bill Preview page (privacy page 1), labelled "Privacy", when that page exists. prefix goes before it. */
   keepLink(prefix, cls) {
-    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.whatWeUse'))}</a>` : '';
+    return Views['bill-preview'] ? `${prefix || ''}<a class="keep-link${cls ? ' ' + cls : ''}" href="#/bill-preview">${escapeHtml(t('shell.privacyLink'))}</a>` : '';
   },
   /** Where "Back" goes on a page reached from several places: the page we came from in this tab (or from, when given), or fallback. */
   backHref(fallback, from) {

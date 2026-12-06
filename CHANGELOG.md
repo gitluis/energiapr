@@ -21,6 +21,170 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.0.0] — 2026-12-06
+
+### Release
+- **1.0.0, the first usable release** (#266; Q11, `CONTRIBUTING.md` §7): mienergiapr.com is open to everyone. Every item the 1.0.0 rule asks for is on `master`: the app is hosted at its own domain (#116); PDF import works for LUMA Energy bills in both formats, with the 13-month history printed on each bill; Home, Consumption, Readings, Settings and Latest changes are complete in English and Spanish; and the three privacy pages are live (#69). The sign-in comes off production in Cloudflare, not in the repository: the Access application **EnergíaPR Production** is deleted (the account doesn't block domains with no Access application, so the site opens). Staging is where changes are tried before they ship, so production doesn't keep a way back to the sign-in. Staging keeps its own.
+- **Latest changes** (`js/latest-changes.js`): this version's entry announces 1.0.
+
+### Technical
+- **GitHub Releases from v1.0.0 on** (#284; `tools/release_versions.py`, `.github/workflows/tag-versions.yml`, now named **Tag and release versions**): after tagging, the workflow creates a GitHub Release for every tag from v1.0.0 on that has none, titled with the tag's message, with that version's `CHANGELOG.md` entry (read at the tagged commit) as its notes and a link to the live site; the newest is marked Latest. Pre-release v0.x tags never get one. Re-running creates no second Release; a tag with no `CHANGELOG.md` entry of its own, or whose Release `gh` fails to create, is skipped and fails the run, and the other tags are still released. The Release step also runs when the tagging step fails, so an existing tag never waits for a later run for its Release.
+- **Checks** (`tools/check_release_versions.py`): throwaway repositories with a stub `gh`: no Release for v0.x tags, one for v1.0.0 with the right title and notes, nothing on a re-run, oldest first with only the newest Latest, a dry run, a tag with no entry, a Release `gh` fails to create (the next one is still created, no notes file left behind), and `-h`.
+
+### Docs
+- `CLAUDE.md` §2 (production open to everyone, its Access application deleted), §3 and §8, `docs/DESIGN.md` (Hosting), Q9 in `docs/OPEN-QUESTIONS.md`, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py` (production no longer needs the token, and the Access sign-in on production now fails the check instead of leaving it not checked).
+
+---
+
+## [0.18.4] — 2026-12-05
+
+### Technical
+- **The all-rights-reserved notice on the live site** (#293; `index.html`, `tools/collect_app_files.sh`): `LICENSE` (#287) lived only in the private repository, so nothing the site served said all rights are reserved. `index.html` now opens, right after its doctype, with a comment holding `LICENSE`'s copyright line, its all-rights-reserved sentence, a pointer to the full terms and the third-party parts that keep their own licenses (Chart.js, pdf.js, Tabler Icons, the Atkinson Hyperlegible fonts), so it's the first thing view-source shows. `LICENSE` itself is now deployed with the app files as `LICENSE.txt`, so browsers show it rather than download it, on production (mienergiapr.com/LICENSE.txt) and staging; it's optional for branches made before it and required by `--release`, like the icon files. It joins the app-file lists in `.github/workflows/deploy-staging.yml` (`APP_FILES`), `tools/tag_versions.py` (`APP_FILES`) and `CONTRIBUTING.md` §7, so a change to it gets a version. Nothing visible changes.
+- **Checks** (`tools/check_app.py`, `tools/check_staging_site.py`): `index.html`'s opening comment has `LICENSE`'s copyright line and all-rights-reserved sentence word for word, points to `LICENSE.txt` and names the third-party licenses; `LICENSE` is deployed as `LICENSE.txt`, and that name is checked against the ad-block list with the other served files; a branch without `LICENSE` builds a copy with no `LICENSE.txt`, and a release from it is refused.
+
+---
+
+## 2026-12-05 · #294
+
+### Docs
+- **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
+- **Hosting setup out of the repository:** the README's Hosting and Staging sections are gone and not moved to another doc: how production and staging are set up in GitHub and Cloudflare isn't something contributors need. The deploy workflows say which repository variable switches each one on (and the secrets staging needs); `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` no longer point to the README for it.
+- **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
+
+---
+
+## 2026-12-05 · #288
+
+### Docs
+- **All rights reserved instead of the MIT License** (#287; `LICENSE`): EnergíaPR, its code and its website may no longer be copied, changed, distributed or sold without @gitluis's written permission. `LICENSE` keeps the copyright line and names the third-party parts that keep their own licenses: Chart.js (MIT), pdf.js (Apache-2.0), the Tabler Icons sparkles icon (MIT, `js/ui.js`) and the Atkinson Hyperlegible fonts (SIL OFL 1.1, `fonts/`). It also carries the same non-affiliation note as Settings → About and `README.md` (no utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico). `README.md`'s last line and the project tree in `CLAUDE.md` §3 follow, and `CONTRIBUTING.md` §1 says contributions are made on the same terms.
+
+---
+
+## 2026-12-05 · #291
+
+### Workflow
+- **Several sessions are listed as bullets** (`CLAUDE.md` §0, `CONTRIBUTING.md` §4, `.github/pull_request_template.md`, `/review-qa`, `/draft-pr`, `/new-issue`; #290): an issue or pull request that more than one different session worked on ends with `Sessions:` and one bullet per session, oldest first, instead of a second `Session:` line. A later session adds its link, and a session already listed isn't added again. One session keeps `Session: <link>`.
+- **The "Generated by Claude Code" line is ignored** (`CLAUDE.md` §0, `/review-qa`; #289): Claude still never writes it, but no longer reads back, removes or reports one that the session's GitHub connection adds on save, which came back every time.
+
+---
+
+## 2026-12-05 · #285
+
+### Technical
+- **Staging cards: Closes lines written as links** (`tools/staging_prs.py`; #283): a start-page card now lists the issues a pull request closes when its description writes them as a link (`Closes [#151](…/issues/151)`) or a full issue URL, not only as `#N`, and in a numbered or `+` list too. A link counts by the issue its URL names. Cards for pull requests written that way showed no Closes line. A link to another repository's issue, a "Related to" line and a "close #N" mid-sentence still don't count.
+- **Checks** (`tools/check_staging_site.py`): `staging_prs.py`'s Closes and Summary on a description with every way of writing a Closes line, without GitHub.
+
+---
+
+## 2026-12-04 · #278
+
+### Technical
+- **Live-site check for third-party hosts** (#229; `tools/check_live_hosts.py`): fetches the pages as mienergiapr.com and dev.mienergiapr.com serve them (production's app and staging's start page; `--url` adds others, such as a pull request's Live copy) and fails when one carries Cloudflare's Web Analytics beacon (`static.cloudflareinsights.com`, `/cdn-cgi/rum` or `data-cf-beacon`, in a script or that attribute, not in plain text such as a card on the staging start page), loads a script, stylesheet, icon, preload, image or frame from a host other than the page's own and the pinned jsDelivr CDN (`CLAUDE.md` §2), or redirects to another host. Cloudflare writes the beacon into the HTML as it serves it, so no browser is needed. Behind Cloudflare Access it sends the service token from `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (never printed, and dropped on a redirect to another host); a page that answers with the sign-in is reported as not checked, never as passed (exit 0 clean, 1 failed, 2 not checked; a response cut short is not checked too). `--self-test` checks the rules on 14 built-in pages with no network. Run by hand: no workflow runs it.
+
+### Docs
+- `CLAUDE.md` §3 and §8 list the new check.
+
+---
+
+## [0.18.3] — 2026-12-03
+
+### Footer
+- **The footer's privacy link reads "Privacy"** (`js/ui.js`, `js/i18n/core.js`): the link on the right of the footer (every page) to privacy page 1, and the welcome card's fallback link when the close-up can't be drawn, now read **Privacy** / **Privacidad** instead of "What we use from a bill" / "Qué usamos de una factura" (new key `shell.privacyLink`). On phones it now fits on the footer's line instead of wrapping under it. The close-up card's heading keeps "What we use from a bill".
+
+### Technical
+- **Staging footer names the commit on older commits too** (`tools/make_staging_site.py`; #259): each staging copy runs its own commit's app code, so a commit from before the commit label showed "Preview · PR #N", or just "EnergíaPR vX.Y.Z" when older than the PR label, instead of "Staging · PR #N · abc1234". A copy whose `js/core.js` never reads `data-commit` now gets a few lines just before `js/init.js`: they replace `appLabel()` when the app has it (the footer and Settings → About), and otherwise set the footer's label every time the app redraws it and Settings → About's `set.about.version` string, in both languages. Copies with today's code, and Live, are left as they are. This also keeps `/review-qa`'s staging check from failing when a PR's latest commit shares an older commit's app.
+- **Checks** (`tools/check_staging_site.py`): two builds with older footer code, one per label, each reading "Staging · PR #N · abc1234" in the footer and Settings → About, after a page change and in Spanish; a copy with today's code and Live don't get the fix.
+- **Docs**: `README.md` (Staging); `docs/DESIGN.md` §5.6 and `docs/VISUAL-DESIGN.md` (the footer link's text); **Latest changes** (`js/latest-changes.js`): this version's entry (the footer link).
+
+---
+
+## 2026-12-03 · #276
+
+### Technical
+- **Staging: an All PRs button** (`tools/make_staging_site.py`; #274): the staging bar starts with a button back to the start page from any pull request and from Live. On a desktop it's a 36 px house icon styled like the Edit panel button; on a phone, a full-width row of its own with the words "All PRs" beside the icon. On the start page it has a blue border, is marked as the page you're on and isn't a link.
+- **Staging start page: richer cards** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #272): each card's number links to the pull request on GitHub (new tab), its title opens it on staging (so does a click anywhere else on the card), and under the title come the first paragraph of the description's Summary as plain text (three lines at most) and "Closes:" with a link to each issue. The "Opens at abc1234" line is gone. `staging_prs.py` reads them from the pull request it already fetches (`url`, `summary`, `closes`, from the lines that start with "Closes #N"); a list from before this change gives cards without them.
+- **Staging pills** (`tools/make_staging_site.py`; #273): Draft is soft blue, on the cards and in the PR list. A pull request with no app change shows its Ready or Draft pill, greyed by its card or row; the No app change pill is gone, and the blue note still says it once the pull request is picked.
+- **Staging on a phone: the Edit panel keeps only its button** (`tools/make_staging_site.py`; #275): while the panel is open, the bar hides All PRs, the PR box, the Commit list and the blue note, and shows them again when it closes. Desktop keeps the whole bar.
+- **Checks** (`tools/check_staging_site.py`): the cards (links, Summary escaped, Closes, no Opens at, a list from before #272), the soft blue Draft and no No app change pill, All PRs on the start page, a pull request and Live, its place on desktop and phone, and the phone bar with the Edit panel open and closed.
+- `README.md` (Staging), `CLAUDE.md` (§2, §3): the button, the cards and the pills.
+
+---
+
+## [0.18.2] — 2026-12-03
+
+### Latest changes
+- **Each change's text under its tag, on every screen** (#267), option A on the design canvas: on a computer, each line's tag now sits on its own row, with the version pill (and **Live**) on the right of the first tag's row, and the line's text runs full width under its tag, as phones already showed it. The text gets about 250 px more width on a computer, so it wraps less; the page gets taller (one tag row per line). A version whose only line is the general maintenance line gives the pill a row of its own above it, as on phones. Phones look the same. Lines of a version are 12 px apart, as on phones. `index.html` (the Latest changes slot: the desktop grid is gone, the phone rules apply everywhere), `js/views-changes.js` (comments only).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the Latest changes layout check is the same at every width (the version on the first tag's row, to its right; each line's text full width and under its tag; a behind-the-scenes line under the version's row), replacing the desktop check for the pill's own column.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`docs/VISUAL-DESIGN.md`** (Latest changes tag, Version pill): one layout on every screen.
+
+---
+
+## 2026-12-02 · #265
+
+### Technical
+- **Staging bar: "PR" and "Commit" inside their boxes** (`tools/make_staging_site.py`; #262): the two labels move from the left of their boxes to inside them, in bold, before the pull request and the commit (alternative P on the staging design canvas). The PR box's label stays its `<label>`; the Commit button is named by its own text. The boxes are 40 px and 60 px wider on a desktop to keep the room for the title and the commit message. Phones keep their rows, with Edit on its own.
+- **Checks** (`tools/check_staging_site.py`): both labels inside their boxes and naming them, on the start page, a pull request, Live, desktop and phone.
+- `README.md` (Staging): the labels.
+
+---
+
+## 2026-12-02 · #270
+
+### Fixed
+- **Staging Edit panel: see-through colours** (`tools/staging_edit.js`; #269). A partly transparent text, background or border colour was read as solid. It now shows with how opaque it is ("accent at 50%", or "#123456 at 50% · new colour"), beside the property and in Before and After in the copied comment ("accent #1F5C9E at 50%"); no circle looks selected for it; and the readability warning blends it over what's behind it before comparing.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): white text on a see-through blue over white reads "accent at 50%", selects no circle, warns, and keeps its transparency in Before; with a solid ink background the warning goes.
+
+---
+
+## 2026-12-02 · #264
+
+### Technical
+- **Staging note: what a commit with no app change changes** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #261): the blue note under the staging bar keeps one line saying which app you're seeing, reworded ("This PR doesn't change app files. The app is the same as production, live at abc1234." · "Commit abc1234 doesn't change app files. The app is the same as the last app change, commit def5678."), and gains a second: what the pull request (no app change) or that one commit changes, in plain areas in a fixed order (PR number, Docs, Skills, Workflows, Templates, Tools, Samples, Design images, Changelog, Other), each listing its files on hover, with a link to the pull request's Files changed tab or to the commit on GitHub ("Files" / "Commit" on a phone). `staging_prs.py` now keeps the file lists it already fetched (plus each "Set PR number" commit's), and a list from before this change gives the first line alone.
+- **Fix:** a commit that comes before any app change in its pull request (often its first) showed production's app, but the note said no commit in the pull request changes the app. It now names the commit: "Commit abc1234 doesn't change app files. The app is the same as production, live at def5678."
+- **Checks** (`tools/check_staging_site.py`): the three wordings, the areas and their files, the links (desktop and phone words), and a commit before any app change in its pull request.
+- `README.md` (Staging): the note.
+
+---
+
+## 2026-12-02 · #249
+
+### Changed
+- **Staging Edit panel: text, notes and styles** (`tools/staging_edit.js`, `tools/make_staging_site.py`; #246), as designed on the staging design canvas (Edit side panel): the Edit panel button opens a 380 px panel on the right that pushes the page aside (on a phone, a bottom sheet with **Text | Style | Note** tabs). While it's open, a click (tap) picks any element and the app's links and buttons don't act; Esc or the button closes it.
+  - **Applies to:** **All like this** (default: every element with the same classes, with how many are on the page, the others outlined) or **This one only** (an exception, marked so). A change to all is one style rule, so it follows the page as it renders; an exception follows its element too.
+  - **Text:** the wording, matched to its English or Spanish entry, with **Put back**; numbers from the bills can't be changed, and a block that holds other things says to pick its text.
+  - **Style:** text colour, background and border colour from the app's own colours (point at one for its # code), then any colour from a picker or a # code, marked **New colour**; the app's two fonts, size, weight, border width and corners; a warning when text gets hard to read; a note when the elements of a kind don't all look alike for a property ("These 3 don't all use the same text colour now (2 different)."), kept after the change and in the copy; a dot on each changed property; **Reset this element**.
+  - **Note** on anything; a chart shows a placeholder for its settings (#210).
+  - **Footer:** the number of changes, **Undo**, **Reset** (everything) and **Copy**, which shows the comment and copies it: Text, Text with no entry, Style (element, property, before, after, applies to) and Notes.
+  - Replaces editing text in place, Alt-click notes and the bar's second row (**Copy changes**, **Clear**). Changes kept in the tab by the earlier Edit mode carry over.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): the panel on desktop (its place and push, the empty state, the footer greyed out with no changes; a text matched to its entry, Put back, values and bold, a number from the bills, text with no entry, a chart; All like this on every element of a kind, with Before and After, and the note when they didn't all look alike (before, after and in the copy); This one only on one element, kept when the page renders again; a # code, a wrong one, New colour; the readability warning; a note; Undo; links that don't act; a Spanish edit; the copied comment; a reload; Reset and Undo after it; Esc, not while typing) and on a phone at 390 and 360 px (a bottom sheet, Text | Style | Note tabs).
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [0.18.1] — 2026-12-01
+
+### Latest changes
+- **Only versions you can see a change in** (#253): a version whose only line is "Maintenance and minor fixes. Nothing changes for you." is no longer listed, so the numbers can jump (v0.15.0 → v0.16.0), and a day left with none has no heading. The title's count, each day's count and the New / Improved / Fixes cards count only what's listed, and the page still shows the newest 15 (plus the rest of the 15th's day), so it reaches further back.
+- **The version in use always shows** (#253): when it's a behind-the-scenes version, it's listed with **Live** and the general line, so Live, the **Last update** card and the footer always show the same version. Once a newer version is in use, it drops out like the others.
+
+### Technical
+- **One rule** (`js/latest-changes.js`): `LatestChanges.listed()` decides what the page lists (a version with a date and something visible, or the version in use); `shown()`, `days()` and `stats()` all go through it, and **Last update** is now the version in use when it's listed (the newest version listed otherwise, as on a branch). The footer's dot is unchanged (#196).
+- **Browser checks** (`tools/check_app.py`): the recounts follow the new rule; a new check on made-up entries (a behind-the-scenes version in use, a visible one in use, an older one in use, which Last update follows too) and on the page with the newest behind-the-scenes version in use, in both languages: Live, Last update and the footer show it, it's the only behind-the-scenes row, no empty days, and every count matches the rows.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`CONTRIBUTING.md` §7**: the rule.
+
+---
+
 ## [0.18.0] — 2026-12-01
 
 ### Home (welcome card)
