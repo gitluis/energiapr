@@ -23,13 +23,13 @@ fi
 mkdir -p "$out/samples"
 cp index.html "$out/"
 cp -R js fonts reference fuel-prices "$out/"
-# The icon files (#227) came after many open branches were made, and staging builds those branches with this script (#232):
-# copy them when they're there. A release must have them.
-for icon in favicon.ico icons; do
-  if [ -e "$icon" ]; then
-    cp -R "$icon" "$out/"
+# The icon files (#227) and LICENSE (#293) came after many open branches were made, and staging builds those branches with
+# this script (#232): copy them when they're there. A release must have them.
+for f in favicon.ico icons LICENSE; do
+  if [ -e "$f" ]; then
+    cp -R "$f" "$out/"
   elif [ "${2:-}" = "--release" ]; then
-    echo "::error::$icon is missing; nothing is published."
+    echo "::error::$f is missing; nothing is published."
     exit 1
   fi
 done

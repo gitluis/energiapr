@@ -81,7 +81,7 @@ energiapr/
 ├── CHANGELOG.md          ← Version history (update on every change)
 ├── README.md
 ├── CONTRIBUTING.md       ← Workflow for everyone: issues, branches, PRs, approvals, versions
-├── LICENSE               ← All rights reserved (third-party parts keep their own licenses)
+├── LICENSE               ← All rights reserved (third-party parts keep their own licenses); served with the app, and `index.html` opens with the same notice (#293)
 ├── .gitignore
 ├── .github/
 │   ├── ISSUE_TEMPLATE/   ← Issue forms: bug.yml, feature.yml, task.yml; config.yml turns blank issues off

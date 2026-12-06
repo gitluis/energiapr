@@ -22,7 +22,7 @@ The app is live at **[mienergiapr.com](https://mienergiapr.com)**, behind a sign
 
 ## Hosting
 
-Every merge to `master` publishes the app to production, GitHub Pages at mienergiapr.com, through `.github/workflows/deploy-production.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `favicon.ico`, `icons/`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`, copied by `tools/collect_app_files.sh`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
+Every merge to `master` publishes the app to production, GitHub Pages at mienergiapr.com, through `.github/workflows/deploy-production.yml`, at its own domain, so the app has its own origin and no other Pages site can reach what it saves in the browser. Only the files the app loads are published (`index.html`, `favicon.ico`, `icons/`, `LICENSE`, `js/`, `fonts/`, `reference/`, `fuel-prices/` and `samples/bills.json`, copied by `tools/collect_app_files.sh`): never the docs, the tools, the per-month samples or a PDF. Opening `index.html` locally keeps working.
 
 For now the site sits behind **Cloudflare Access**: visitors sign in with an email on the owner's list and a one-time code. It is a gate, not secrecy: GitHub's servers can still be reached directly, which is fine because the site holds only the app and the example bills, never anyone's bills. Deleting the Access application (**EnergíaPR Production**) opens the site to everyone; staging has its own and stays locked. To let someone in, add their email to the Access application's Allow policy; the Free plan counts up to 50 people who sign in.
 
