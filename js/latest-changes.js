@@ -19,6 +19,10 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '0.18.4', date: '2026-12-05',
+      lines: []
+    },
+    {
       version: '0.18.3', date: '2026-12-03',
       lines: [
         { tag: 'improved', en: 'The footer link to the privacy pages now just reads **Privacy**.', es: 'El enlace del pie de página a las páginas de privacidad ahora solo dice **Privacidad**.' }
