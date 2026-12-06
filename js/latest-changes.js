@@ -21,13 +21,8 @@ const LatestChanges = {
     {
       version: null, date: null,
       lines: [
+        { tag: 'new', en: 'The full **Costs** page: what each piece of your bill paid for, bill by bill, and how each charge changed.', es: 'La página completa de **Costos**: para qué pagó cada parte de tu factura, factura por factura, y cómo cambió cada cargo.' },
         { tag: 'new', en: 'The full **Fuel Check** page: whether the fuel charge on your bills follows oil and gas prices, and what the fuel would cost at market prices.', es: 'La página completa de **Combustible**: si el cargo de combustible de tus facturas sigue los precios del petróleo y el gas, y cuánto costaría el combustible a precios del mercado.' }
-      ]
-    },
-    {
-      version: null, date: null,
-      lines: [
-        { tag: 'new', en: 'The full **Costs** page: what each piece of your bill paid for, bill by bill, and how each charge changed.', es: 'La página completa de **Costos**: para qué pagó cada parte de tu factura, factura por factura, y cómo cambió cada cargo.' }
       ]
     },
     {

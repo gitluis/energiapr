@@ -29,7 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`docs/BILL-FORMATS.md`** (LUMA profile, generation mix): sourced shares, which plants burn what, the coal deadline, and why there is no residual price.
 - **`docs/VISUAL-DESIGN.md`**: §8.5 Fuel Check (the privacy pages move to §8.6), two charts in §7, the charge-group colours in §5.1. **`CLAUDE.md` §3**: the data files' names.
 - **`docs/OPEN-QUESTIONS.md`**: Q4 (residual and coal) and Q20.
-- **Latest changes** (`js/latest-changes.js`): this release's entry (the Fuel Check page).
+- **Latest changes** (`js/latest-changes.js`): a line for the Fuel Check page, in #32's unversioned entry while this PR is stacked on it (only one unversioned entry is allowed, `tools/check_app.py`); it becomes this PR's own entry when #32 merges and this branch syncs.
 
 ---
 
