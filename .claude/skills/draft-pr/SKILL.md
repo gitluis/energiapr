@@ -70,7 +70,7 @@ Fill `.github/pull_request_template.md`, following its comments. Remove every pa
 - **New issues found:** links to issues filed with a contributor's go, or "None". Propose new ones in the report, not here.
 - **Manual QA steps:** for each closed bug, a step that follows its issue's **Steps to reproduce** on this branch and expects its **What should happen**; then the main change, persistence and regressions.
 - **Checklist before merge:** one `#N: *Done when* is met` item per closed issue, then decisions for @gitluis.
-- End with `Session: <link>` (`CLAUDE.md` §0).
+- End with `Session: <link>`, or `Sessions:` with one bullet per session (`- <link>`, oldest first) when more than one different session worked on it (`CLAUDE.md` §0).
 
 ## 6. Open the draft
 
