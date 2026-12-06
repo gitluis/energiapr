@@ -28,7 +28,6 @@ To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). For the architecture, see
 - [VISUAL-DESIGN.md](docs/VISUAL-DESIGN.md): colours, type, components and screen layouts
 - [BILL-FORMATS.md](docs/BILL-FORMATS.md): supported utility profiles, with public tariff rates only
 - [OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md): the owner's decisions, dated, and what is still open
-- [HOSTING.md](docs/HOSTING.md): production and staging, with their one-time setup
 
 ## License
 

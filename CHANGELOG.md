@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Docs
 - **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
-- **New `docs/HOSTING.md`:** a short operations doc: a table comparing production and staging (address, host, workflow, switch, sign-in), what each publishes and who can get in, both one-time setups and Claude's service token. The staging tour (bar, Commit list, Edit panel) is left out: it's in `CLAUDE.md` §2 and on the site. The deploy workflows, `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` point to it instead of "`README.md`, Hosting".
+- **Hosting setup out of the repository:** the README's Hosting and Staging sections are gone and not moved to another doc: how production and staging are set up in GitHub and Cloudflare isn't something contributors need. The deploy workflows say which repository variable switches each one on (and the secrets staging needs); `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` no longer point to the README for it.
 - **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
 
 ---

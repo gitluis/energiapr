@@ -14,7 +14,8 @@
 # A closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for comparing, rebuilt
 # with the rest: a merge closes its pull request, which rebuilds the site, so Live follows master. A merge is still a
 # production release (deploy-production.yml). Every response carries a header that keeps search engines out.
-# Runs only while the repository variable DEPLOY_STAGING is "true" (docs/HOSTING.md, Staging).
+# Runs only while the repository variable DEPLOY_STAGING is "true", with the secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID set.
 name: Deploy to Staging
 
 on:
