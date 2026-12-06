@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Docs
 - **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
 - **New `docs/HOSTING.md`:** production and staging, with their one-time setup, moved there as they were. The deploy workflows, `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` point to it instead of "`README.md`, Hosting".
+- **Written for v1.0.0:** `docs/HOSTING.md`, `CLAUDE.md` §2, `docs/DESIGN.md` (Hosting), Q9 in `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py`'s notes describe production as v1.0.0 leaves it: open to everyone, its Access application **EnergíaPR Production** deleted (#266), with a step 7 for that; staging keeps its sign-in and Claude's token. The release pull request (#286) then has nothing to change here.
 - **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
 
 ---
