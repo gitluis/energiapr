@@ -20,8 +20,7 @@ const LatestChanges = {
   entries: [
     {
       version: null, date: null,
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: a bill whose issue date can\'t be read is no longer given a guessed format. Nothing changes for you.', es: 'Mejoras internas: a una factura sin fecha de emisión legible ya no se le asigna un formato adivinado. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '1.0.0', date: '2026-12-06',
