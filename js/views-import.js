@@ -11,6 +11,7 @@
 registerView('import', {
   tab: false,
   needsData: false,
+  bottomBar: false,    // phones: the pinned Save / Cancel bar takes the bottom bar's place (#213)
   render() {
     const V = ImportView;
     if (!V.drafts.length) return V.empty();
