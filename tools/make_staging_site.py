@@ -7,27 +7,39 @@ commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character c
   newest older commit of the pull request that changes the app, or master as Live has it when none does (a pull request with
   no app change). Each copy's <html> tag gets the commit you picked (data-commit) and the PR number (data-pr, when the commit
   didn't set it yet), so the footer reads "Staging · PR #N · abc1234", that commit, even when it changes no
-  app files (so /review-qa finds the pull request's latest commit);
-- right after <body> in each copy, the staging bar: a PR box you can type in (a number matches the start of PR numbers, a
-  word matches titles) listing every open pull request, lowest number first, with Ready, Draft or No app change; a Commit
+  app files (so /review-qa finds the pull request's latest commit). A copy whose app code is older than that label
+  ("Preview · PR #N", or just the version) gets a few lines before js/init.js that set it (#259);
+- right after <body> in each copy, the staging bar: an All PRs button back to the start page (a house icon; on a phone, a
+  row of its own with its words; #274); a PR box you can type in (a number matches the start of PR numbers, a
+  word matches titles) listing every open pull request, lowest number first, with Ready or Draft (soft blue), a pull
+  request with no app change greyed (#273); a Commit
   list of the pull request's last 5 commits, greyed when they change no app files, the latest marked "behind · N" or
   "conflicts" when it isn't up to date with master, then, under a line, Live (master as production has it, with a green
-  Live pill); a blue note when the commit shown changes no app files; and Edit mode (tools/staging_edit.js, inlined), greyed
-  out on Live and left out on a pull request with no app change. On Live the PR box shows its placeholder. Every switch keeps the page
+  Live pill); a blue note when the commit shown changes no app files, saying which app it is and what the commit (or, in
+  a pull request with no app change, the pull request) changes instead, with a link to it on GitHub (#261); and the Edit
+  panel (tools/staging_edit.js, inlined), greyed
+  out on Live and left out on a pull request with no app change; on a phone, while the panel is open, the bar shows only
+  its button (#275). On Live the PR box shows its placeholder. Every switch keeps the page
   you're on (#/consumption stays #/consumption);
 - SITE/pr-<N>/live/: a copy of master (--live), one per pull request so its bar knows which pull request you came from; its
   <html> tag gets data-commit and data-live, so the footer reads "Staging · Live · abc1234";
 - SITE/pr-<N>/index.html: sends you to that pull request's newest commit that changes the app (its latest, when none does);
-- SITE/index.html, the start page: the same bar with nothing chosen, and a card per pull request;
+- SITE/index.html, the start page: the same bar with nothing chosen (All PRs marked as the page you're on), and a card per
+  pull request: its number (a link to it on GitHub), Ready or Draft, its title (opening it on staging), the first
+  paragraph of its description's Summary, and the issues it closes (#272);
 - SITE/favicon.ico and SITE/icons/: master's icon files (#232), linked from the start page and the redirect pages, and what a
   browser asks for at the site root when a copy from a branch older than the icons (#227) links none.
 
 The bar is added here, at deploy time, never in the repository: the app's own code doesn't change and production never has it.
-Input on stdin: a JSON array of the open pull requests, each {"number", "title", "draft", "updated" (ISO 8601), "app"
-(whether the pull request changes app files), "behind" (commits behind master, or null), "conflict" (true, false or null:
-not known yet), "commits": [{"sha" (40 characters), "message", "date", "app", "same" (for a commit with no app change: the
-40-character commit whose app it shows, or null for Live)}, ...] newest first, at most 5}. Plain HTML, CSS and a few lines of
-script; no request at runtime, nothing from another site.
+Input on stdin: a JSON array of the open pull requests, each {"number", "title", "draft", "updated" (ISO 8601), "url" (on
+GitHub), "summary" (plain text, or ""), "closes" (issue numbers), "app"
+(whether the pull request changes app files), "files" (when it doesn't: the files it changes), "behind" (commits behind
+master, or null), "conflict" (true, false or null: not known yet), "commits": [{"sha" (40 characters), "message", "date",
+"app", "same" (for a commit with no app change: the 40-character commit whose app it shows, or null for production's, Live),
+"files" (for a commit with no app change in a pull request that changes the app: the files it changes)}, ...] newest first,
+at most 5}. Without "files" (a list from before #261), the blue note has its first line only; without "url", "summary" or
+"closes" (a list from before #272), a card links to the pull request by its number and shows no summary or Closes line. Plain HTML, CSS and a few lines
+of script; no request at runtime, nothing from another site; the note's links open GitHub in a new tab.
 
   python3 tools/make_staging_site.py SITE --builds DIR --live DIR --live-sha SHA [--live-message TEXT] < prs.json
 """
@@ -48,9 +60,15 @@ STYLE = """<style>
 #staging-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#1F5C9E}
 #staging-bar *{box-sizing:border-box}
 #staging-bar label,#staging-bar .sb-word{font-weight:700}
+#staging-bar #sb-home{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;width:36px;height:36px;padding:0;
+  color:#1F5C9E;background:#FFFFFF;border:1px solid #C3CDD6;border-radius:8px;text-decoration:none;font-weight:700}
+#staging-bar #sb-home[href]:hover{background:#F2F5F7}
+#staging-bar #sb-home[aria-current]{border-color:#1F5C9E;cursor:default}
+#staging-bar #sb-home .sb-phone{color:#13202D}
 #staging-bar .sb-field{order:1;position:relative;display:flex;align-items:center;gap:8px;min-width:0}
-#staging-bar .sb-box{position:relative;display:flex;align-items:center;width:360px;min-width:0}
-#staging-bar #staging-pr{width:100%;min-width:0;height:36px;padding:0 34px 0 10px;font:inherit;color:#13202D;background:#FFFFFF;
+#staging-bar .sb-box{position:relative;display:flex;align-items:center;width:400px;min-width:0}
+#staging-bar .sb-box > label{position:absolute;left:11px;top:0;bottom:0;z-index:1;display:flex;align-items:center;pointer-events:none}
+#staging-bar #staging-pr{width:100%;min-width:0;height:36px;padding:0 34px 0 40px;font:inherit;color:#13202D;background:#FFFFFF;
   border:1px solid #C3CDD6;border-radius:8px;text-overflow:ellipsis}
 #staging-bar #staging-pr::placeholder{color:#6B7A88}
 #staging-bar.sb-has-pr #staging-pr,#staging-bar #staging-pr[aria-expanded="true"]{border-color:#1F5C9E}
@@ -79,14 +97,13 @@ STYLE = """<style>
 #staging-bar .sb-pill{flex:0 0 auto;font-size:12px;font-weight:600;border-radius:999px;padding:0 7px;white-space:nowrap;border:1px solid}
 #staging-bar .sb-none{margin:0;padding:14px 12px;font-size:14px;color:#4A5866}
 .sb-ready{color:#1E6B3F;background:#EEF8F1;border-color:#6DB58A !important}
-.sb-draft{color:#4A5866;background:#FFFFFF;border-color:#C3CDD6 !important}
-.sb-noapp-pill{color:#4A5866;background:#F7F9FA;border-color:#A9B6C2 !important;border-style:dashed !important}
+.sb-draft{color:#173F66;background:#E7F0F9;border-color:#7FA6D1 !important}
 .sb-latest{color:#1F5C9E;background:#FFFFFF;border-color:#9DBBDC !important}
 .sb-behind{color:#7A4B00;background:#FFF4DE;border-color:#C98A1F !important}
 .sb-conflict{color:#8E1F1F;background:#FDECEC;border-color:#D46A6A !important}
 #staging-bar .sb-commits{order:1;display:flex;align-items:center;gap:8px;min-width:0}
 #staging-bar .sb-cfield{position:relative;display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
-#staging-bar #staging-commit{display:flex;align-items:center;gap:8px;width:300px;min-width:0;height:36px;padding:0 8px 0 10px;font:inherit;
+#staging-bar #staging-commit{display:flex;align-items:center;gap:8px;width:360px;min-width:0;height:36px;padding:0 8px 0 10px;font:inherit;
   text-align:left;color:#13202D;background:#FFFFFF;border:1px solid #1F5C9E;border-radius:8px;cursor:pointer}
 #staging-bar #staging-commit > svg{flex:0 0 auto;margin-left:auto;color:#4A5866}
 #staging-bar #staging-commit.sb-grey .sb-sha,#staging-bar #staging-commit.sb-grey .sb-msg{color:#6B7A88}
@@ -107,23 +124,21 @@ STYLE = """<style>
   #staging-bar #se-toggle:hover::after{content:attr(data-tip);position:absolute;z-index:1001;top:calc(100% + 6px);right:0;padding:4px 8px;
     font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;color:#FFFFFF;background:#13202D;border-radius:6px;pointer-events:none}
 }
-#staging-bar #se-tools button{height:36px;padding:0 14px}
 #staging-bar .sb-note{order:3;flex:1 1 100%;display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;font-size:13px;
   color:#13202D;background:#FFFFFF;border:1px dashed #1F5C9E;border-radius:8px}
-#staging-bar .sb-note svg{flex:0 0 auto;margin-top:1px;color:#1F5C9E}
+#staging-bar .sb-note > svg{flex:0 0 auto;margin-top:1px;color:#1F5C9E}
+#staging-bar .sb-note-text{display:flex;flex-direction:column;gap:4px;min-width:0}
+#staging-bar .sb-changes{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:2px}
+#staging-bar .sb-area{text-decoration:underline dotted #6B7A88;text-underline-offset:3px;cursor:help}
+#staging-bar .sb-gh{display:inline-flex;align-items:center;gap:4px;margin-left:4px;font-weight:700;color:#1F5C9E;text-underline-offset:3px}
+#staging-bar .sb-gh svg{flex:0 0 auto}
 #staging-bar select:focus-visible,#staging-bar a:focus-visible,#staging-bar button:focus-visible,#staging-bar input:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}
-#staging-bar #se-tools{order:4;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:8px;border-top:1px solid #D6DEE5}
-#staging-bar #se-tools[hidden]{display:none}
-#staging-bar #se-count{order:0;font-weight:700}
-#staging-bar #se-hint{order:1;flex:1 1 480px;display:flex;flex-wrap:wrap;gap:4px 16px;color:#4A5866;font-size:13px}
-#staging-bar #se-hint b{color:#13202D}
-#staging-bar .se-btns{order:2;margin-left:auto;display:flex;gap:8px}
 #staging-bar .sb-phone{display:none}
 @media (max-width:760px){
   #staging-bar{padding:10px 12px 14px}
   #staging-bar .sb-field{flex:1 1 100%}
   #staging-bar .sb-box{width:auto;flex:1 1 auto}
-  #staging-bar #staging-pr,#staging-bar #staging-commit,#staging-bar #se-tools button{height:44px}
+  #staging-bar #staging-pr,#staging-bar #staging-commit{height:44px}
   #staging-bar #se-toggle{width:44px;height:44px}
   #staging-bar .sb-commits{order:2;flex:1 1 100%}
   #staging-bar .sb-cfield{flex:1 1 auto}
@@ -137,8 +152,8 @@ STYLE = """<style>
   #staging-bar .sb-row{min-height:44px}
   #staging-bar .sb-desk{display:none}
   #staging-bar .sb-phone{display:inline}
-  #staging-bar #se-hint{order:0;flex:1 1 100%}
-  #staging-bar #se-count{order:1}
+  #staging-bar #sb-home{flex:1 1 100%;width:auto;height:44px;padding:0 12px;font-size:14px}
+  body.se-on #staging-bar > :not(#se-toggle){display:none}
 }
 </style>"""
 
@@ -163,7 +178,7 @@ SCRIPT = """<script>
     var n = norm(raw);
     return data.prs.map(function (p) { return { p: p, at: norm(p.t).indexOf(n), len: raw.length }; }).filter(function (m) { return m.at >= 0; });
   }
-  function pill(p) { return !p.a ? '<span class="sb-pill sb-noapp-pill">No app change</span>' : p.d ? '<span class="sb-pill sb-draft">Draft</span>' : '<span class="sb-pill sb-ready">Ready</span>'; }
+  function pill(p) { return p.d ? '<span class="sb-pill sb-draft">Draft</span>' : '<span class="sb-pill sb-ready">Ready</span>'; }
   function draw() {
     var q = input.value;
     rows = search(open ? q : '');
@@ -248,7 +263,7 @@ SCRIPT = """<script>
 
   // Every link in the bar keeps the page you're on (#/consumption stays #/consumption).
   function keepPage() {
-    Array.prototype.forEach.call(bar.querySelectorAll('a[href^="/"]'), function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
+    Array.prototype.forEach.call(bar.querySelectorAll('a[href^="/"]:not(#sb-home)'), function (a) { a.href = a.getAttribute('href').split('#')[0] + location.hash; });
   }
   keepPage();
   window.addEventListener('hashchange', keepPage);
@@ -268,10 +283,20 @@ TICK = ('<svg role="img" aria-label="Showing now" width="16" height="16" viewBox
 INFO = ('<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
         'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>')
 
-HINT = ('<span id="se-hint">'
-        '<span><b>1</b> <span class="sb-desk">Click</span><span class="sb-phone">Tap</span> text to change it.</span>'
-        '<span><b>2</b> <span class="sb-desk">Alt-click anything</span><span class="sb-phone">Press and hold</span> to leave a note.</span>'
-        '<span><b>3</b> Copy changes, then paste them in a PR comment.</span></span>')
+HOUSE = ('<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+         'stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/>'
+         '<path d="M10 20v-5.5h4V20"/></svg>')
+
+EXTERNAL = ('<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+            'stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/>'
+            '<path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>')
+
+# What a commit with no app change changes, in plain areas, always in this order (#261). index.html alone is a "Set PR number"
+# commit: in a pull request that changes the app, nothing else in the app files comes without counting as an app change.
+AREAS = [("PR number", r"^index\.html$"), ("Docs", r"^(README|CONTRIBUTING|CLAUDE)\.md$|^docs/"), ("Skills", r"^\.claude/"),
+         ("Workflows", r"^\.github/workflows/"), ("Templates", r"^\.github/"), ("Tools", r"^tools/"), ("Samples", r"^samples/"),
+         ("Design images", r"^design-images/"), ("Changelog", r"^CHANGELOG\.md$")]
+REPO = os.environ.get("REPO") or "gitluis/energiapr"
 
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "staging_edit.js"), encoding="utf-8") as _f:
@@ -300,8 +325,7 @@ def landing(pr):
 
 
 def pill(pr):
-    if not pr["app"]:
-        return '<span class="sb-pill sb-noapp-pill">No app change</span>'
+    """Ready or Draft; a pull request with no app change gets its own too, greyed by its card or row (#273)."""
     return '<span class="sb-pill sb-draft">Draft</span>' if pr["draft"] else '<span class="sb-pill sb-ready">Ready</span>'
 
 
@@ -317,6 +341,49 @@ def sync_pill(pr):
     return ""
 
 
+def areas(files):
+    """[(area, its files)], in AREAS's order, then Other for anything left."""
+    left, out = list(files), []
+    for name, rx in AREAS:
+        hit = [f for f in left if re.search(rx, f)]
+        if hit:
+            out.append((name, hit))
+            left = [f for f in left if f not in hit]
+    if left:
+        out.append(("Other", left))
+    return out
+
+
+def changes_line(label, files, href, desk, phone):
+    """The note's second line (#261): what changed, each area naming its files on hover, and a link to GitHub."""
+    spans = []
+    found = areas(files)
+    for i, (name, hit) in enumerate(found):
+        sep = "," if i < len(found) - 1 else ""
+        spans.append(f'<span class="sb-area" title="{html.escape(chr(10).join(hit))}">{name}</span>{sep}')
+    return (f'<span class="sb-changes"><b>{label}</b>{"".join(f"<span>{s}</span>" for s in spans)}'
+            f'<a class="sb-gh" href="{href}" target="_blank" rel="noopener"><span class="sb-desk">{desk}</span>'
+            f'<span class="sb-phone">{phone}</span>{EXTERNAL}</a></span>')
+
+
+def note(pr, shown, live):
+    """The blue note on a commit with no app change (#261): which app this is, and what the commit or the PR changes instead."""
+    sha, live_sha = shown["sha"][:7], live["sha"][:7]
+    same = (shown.get("same") or "")[:7]
+    if not pr["app"]:
+        text = f"This PR doesn’t change app files. The app is the same as production, live at {live_sha}."
+        files, label = pr.get("files"), "Changes:"
+        href, desk, phone = f"https://github.com/{REPO}/pull/{pr['number']}/files", "Files changed", "Files"
+    else:
+        text = (f"Commit {sha} doesn’t change app files. The app is the same as the last app change, commit {same}." if same
+                else f"Commit {sha} doesn’t change app files. The app is the same as production, live at {live_sha}.")
+        files, label = shown.get("files"), "This commit changes:"
+        href, desk, phone = f"https://github.com/{REPO}/commit/{shown['sha']}", "View commit", "Commit"
+    # No file list (a prs.json from before #261): the first line alone.
+    second = changes_line(label, files, href, desk, phone) if files else ""
+    return (f'<p class="sb-note" role="status">{INFO}<span class="sb-note-text"><span>{html.escape(text)}</span>{second}</span></p>')
+
+
 def json_for_script(obj):
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
@@ -329,9 +396,16 @@ def bar(prs, pr=None, commit=None, live=None):
             "prs": [{"n": p["number"], "t": p["title"], "d": bool(p["draft"]), "a": bool(p["app"])} for p in prs]}
     parts = [STYLE, f'<div id="staging-bar" class="{" ".join(classes)}" role="region" aria-label="Staging">',
              f'<script type="application/json" id="staging-data">{json_for_script(data)}</script>']
+    # All PRs (#274): back to the start page; on the start page itself, marked as the page you're on and not a link.
+    home = f'{HOUSE}<span class="sb-phone">All PRs</span>'
+    if pr:
+        parts.append(f'<a id="sb-home" href="/" aria-label="All PRs: staging start page" title="All PRs: staging start page">{home}</a>')
+    else:
+        parts.append(f'<a id="sb-home" aria-current="page" aria-label="All PRs: staging start page (you’re here)" '
+                     f'title="All PRs: staging start page">{home}</a>')
     noapp = " sb-noapp" if pr and not pr["app"] else ""
     title = f' title="#{pr["number"]} · {html.escape(pr["title"])}"' if pr and not on_live else ""
-    parts.append(f'<span class="sb-field{noapp}"><label for="staging-pr">PR</label><span class="sb-box">'
+    parts.append(f'<span class="sb-field{noapp}"><span class="sb-box"><label for="staging-pr">PR</label>'
                  f'<input id="staging-pr" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" '
                  f'aria-controls="staging-prs" autocomplete="off" spellcheck="false" placeholder="Type a PR number or a word from its title"{title}>'
                  f'<button type="button" id="staging-chev" class="sb-chev" tabindex="-1" aria-label="Show every pull request">{CHEVRON}</button>'
@@ -365,10 +439,11 @@ def bar(prs, pr=None, commit=None, live=None):
                     f'title="What mienergiapr.com shows right now"><span class="sb-sha">{live["sha"][:7]}</span>'
                     f'<span class="sb-msg">master <span class="sb-livepill">Live</span></span>'
                     f'<span class="sb-tick">{TICK if on_live else ""}</span></a>')
-        parts.append('<span class="sb-commits"><span class="sb-cfield"><span class="sb-word" id="staging-commit-word">Commit</span>'
+        # "PR" and "Commit" sit inside their boxes (#262): the label over the PR box's left padding, the word as the button's first text.
+        parts.append('<span class="sb-commits"><span class="sb-cfield">'
                      f'<button type="button" id="staging-commit" class="{grey.strip()}" aria-haspopup="true" aria-expanded="false" '
-                     f'aria-controls="staging-commits" aria-labelledby="staging-commit-word staging-commit" title="{html.escape(ctitle)}">'
-                     f'{face}{CHEVRON}</button>'
+                     f'aria-controls="staging-commits" title="{html.escape(ctitle)}">'
+                     f'<span class="sb-word">Commit</span>{face}{CHEVRON}</button>'
                      f'<div id="staging-commits" class="sb-pop" hidden><span class="sb-head">{head}</span>{"".join(rows)}{live_row}'
                      '</div></span></span>')
         if pr["app"] or pr.get("tools"):   # Edits become a comment on the PR: greyed out on Live, none on a PR with no app text to change,
@@ -378,14 +453,7 @@ def bar(prs, pr=None, commit=None, live=None):
             parts.append(f'<button type="button" id="se-toggle" aria-pressed="false" aria-label="{tip}" data-tip="{tip}"{off}>'
                          f'{PANEL_ICON}<span class="se-tlabel">Open edit panel</span></button>')
         if shown and not shown["app"]:
-            same_sha = (shown.get("same") or "")[:7]
-            text = (f"{shown['sha'][:7]} changes no app files, so this is the same app as {same_sha}." if same_sha
-                    else f"No commit in this PR changes the app, so this is the same app as Live ({live['sha'][:7]}).")
-            parts.append(f'<p class="sb-note" role="status">{INFO}<span>{html.escape(text)}</span></p>')
-        if shown and (pr["app"] or pr.get("tools")):
-            parts.append('<div id="se-tools" hidden><span id="se-count">No changes yet</span>' + HINT +
-                         '<span class="se-btns"><button type="button" id="se-copy">Copy changes</button>'
-                         '<button type="button" id="se-clear">Clear</button></span></div>')
+            parts.append(note(pr, shown, live))
     parts.append(SCRIPT)
     if pr and commit and (pr["app"] or pr.get("tools")):
         parts.append("<script>\n" + EDIT_JS + "</script>")
@@ -413,6 +481,48 @@ def check_sha(sha, what):
         sys.exit(f"{what}: not a commit hash: {sha!r}")
 
 
+# A copy whose app code is older than the commit in its label (#187, #225) gets this just before js/init.js (#259), so it
+# still reads "Staging · PR #N · abc1234". Code that has appLabel() but no commit ("Preview · PR #N", from before #187) gets
+# appLabel() replaced, which also covers Settings → About. Code from before the PR label (#121) writes "EnergíaPR vX.Y.Z"
+# straight into the footer, so the footer's first part is set again every time the app redraws it, and shows it in Settings
+# → About through its 'set.about.version' string, which is set to the label in both languages.
+OLD_LABEL_JS = """<script>/* Staging only (#259): this commit's app is older than the commit in its label. */
+(function () {
+  var root = document.documentElement;
+  var label = 'Staging \\u00b7 PR #' + root.getAttribute('data-pr') + ' \\u00b7 ' + (root.getAttribute('data-commit') || '').slice(0, 7);
+  if (typeof appLabel === 'function') { appLabel = function () { return label; }; return; }
+  if (typeof I18N === 'object' && I18N && typeof I18N.add === 'function') {
+    I18N.add({ en: { 'set.about.version': label }, es: { 'set.about.version': label } });
+  }
+  var footer = document.getElementById('footer');
+  if (!footer) return;
+  function fix() { var s = footer.firstElementChild; if (s && s.textContent !== label) s.textContent = label; }
+  new MutationObserver(fix).observe(footer, { childList: true, subtree: true, characterData: true });
+  fix();
+})();
+</script>
+"""
+
+
+def old_label(dest):
+    """Whether a copy's app code is older than the commit in its label: its js/core.js never reads data-commit (#187)."""
+    with open(os.path.join(dest, "js", "core.js"), encoding="utf-8") as f:
+        return "data-commit" not in f.read()
+
+
+def add_old_label(path):
+    """Puts OLD_LABEL_JS right before js/init.js (the app's boot), or before </body> in a copy that has no such tag."""
+    with open(path, encoding="utf-8") as f:
+        page = f.read()
+    page, n = re.subn(r'(<script\b[^>]*\bsrc="js/init\.js")', lambda m: OLD_LABEL_JS + m.group(1), page, count=1)
+    if n != 1:
+        page, n = re.subn(r"(</body>)", lambda m: OLD_LABEL_JS + m.group(1), page, count=1)
+    if n != 1:
+        sys.exit(f"{path}: no js/init.js and no </body> to put the label fix before")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(page)
+
+
 def finish_copy(site, builds, live_dir, pr, commit, prs, live):
     """One commit's copy: its own build, or the build of the app it shares (Live when the PR changes no app files)."""
     sha = commit["sha"]
@@ -435,6 +545,8 @@ def finish_copy(site, builds, live_dir, pr, commit, prs, live):
             tag = re.sub(r'\s*\bdata-pr="[^"]*"', "", tag).replace("<html", f'<html data-pr="{pr["number"]}"', 1)
         return tag.replace("<html", f'<html data-commit="{sha}"', 1)
     add_bar(f"{dest}/index.html", tag_fix, bar(prs, pr, sha, live))
+    if old_label(dest):
+        add_old_label(f"{dest}/index.html")
 
 
 def finish_live(site, pr, live_dir, live, prs):
@@ -477,12 +589,20 @@ def redirect_page(target, title, icons=False):
 def start_page(prs, live, icons=False):
     cards = []
     for p in prs:
-        opens = landing(p)["sha"][:7]
-        cards.append(f"""<a class="card{'' if p['app'] else ' grey'}" href="/pr-{p["number"]}/">
-<span class="top"><span class="num">#{p["number"]}</span>{pill(p)}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
-<span class="title">{html.escape(p["title"])}</span>
-<span class="meta">{"Opens at" if p["app"] else "No app change · opens"} <span class="mono">{opens}</span></span>
-</a>""")
+        # #272: the number opens the pull request on GitHub, the title opens it here (the whole card is the title's link);
+        # then the first paragraph of its Summary and the issues it closes, when it has them.
+        n = p["number"]
+        url = p.get("url") or f"https://github.com/{REPO}/pull/{n}"
+        summary = (p.get("summary") or "").strip()
+        closes = [int(i) for i in p.get("closes") or []]
+        extra = f'\n<p class="summary">{html.escape(summary)}</p>' if summary else ""
+        if closes:
+            links = " ".join(f'<a href="https://github.com/{REPO}/issues/{i}" target="_blank" rel="noopener">#{i}</a>' for i in closes)
+            extra += f'\n<p class="closes">Closes: {links}</p>'
+        cards.append(f"""<article class="card{'' if p['app'] else ' grey'}"{'' if p['app'] else ' title="No app change in this PR: it shows the app as Live has it"'}>
+<span class="top"><a class="num" href="{html.escape(url)}" target="_blank" rel="noopener" title="Open #{n} on GitHub" aria-label="#{n} on GitHub (opens a new tab)">#{n}</a>{pill(p)}<span class="when" data-when="{html.escape(p["updated"])}"></span></span>
+<a class="title" href="/pr-{n}/">{html.escape(p["title"])}</a>{extra}
+</article>""")
     body = ('<div class="cards">\n' + "\n".join(cards) + "\n</div>") if prs else '<p class="muted">No pull request is open right now.</p>'
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -498,20 +618,24 @@ main{{max-width:960px;margin:0 auto;padding:56px 20px 40px;display:flex;flex-dir
 h1{{margin:0;font-size:28px}}
 .muted{{margin:0;color:#4A5866}}
 .cards{{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;text-align:left}}
-.card{{display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:#FFFFFF;border:1px solid #D6DEE5;border-radius:12px;
-  text-decoration:none;color:#13202D}}
-.card.grey{{color:#6B7A88}}
-.card:hover,.card:focus-visible{{border-color:#1F5C9E;outline:none}}
+.card{{position:relative;display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:#FFFFFF;border:1px solid #D6DEE5;
+  border-radius:12px;color:#13202D}}
+.card.grey,.card.grey .title{{color:#6B7A88}}
+.card:hover,.card:focus-within{{border-color:#1F5C9E}}
 .top{{display:flex;align-items:center;gap:8px;font-size:13px;color:#4A5866}}
-.num,.mono{{font-family:ui-monospace,monospace}}
-.num{{font-size:14px}}
+.num{{position:relative;z-index:1;font-family:ui-monospace,monospace;font-size:14px;color:#1F5C9E;text-underline-offset:2px}}
 .sb-pill{{font-size:12px;font-weight:600;border-radius:999px;padding:0 8px;border:1px solid;white-space:nowrap}}
 .sb-ready{{color:#1E6B3F;background:#EEF8F1;border-color:#6DB58A}}
-.sb-draft{{color:#4A5866;background:#FFFFFF;border-color:#C3CDD6}}
-.sb-noapp-pill{{color:#4A5866;background:#F7F9FA;border-color:#A9B6C2;border-style:dashed}}
+.sb-draft{{color:#173F66;background:#E7F0F9;border-color:#7FA6D1}}
 .when{{margin-left:auto}}
-.title{{font-size:17px;font-weight:700}}
-.meta{{font-size:13px;color:#4A5866}}
+.title{{font-size:17px;font-weight:700;line-height:1.3;color:#13202D;text-decoration:none}}
+.title::after{{content:"";position:absolute;inset:0;border-radius:12px}}
+.title:focus-visible{{outline:none}}
+.card:has(.title:focus-visible){{outline:3px solid #8DB8E8;outline-offset:2px}}
+.num:focus-visible,.closes a:focus-visible{{outline:3px solid #8DB8E8;outline-offset:2px;border-radius:3px}}
+.summary{{margin:0;font-size:14px;line-height:1.45;color:#4A5866;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.closes{{margin:0;font-size:13px;color:#4A5866}}
+.closes a{{position:relative;z-index:1;color:#1F5C9E;text-underline-offset:2px}}
 </style>
 </head>
 <body>

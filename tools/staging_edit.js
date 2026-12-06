@@ -1,34 +1,52 @@
-/* Staging Edit mode (#183): edit a pull request's text and leave notes on dev.mienergiapr.com, then copy them as one comment.
- * Added to each staging copy at deploy time by tools/make_staging_site.py (inlined after the bar's buttons); never part of the
- * app, so production never has it. Layout and chart settings: #210.
+/* Staging Edit panel (#246, phase 1: text, notes and styles): change a pull request's text and look, and leave notes, right on
+ * dev.mienergiapr.com, then copy it all as one comment for the PR. Added to each staging copy at deploy time by
+ * tools/make_staging_site.py (inlined after the bar's buttons); never part of the app, so production never has it.
+ * Chart settings: #210. Layout: later.
  *
- * Edit on → hovering outlines text; a click edits it in place (links and buttons don't act while Edit is on); Enter, Keep or a
- * click elsewhere keeps it, Esc or Undo undoes it (Keep, Undo and Add a note sit just under the text being edited). Alt-click,
- * or a long press on a phone, adds a note to any element.
- * Each text edit is matched to its English or Spanish entry in the app's text files (I18N.dict, the language on screen):
- * {name} values in the entry come back as {name} in the new text, **bold** comes back as **bold**. Text that matches no
- * entry (bill data, numbers) is kept too, marked as having no entry.
- * Kept in this tab only (sessionStorage 'staging-edit'), apart from the app's saved data; Clear empties it.
+ * The Edit panel button (#244) opens and closes the panel; Esc and a second click close it. While it's open the app's links and
+ * buttons don't act: a click (tap) picks an element. Desktop: a 380 px panel on the right, pushing the page aside. Phone: a
+ * bottom sheet with Text | Style | Note tabs.
+ * - Applies to: All like this (default: every element with the same classes, changed by one style rule, so it follows the page
+ *   as it renders) or This one only (an exception, set on that element).
+ * - Text: matched to its English or Spanish entry in the app's text files (I18N.dict, the language on screen); {name} values come
+ *   back as {name}, **bold** as **bold**. Numbers from the bills can't be changed. Put back undoes it.
+ * - Style: the app's colours (docs/VISUAL-DESIGN.md §5.1) as circles, then any colour from a picker or a # code (marked New
+ *   colour); a see-through colour shows how opaque it is ("accent at 50%"); the app's two fonts, size, weight, border width
+ *   and colour, corners; a warning when text gets hard to read (see-through colours blended over what's behind them).
+ * - Note: a note on anything. A chart has a placeholder for its settings (phase 2).
+ * - Footer: N changes, Undo, Reset (puts back everything) and Copy (Text, Style and Notes for the PR).
+ * Kept in this tab only (sessionStorage 'staging-edit'), apart from the app's saved data.
  * Plain script, no request, nothing from another site. window.StagingEdit is for tools/check_staging_site.py.
  */
 (function () {
   'use strict';
   var STORE = 'staging-edit';
-  var on = false, current = null, noteFor = null, pressTimer = null, skipClick = false, hoverEl = null;
-  var data = load();
+  var on = false, sel = null, scope = 'all', tab = null, pickOpen = null, copyOpen = false, hoverEl = null, textSnap = false;
+  var data = load(), hist = [];
   var originals = new WeakMap();   // each edited element's markup before its first edit
+  var textEls = {};                // edit id → the elements showing it, so Undo can bring an edit back
+  var ownVars = new WeakMap();     // each edited element's own {name} values (two elements can share one entry)
 
+  function blank() { return { edits: [], notes: [], groups: {}, ones: [] }; }
   function load() {
-    try { var d = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (d && d.edits && d.notes) return d; } catch (e) {}
-    return { edits: [], notes: [] };
+    try {
+      var d = JSON.parse(sessionStorage.getItem(STORE) || 'null');
+      if (d && d.edits && d.notes) { d.groups = d.groups || {}; d.ones = d.ones || []; return d; }   // kept by an earlier Edit mode too
+    } catch (e) {}
+    return blank();
   }
   function save() { try { sessionStorage.setItem(STORE, JSON.stringify(data)); } catch (e) {} }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function push() { hist.push(clone(data)); if (hist.length > 50) hist.shift(); }
 
   function $(id) { return document.getElementById(id); }
   function norm(s) { return String(s).replace(/[\s ]+/g, ' ').trim(); }
-  function inBar(el) { return !!(el && el.closest && el.closest('#staging-bar, #se-pop, #se-strip')); }
+  function inTool(el) { return !!(el && el.closest && el.closest('#staging-bar, #se-panel')); }
   function lang() { try { return State.lang; } catch (e) { return document.documentElement.lang || 'en'; } }
-  function page() { return location.hash || '#/'; }
+  function page() { return location.hash.split('?')[0] || '#/'; }
+  function phone() { return !!(window.matchMedia && matchMedia('(max-width: 760px)').matches); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function short(s, n) { return s.length <= n ? s : s.slice(0, n - 1) + '…'; }
 
   /* An element's text with <strong>/<b> written back as **…**, the way the text files mark bold. */
   function marked(el) {
@@ -37,10 +55,13 @@
     Array.prototype.forEach.call(c.querySelectorAll('br'), function (b) { b.replaceWith(' '); });
     return norm(c.textContent);
   }
+  function setMarked(el, text) {   // **…** back to bold on the page
+    el.innerHTML = esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  }
 
   /* ---------- matching text to its entry ---------- */
   var index = {}, sizes = {};
-  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function entries(l) {
     var dict = {};
     try { dict = I18N.dict[l] || {}; } catch (e) {}
@@ -49,7 +70,7 @@
     sizes[l] = size;
     index[l] = Object.keys(dict).filter(function (k) { return typeof dict[k] === 'string'; }).map(function (k) {
       var tpl = norm(dict[k]), names = [];
-      var src = esc(tpl).replace(/\\\{(\w+)\\\}/g, function (m, n) { names.push(n); return '(.+?)'; });
+      var src = reEsc(tpl).replace(/\\\{(\w+)\\\}/g, function (m, n) { names.push(n); return '(.+?)'; });
       var lit = tpl.replace(/\{\w+\}/g, '').replace(/\*\*/g, '').replace(/\s/g, '').length;
       return { key: k, tpl: tpl, names: names, lit: lit, re: new RegExp('^' + src + '$'),
                plain: new RegExp('^' + src.replace(/\\\*\\\*/g, '') + '$') };
@@ -84,103 +105,329 @@
     var where = h && h !== el && !el.contains(h) ? ' under "' + short(norm(h.textContent), 40) + '"' : '';
     return el.tagName.toLowerCase() + (text ? ' "' + short(text, 50) + '"' : '') + where;
   }
-  function short(s, n) { return s.length <= n ? s : s.slice(0, n - 1) + '…'; }
 
-  /* ---------- editing ---------- */
-  function editable(el) {
-    if (!el || el === document.body || el === document.documentElement || inBar(el)) return null;
-    if (el.closest('svg')) el = el.closest('svg').parentElement;
-    if (el.tagName === 'CANVAS' || !norm(el.textContent)) return null;
-    // A block holding other blocks is not one text: edit the innermost one under the pointer instead.
-    if (el.querySelector('div, p, section, ul, ol, li, table, h1, h2, h3, h4, canvas, input, select, textarea')) return null;
+  /* ---------- kinds of element: "All like this" ---------- */
+  var STATE_CLASS = /^(se-|is-|has-)|^(active|open|on|off|selected|current|hover|focus)$/;
+  var KIND = { 'eyebrow': 'eyebrows', 'card': 'cards', 'note': 'grey notes', 'btn.primary': 'primary buttons', 'btn': 'buttons',
+               'pill-btn': 'pill buttons', 'tile-value': 'big numbers', 'tile': 'tiles', 'chip': 'chips', 'flag': 'flags',
+               'tab': 'tabs', 'data-tag': 'data tags', 'legend': 'legends', 'icon-btn': 'icon buttons', 'footer-link': 'footer links',
+               'total-card': 'total cards', 'hero-kwh': 'big numbers', 'fig': 'figures', 'chart-box': 'chart boxes', 'set-card': 'settings cards', 'menu-row': 'menu rows', 'brand': 'logos', 'wordmark': 'wordmarks' };
+  var TAG = { h1: 'page titles', h2: 'titles', h3: 'small titles', h4: 'small titles', p: 'paragraphs', span: 'text', a: 'links',
+              button: 'buttons', li: 'list items', td: 'table cells', th: 'table headers', strong: 'bold text', b: 'bold text',
+              canvas: 'charts', label: 'labels', small: 'small text', div: 'blocks', svg: 'icons', img: 'images' };
+  function classesOf(el) {
+    return Array.prototype.filter.call(el.classList || [], function (c) { return !STATE_CLASS.test(c); });
+  }
+  function kindOf(el) {
+    var cls = classesOf(el), tag = el.tagName.toLowerCase();
+    if (cls.length) {
+      var s = '.' + cls.join('.'), k = cls.join('.');
+      return { sel: s, name: KIND[k] || KIND[cls[0]] || (tag === 'button' ? k + ' buttons' : '“' + k + '” elements') };
+    }
+    var up = el.parentElement;
+    while (up && up !== document.body && !classesOf(up).length) up = up.parentElement;
+    if (!up || up === document.body) return { sel: tag, name: TAG[tag] || tag + ' elements' };
+    var u = kindOf(up);
+    var name = (TAG[tag] || tag + ' elements') + ' in ' + u.name;
+    return { sel: u.sel + ' ' + tag, name: name };
+  }
+  function matches(s) {   // the app's elements of a kind, never the bar's or the panel's
+    var all = [];
+    try { all = document.querySelectorAll(s); } catch (e) {}
+    return Array.prototype.filter.call(all, function (x) { return !inTool(x); });
+  }
+
+  /* ---------- the app's colours and the style properties ---------- */
+  var INK = [['ink', '#13202D'], ['ink-2', '#2C3B49'], ['muted', '#4A5866'], ['accent', '#1F5C9E'], ['bar', '#2F6DB0'], ['peak', '#D9841A'],
+             ['ok-ink', '#1D5E33'], ['danger-ink', '#B5474B'], ['bg (white)', '#FFFFFF']];
+  var FILL = [['none', 'transparent'], ['bg (white)', '#FFFFFF'], ['surface-2', '#F2F5F7'], ['band', '#EEF2F6'], ['info-bg', '#E7F0F9'],
+              ['warn-bg', '#FFF3DC'], ['ok-bg', '#E5F4EA'], ['accent', '#1F5C9E'], ['ink', '#13202D']];
+  var LINE = [['line', '#D6DEE5'], ['line-soft', '#E3E9EE'], ['control', '#C9D3DC'], ['axis', '#9AA9B6'], ['accent', '#1F5C9E'],
+              ['ink', '#13202D'], ['est-line', '#C47612']];
+  var WEIGHTS = [[400, 'Regular'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extra bold']];
+  var RADII = [[0, '0'], [8, '8'], [12, '12'], [14, '14'], [999, 'Pill']];
+  var FONTS = { next: "'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif", mono: "'Atkinson Hyperlegible Mono', ui-monospace, monospace" };
+  var PROPS = [
+    { p: 'color', label: 'Text colour', css: 'color', list: INK, text: true },
+    { p: 'bg', label: 'Background', css: 'background-color', list: FILL },
+    { p: 'font', label: 'Font', css: 'font-family', text: true },
+    { p: 'size', label: 'Size', css: 'font-size', text: true },
+    { p: 'weight', label: 'Weight', css: 'font-weight', text: true },
+    { p: 'bw', label: 'Border width', css: 'border-width' },
+    { p: 'bc', label: 'Border colour', css: 'border-color', list: LINE },
+    { p: 'radius', label: 'Corners', css: 'border-radius' }
+  ];
+  function prop(p) { return PROPS.filter(function (x) { return x.p === p; })[0]; }
+  function hex(c) {
+    var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c || '');
+    if (!m) return 'transparent';
+    if (m[4] !== undefined && +m[4] === 0) return 'transparent';
+    var parts = [m[1], m[2], m[3]];
+    if (m[4] !== undefined && Math.round(+m[4] * 100) < 100) parts.push(+m[4] * 255);   // see-through: keep it as #RRGGBBAA (#269); 99.5% and up reads as solid
+    return '#' + parts.map(function (v) { return ('0' + Math.round(+v).toString(16)).slice(-2); }).join('').toUpperCase();
+  }
+  function solid(v) { return /^#[0-9A-F]{8}$/.test(v) ? v.slice(0, 7) : v; }                       // the colour without its transparency
+  function opacity(v) { return /^#[0-9A-F]{8}$/.test(v) ? Math.round(parseInt(v.slice(7), 16) / 2.55) : 100; }   // how opaque, in %
+  function seeThrough(v) { return opacity(v) < 100; }
+  function hexOf(raw) {
+    var v = String(raw || '').trim().toUpperCase();
+    if (v && v[0] !== '#') v = '#' + v;
+    if (/^#[0-9A-F]{3}$/.test(v)) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+    return /^#[0-9A-F]{6}$/.test(v) ? v : null;
+  }
+  function read(el, p) {   // what the element shows now
+    var s = getComputedStyle(el);
+    if (p === 'color') return hex(s.color);
+    if (p === 'bg') return hex(s.backgroundColor);
+    if (p === 'bc') return hex(s.borderTopColor);
+    if (p === 'font') return /Mono/i.test(s.fontFamily) ? 'mono' : 'next';
+    if (p === 'size') return Math.round(parseFloat(s.fontSize));
+    if (p === 'weight') return +s.fontWeight || 400;
+    if (p === 'bw') return Math.round(parseFloat(s.borderTopWidth) || 0);
+    if (p === 'radius') { var r = Math.round(parseFloat(s.borderTopLeftRadius) || 0); return r >= 999 ? 999 : r; }
+  }
+  function cssValue(p, v) {
+    if (p === 'font') return FONTS[v];
+    if (p === 'size' || p === 'bw' || p === 'radius') return v + 'px';
+    return String(v);
+  }
+  function token(list, v) { var f = list.filter(function (x) { return x[1] === v; })[0]; return f ? f[0] : null; }
+  function show(p, v) {
+    var d = prop(p);
+    if (d.list && seeThrough(v)) { var st = token(d.list, solid(v)); return (st ? st + ' ' : '') + solid(v) + ' at ' + opacity(v) + '%' + (st ? '' : ' (new colour)'); }
+    if (d.list) { var t = token(d.list, v); return t ? t + (v === 'transparent' ? '' : ' ' + v) : v + ' (new colour)'; }
+    if (p === 'font') return v === 'mono' ? 'Mono' : 'Next';
+    if (p === 'weight') return (WEIGHTS.filter(function (w) { return w[0] === v; })[0] || [0, String(v)])[1];
+    if (p === 'radius') return v >= 999 ? 'Pill' : v + ' px';
+    return v + ' px';
+  }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function over(top, under) {   // a see-through colour laid over a solid one, as the screen shows it (#269)
+    var a = opacity(top) / 100, t = rgb(top), u = rgb(under);
+    return '#' + t.map(function (v, i) { return ('0' + Math.round(v * a + u[i] * (1 - a)).toString(16)).slice(-2); }).join('').toUpperCase();
+  }
+  function lum(h) {
+    if (!h || h === 'transparent') return 1;
+    var c = rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(el) {   // the text colour against what's behind it, see-through layers blended (#269)
+    var fg = read(el, 'color'), x = el, layers = [], bg;
+    while (x && x.nodeType === 1) {
+      bg = hex(getComputedStyle(x).backgroundColor);
+      if (bg !== 'transparent') { layers.push(bg); if (!seeThrough(bg)) break; }
+      x = x.parentElement;
+    }
+    bg = layers.length && !seeThrough(layers[layers.length - 1]) ? layers.pop() : '#FFFFFF';
+    while (layers.length) bg = over(layers.pop(), bg);
+    if (fg === 'transparent') fg = bg;
+    else if (seeThrough(fg)) fg = over(fg, bg);
+    var a = lum(fg), b = lum(bg);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  /* ---------- putting changes on the page ---------- */
+  var rules = null;
+  function applyStyles() {
+    if (!rules) { rules = document.createElement('style'); rules.id = 'se-rules'; document.head.appendChild(rules); }
+    var css = '';
+    Object.keys(data.groups).forEach(function (s) {
+      var g = data.groups[s], body = Object.keys(g.after).map(function (p) { return prop(p).css + ':' + cssValue(p, g.after[p]) + '!important'; }).join(';');
+      if (body) css += s.split(',').map(function (x) { return x + ':not(#staging-bar):not(#staging-bar *):not(#se-panel):not(#se-panel *)'; }).join(',') + '{' + body + '}\n';
+    });
+    if (rules.textContent !== css) rules.textContent = css;
+    data.ones.forEach(function (o) {   // an exception follows its element when the page renders again
+      if (o.page !== page()) return;
+      var el = matches(o.sel)[o.idx];
+      if (!el) return;
+      el.setAttribute('data-se-one', '');
+      Object.keys(o.after).forEach(function (p) {
+        var v = cssValue(p, o.after[p]);
+        if (el.style.getPropertyValue(prop(p).css) !== v) el.style.setProperty(prop(p).css, v, 'important');
+      });
+    });
+  }
+  function clearOnes() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-se-one]'), function (el) {
+      PROPS.forEach(function (d) { el.style.removeProperty(d.css); });
+      el.removeAttribute('data-se-one');
+    });
+  }
+  function applyTexts() {   // after Undo or Reset: each edited text shows its latest wording, or its own again
+    Object.keys(textEls).forEach(function (id) {
+      var e = data.edits.filter(function (x) { return x.id === id; })[0];
+      textEls[id] = textEls[id].filter(function (el) { return document.contains(el); });
+      if (!textEls[id].length) { delete textEls[id]; return; }
+      textEls[id].forEach(function (el) {
+        if (e) {
+          var shown = e.keys.length && ownVars.has(el) ? fill(e.after, ownVars.get(el)) : e.shown;
+          if (!originals.has(el)) originals.set(el, el.innerHTML);
+          if (marked(el) !== norm(shown)) setMarked(el, shown);
+          el.setAttribute('data-se-id', id); el.classList.add('se-changed');
+        } else {
+          if (originals.has(el)) { el.innerHTML = originals.get(el); originals.delete(el); }
+          el.removeAttribute('data-se-id'); el.classList.remove('se-changed');
+        }
+      });
+    });
+  }
+  function markNotes() {
+    Array.prototype.forEach.call(document.querySelectorAll('.se-noted'), function (el) { el.classList.remove('se-noted'); });
+    data.notes.forEach(function (n) { if (n.page !== page()) return; var el = matches(n.sel)[n.idx]; if (el) el.classList.add('se-noted'); });
+  }
+  function refresh() { clearOnes(); applyStyles(); applyTexts(); markNotes(); outline(); save(); render(); }
+
+  /* ---------- what's picked ---------- */
+  function pickable(el) {
+    if (!el || el.nodeType !== 1 || el === document.body || el === document.documentElement || inTool(el)) return null;
+    if (el.closest('svg') && el.closest('svg').parentElement) el = el.closest('svg').parentElement;
     return el;
   }
-  function start(el) {
-    finish(true);
-    // A text edited before keeps its first match: what's on screen now is the earlier edit, which matches no entry.
+  function textInfo(el) {   // can its text be changed, and what is it?
+    if (el.tagName === 'CANVAS') return { chart: true };
+    var t = norm(el.textContent);
+    if (!t) return { why: 'Nothing to write here: change its look or leave a note.' };
+    if (el.querySelector('div, p, section, ul, ol, li, table, h1, h2, h3, h4, canvas, input, select, textarea'))
+      return { why: 'It holds other things: pick its text to change it.' };
     var id = el.getAttribute('data-se-id'), prev = id && data.edits.filter(function (e) { return e.id === id; })[0];
-    current = { el: el, before: marked(el), plain: norm(el.textContent), html: el.innerHTML, prev: prev || null };
-    el.setAttribute('contenteditable', 'true');
-    el.classList.add('se-editing');
-    el.focus();
-    try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
-    strip(el);
+    if (prev) return { prev: prev, keys: prev.keys, before: prev.before, vars: ownVars.get(el) || prev.vars || [], value: marked(el) };
+    var f = match(marked(el), t, lang());
+    if (f.length) return { keys: f.map(function (x) { return x.key; }), before: f[0].tpl, vars: f[0].vars, value: marked(el) };
+    if (/\d/.test(t)) return { why: 'This number comes from the bills, so only its look can change.' };
+    return { keys: [], before: marked(el), vars: [], value: marked(el) };   // no entry: kept as text with no entry
   }
-  /* Keep, Undo and Add a note, just under the text being edited (a phone has no Enter or Esc to hand). */
-  function strip(el) {
-    var phone = window.matchMedia && matchMedia('(max-width: 760px)').matches;
-    var b = document.createElement('div'), r = el.getBoundingClientRect();
-    b.id = 'se-strip';
-    b.innerHTML = '<button type="button" id="se-keep">' + (phone ? 'Keep' : 'Keep · Enter') + '</button>' +
-                  '<button type="button" id="se-undo">' + (phone ? 'Undo' : 'Undo · Esc') + '</button>' +
-                  '<button type="button" id="se-addnote">Add a note</button>';
-    b.style.top = (r.bottom + window.scrollY + 8) + 'px';
-    b.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 300)) + 'px';
-    document.body.appendChild(b);
-    // mousedown would move the caret out of the text before the click: keep it where it is.
-    b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    $('se-keep').onclick = function () { finish(true); };
-    $('se-undo').onclick = function () { finish(false); };
-    $('se-addnote').onclick = function () { var t = current && current.el; finish(true); if (t) openNote(t); };
+  function kinds(selector, p) {   // how many different values the kind shows now, its exceptions left out
+    var seen = {};
+    matches(selector).forEach(function (x) { if (!x.hasAttribute('data-se-one')) seen[String(read(x, p))] = 1; });
+    return Object.keys(seen).length;
   }
-  function unstrip() { var b = $('se-strip'); if (b) b.remove(); }
-  function finish(keep) {
-    if (!current) return;
-    var c = current, el = c.el;
-    current = null;
-    unstrip();
-    el.removeAttribute('contenteditable');
-    el.classList.remove('se-editing');
-    var after = marked(el);
-    if (!keep || after === c.before) { if (!keep) el.innerHTML = c.html; return; }
-    var l = lang(), item, p = c.prev;
-    var found = p ? (p.keys.length ? [{ key: p.keys[0], tpl: p.before, vars: p.vars || [] }] : []) : match(c.before, c.plain, l);
-    if (found.length) {
-      var tpl = toTemplate(after, found[0].vars);
-      item = { keys: p ? p.keys : found.map(function (f) { return f.key; }), lang: p ? p.lang : l, page: page(), before: found[0].tpl,
-               after: tpl.text, lost: tpl.lost, vars: found[0].vars };
-    } else {
-      item = { keys: [], lang: p ? p.lang : l, page: page(), before: p ? p.before : c.before, after: after, lost: [],
-               where: p ? p.where : describe(el, c.plain) };
-    }
-    var id = p ? p.id : item.keys.length ? item.keys.join('|') + '@' + l : item.page + '@' + l + '@' + item.before;
-    var prev = data.edits.filter(function (e) { return e.id === id; })[0];
-    if (prev) { item.before = prev.before; data.edits.splice(data.edits.indexOf(prev), 1); }
-    item.id = id;
-    if (item.after !== item.before) data.edits.push(item);
-    if (!originals.has(el)) originals.set(el, c.html);   // the wording before its first edit, for Clear
-    el.setAttribute('data-se-id', id);
-    el.classList.add('se-changed');
-    save(); paint();
+  function locate(el) { var k = kindOf(el); return { sel: k.sel, idx: matches(k.sel).indexOf(el), name: k.name }; }
+  function pick(el) {
+    var p0 = $('se-panel'), b0 = p0 && p0.querySelector('.se-body'); if (b0) b0.scrollTop = 0; if (p0) p0.scrollTop = 0;   // a new element starts at the top
+    sel = el; pickOpen = null; copyOpen = false; textSnap = false;
+    var info = textInfo(el);
+    if (!tab || (tab === 'text' && (info.why || info.chart))) tab = info.why || info.chart ? 'style' : 'text';
+    render(); outline();
+  }
+  function unpick() { sel = null; pickOpen = null; render(); outline(); }
+  function outline() {
+    Array.prototype.forEach.call(document.querySelectorAll('.se-sel, .se-like'), function (x) { x.classList.remove('se-sel', 'se-like'); });
+    if (!on || !sel || !document.contains(sel)) return;
+    sel.classList.add('se-sel');
+    if (scope === 'all') matches(kindOf(sel).sel).forEach(function (x) { if (x !== sel) x.classList.add('se-like'); });
   }
 
-  /* ---------- notes ---------- */
-  /* A note on an icon's or chart label's SVG part belongs to the element holding the SVG. */
-  function noteTarget(el) { return el.closest && el.closest('svg') ? el.closest('svg').parentElement : el; }
-  function openNote(el) {
-    finish(true);
-    popup('<label for="se-note">Note on ' + escapeText(describe(el)) + '</label>' +
-          '<textarea id="se-note" rows="3"></textarea>' +
-          '<span class="se-row"><button type="button" id="se-save">Add note</button><button type="button" id="se-cancel">Cancel</button></span>');
-    noteFor = el;   // after popup(), which clears it
-    $('se-note').focus();
-    $('se-save').onclick = function () {
-      var text = norm($('se-note').value);
-      if (text) { data.notes.push({ page: page(), lang: lang(), where: describe(noteFor), text: text }); noteFor.classList.add('se-noted'); save(); paint(); }
-      closePop();
-    };
-    $('se-cancel').onclick = closePop;
+  /* ---------- changing things ---------- */
+  function setText(value) {
+    if (!sel) return;
+    var info = textInfo(sel);
+    if (info.why || info.chart) return;
+    if (!textSnap) { push(); textSnap = true; }
+    var el = sel, id = el.getAttribute('data-se-id');
+    if (!originals.has(el)) originals.set(el, el.innerHTML);
+    if (!id) {
+      id = info.keys.length ? info.keys.join('|') + '@' + lang() : page() + '@' + lang() + '@' + info.before;
+      el.setAttribute('data-se-id', id);
+    }
+    textEls[id] = textEls[id] || [];
+    if (textEls[id].indexOf(el) < 0) textEls[id].push(el);
+    if (!ownVars.has(el)) ownVars.set(el, info.vars);
+    var item = data.edits.filter(function (e) { return e.id === id; })[0];
+    var tpl = toTemplate(value, info.vars);
+    if (!item) {
+      item = { id: id, keys: info.keys, lang: lang(), page: page(), before: info.before, vars: info.vars,
+               where: info.keys.length ? undefined : describe(el, norm(el.textContent)) };
+      data.edits.push(item);
+    }
+    item.after = info.keys.length ? tpl.text : value;
+    item.lost = info.keys.length ? tpl.lost : [];
+    item.shown = value;
+    setMarked(el, value);
+    if (norm(value) === norm(info.keys.length ? fill(item.before, info.vars) : item.before)) {   // back to its own words
+      data.edits.splice(data.edits.indexOf(item), 1);
+      applyTexts();   // every element showing this entry gets its own words back
+    } else el.classList.add('se-changed');
+    var row = $('se-panel') && $('se-panel').querySelector('.se-row'), pb = $('se-putback'), changed = el.hasAttribute('data-se-id');
+    if (row && changed && !pb) row.insertAdjacentHTML('beforeend', '<button type="button" class="se-ghost se-link" id="se-putback">Put back</button>');
+    if (pb && !changed) pb.remove();   // shown in place: a redraw would move the caret
+    save(); foot();
   }
-  function escapeText(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function popup(inner) {
-    closePop();
-    var p = document.createElement('div');
-    p.id = 'se-pop';
-    p.setAttribute('role', 'dialog');
-    p.innerHTML = inner;
-    document.body.appendChild(p);
+  function fill(tpl, vars) { (vars || []).forEach(function (v) { tpl = tpl.replace('{' + v[0] + '}', v[1]); }); return tpl; }
+  function putBack() {
+    if (!sel) return;
+    var id = sel.getAttribute('data-se-id'), item = id && data.edits.filter(function (e) { return e.id === id; })[0];
+    if (!item) return;
+    push();
+    data.edits.splice(data.edits.indexOf(item), 1);
+    refresh();
   }
-  function closePop() { var p = $('se-pop'); if (p) p.remove(); noteFor = null; }
+  function current(p) {   // the value shown in the panel: this one's exception, else its kind's change, else what it shows
+    var loc = locate(sel), one = oneFor(loc), g = data.groups[loc.sel];
+    if (one && p in one.after) return one.after[p];
+    if (g && p in g.after) return g.after[p];
+    return read(sel, p);
+  }
+  function oneFor(loc) { return data.ones.filter(function (o) { return o.page === page() && o.sel === loc.sel && o.idx === loc.idx; })[0]; }
+  function setProp(p, v) {
+    if (!sel) return;
+    var loc = locate(sel);
+    if (scope === 'all') {   // nothing to do only when the kind already has it and this one has no exception for it
+      var g0 = data.groups[loc.sel], o0 = oneFor(loc);
+      if (g0 && g0.after[p] === v && !(o0 && p in o0.after)) return;
+    } else if (current(p) === v) return;
+    push();
+    if (scope === 'all') {
+      var g = data.groups[loc.sel] || (data.groups[loc.sel] = { name: loc.name, before: {}, after: {} });
+      if (!(p in g.before)) {   // what the kind shows now: one of them with no exception of its own
+        var plain = matches(loc.sel).filter(function (x) { return !x.hasAttribute('data-se-one'); })[0] || sel;
+        g.before[p] = read(plain, p);
+        var n = kinds(loc.sel, p);
+        if (n > 1) { g.mixed = g.mixed || {}; g.mixed[p] = n; }   // they didn't all look alike: say so here and in the copy
+      }
+      g.after[p] = v;
+      if (g.after[p] === g.before[p]) { delete g.after[p]; delete g.before[p]; if (g.mixed) delete g.mixed[p]; }
+      if (!Object.keys(g.after).length) delete data.groups[loc.sel];
+      var o = oneFor(loc);
+      if (o && p in o.after) { delete o.after[p]; delete o.before[p]; if (!Object.keys(o.after).length) data.ones.splice(data.ones.indexOf(o), 1); }   // "all" replaces its own value
+    } else {
+      var x = oneFor(loc);
+      if (!x) { x = { page: page(), sel: loc.sel, idx: loc.idx, where: describe(sel), lang: lang(), before: {}, after: {} }; data.ones.push(x); }
+      if (!(p in x.before)) x.before[p] = read(sel, p);
+      x.after[p] = v;
+      sel.setAttribute('data-se-one', '');
+      if (x.after[p] === x.before[p]) { delete x.after[p]; delete x.before[p]; }
+      if (!Object.keys(x.after).length) data.ones.splice(data.ones.indexOf(x), 1);
+    }
+    refresh();
+  }
+  function noteOf(loc) { return data.notes.filter(function (n) { return n.page === page() && n.sel === loc.sel && n.idx === loc.idx; })[0]; }
+  function setNote(text) {
+    if (!sel) return;
+    var loc = locate(sel), n = noteOf(loc);
+    if (!textSnap) { push(); textSnap = true; }
+    if (!n && norm(text)) { n = { page: page(), lang: lang(), sel: loc.sel, idx: loc.idx, where: describe(sel), text: '' }; data.notes.push(n); }
+    if (n) n.text = text;
+    if (n && !norm(text)) data.notes.splice(data.notes.indexOf(n), 1);
+    sel.classList.toggle('se-noted', !!norm(text));
+    save(); foot();
+  }
+  function resetElement() {
+    if (!sel) return;
+    var loc = locate(sel), id = sel.getAttribute('data-se-id');
+    push();
+    data.edits = data.edits.filter(function (e) { return e.id !== id; });
+    data.ones = data.ones.filter(function (o) { return !(o.page === page() && o.sel === loc.sel && o.idx === loc.idx); });
+    data.notes = data.notes.filter(function (n) { return !(n.page === page() && n.sel === loc.sel && n.idx === loc.idx); });
+    refresh();
+  }
+  function undo() { if (!hist.length) return; data = hist.pop(); textSnap = false; refresh(); }
+  function resetAll() { if (!count()) return; push(); data = blank(); textSnap = false; copyOpen = false; refresh(); }
+  function count() {
+    var n = data.edits.length + data.notes.filter(function (x) { return norm(x.text); }).length;
+    Object.keys(data.groups).forEach(function (s) { n += Object.keys(data.groups[s].after).length; });
+    data.ones.forEach(function (o) { n += Object.keys(o.after).length; });
+    return n;
+  }
 
   /* ---------- the comment ---------- */
   function cell(s) { return String(s).replace(/\|/g, '\\|'); }
@@ -198,56 +445,367 @@
       out.push('');
     }
     if (loose.length) {
-      out.push('**Text with no entry** (' + loose.length + ', from the bills or worked out on the page)', '');
+      out.push('**Text with no entry** (' + loose.length + ', worked out on the page)', '');
       loose.forEach(function (e) { out.push('- `' + e.page + '` · ' + e.lang.toUpperCase() + ' · ' + e.where + ': "' + e.before + '" → "' + e.after + '"'); });
       out.push('');
     }
-    if (data.notes.length) {
-      out.push('**Notes** (' + data.notes.length + ')', '');
-      data.notes.forEach(function (n, i) { out.push((i + 1) + '. `' + n.page + '` · ' + n.lang.toUpperCase() + ' · ' + n.where + ': ' + n.text); });
+    var style = [];
+    Object.keys(data.groups).forEach(function (s) {
+      var g = data.groups[s];
+      Object.keys(g.after).forEach(function (p) {
+        var mx = g.mixed && g.mixed[p];
+        style.push([cap(g.name) + ' (`' + s + '`)', p, g.before[p], g.after[p], 'All like this' + (mx ? ' (they had ' + mx + ' different)' : '')]);
+      });
+    });
+    data.ones.forEach(function (o) {
+      Object.keys(o.after).forEach(function (p) { style.push(['`' + o.page + '` · ' + o.where + ' (`' + o.sel + '` #' + (o.idx + 1) + ')', p, o.before[p], o.after[p], 'This one only (exception)']); });
+    });
+    if (style.length) {
+      out.push('**Style** (' + style.length + ')', '', '| Element | Property | Before | After | Applies to |', '| --- | --- | --- | --- | --- |');
+      style.forEach(function (r) { out.push('| ' + cell(r[0]) + ' | ' + prop(r[1]).label + ' | ' + cell(show(r[1], r[2])) + ' | ' + cell(show(r[1], r[3])) + ' | ' + r[4] + ' |'); });
       out.push('');
     }
-    if (!data.edits.length && !data.notes.length) out.push('_No edits or notes._', '');
-    // The site can be in English or Spanish while you edit, and each edit goes to the language on screen.
-    out.push('**Before applying:** check each edit\u2019s Language. If an English (EN) edit looks meant for the Spanish text, ' +
-             'or a Spanish (ES) edit for the English, don\u2019t apply it: flag it in a reply here.');
+    var notes = data.notes.filter(function (n) { return norm(n.text); });
+    if (notes.length) {
+      out.push('**Notes** (' + notes.length + ')', '');
+      notes.forEach(function (n, i) { out.push((i + 1) + '. `' + n.page + '` · ' + n.lang.toUpperCase() + ' · ' + n.where + ': ' + norm(n.text)); });
+      out.push('');
+    }
+    if (!keyed.length && !loose.length && !style.length && !notes.length) out.push('_No edits or notes._', '');
+    out.push('**Before applying:** check each text edit’s Language. If an English (EN) edit looks meant for the Spanish text, ' +
+             'or a Spanish (ES) edit for the English, don’t apply it: flag it in a reply here. "All like this" changes that kind of ' +
+             'element everywhere in the app; "This one only" is an exception: ask before building it. A colour marked new colour ' +
+             'isn’t one of the app’s: ask before adding it.');
     return out.join('\n');
   }
-  function copy() {
-    finish(true);
-    var text = markdown();
-    var show = function (copied) {
-      popup('<label for="se-out">' + (copied ? 'Copied. Paste it as a comment on the PR.' : 'Copy this and paste it as a comment on the PR.') + '</label>' +
-            '<textarea id="se-out" rows="10" readonly></textarea><span class="se-row"><button type="button" id="se-cancel">Close</button></span>');
-      $('se-out').value = text;
-      $('se-out').select();
-      $('se-cancel').onclick = closePop;
-    };
-    try { navigator.clipboard.writeText(text).then(function () { show(true); }, function () { show(false); }); } catch (e) { show(false); }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function one(name) {   // 'eyebrows' → 'eyebrow', 'chart boxes' → 'chart box', 'titles in cards' → 'title in cards'
+    var parts = name.split(' in '), w = parts[0];
+    w = /(x|ch|sh)es$/.test(w) ? w.slice(0, -2) : /s$/.test(w) ? w.slice(0, -1) : w;
+    parts[0] = w; return parts.join(' in ');
   }
 
-  /* ---------- the bar ---------- */
-  function paint() {
-    var n = data.edits.length + data.notes.length, btn = $('se-toggle');
+  /* ---------- the panel ---------- */
+  var ICON = {
+    close: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    pipette: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6"/><path d="m17 7-9.5 9.5L5 19l-1-1 2.5-2.5L16 6"/></svg>',
+    warn: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>'
+  };
+  function panel() {
+    var p = $('se-panel');
+    if (!p) {
+      p = document.createElement('aside');
+      p.id = 'se-panel';
+      p.setAttribute('aria-label', 'Edit panel');
+      document.body.appendChild(p);
+      p.addEventListener('click', onPanelClick);
+      p.addEventListener('input', onPanelInput);
+      p.addEventListener('change', onPanelChange);
+      p.addEventListener('focusin', function (e) { if (/TEXTAREA/.test(e.target.tagName)) textSnap = false; });
+    }
+    return p;
+  }
+  function render() {
+    var p = $('se-panel');
+    if (!on) { if (p) p.hidden = true; return; }
+    p = panel();
+    p.hidden = false;
+    var ph = phone(), h = '';
+    h += ph ? '<span class="se-grip" aria-hidden="true"></span>' : '';
+    if (copyOpen) h += copyView();
+    else if (!sel || !document.contains(sel)) { sel = null; h += empty(ph); }
+    else h += picked(ph);
+    h += foot(true);
+    var focus = document.activeElement && p.contains(document.activeElement) ? document.activeElement.id : null;
+    var body = p.querySelector('.se-body'), top = body && !copyOpen ? body.scrollTop : 0, ptop = copyOpen ? 0 : p.scrollTop;
+    p.innerHTML = h;
+    var nb = p.querySelector('.se-body'); if (nb && top) nb.scrollTop = top;   // a change keeps the panel where it was
+    p.scrollTop = ptop;                                                         // on a phone the whole sheet scrolls
+    if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+    if (copyOpen) { var t = $('se-out'); t.value = markdown(); t.select(); }
+  }
+  function empty(ph) {
+    return '<div class="se-body"><h2 class="se-h">Edit panel</h2>' +
+      '<p class="se-lead">' + (ph ? 'Tap' : 'Click') + ' anything on the page to change it.</p>' +
+      '<ul class="se-list"><li><b>Text</b> in English or Spanish, whichever is on screen</li>' +
+      '<li><b>Style</b>: colours, font, size, borders and corners</li><li><b>Note</b>: a note on anything</li></ul>' +
+      '<p class="se-quiet">Chart settings and layout come later.</p></div>';
+  }
+  function picked(ph) {
+    var loc = locate(sel), info = textInfo(sel), n = matches(loc.sel).length, h = '';
+    var text = norm(sel.textContent), sec = sel.closest('section, .card, article, header, footer, main, nav'), hd = sec && sec.querySelector('h1, h2, h3, h4');
+    var title = sel.tagName === 'CANVAS' ? 'Chart' : text ? short(text, 60) : cap(loc.name);
+    var under = hd && hd !== sel && !sel.contains(hd) ? 'In \u201c' + short(norm(hd.textContent), 44) + '\u201d' : '';
+    h += '<div class="se-head"><div class="se-titles"><span class="se-kind">' + esc(one(loc.name)) + '</span><h2 class="se-h">' + esc(title) + '</h2>' +
+         (under ? '<p class="se-quiet">' + esc(under) + '</p>' : '') + '</div>' +
+         '<button type="button" class="se-ghost se-x" id="se-unpick" aria-label="Done with this element">' + ICON.close + '</button></div>';
+    h += '<div class="se-scope"><label for="se-scope">Applies to</label><select id="se-scope">' +
+         '<option value="all"' + (scope === 'all' ? ' selected' : '') + '>All ' + esc(loc.name) + ' (' + n + ' on this page)</option>' +
+         '<option value="one"' + (scope === 'one' ? ' selected' : '') + '>This one only</option></select>' +
+         (scope === 'one' ? '<span class="se-amber">An exception: Claude asks before building it.</span>'
+                          : '<span class="se-quiet">Changes every ' + esc(one(loc.name)) + ' in the app (<code>' + esc(loc.sel) + '</code>). The dashed outlines show the others on this page.</span>') + '</div>';
+    if (ph) {
+      var tabs = [['text', 'Text', info.why || info.chart], ['style', 'Style', false], ['note', 'Note', false]];
+      h += '<div class="se-tabs" role="tablist" aria-label="Sections">' + tabs.map(function (t) {
+        return '<button type="button" role="tab" class="se-tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (t[2] ? ' disabled' : '') + '>' + t[1] + '</button>';
+      }).join('') + '</div>';
+    }
+    h += '<div class="se-body">';
+    if (!ph || tab === 'text') h += textPart(info, ph);
+    if (!ph || tab === 'style') h += info.chart ? chartPart() : stylePart(info, ph);
+    if (!ph || tab === 'note') h += notePart(loc, ph);
+    h += '<button type="button" class="se-ghost se-link" id="se-reset-el">Reset this element</button></div>';
+    return h;
+  }
+  function textPart(info, ph) {
+    var h = '<section class="se-sec" aria-labelledby="se-th">';
+    if (info.chart || info.why) h += ph ? '' : '<h3 class="se-h3" id="se-th">Text</h3>';
+    if (info.chart) return h + '<p class="se-why">To change a chart’s title, pick its title.</p></section>';
+    if (info.why) return h + '<p class="se-why">' + esc(info.why) + '</p></section>';
+    var entry = info.keys.length ? 'Entry <code>' + esc(info.keys[0]) + '</code>' + (info.keys.length > 1 ? ' or ' + (info.keys.length - 1) + ' more' : '') : 'No entry: written on the page';
+    var id = sel.getAttribute('data-se-id'), changed = !!(id && data.edits.some(function (e) { return e.id === id; }));
+    h += '<div class="se-row">' + (ph ? '' : '<h3 class="se-h3" id="se-th">Text</h3>') + '<span class="se-lang">' + lang().toUpperCase() + '</span>' +
+         (changed ? '<button type="button" class="se-ghost se-link" id="se-putback">Put back</button>' : '') + '</div>';
+    h += '<textarea id="se-text" rows="2" aria-label="Text">' + esc(info.value) + '</textarea>';
+    h += '<p class="se-quiet se-entry">' + entry + '. ' + (lang() === 'es' ? 'English' : 'Spanish') + ' gets its own edit.</p></section>';
+    return h;
+  }
+  function stylePart(info, ph) {
+    var h = '<section class="se-sec" aria-labelledby="se-sh">' + (ph ? '' : '<h3 class="se-h3" id="se-sh">Style</h3>');
+    var hasText = !info.why || /number/.test(info.why);
+    PROPS.forEach(function (d) {
+      if (d.text && !hasText) return;
+      if (d.p === 'bc' && !current('bw')) return;   // no border, no border colour
+      var v = current(d.p), base = read(sel, d.p), loc = locate(sel), g = data.groups[loc.sel], one = oneFor(loc);
+      var changed = !!((g && d.p in g.after) || (one && d.p in one.after));
+      h += '<div class="se-prop"><span class="se-plabel" id="se-l-' + d.p + '">' + d.label + '<span class="se-now">' + esc(label(d, v)) + '</span>' +
+           (changed ? '<span class="se-dot" title="Changed" aria-label="Changed"></span>' : '') + '</span>';
+      if (d.list) {
+        h += '<span class="se-sws" role="radiogroup" aria-labelledby="se-l-' + d.p + '">';
+        d.list.forEach(function (c) {
+          h += '<button type="button" class="se-sw" role="radio" aria-checked="' + (v === c[1]) + '" data-p="' + d.p + '" data-v="' + c[1] + '"' +
+               ' aria-label="' + c[0] + (c[1] === 'transparent' ? '' : ', ' + c[1]) + '" title="' + (c[1] === 'transparent' ? 'none' : c[1]) + '"' +
+               ' style="background:' + (c[1] === 'transparent' ? '#FFFFFF' : c[1]) + '">' + (c[1] === 'transparent' ? '<span class="se-none"></span>' : '') + '</button>';
+        });
+        var isNew = v !== 'transparent' && !seeThrough(v) && !token(d.list, v);   // a see-through colour matches no circle (#269)
+        h += '<button type="button" class="se-sw se-pick" data-pickfor="' + d.p + '" aria-expanded="' + (pickOpen === d.p) + '" aria-label="' + d.label + ': any colour"' +
+             ' title="Any colour"' + (isNew ? ' aria-checked="true" style="background:' + v + '"' : '') + '>' + ICON.pipette + '</button></span>';
+        if (pickOpen === d.p) {
+          var hv = v === 'transparent' ? '#FFFFFF' : solid(v);
+          h += '<span class="se-picker"><input type="color" id="se-color-' + d.p + '" data-p="' + d.p + '" value="' + hv.toLowerCase() + '" aria-label="' + d.label + ': pick any colour">' +
+               '<input type="text" id="se-hex-' + d.p + '" data-hexfor="' + d.p + '" value="' + (v === 'transparent' ? '' : solid(v)) + '" placeholder="#1F5C9E" maxlength="7" spellcheck="false" autocomplete="off" aria-label="' + d.label + ' as a # colour">' +
+               (isNew ? '<span class="se-new">New colour</span>' : '') + '<span class="se-err" id="se-err-' + d.p + '" hidden>Use # and 6 digits or letters A to F, like #1F5C9E.</span></span>';
+        }
+      } else if (d.p === 'font') {
+        h += seg(d.p, [['next', 'Next'], ['mono', 'Mono']], v);
+      } else if (d.p === 'weight') {
+        h += seg(d.p, WEIGHTS, v);
+      } else if (d.p === 'radius') {
+        h += seg(d.p, RADII, v);
+      } else {
+        h += '<span class="se-step"><button type="button" class="se-ghost" data-step="' + d.p + '" data-d="-1" aria-label="Smaller ' + d.label.toLowerCase() + '">−</button>' +
+             '<span class="se-val">' + v + ' px</span><button type="button" class="se-ghost" data-step="' + d.p + '" data-d="1" aria-label="Bigger ' + d.label.toLowerCase() + '">+</button></span>';
+      }
+      if (scope === 'all') {
+        var all = matches(loc.sel).length, done = g && d.p in g.after, mx = done ? (g.mixed && g.mixed[d.p]) || 0 : kinds(loc.sel, d.p);
+        if (mx > 1) h += '<p class="se-mixed">These ' + all + ' ' + (done ? 'didn\u2019t' : 'don\u2019t') + ' all use the same ' + d.label.toLowerCase() +
+          (done ? '' : ' now') + ' (' + mx + ' different).' + (done ? '' : ' All like this makes them the same.') + '</p>';
+      }
+      h += '</div>';
+      void base;
+    });
+    if (hasText && contrast(sel) < 4.5) {
+      h += '<p class="se-warn" role="alert">' + ICON.warn + '<span>This text may be hard to read: its contrast is ' + contrast(sel).toFixed(1) + ':1 (aim for 4.5:1).</span></p>';
+    }
+    h += '<p class="se-quiet">Point at a colour to see its # code. The last circle picks any colour, or type a # code; one that isn’t the app’s is marked New colour in the copy.</p>';
+    return h + '</section>';
+  }
+  function label(d, v) {   // the value beside a property's name, as the canvas shows it
+    if (d.list && seeThrough(v)) { var st = token(d.list, solid(v)); return (st ? st.replace(' (white)', '') : solid(v)) + ' at ' + opacity(v) + '%' + (st ? '' : ' \u00b7 new colour'); }
+    if (d.list) { var t = token(d.list, v); return t ? t.replace(' (white)', '') : v === 'transparent' ? 'none' : v + ' \u00b7 new colour'; }
+    return show(d.p, v);
+  }
+  function seg(p, opts, v) {
+    return '<span class="se-seg" role="radiogroup" aria-labelledby="se-l-' + p + '">' + opts.map(function (o) {
+      return '<button type="button" role="radio" aria-checked="' + (o[0] === v) + '" data-p="' + p + '" data-v="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') + '</span>';
+  }
+  function chartPart() {
+    return '<section class="se-sec se-chart"><h3 class="se-h3">Chart settings and layout come later</h3>' +
+      '<span class="se-chips"><span>Y axis</span><span>X axis</span><span>Ticks</span><span>Legend</span><span>Markers</span></span>' +
+      '<p class="se-quiet">Axes, ticks, labels, legend, markers and colours come in phase 2 (#210). For now, leave a note, or pick the chart’s title to change its text.</p></section>';
+  }
+  function notePart(loc, ph) {
+    var n = noteOf(loc);
+    return '<section class="se-sec">' + (ph ? '' : '<h3 class="se-h3"><label for="se-note">Note</label></h3>') +
+      '<textarea id="se-note" rows="2" placeholder="Anything else for this element"' + (ph ? ' aria-label="Note"' : '') + '>' + esc(n ? n.text : '') + '</textarea></section>';
+  }
+  function copyView() {
+    return '<div class="se-body se-copy"><div class="se-head"><h2 class="se-h" id="se-copied">Copy</h2>' +
+      '<button type="button" class="se-ghost se-x" id="se-closecopy" aria-label="Close">' + ICON.close + '</button></div>' +
+      '<p class="se-lead" id="se-copymsg">Paste it as a comment on the PR.</p><textarea id="se-out" readonly rows="12" aria-labelledby="se-copied"></textarea></div>';
+  }
+  function foot(html) {
+    var n = count(), text = n === 0 ? 'No changes yet' : n === 1 ? '1 change' : n + ' changes';
+    var h = '<div class="se-foot"><span id="se-count">' + text + '</span>' +
+      '<button type="button" class="se-ghost" id="se-undo"' + (hist.length ? '' : ' disabled') + '>Undo</button>' +
+      '<button type="button" class="se-ghost" id="se-reset" title="Put back everything you changed"' + (n ? '' : ' disabled') + '>Reset</button>' +
+      '<button type="button" class="se-primary" id="se-copy"' + (n ? '' : ' disabled') + '>Copy</button></div>';
+    if (html) return h;
+    var f = $('se-panel') && $('se-panel').querySelector('.se-foot');   // just the footer, so typing keeps its place
+    if (f) f.outerHTML = h;
+  }
+
+  function onPanelClick(e) {
+    var b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.id === 'se-unpick') unpick();
+    else if (b.id === 'se-putback') putBack();
+    else if (b.id === 'se-reset-el') resetElement();
+    else if (b.id === 'se-undo') undo();
+    else if (b.id === 'se-reset') resetAll();
+    else if (b.id === 'se-copy') openCopy();
+    else if (b.id === 'se-closecopy') { copyOpen = false; render(); }
+    else if (b.dataset.tab) { tab = b.dataset.tab; render(); }
+    else if (b.dataset.pickfor) { pickOpen = pickOpen === b.dataset.pickfor ? null : b.dataset.pickfor; render(); }
+    else if (b.dataset.step) { var p = b.dataset.step, v = current(p) + (+b.dataset.d); setProp(p, Math.max(p === 'size' ? 8 : 0, Math.min(p === 'size' ? 96 : 12, v))); }
+    else if (b.dataset.p) { var q = b.dataset.p, raw = b.dataset.v; setProp(q, /^\d+$/.test(raw) ? +raw : raw); }
+  }
+  function onPanelInput(e) {
+    var t = e.target;
+    if (t.id === 'se-text') setText(t.value);
+    else if (t.id === 'se-note') setNote(t.value);
+  }
+  function onPanelChange(e) {
+    var t = e.target;
+    if (t.id === 'se-scope') { scope = t.value; render(); outline(); }
+    else if (t.type === 'color' && t.dataset.p) setProp(t.dataset.p, t.value.toUpperCase());   // on close: a redraw mid-pick would shut the picker
+    else if (t.dataset.hexfor) {
+      var v = hexOf(t.value), err = $('se-err-' + t.dataset.hexfor);
+      if (err) err.hidden = !!v || !t.value;
+      if (!v) return;
+      setProp(t.dataset.hexfor, v);
+    }
+  }
+  function openCopy() {
+    if (!count()) return;
+    var text = markdown();
+    copyOpen = true; render();
+    try { navigator.clipboard.writeText(text).then(function () { var m = $('se-copymsg'); if (m) m.textContent = 'Copied. Paste it as a comment on the PR.'; }, function () {}); } catch (e) {}
+  }
+
+  /* ---------- the bar's button ---------- */
+  function paintButton() {
+    var btn = $('se-toggle');
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     var tip = on ? 'Close edit panel' : 'Open edit panel';
     btn.setAttribute('aria-label', tip); btn.setAttribute('data-tip', tip);
     btn.querySelector('.se-tlabel').textContent = tip;   // shown on a phone, beside the icon
-    $('se-count').textContent = n === 0 ? 'No changes yet' : n === 1 ? '1 change' : n + ' changes';
-    $('se-tools').hidden = !on;
-    $('se-copy').disabled = $('se-clear').disabled = n === 0;
-    document.body.classList.toggle('se-on', on);
+    btn.setAttribute('aria-controls', 'se-panel');
   }
   function toggle() {
     on = !on;
-    if (!on) { finish(true); closePop(); hover(null); }
-    paint();
+    if (!on) { sel = null; copyOpen = false; pickOpen = null; hover(null); }
+    document.body.classList.toggle('se-on', on);
+    paintButton(); render(); outline();
   }
   function hover(el) {
     if (hoverEl) hoverEl.classList.remove('se-hover');
     hoverEl = el;
     if (el) el.classList.add('se-hover');
   }
+
+  var CSS =
+    'body.se-on .se-hover{outline:2px dashed #1F5C9E;outline-offset:2px;cursor:pointer}' +
+    '.se-sel{outline:2px solid #1F5C9E!important;outline-offset:2px}' +
+    '.se-like{outline:1.5px dashed #1F5C9E!important;outline-offset:2px}' +
+    '.se-changed{background-image:linear-gradient(#FFF3C4,#FFF3C4)}' +
+    '.se-noted{box-shadow:0 0 0 2px #F4C77A}' +
+    'body.se-on{margin-right:380px}' +
+    '#se-panel{position:fixed;z-index:2147483646;top:0;right:0;bottom:0;width:380px;display:flex;flex-direction:column;box-sizing:border-box;' +
+      'background:#FFFFFF;color:#13202D;border-left:1px solid #D6DEE5;box-shadow:-6px 0 20px rgba(19,32,45,.08);' +
+      "font:14px/1.4 'Atkinson Hyperlegible Next',system-ui,sans-serif;text-align:left}" +
+    '#se-panel[hidden]{display:none}' +
+    '#se-panel *{box-sizing:border-box}' +
+    '#se-panel .se-body{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px}' +
+    '#se-panel .se-head{display:flex;align-items:flex-start;gap:8px;padding:16px 16px 0}' +
+    '#se-panel .se-copy .se-head{padding:0}' +
+    '#se-panel .se-h{min-width:0;margin:0;font-size:17px;font-weight:700;overflow-wrap:anywhere}' +
+    '#se-panel .se-h3{margin:0;font-size:15px;font-weight:700}' +
+    '#se-panel .se-titles{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}' +
+    '#se-panel code{font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace;font-size:12px}' +
+    '#se-panel .se-kind{font:600 12px/1.2 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#4A5866}' +
+    '#se-panel .se-now{font:400 12px/1.2 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace;letter-spacing:.04em;color:#4A5866}' +
+    '#se-panel .se-lead{margin:0;font-size:15px}' +
+    '#se-panel .se-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}' +
+    '#se-panel .se-quiet{margin:0;font-size:13px;color:#4A5866}' +
+    '#se-panel .se-amber{font-size:13px;font-weight:600;color:#6B3E00;background:#FFF3DC;border-radius:6px;padding:4px 8px;align-self:flex-start}' +
+    '#se-panel .se-why{margin:0;padding:10px 12px;font-size:13px;color:#2C3B49;background:#F2F5F7;border-radius:8px}' +
+    '#se-panel .se-scope{display:flex;flex-direction:column;gap:6px;margin:12px 16px 0;padding:12px;background:#F2F5F7;border-radius:10px}' +
+    '#se-panel .se-scope label{font-size:13px;font-weight:700}' +
+    '#se-panel select,#se-panel textarea,#se-panel input[type=text]{font:inherit;color:#13202D;background:#FFFFFF;border:1px solid #C9D3DC;border-radius:8px}' +
+    '#se-panel select{height:40px;padding:0 10px;font-weight:600}' +
+    '#se-panel textarea{width:100%;padding:8px 10px;resize:vertical}' +
+    '#se-panel .se-sec{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid #E3E9EE}' +
+    '#se-panel .se-body > .se-sec:first-child{padding-top:0;border-top:0}' +
+    '#se-panel .se-row{display:flex;align-items:center;gap:8px;font-size:13px;color:#4A5866}' +
+    '#se-panel .se-entry code{font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace;font-size:12px}' +
+    '#se-panel .se-lang{font-size:12px;font-weight:700;padding:0 7px;border-radius:999px;color:#173F66;background:#E7F0F9}' +
+    '#se-panel .se-row .se-link{margin-left:auto}' +
+    '#se-panel .se-row .se-h3{margin-right:2px}' +
+    '#se-panel button{font:inherit;cursor:pointer}' +
+    '#se-panel .se-ghost{height:36px;padding:0 10px;font-weight:600;color:#1F5C9E;background:transparent;border:0;border-radius:8px}' +
+    '#se-panel .se-ghost:hover:not(:disabled){background:#F2F5F7}' +
+    '#se-panel .se-ghost:disabled{color:#8A99A8;cursor:default}' +
+    '#se-panel .se-x{width:36px;padding:0;display:flex;align-items:center;justify-content:center;color:#2C3B49}' +
+    '#se-panel .se-link{align-self:flex-start;height:28px;padding:0 8px;font-size:13px}' +
+    '#se-panel .se-prop{display:flex;flex-direction:column;gap:6px}' +
+    '#se-panel .se-plabel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#13202D}' +
+    '#se-panel .se-dot{width:7px;height:7px;border-radius:999px;background:#1F5C9E}' +
+    '#se-panel .se-sws{display:flex;flex-wrap:wrap;gap:6px}' +
+    '#se-panel .se-sw{position:relative;width:28px;height:28px;padding:0;border:1px solid #C9D3DC;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#2C3B49;background:#FFFFFF}' +
+    '#se-panel .se-sw[aria-checked="true"]{box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px #1F5C9E}' +
+    '#se-panel .se-none{width:20px;height:2px;background:#B5474B;transform:rotate(-45deg)}' +
+    '#se-panel .se-pick:not([aria-checked="true"]){border:3px solid transparent;background:linear-gradient(#FFFFFF,#FFFFFF) padding-box,conic-gradient(#B5474B,#D9841A,#F2B53A,#2E9150,#2F6DB0,#6B4FA0,#B5474B) border-box}' +
+    '#se-panel .se-picker{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;background:#F7F9FA;border:1px solid #D6DEE5;border-radius:8px}' +
+    '#se-panel input[type=color]{width:40px;height:32px;padding:2px;border:1px solid #C9D3DC;border-radius:6px;background:#FFFFFF}' +
+    '#se-panel input[type=text]{width:104px;height:32px;padding:0 8px;font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace}' +
+    '#se-panel .se-new{font-size:12px;font-weight:700;color:#6B3E00;background:#FFF3DC;border-radius:999px;padding:1px 8px}' +
+    '#se-panel .se-err{flex:1 1 100%;font-size:12px;color:#B5474B}' +
+    '#se-panel .se-seg{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid #C9D3DC;border-radius:10px;align-self:flex-start}' +
+    '#se-panel .se-seg button{min-width:40px;height:32px;padding:0 10px;font-size:13px;font-weight:600;color:#2C3B49;background:transparent;border:0;border-radius:7px}' +
+    '#se-panel .se-seg button[aria-checked="true"]{color:#FFFFFF;background:#13202D}' +
+    '#se-panel .se-step{display:flex;align-items:center;align-self:flex-start;border:1px solid #C9D3DC;border-radius:8px;overflow:hidden}' +
+    '#se-panel .se-step .se-ghost{width:36px;border-radius:0;font-size:18px}' +
+    '#se-panel .se-val{min-width:60px;text-align:center;font-weight:600}' +
+    '#se-panel .se-mixed{margin:0;font-size:13px;color:#6B3E00;background:#FFF3DC;border-radius:6px;padding:6px 8px}' +
+    '#se-panel .se-warn{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;font-size:13px;color:#6B3E00;background:#FFF3DC;border-radius:8px}' +
+    '#se-panel .se-chart{padding:12px;border:1px dashed #9AA9B6;border-radius:10px}' +
+    '#se-panel .se-chips{display:flex;flex-wrap:wrap;gap:6px}' +
+    '#se-panel .se-chips span{font-size:12px;padding:2px 8px;border-radius:999px;background:#F2F5F7;color:#4A5866}' +
+    '#se-panel .se-foot{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:10px 12px;border-top:1px solid #D6DEE5;background:#FFFFFF}' +
+    '#se-panel #se-count{margin-right:auto;font-weight:700}' +
+    '#se-panel .se-primary{height:36px;padding:0 14px;font-weight:700;color:#FFFFFF;background:#13202D;border:1px solid #13202D;border-radius:8px}' +
+    '#se-panel #se-reset:not(:disabled){color:#13202D;border:1px solid #C9D3DC;padding:0 14px}' +
+    '#se-panel .se-primary:disabled{color:#8A99A8;background:#F2F5F7;border-color:#E3E9EE;cursor:default}' +
+    '#se-panel .se-copy textarea{flex:1 1 auto;min-height:200px;resize:none;font:12px/1.45 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace}' +
+    '#se-panel .se-tabs{display:flex;gap:4px;margin:12px 16px 0;padding:3px;border:1px solid #C9D3DC;border-radius:999px}' +
+    '#se-panel .se-tab{flex:1;height:36px;font-size:14px;font-weight:600;color:#2C3B49;background:transparent;border:0;border-radius:999px}' +
+    '#se-panel .se-tab[aria-selected="true"]{color:#FFFFFF;background:#13202D}' +
+    '#se-panel .se-tab:disabled{color:#A9B6C2;cursor:default}' +
+    '#se-panel .se-grip{display:block;align-self:center;width:40px;height:4px;margin:8px 0 0;border-radius:999px;background:#C9D3DC}' +
+    '#se-panel button:focus-visible,#se-panel select:focus-visible,#se-panel textarea:focus-visible,#se-panel input:focus-visible{outline:3px solid #8DB8E8;outline-offset:2px}' +
+    '@media (max-width:760px){' +
+      'body.se-on{margin-right:0;padding-bottom:58vh}' +
+      '#se-panel{top:auto;left:0;width:auto;height:56vh;border-left:0;border-top:1px solid #D6DEE5;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgba(19,32,45,.12)}' +
+      '#se-panel .se-ghost,#se-panel .se-primary,#se-panel .se-tab{height:44px}' +
+      '#se-panel .se-sw{width:30px;height:30px}' +
+      '#se-panel .se-sws{gap:4px}' +
+      '#se-panel{overflow-y:auto}' +
+      '#se-panel .se-body{flex:0 0 auto;overflow:visible}' +
+      '#se-panel .se-foot{position:sticky;bottom:0;margin-top:auto}' +
+      '#se-panel .se-scope{margin-top:8px;padding:10px}' +
+    '}';
 
   /* Whether the app has something of its own that its Esc handler (js/init.js) closes. */
   function appCloses() {
@@ -264,79 +822,45 @@
   function wire() {
     if (!$('se-toggle')) return;
     $('se-toggle').addEventListener('click', toggle);
-    $('se-copy').addEventListener('click', copy);
-    $('se-clear').addEventListener('click', function () {
-      finish(false); data = { edits: [], notes: [] }; save(); paint();
-      Array.prototype.forEach.call(document.querySelectorAll('.se-changed, .se-noted'), function (el) {
-        if (originals.has(el)) { el.innerHTML = originals.get(el); originals.delete(el); }   // the text goes back as well
-        el.classList.remove('se-changed', 'se-noted'); el.removeAttribute('data-se-id');
-      });
-    });
-    // While Edit is on, the app's links and buttons don't act: a click edits text, Alt-click adds a note.
+    // While the panel is open, the app's links and buttons don't act: a click (tap) picks an element.
     document.addEventListener('click', function (e) {
-      if (!on || inBar(e.target)) return;
-      if (current && current.el.contains(e.target)) return;
+      if (!on || inTool(e.target)) return;
       e.preventDefault(); e.stopPropagation();
-      if (skipClick) { skipClick = false; return; }
-      if (e.altKey) { if (e.target !== document.body) openNote(noteTarget(e.target)); return; }
-      var el = editable(e.target);
-      if (el) start(el); else finish(true);
+      var el = pickable(e.target);
+      if (el) pick(el);
     }, true);
     ['submit', 'change', 'input'].forEach(function (type) {
       document.addEventListener(type, function (e) {
-        if (on && !inBar(e.target) && !(current && current.el.contains(e.target))) { e.stopPropagation(); if (type === 'submit') e.preventDefault(); }
+        if (on && !inTool(e.target)) { e.stopPropagation(); if (type === 'submit') e.preventDefault(); }
       }, true);
     });
-    // Esc closes a note or the copy box first, then turns Edit off; while text is being edited it undoes that edit.
+    // Esc closes the panel; never while typing in it, or while one of the bar's lists is open.
     // Read before the app's own Esc handler (js/init.js, added first) closes its things.
     var appHad = false;
     document.addEventListener('keydown', function (e) { appHad = e.key === 'Escape' && appCloses(); }, true);
     document.addEventListener('keydown', function (e) {
-      if (current || !on || e.key !== 'Escape' || e.defaultPrevented) return;   // an Esc that just undid a text edit stops there
-      var pop = $('se-pop');
-      if (pop && (pop.contains(e.target) || e.target === document.body)) { e.preventDefault(); closePop(); return; }   // a note or the copy box, even while typing in it
-      if (appHad) return;   // the app's own Esc (js/init.js) closes its Word guide, menu or tooltip: Edit stays on
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || (inBar(e.target) && e.target.id !== 'se-toggle')
+      if (!on || e.key !== 'Escape' || e.defaultPrevented) return;
+      if (appHad) return;   // the app's own Esc (js/init.js) closes its Word guide, menu or tooltip: the panel stays open
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || ($('staging-bar').contains(e.target) && e.target.id !== 'se-toggle')
           || document.querySelector('#staging-bar .sb-pop:not([hidden])')) return;
       e.preventDefault();
-      if ($('se-pop')) closePop(); else toggle();
+      toggle();
     });
-    document.addEventListener('keydown', function (e) {
-      if (!current) return;
-      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
-      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); }
-    }, true);
-    document.addEventListener('mouseover', function (e) { if (on && !current) hover(editable(e.target)); }, true);
-    // A long press on a phone adds a note.
-    document.addEventListener('touchstart', function (e) {
-      if (!on || inBar(e.target)) return;
-      var t = noteTarget(e.target);
-      skipClick = false;   // a long press often fires no click, so the flag must not wait for the next tap
-      pressTimer = setTimeout(function () { skipClick = true; openNote(t); }, 600);
-    }, { capture: true, passive: true });
-    ['touchend', 'touchmove', 'touchcancel'].forEach(function (type) {
-      document.addEventListener(type, function () { clearTimeout(pressTimer); }, { capture: true, passive: true });
-    });
+    document.addEventListener('mouseover', function (e) { if (on) hover(pickable(e.target)); }, true);
     var css = document.createElement('style');
-    css.textContent =
-      'body.se-on .se-hover{outline:2px dashed #1F5C9E;outline-offset:2px;cursor:text}' +
-      '.se-editing{outline:2px solid #1F5C9E!important;outline-offset:2px;background:#FFFFFF}' +
-      '.se-changed{background:#FFF3C4}' +
-      '.se-noted{box-shadow:0 0 0 2px #F4C77A}' +
-      '#se-pop{position:fixed;z-index:2147483647;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));' +
-      'display:flex;flex-direction:column;gap:8px;padding:14px;background:#13202D;color:#FFFFFF;border-radius:12px;' +
-      'box-shadow:0 8px 24px rgba(0,0,0,.25);font:14px/1.4 system-ui,sans-serif}' +
-      '#se-pop label{font-weight:700}' +
-      '#se-pop textarea{font:13px/1.4 ui-monospace,monospace;padding:8px;border:0;border-radius:8px;resize:vertical}' +
-      '#se-pop .se-row{display:flex;gap:8px}' +
-      '#se-pop button{height:36px;padding:0 14px;border:0;border-radius:8px;font:inherit;font-weight:700;background:#FFFFFF;color:#13202D}' +
-      '#se-strip{position:absolute;z-index:2147483646;display:flex;flex-wrap:wrap;gap:6px;font:13px/1.2 system-ui,sans-serif}' +
-      '#se-strip button{height:32px;padding:0 12px;border:1px solid #C3CDD6;border-radius:8px;font:inherit;font-weight:700;background:#FFFFFF;color:#13202D;cursor:pointer}' +
-      '#se-strip #se-keep{background:#1F5C9E;border-color:#1F5C9E;color:#FFFFFF}';
+    css.textContent = CSS;
     document.head.appendChild(css);
-    paint();
+    // The app renders each page again on every switch: changes follow it.
+    var t = null;
+    new MutationObserver(function (list) {
+      if (list.every(function (m) { return inTool(m.target) || m.target === rules; })) return;
+      clearTimeout(t); t = setTimeout(function () { applyStyles(); markNotes(); if (sel && !document.contains(sel)) { sel = null; render(); } outline(); }, 30);
+    }).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', function () { if (on) render(); });
+    applyStyles(); markNotes();
+    paintButton();
   }
 
-  window.StagingEdit = { markdown: markdown, data: function () { return JSON.parse(JSON.stringify(data)); } };
+  window.StagingEdit = { markdown: markdown, data: function () { return clone(data); }, count: count };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })();

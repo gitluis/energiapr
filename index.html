@@ -1,5 +1,19 @@
 <!doctype html>
-<html lang="en" data-version="0.18.0" data-pr="">
+<!--
+  EnergíaPR (mienergiapr.com)
+  Copyright (c) 2026 Luis Rivera. All rights reserved.
+
+  EnergíaPR, its source code and its website are the property of the copyright
+  holder. No part of them may be copied, modified, distributed, sublicensed or
+  sold, in whole or in part, without prior written permission from the copyright
+  holder. Full terms: LICENSE.txt, next to this page (mienergiapr.com/LICENSE.txt).
+
+  Third-party components keep their own licenses and are not covered by this
+  notice: Chart.js (MIT License) and pdf.js (Apache License 2.0), loaded from the
+  jsDelivr CDN; Tabler Icons (MIT License); the Atkinson Hyperlegible Next and
+  Mono fonts (SIL Open Font License 1.1, see the license files in fonts/).
+-->
+<html lang="en" data-version="1.0.0" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -521,9 +535,13 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-day + .lc-day { margin-top: 6px; }
 .lc-day-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.005em; color: var(--ink); }
 .lc-day-count { font-size: 14px; font-weight: 600; letter-spacing: 0; }
-/* One version (#214): its lines on the left, then its number (and Live) on the right, level with the first tag; every line wraps before it */
-.lc-rel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 22px 0; border-top: 1px solid var(--line-soft); }
-.lc-head { display: flex; align-items: center; justify-content: flex-end; align-self: start; gap: 8px; min-height: 26px; }
+/* One version (#214, #267): each line's tag on its own row, its text full width under it; the number (and Live) on the
+   right of the first tag's row. One layout on every screen (#267; desktop had the number in its own column).
+   A version with only a behind-the-scenes line gives the number that row to itself. */
+.lc-rel { position: relative; padding: 22px 0; border-top: 1px solid var(--line-soft); }
+.lc-head { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 26px; }
+.lc-rel:not(.lc-preview) .lc-head { position: absolute; top: 22px; right: 0; }   /* the preview keeps its title row */
+.lc-rel.is-quiet .lc-items { padding-top: 36px; }
 /* The number: a grey pill sized to its text, as tall as the tags and in their text size */
 .lc-ver { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 26px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: 13px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The version in use (#214, was a dot with a tooltip in #202): a green dot and "Live", the same height and text size */
@@ -540,8 +558,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lc-card-value { margin: 8px 0 2px; font-size: 34px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; color: var(--ink); }
 .lc-card-sub { font-size: 14px; }
 .lc-items { display: flex; flex-direction: column; gap: 12px; }
-.lc-item { display: flex; align-items: flex-start; gap: 12px; }
-.lc-item .chip { flex: none; box-sizing: border-box; width: 112px; min-height: 26px; padding: 2px 10px 2px 8px; font-size: 13px; }   /* one width, the widest tag in either language (#214), so every line's text starts in the same place */
+.lc-item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }   /* the tag, then the text under it (#267) */
+.lc-item .chip { flex: none; box-sizing: border-box; width: 112px; min-height: 26px; padding: 2px 10px 2px 8px; font-size: 13px; }   /* one width, the widest tag in either language (#214), so the tags line up */
 .lc-item p { font-size: 16px; line-height: 1.45; }
 .lc-quiet { font-size: 15px; }
 .lc-preview { display: flex; flex-direction: column; gap: 12px; border: 2px dashed var(--axis); border-radius: var(--r-card); padding: 16px 18px; margin-bottom: 8px; }
@@ -555,12 +573,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .lc-title-count { font-size: 15px; }
   .lc-day { padding-top: 22px; }
   .lc-day-head { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 20px; }
-  /* Phones (#214): the number sits on the first tag's row, on the right; each line's text runs full width under its tag.
-     A version with only a behind-the-scenes line gives the number that row to itself. */
   .lc-rel { padding: 18px 0; }
-  .lc-rel:not(.lc-preview) { display: block; position: relative; }   /* the preview keeps its own flex column and gap */
-  .lc-rel:not(.lc-preview) .lc-head { position: absolute; top: 18px; right: 0; }
-  .lc-rel.is-quiet .lc-items { padding-top: 36px; }
+  .lc-rel:not(.lc-preview) .lc-head { top: 18px; }
   /* Phones: one card with a row per scorecard, the label and its line on the left, the value on the right (#202), like the other pages' phone tiles */
   .lc-cards { display: block; margin-bottom: 28px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--bg); }
   .lc-card { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; padding: 11px 14px; border: 0; border-radius: 0; background: none; }
@@ -568,7 +582,6 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .lc-card-label { grid-column: 1; grid-row: 1; font-size: 13px; }
   .lc-card-sub { grid-column: 1; grid-row: 2; margin-top: 1px; font-size: 13px; }
   .lc-card-value { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 22px; text-align: right; white-space: nowrap; }
-  .lc-item { flex-direction: column; gap: 6px; }
   .lc-preview { padding: 14px 16px; }   /* after .lc-rel, which would zero the card's side padding */
 }
 /* [/view-css:changes] */
