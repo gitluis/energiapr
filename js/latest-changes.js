@@ -3,13 +3,14 @@
  * One entry per app version, newest first. Every pull request that changes the app adds its entry at the top
  * (CONTRIBUTING.md §7): `version` and `date` stay null on the branch and are set by the version commit just
  * before merging, with the CHANGELOG; `date` is that day in Puerto Rico (AST, UTC−4, no daylight saving).
- * The page groups the versions by date and shows the newest 15, plus any more from the 15th's day, so the last day
- * is complete; the unversioned entry shows as
+ * The page lists only the versions with something visible, plus the version in use even when it has nothing visible,
+ * so Live, Last update and the footer always show the same version (listed(), #253). It groups them by date and shows the
+ * newest 15, plus any more from the 15th's day, so the last day is complete; the unversioned entry shows as
  * "Preview of PR #N" on a pull request's branch and must not reach master (tools/check_app.py).
  *
  * Fields: version ('0.10.2' or null), date ('YYYY-MM-DD' or null), lines (what the user notices; empty when
- * nothing visible changed, and then the footer's dot doesn't light for it, #196), quiet (only when lines is empty: one line on the behind-the-scenes work, ending
- * "Nothing changes for you."). tag: new | improved | fixed | removed.
+ * nothing visible changed: the page leaves it out unless it's the version in use, which shows the one general line,
+ * "Maintenance and minor fixes. Nothing changes for you."; the footer's dot doesn't light for it, #196, #247, #253). tag: new | improved | fixed | removed.
  * Plain words, for the person using the app, in English and Spanish; no file names, no issue numbers. **x** is bold.
  */
 'use strict';
@@ -24,6 +25,82 @@ const LatestChanges = {
       ]
     },
     {
+      version: '1.0.0', date: '2026-12-06',
+      lines: [
+        { tag: 'new', en: '**EnergíaPR 1.0** is here: the first version open to everyone. Your bills still never leave this browser.', es: 'Llegó **EnergíaPR 1.0**: la primera versión abierta para todos. Tus facturas siguen sin salir de este navegador.' }
+      ]
+    },
+    {
+      version: '0.18.4', date: '2026-12-05',
+      lines: []
+    },
+    {
+      version: '0.18.3', date: '2026-12-03',
+      lines: [
+        { tag: 'improved', en: 'The footer link to the privacy pages now just reads **Privacy**.', es: 'El enlace del pie de página a las páginas de privacidad ahora solo dice **Privacidad**.' }
+      ]
+    },
+    {
+      version: '0.18.2', date: '2026-12-03',
+      lines: [
+        { tag: 'improved', en: 'On **Latest changes**, each change\u2019s text now sits under its tag and uses the full width on a computer too, like on a phone, so it\u2019s easier to read.', es: 'En **Últimos cambios**, el texto de cada cambio ahora va debajo de su etiqueta y usa todo el ancho también en la computadora, como en el celular, para que se lea más fácil.' }
+      ]
+    },
+    {
+      version: '0.18.1', date: '2026-12-01',
+      lines: [
+        { tag: 'improved', en: '**Latest changes** lists only the versions that change something you can see. The version in use always shows, so it matches the number at the bottom of the page.', es: '**Últimos cambios** muestra solo las versiones que cambian algo que puedes ver. La versión en uso siempre aparece, así que coincide con el número al final de la página.' }
+      ]
+    },
+    {
+      version: '0.18.0', date: '2026-12-01',
+      lines: [
+        { tag: 'improved', en: 'With nothing loaded, Home shows a close-up of an example bill under the welcome card. Point at **Never read**, **Turned into a code** or **Saved in this browser** (tap on a phone) to see which parts of the bill it means.', es: 'Sin facturas cargadas, Inicio muestra de cerca una factura de ejemplo debajo de la bienvenida. Pasa el cursor por **Nunca se lee**, **Se convierte en un código** o **Se guarda en este navegador** (o tócalas en el celular) para ver a qué partes de la factura se refiere.' }
+      ]
+    },
+    {
+      version: '0.17.0', date: '2026-12-01',
+      lines: [
+        { tag: 'new', en: 'In **Settings**, under **Your data**, a box called **In this browser right now** lists what is saved here: how many bills, the account code, the random code and the settings you chose. It never shows a figure from your bills.', es: 'En **Configuración**, debajo de **Tus datos**, un recuadro llamado **En este navegador ahora mismo** dice lo que se guarda aquí: cuántas facturas, el código de cuenta, el código al azar y la configuración que escogiste. Nunca muestra una cifra de tus facturas.' },
+        { tag: 'improved', en: 'On **What do we read from a bill?**, the blue note now ends with **See what\u2019s saved →**, and the **Word guide** explains the **Random code**.', es: 'En **¿Qué leemos de una factura?**, la nota azul ahora termina con **Mira qué se guarda →**, y la **Guía de palabras** explica el **Código al azar**.' }
+      ]
+    },
+    {
+      version: '0.16.1', date: '2026-11-27',
+      lines: [
+        { tag: 'fixed', en: 'On a phone, the **Last 24 bills** chart on **Home** now opens at your newest bill. Scroll left to see older ones.', es: 'En el celular, la gráfica **Últimas 24 facturas** en **Inicio** ahora abre en tu factura más reciente. Desliza a la izquierda para ver las anteriores.' },
+        { tag: 'improved', en: 'On a phone, the charts on **Home** and **Consumption** stay where you scrolled them when you turn **Explain** on or off or change the language.', es: 'En el celular, las gráficas de **Inicio** y **Consumo** se quedan donde las deslizaste cuando prendes o apagas **Explicar** o cambias el idioma.' }
+      ]
+    },
+    {
+      version: '0.16.0', date: '2026-11-27',
+      lines: [
+        { tag: 'new', en: 'Three **privacy pages**, from Settings → Privacy: what we read from a bill, how and where we use it, and where it is kept.', es: 'Tres **páginas de privacidad**, desde Configuración → Privacidad: qué leemos de una factura, cómo y dónde lo usamos, y dónde se guarda.' },
+        { tag: 'new', en: 'The footer links to **What we use from a bill**.', es: 'El pie de página tiene un enlace a **Qué usamos de una factura**.' }
+      ]
+    },
+    {
+      version: '0.15.2', date: '2026-11-26',
+      lines: []
+    },
+    {
+      version: '0.15.1', date: '2026-11-26',
+      lines: []
+    },
+    {
+      version: '0.15.0', date: '2026-11-24',
+      lines: [
+        { tag: 'new', en: 'On **Home**, under **Show all bills**, an **Edit** button next to each of your bills lets you fix a figure on that bill, and go back to what the bill says whenever you want.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un botón **Editar** al lado de cada una de tus facturas te deja corregir una cifra de esa factura, y volver a lo que dice la factura cuando quieras.' },
+        { tag: 'improved', en: 'To delete one bill, open it with **Edit** and choose **Delete this bill** at the bottom. The trash can is no longer in the table.', es: 'Para borrar una factura, ábrela con **Editar** y escoge **Borrar esta factura** al final. El zafacón ya no está en la tabla.' }
+      ]
+    },
+    {
+      version: '0.14.0', date: '2026-11-24',
+      lines: [
+        { tag: 'new', en: 'On **Home**, under **Show all bills**, a trash can next to each of your bills deletes that one bill, after asking.', es: 'En **Inicio**, debajo de **Ver todas las facturas**, un zafacón al lado de cada una de tus facturas borra solo esa factura, después de preguntarte.' }
+      ]
+    },
+    {
       version: '0.13.5', date: '2026-11-24',
       lines: [
         { tag: 'fixed', en: 'The browser tab, your bookmarks and your phone\'s home screen now show the EnergíaPR logo instead of a blank icon.', es: 'La pestaña del navegador, tus marcadores y la pantalla de inicio de tu celular ahora muestran el logo de EnergíaPR en vez de un ícono en blanco.' }
@@ -31,8 +108,7 @@ const LatestChanges = {
     },
     {
       version: '0.13.4', date: '2026-11-24',
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which one they are in fewer words at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen cuál son con menos palabras al final de la página. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '0.13.3', date: '2026-11-23',
@@ -43,8 +119,7 @@ const LatestChanges = {
     },
     {
       version: '0.13.2', date: '2026-11-23',
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the live app now say so at the bottom of the page. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app en vivo ahora lo dicen al final de la página. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '0.13.1', date: '2026-11-23',
@@ -87,8 +162,7 @@ const LatestChanges = {
     },
     {
       version: '0.12.2', date: '2026-11-22',
-      lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say whether they are a staging preview or a local copy. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la app ahora dicen si son una vista previa de prueba o una copia local. No cambia nada para ti.' }
+      lines: []
     },
     {
       version: '0.12.1', date: '2026-11-22',
@@ -213,16 +287,14 @@ const LatestChanges = {
         { tag: 'improved', en: "If you pick a file that isn't a PDF, we tell you which one.", es: 'Si escoges un archivo que no es PDF, te decimos cuál.' }
       ]
     },
-    { version: '0.8.3', date: '2026-11-18', lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now say which change they preview. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora dicen qué cambio muestran. No cambia nada para ti.' } },
+    { version: '0.8.3', date: '2026-11-18', lines: [] },
     {
       version: '0.8.2', date: '2026-11-18',
       lines: [
         { tag: 'fixed', en: 'Settings no longer jumps when you switch Explain on or off.', es: 'Configuración ya no se mueve cuando prendes o apagas Explicar.' }
       ]
     },
-    { version: '0.8.1', date: '2026-11-18', lines: [],
-      quiet: { en: 'Behind-the-scenes work: test copies of the app now show the number of the change being tested. Nothing changes for you.', es: 'Mejoras internas: las copias de prueba de la aplicación ahora muestran el número del cambio que se prueba. No cambia nada para ti.' } },
+    { version: '0.8.1', date: '2026-11-18', lines: [] },
     {
       version: '0.8.0', date: '2026-11-18',
       lines: [
@@ -245,8 +317,7 @@ const LatestChanges = {
         { tag: 'fixed', en: 'Numbers on phone chart bars no longer run together.', es: 'Los números de las barras en las gráficas del celular ya no se montan uno encima del otro.' }
       ]
     },
-    { version: '0.7.14', date: '2026-11-17', lines: [],
-      quiet: { en: 'Behind-the-scenes work: unused code was removed. Nothing changes for you.', es: 'Mejoras internas: se quitó código que ya no se usaba. No cambia nada para ti.' } },
+    { version: '0.7.14', date: '2026-11-17', lines: [] },
     {
       version: '0.7.13', date: '2026-11-15',
       lines: [
@@ -255,18 +326,20 @@ const LatestChanges = {
         { tag: 'fixed', en: 'The highlighted bar is always the same bill as the **Highest** number above the chart.', es: 'La barra resaltada siempre es la misma factura que el número **Más alto** de arriba.' }
       ]
     },
-    { version: '0.7.12', date: '2026-11-15', lines: [],
-      quiet: { en: 'Behind-the-scenes work: the project\'s internal docs now describe what the app does today. Nothing changes for you.', es: 'Mejoras internas: los documentos internos del proyecto ahora describen lo que la aplicación hace hoy. No cambia nada para ti.' } },
-    { version: '0.7.11', date: '2026-11-14', lines: [],
-      quiet: { en: 'Behind-the-scenes work: new internal rules for how changes are planned and reviewed. Nothing changes for you.', es: 'Mejoras internas: nuevas reglas internas para planificar y revisar los cambios. No cambia nada para ti.' } }
+    { version: '0.7.12', date: '2026-11-15', lines: [] },
+    { version: '0.7.11', date: '2026-11-14', lines: [] }
   ],
 
   /** A line's text in the active language, escaped, with **x** in bold (like tHtml). */
   html(line) { return escapeHtml(line[State.lang] || line.en).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); },
-  /** The entries the page lists, newest first: the newest SHOW versions, plus any more from the same day as the
-   *  last of them, so the last day shown is complete (#185). The unversioned entry (a branch) is left out. */
+  /** True for a released version (version and date) the page can list (#253): one with something visible, or the version in use (`data-version`),
+   *  which shows with Live and the general line even when nothing visible changed, so Live, the Last update card and the
+   *  footer always show the same version. Once a newer version is in use, a behind-the-scenes one drops out. */
+  listed(e) { return !!e.version && !!e.date && (e.lines.length > 0 || e.version === appVersion()); },
+  /** The entries the page lists (listed()), newest first: the newest SHOW of them, plus any more from the same day as
+   *  the last of them, so the last day shown is complete (#185). The unversioned entry (a branch) is left out. */
   shown() {
-    const all = LatestChanges.entries.filter(e => e.version);
+    const all = LatestChanges.entries.filter(LatestChanges.listed);
     let n = Math.min(LatestChanges.SHOW, all.length);
     while (n < all.length && all[n].date === all[n - 1].date) n++;
     return all.slice(0, n);
@@ -290,15 +363,16 @@ const LatestChanges = {
   },
   /** Whole days from one 'YYYY-MM-DD' to a later one. */
   daysBetween(from, to) { return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5); },
-  /** The scorecards (#202): the newest released version and how many days ago it came out (0 when today, never below 0),
-   *  the lines tagged New, Improved and Fixed in the versions the page lists (shown()), so every number can be found
-   *  by scrolling, and how many dates those versions span (days(), the date headings below the cards). Removed lines, behind-the-scenes notes and a branch's preview don't count. */
+  /** The scorecards (#202): the version in use when the page lists it (#253; else the newest version listed, as on a
+   *  branch) and how many days ago it came out (0 when today, never below 0), the lines tagged New, Improved and Fixed in the versions the page lists
+   *  (shown()), so every number can be found by scrolling, and how many dates those versions span (days(), the date
+   *  headings below the cards). Removed lines and a branch's preview don't count. */
   stats(now) {
     const today = LatestChanges.todayPR(now);
-    const released = LatestChanges.entries.filter(e => e.version && e.date);
-    const latest = released[0] || null;
+    const listed = LatestChanges.shown();
+    const latest = listed.find(e => e.version === appVersion()) || listed[0] || null;
     if (!latest) return null;
-    const lines = LatestChanges.shown().flatMap(e => e.lines);
+    const lines = listed.flatMap(e => e.lines);
     return {
       latest,
       daysAgo: Math.max(0, LatestChanges.daysBetween(latest.date, today)),
