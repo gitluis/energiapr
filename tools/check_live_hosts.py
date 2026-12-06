@@ -12,9 +12,10 @@ JavaScript makes at runtime (tools/check_app.py covers the app's own files).
 By default it checks production's app and staging's start page, not a copy of the app on staging: add one
 with --url, such as a pull request's Live copy (/pr-<N>/live/).
 
-Both sites sit behind Cloudflare Access for now. With a service token in the environment
-(CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET) the pages are fetched past the sign-in;
-without one, a page that answers with the sign-in is reported as not checked, never as passed.
+Staging sits behind Cloudflare Access (production did too, until v1.0.0). With a service token in the
+environment (CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET) the pages are fetched past
+the sign-in; without one, a staging page that answers with the sign-in is reported as not checked, never as
+passed. Production answering with the sign-in is a failure.
 The token is sent only to the hosts of the pages checked (never on a redirect to another host), and never printed.
 
     python3 tools/check_live_hosts.py                 # mienergiapr.com and dev.mienergiapr.com
@@ -31,6 +32,7 @@ DEFAULT_URLS = ["https://mienergiapr.com/", "https://dev.mienergiapr.com/"]
 ALLOWED_HOSTS = {"cdn.jsdelivr.net"}          # the pinned CDN scripts (CLAUDE.md §2): Chart.js, pdf.js
 BEACON_MARKS = ["cloudflareinsights.com", "/cdn-cgi/rum", "data-cf-beacon"]
 SIGN_IN_HOST = ".cloudflareaccess.com"
+PUBLIC_HOSTS = {"mienergiapr.com"}          # open to everyone since v1.0.0 (#266): a sign-in there is a failure
 UA = "energiapr-check-live-hosts/1"
 
 
@@ -131,6 +133,8 @@ def check_url(url):
     if (urllib.parse.urlsplit(final).hostname or "").endswith(SIGN_IN_HOST) or (status in (401, 403) and "cloudflareaccess" in html.lower()):
         has_token = bool(os.environ.get("CF_ACCESS_CLIENT_ID") and os.environ.get("CF_ACCESS_CLIENT_SECRET"))
         why = "the service token was refused" if has_token else "set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"
+        if urllib.parse.urlsplit(url).hostname in PUBLIC_HOSTS:
+            return "fail", "got the Cloudflare Access sign-in: production is open to everyone since v1.0.0 (#266)"
         return "skip", f"got the Cloudflare Access sign-in, not the page ({why})"
     if status >= 400:
         return "skip", f"HTTP {status}"
