@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [X.Y.Z] — YYYY-MM-DD
 
 ### Costs
-- **Costs page** (`js/views-costs.js`, `js/i18n/costs.js`, Costs CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.4 and §7 and the new `docs/VISUAL-DESIGN.md` §8.4, in Simple and Detailed:
+- **Costs page** (`js/views-costs.js`, `js/i18n/costs.js`, Costs CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.4 and §7 and the new `docs/VISUAL-DESIGN.md` §8.4, with Explain off and on:
   - **This bill, piece by piece**: a doughnut of the selected bill's charges in five pieces (base energy, fuel, purchased power, subsidies and other, fixed charge), the same five the bill's own pie prints, with each piece's $ and %. A **Bill** picker (or a tap on a bar in the chart below) shows another bill; the latest is shown by default.
   - **Fuel + purchased power**: the share of the bill that goes to the two riders the regulator resets every quarter, with a share bar.
   - **Flags**, only when true: charges that started or ended (in the samples, the two temporary riders, Sep 2025 → Jun 2026).
@@ -25,9 +25,332 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Docs
 - **`docs/DESIGN.md` §5.4, §6**: the five pieces used everywhere on Costs (both base tiers as one), sparklines as the rate history, the What changed and switchover method; two rows in the calculations table.
-- **`docs/VISUAL-DESIGN.md`**: §8.4 Costs, four Costs charts in §7, the charge-group colours in §5.1.
+- **`docs/VISUAL-DESIGN.md`**: §8.4 Costs (the privacy pages move to §8.5), four Costs charts in §7, the charge-group colours in §5.1.
 - **`docs/OPEN-QUESTIONS.md` Q20**: Costs, Fuel Check and Big Consumers are built from the existing system and approved in their PRs; the Costs design is locked (2026-11-09).
-- **Latest changes** (`js/latest-changes.js`): this release's entry. `docs/DESIGN.md`: Latest changes moves to §5.6, since Costs takes §5.4 and Settings §5.5.
+- **Latest changes** (`js/latest-changes.js`): this release's entry. `docs/DESIGN.md`: Latest changes moves to §5.6 and the privacy pages to §5.7, since Costs takes §5.4 and Settings §5.5; §12 renumbers (Fuel Check §12.1, Big Consumers §12.2), and the references follow.
+
+---
+
+## [1.0.0] — 2026-12-06
+
+### Release
+- **1.0.0, the first usable release** (#266; Q11, `CONTRIBUTING.md` §7): mienergiapr.com is open to everyone. Every item the 1.0.0 rule asks for is on `master`: the app is hosted at its own domain (#116); PDF import works for LUMA Energy bills in both formats, with the 13-month history printed on each bill; Home, Consumption, Readings, Settings and Latest changes are complete in English and Spanish; and the three privacy pages are live (#69). The sign-in comes off production in Cloudflare, not in the repository: the Access application **EnergíaPR Production** is deleted (the account doesn't block domains with no Access application, so the site opens). Staging is where changes are tried before they ship, so production doesn't keep a way back to the sign-in. Staging keeps its own.
+- **Latest changes** (`js/latest-changes.js`): this version's entry announces 1.0.
+
+### Technical
+- **GitHub Releases from v1.0.0 on** (#284; `tools/release_versions.py`, `.github/workflows/tag-versions.yml`, now named **Tag and release versions**): after tagging, the workflow creates a GitHub Release for every tag from v1.0.0 on that has none, titled with the tag's message, with that version's `CHANGELOG.md` entry (read at the tagged commit) as its notes and a link to the live site; the newest is marked Latest. Pre-release v0.x tags never get one. Re-running creates no second Release; a tag with no `CHANGELOG.md` entry of its own, or whose Release `gh` fails to create, is skipped and fails the run, and the other tags are still released. The Release step also runs when the tagging step fails, so an existing tag never waits for a later run for its Release.
+- **Checks** (`tools/check_release_versions.py`): throwaway repositories with a stub `gh`: no Release for v0.x tags, one for v1.0.0 with the right title and notes, nothing on a re-run, oldest first with only the newest Latest, a dry run, a tag with no entry, a Release `gh` fails to create (the next one is still created, no notes file left behind), and `-h`.
+
+### Docs
+- `CLAUDE.md` §2 (production open to everyone, its Access application deleted), §3 and §8, `docs/DESIGN.md` (Hosting), Q9 in `docs/OPEN-QUESTIONS.md`, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py` (production no longer needs the token, and the Access sign-in on production now fails the check instead of leaving it not checked).
+
+---
+
+## [0.18.4] — 2026-12-05
+
+### Technical
+- **The all-rights-reserved notice on the live site** (#293; `index.html`, `tools/collect_app_files.sh`): `LICENSE` (#287) lived only in the private repository, so nothing the site served said all rights are reserved. `index.html` now opens, right after its doctype, with a comment holding `LICENSE`'s copyright line, its all-rights-reserved sentence, a pointer to the full terms and the third-party parts that keep their own licenses (Chart.js, pdf.js, Tabler Icons, the Atkinson Hyperlegible fonts), so it's the first thing view-source shows. `LICENSE` itself is now deployed with the app files as `LICENSE.txt`, so browsers show it rather than download it, on production (mienergiapr.com/LICENSE.txt) and staging; it's optional for branches made before it and required by `--release`, like the icon files. It joins the app-file lists in `.github/workflows/deploy-staging.yml` (`APP_FILES`), `tools/tag_versions.py` (`APP_FILES`) and `CONTRIBUTING.md` §7, so a change to it gets a version. Nothing visible changes.
+- **Checks** (`tools/check_app.py`, `tools/check_staging_site.py`): `index.html`'s opening comment has `LICENSE`'s copyright line and all-rights-reserved sentence word for word, points to `LICENSE.txt` and names the third-party licenses; `LICENSE` is deployed as `LICENSE.txt`, and that name is checked against the ad-block list with the other served files; a branch without `LICENSE` builds a copy with no `LICENSE.txt`, and a release from it is refused.
+
+---
+
+## 2026-12-05 · #294
+
+### Docs
+- **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
+- **Hosting setup out of the repository:** the README's Hosting and Staging sections are gone and not moved to another doc: how production and staging are set up in GitHub and Cloudflare isn't something contributors need. The deploy workflows say which repository variable switches each one on (and the secrets staging needs); `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` no longer point to the README for it.
+- **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
+
+---
+
+## 2026-12-05 · #288
+
+### Docs
+- **All rights reserved instead of the MIT License** (#287; `LICENSE`): EnergíaPR, its code and its website may no longer be copied, changed, distributed or sold without @gitluis's written permission. `LICENSE` keeps the copyright line and names the third-party parts that keep their own licenses: Chart.js (MIT), pdf.js (Apache-2.0), the Tabler Icons sparkles icon (MIT, `js/ui.js`) and the Atkinson Hyperlegible fonts (SIL OFL 1.1, `fonts/`). It also carries the same non-affiliation note as Settings → About and `README.md` (no utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico). `README.md`'s last line and the project tree in `CLAUDE.md` §3 follow, and `CONTRIBUTING.md` §1 says contributions are made on the same terms.
+
+---
+
+## 2026-12-05 · #291
+
+### Workflow
+- **Several sessions are listed as bullets** (`CLAUDE.md` §0, `CONTRIBUTING.md` §4, `.github/pull_request_template.md`, `/review-qa`, `/draft-pr`, `/new-issue`; #290): an issue or pull request that more than one different session worked on ends with `Sessions:` and one bullet per session, oldest first, instead of a second `Session:` line. A later session adds its link, and a session already listed isn't added again. One session keeps `Session: <link>`.
+- **The "Generated by Claude Code" line is ignored** (`CLAUDE.md` §0, `/review-qa`; #289): Claude still never writes it, but no longer reads back, removes or reports one that the session's GitHub connection adds on save, which came back every time.
+
+---
+
+## 2026-12-05 · #285
+
+### Technical
+- **Staging cards: Closes lines written as links** (`tools/staging_prs.py`; #283): a start-page card now lists the issues a pull request closes when its description writes them as a link (`Closes [#151](…/issues/151)`) or a full issue URL, not only as `#N`, and in a numbered or `+` list too. A link counts by the issue its URL names. Cards for pull requests written that way showed no Closes line. A link to another repository's issue, a "Related to" line and a "close #N" mid-sentence still don't count.
+- **Checks** (`tools/check_staging_site.py`): `staging_prs.py`'s Closes and Summary on a description with every way of writing a Closes line, without GitHub.
+
+---
+
+## 2026-12-04 · #278
+
+### Technical
+- **Live-site check for third-party hosts** (#229; `tools/check_live_hosts.py`): fetches the pages as mienergiapr.com and dev.mienergiapr.com serve them (production's app and staging's start page; `--url` adds others, such as a pull request's Live copy) and fails when one carries Cloudflare's Web Analytics beacon (`static.cloudflareinsights.com`, `/cdn-cgi/rum` or `data-cf-beacon`, in a script or that attribute, not in plain text such as a card on the staging start page), loads a script, stylesheet, icon, preload, image or frame from a host other than the page's own and the pinned jsDelivr CDN (`CLAUDE.md` §2), or redirects to another host. Cloudflare writes the beacon into the HTML as it serves it, so no browser is needed. Behind Cloudflare Access it sends the service token from `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (never printed, and dropped on a redirect to another host); a page that answers with the sign-in is reported as not checked, never as passed (exit 0 clean, 1 failed, 2 not checked; a response cut short is not checked too). `--self-test` checks the rules on 14 built-in pages with no network. Run by hand: no workflow runs it.
+
+### Docs
+- `CLAUDE.md` §3 and §8 list the new check.
+
+---
+
+## [0.18.3] — 2026-12-03
+
+### Footer
+- **The footer's privacy link reads "Privacy"** (`js/ui.js`, `js/i18n/core.js`): the link on the right of the footer (every page) to privacy page 1, and the welcome card's fallback link when the close-up can't be drawn, now read **Privacy** / **Privacidad** instead of "What we use from a bill" / "Qué usamos de una factura" (new key `shell.privacyLink`). On phones it now fits on the footer's line instead of wrapping under it. The close-up card's heading keeps "What we use from a bill".
+
+### Technical
+- **Staging footer names the commit on older commits too** (`tools/make_staging_site.py`; #259): each staging copy runs its own commit's app code, so a commit from before the commit label showed "Preview · PR #N", or just "EnergíaPR vX.Y.Z" when older than the PR label, instead of "Staging · PR #N · abc1234". A copy whose `js/core.js` never reads `data-commit` now gets a few lines just before `js/init.js`: they replace `appLabel()` when the app has it (the footer and Settings → About), and otherwise set the footer's label every time the app redraws it and Settings → About's `set.about.version` string, in both languages. Copies with today's code, and Live, are left as they are. This also keeps `/review-qa`'s staging check from failing when a PR's latest commit shares an older commit's app.
+- **Checks** (`tools/check_staging_site.py`): two builds with older footer code, one per label, each reading "Staging · PR #N · abc1234" in the footer and Settings → About, after a page change and in Spanish; a copy with today's code and Live don't get the fix.
+- **Docs**: `README.md` (Staging); `docs/DESIGN.md` §5.6 and `docs/VISUAL-DESIGN.md` (the footer link's text); **Latest changes** (`js/latest-changes.js`): this version's entry (the footer link).
+
+---
+
+## 2026-12-03 · #276
+
+### Technical
+- **Staging: an All PRs button** (`tools/make_staging_site.py`; #274): the staging bar starts with a button back to the start page from any pull request and from Live. On a desktop it's a 36 px house icon styled like the Edit panel button; on a phone, a full-width row of its own with the words "All PRs" beside the icon. On the start page it has a blue border, is marked as the page you're on and isn't a link.
+- **Staging start page: richer cards** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #272): each card's number links to the pull request on GitHub (new tab), its title opens it on staging (so does a click anywhere else on the card), and under the title come the first paragraph of the description's Summary as plain text (three lines at most) and "Closes:" with a link to each issue. The "Opens at abc1234" line is gone. `staging_prs.py` reads them from the pull request it already fetches (`url`, `summary`, `closes`, from the lines that start with "Closes #N"); a list from before this change gives cards without them.
+- **Staging pills** (`tools/make_staging_site.py`; #273): Draft is soft blue, on the cards and in the PR list. A pull request with no app change shows its Ready or Draft pill, greyed by its card or row; the No app change pill is gone, and the blue note still says it once the pull request is picked.
+- **Staging on a phone: the Edit panel keeps only its button** (`tools/make_staging_site.py`; #275): while the panel is open, the bar hides All PRs, the PR box, the Commit list and the blue note, and shows them again when it closes. Desktop keeps the whole bar.
+- **Checks** (`tools/check_staging_site.py`): the cards (links, Summary escaped, Closes, no Opens at, a list from before #272), the soft blue Draft and no No app change pill, All PRs on the start page, a pull request and Live, its place on desktop and phone, and the phone bar with the Edit panel open and closed.
+- `README.md` (Staging), `CLAUDE.md` (§2, §3): the button, the cards and the pills.
+
+---
+
+## [0.18.2] — 2026-12-03
+
+### Latest changes
+- **Each change's text under its tag, on every screen** (#267), option A on the design canvas: on a computer, each line's tag now sits on its own row, with the version pill (and **Live**) on the right of the first tag's row, and the line's text runs full width under its tag, as phones already showed it. The text gets about 250 px more width on a computer, so it wraps less; the page gets taller (one tag row per line). A version whose only line is the general maintenance line gives the pill a row of its own above it, as on phones. Phones look the same. Lines of a version are 12 px apart, as on phones. `index.html` (the Latest changes slot: the desktop grid is gone, the phone rules apply everywhere), `js/views-changes.js` (comments only).
+
+### Technical
+- **Checks** (`tools/check_app.py`): the Latest changes layout check is the same at every width (the version on the first tag's row, to its right; each line's text full width and under its tag; a behind-the-scenes line under the version's row), replacing the desktop check for the pill's own column.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`docs/VISUAL-DESIGN.md`** (Latest changes tag, Version pill): one layout on every screen.
+
+---
+
+## 2026-12-02 · #265
+
+### Technical
+- **Staging bar: "PR" and "Commit" inside their boxes** (`tools/make_staging_site.py`; #262): the two labels move from the left of their boxes to inside them, in bold, before the pull request and the commit (alternative P on the staging design canvas). The PR box's label stays its `<label>`; the Commit button is named by its own text. The boxes are 40 px and 60 px wider on a desktop to keep the room for the title and the commit message. Phones keep their rows, with Edit on its own.
+- **Checks** (`tools/check_staging_site.py`): both labels inside their boxes and naming them, on the start page, a pull request, Live, desktop and phone.
+- `README.md` (Staging): the labels.
+
+---
+
+## 2026-12-02 · #270
+
+### Fixed
+- **Staging Edit panel: see-through colours** (`tools/staging_edit.js`; #269). A partly transparent text, background or border colour was read as solid. It now shows with how opaque it is ("accent at 50%", or "#123456 at 50% · new colour"), beside the property and in Before and After in the copied comment ("accent #1F5C9E at 50%"); no circle looks selected for it; and the readability warning blends it over what's behind it before comparing.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): white text on a see-through blue over white reads "accent at 50%", selects no circle, warns, and keeps its transparency in Before; with a solid ink background the warning goes.
+
+---
+
+## 2026-12-02 · #264
+
+### Technical
+- **Staging note: what a commit with no app change changes** (`tools/make_staging_site.py`, `tools/staging_prs.py`; #261): the blue note under the staging bar keeps one line saying which app you're seeing, reworded ("This PR doesn't change app files. The app is the same as production, live at abc1234." · "Commit abc1234 doesn't change app files. The app is the same as the last app change, commit def5678."), and gains a second: what the pull request (no app change) or that one commit changes, in plain areas in a fixed order (PR number, Docs, Skills, Workflows, Templates, Tools, Samples, Design images, Changelog, Other), each listing its files on hover, with a link to the pull request's Files changed tab or to the commit on GitHub ("Files" / "Commit" on a phone). `staging_prs.py` now keeps the file lists it already fetched (plus each "Set PR number" commit's), and a list from before this change gives the first line alone.
+- **Fix:** a commit that comes before any app change in its pull request (often its first) showed production's app, but the note said no commit in the pull request changes the app. It now names the commit: "Commit abc1234 doesn't change app files. The app is the same as production, live at def5678."
+- **Checks** (`tools/check_staging_site.py`): the three wordings, the areas and their files, the links (desktop and phone words), and a commit before any app change in its pull request.
+- `README.md` (Staging): the note.
+
+---
+
+## 2026-12-02 · #249
+
+### Changed
+- **Staging Edit panel: text, notes and styles** (`tools/staging_edit.js`, `tools/make_staging_site.py`; #246), as designed on the staging design canvas (Edit side panel): the Edit panel button opens a 380 px panel on the right that pushes the page aside (on a phone, a bottom sheet with **Text | Style | Note** tabs). While it's open, a click (tap) picks any element and the app's links and buttons don't act; Esc or the button closes it.
+  - **Applies to:** **All like this** (default: every element with the same classes, with how many are on the page, the others outlined) or **This one only** (an exception, marked so). A change to all is one style rule, so it follows the page as it renders; an exception follows its element too.
+  - **Text:** the wording, matched to its English or Spanish entry, with **Put back**; numbers from the bills can't be changed, and a block that holds other things says to pick its text.
+  - **Style:** text colour, background and border colour from the app's own colours (point at one for its # code), then any colour from a picker or a # code, marked **New colour**; the app's two fonts, size, weight, border width and corners; a warning when text gets hard to read; a note when the elements of a kind don't all look alike for a property ("These 3 don't all use the same text colour now (2 different)."), kept after the change and in the copy; a dot on each changed property; **Reset this element**.
+  - **Note** on anything; a chart shows a placeholder for its settings (#210).
+  - **Footer:** the number of changes, **Undo**, **Reset** (everything) and **Copy**, which shows the comment and copies it: Text, Text with no entry, Style (element, property, before, after, applies to) and Notes.
+  - Replaces editing text in place, Alt-click notes and the bar's second row (**Copy changes**, **Clear**). Changes kept in the tab by the earlier Edit mode carry over.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): the panel on desktop (its place and push, the empty state, the footer greyed out with no changes; a text matched to its entry, Put back, values and bold, a number from the bills, text with no entry, a chart; All like this on every element of a kind, with Before and After, and the note when they didn't all look alike (before, after and in the copy); This one only on one element, kept when the page renders again; a # code, a wrong one, New colour; the readability warning; a note; Undo; links that don't act; a Spanish edit; the copied comment; a reload; Reset and Undo after it; Esc, not while typing) and on a phone at 390 and 360 px (a bottom sheet, Text | Style | Note tabs).
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [0.18.1] — 2026-12-01
+
+### Latest changes
+- **Only versions you can see a change in** (#253): a version whose only line is "Maintenance and minor fixes. Nothing changes for you." is no longer listed, so the numbers can jump (v0.15.0 → v0.16.0), and a day left with none has no heading. The title's count, each day's count and the New / Improved / Fixes cards count only what's listed, and the page still shows the newest 15 (plus the rest of the 15th's day), so it reaches further back.
+- **The version in use always shows** (#253): when it's a behind-the-scenes version, it's listed with **Live** and the general line, so Live, the **Last update** card and the footer always show the same version. Once a newer version is in use, it drops out like the others.
+
+### Technical
+- **One rule** (`js/latest-changes.js`): `LatestChanges.listed()` decides what the page lists (a version with a date and something visible, or the version in use); `shown()`, `days()` and `stats()` all go through it, and **Last update** is now the version in use when it's listed (the newest version listed otherwise, as on a branch). The footer's dot is unchanged (#196).
+- **Browser checks** (`tools/check_app.py`): the recounts follow the new rule; a new check on made-up entries (a behind-the-scenes version in use, a visible one in use, an older one in use, which Last update follows too) and on the page with the newest behind-the-scenes version in use, in both languages: Live, Last update and the footer show it, it's the only behind-the-scenes row, no empty days, and every count matches the rows.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
+### Docs
+- **`docs/DESIGN.md` §5.5** and **`CONTRIBUTING.md` §7**: the rule.
+
+---
+
+## [0.18.0] — 2026-12-01
+
+### Home (welcome card)
+- **A close-up of the example bill under the welcome card** (`js/views-bill-preview.js`, `js/ui.js`, `js/i18n/bill-preview.js`, `index.html`): with nothing loaded, the welcome card spans the page and a second card sits under it: "Your privacy", **What we use from a bill**, one sentence (your name is never saved, your account number becomes a code), then the top of page 1 of the example bill marked the way privacy page 1 marks it (the name as a black box, the account number as a grey code with a lock, the period, total owed and usage in green), without the badge numbers, which belong to the full page. Beside it (under it on phones), a key in the order the marks appear on the bill: **Never read** (your name), **Turned into a code** (your account number, so the same bill isn't added twice) and **Saved in this browser** (billing period, total and kWh used). Pointing at a row, or reaching it with the keyboard, keeps only its marks lit and fades the rest; on phones a tap turns a row on and a second tap off, with a line under the key saying which ("Point at one…" / "Tap one…"). **See the whole example bill →** is a plain link under the key that opens privacy page 1 (What do we read from a bill?), and ← Back returns to the welcome card. The drawing comes from the same functions as page 1 (`whoBlock`, `periodBlock`, `totalBox`, `usageBox`), so the two can't drift apart. The text link under the welcome card's buttons is gone (the footer link stays). Design: canvas "EnergíaPR: Bill close-up under the welcome card (#107)", option A (2026-11-26). Closes #106.
+
+### Technical
+- **App checks** (`tools/check_app.py`, `check_welcome_peek`): the close-up sits under the welcome card at its width, its marks match the field map with no badges, the key follows the order the marks appear, pointing (desktop), keyboard focus and taps (phone: on, move, off) light only that row's marks, the right hint shows, the link opens page 1 and Back returns, and the Spanish text is there.
+
+### Docs
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the close-up and its key).
+
+---
+
+## [0.17.0] — 2026-12-01
+
+### Settings
+- **In this browser right now** (#99; `SettingsView.savedNow` in `js/views-settings.js`, `set.saved.*` in `js/i18n/settings.js`, `index.html`): a card in **Your data**, above the buttons, lists what is saved for this visitor as counts and names, never a figure, date or code value. **Bill data**: "From 24 bills" with "Numbers only, PDF files discarded." (ES "De 24 facturas", "Solo los números, los archivos PDF se descartan."), or "From 24 example bills", "Invented, not yours". **Account code**: how many account keys are stored (1 with your own bills, 0 with example bills). **A random code** (the salt; ES "Un código al azar"): 1 once your own bills were added, else 0. **Settings**: Language and/or Explain when you chose them. Each reads **None** (ES "Ninguno") when nothing is saved. It is read from what is stored, so it changes right after adding bills or erasing. It ends with **See where it's kept →** (privacy page 3), which replaces the "See where they're kept →" link that sat in the status line. Design agreed by @gitluis on 2026-11-19 ("Bill Preview side column ideas" canvas, page "3 v2").
+- **Privacy page 1** (`js/views-bill-preview.js`, `bp.seeSaved`): the blue note ends with **See what's saved →** (ES **Mira qué se guarda →**), which opens Settings at Your data.
+- **Word guide** (`UI.DEF_IDS`, `def.randomCode.*` in `js/i18n/core.js`): a new entry, **Random code** / **Código al azar**, says what the random code is for and that it never leaves the browser.
+
+### Docs
+- `docs/DESIGN.md` §5.4 (Settings → Your data).
+
+### Technical
+- **Checks** (`tools/check_app.py`): `check_saved_now`: nothing saved, example bills and three of your own bills (in Spanish, with both settings chosen), no figure, date or code value in the card, no sideways scroll, page 1's link opening Settings at Your data, None again after the erase, and the Word guide entry; desktop and phone.
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (the card, page 1's link and the Word guide entry).
+
+---
+
+## 2026-12-01 · #245
+
+### Technical
+- **Staging bar: a blue line instead of the work-zone stripe** (`tools/make_staging_site.py`; #243): the bar ends in a plain 4 px blue line, so it stays apart from the app without drawing the eye (bar O on the staging design canvas).
+- **Staging Edit button: icon only, opens and closes the edit panel** (`tools/make_staging_site.py`, `tools/staging_edit.js`; #244): the pencil and the word Edit become one square icon, a panel's edge with an arrow, white with a grey border in both states. The arrow is blue in both states: off, it points out of the edge (open); on, back toward it (close). The tooltip and the label follow the state (**Open edit panel** / **Close edit panel**; on Live, greyed out with **Edit panel isn’t available on Live**). On a phone it has a row of its own under Commit, full width, with the words beside the icon instead of a tooltip (on Live, **Open edit panel** greyed out), the edge at the bottom and the arrow pointing up, then down. It turns light grey on hover, and Esc turns Edit off once no text is being edited and nothing else is open (a note, the copy box, or the app's own Word guide, menu or tooltip, which Esc closes first). It still switches today's Edit mode until the edit panel is built.
+- **Checks** (`tools/check_staging_site.py`): the bar's 4 px blue line, desktop and phone; the Edit button is one square blue icon with no words on desktop, white with a grey border, its arrow, label and tooltip following the state; on a phone, its own full-width row under Commit with the phone icon and its words, the tooltip inside the window, the hover, Live's greyed icon and tooltip, and Esc (undoes a text edit, closes a note being typed or the Word guide, or hides a header button's name, first, then turns Edit off).
+- **Docs**: `README.md` (Staging).
+
+---
+
+## 2026-11-27 · #255
+
+### Docs
+- **`/review-qa`'s chat report in a new order** (`.claude/skills/review-qa/SKILL.md`, step 7; #254): Fixed in this PR, Proposed new issues, Knock-on, QA, Checklist, then Outcome last. Its **Lines to delete by hand** item is gone.
+- **Leftover attribution lines aren't reported** (`CLAUDE.md` §0, the skill's rule above step 0; #254): Claude still reads each comment or description back and tries once to remove a line the GitHub connection added after the session link; if it stays, Claude leaves it without listing it.
+
+---
+
+## [0.16.1] — 2026-11-27
+
+### Home, Consumption
+- **Phone charts open at the newest bill** (#101): on narrow screens, Home's **Last 24 bills** now opens scrolled to the newest bill, as Consumption's chart already did; scrolling left reaches the older ones. Before, it opened at the oldest bill with the newest off-screen to the right.
+- **A redraw keeps the scroll** (`js/ui.js`): when a page redraws itself (the Explain button, the language), each sideways chart stays where it was scrolled, even when two redraws come one right after the other. The position is kept as how far across the chart was scrolled, so it still points at the same bills when the chart's width changes. Opening the page again starts at the newest bill.
+
+### Technical
+- **One place for it** (`js/ui.js`): `UI.chart` scrolls any chart inside a `.chart-scroll` box to the newest bill, and `UI.renderView` remembers each chart's position while the same page redraws. Consumption's own copy of the scroll (from #60) is removed (`js/views-consumption.js`). Any page added later that draws its chart this way, such as Costs, gets it too.
+- **Browser checks** (`tools/check_app.py`): a new phone-width pass for Home and Consumption, in both languages and both levels: each chart opens at the newest bill; Explain and language redraws, and two redraws in a row, keep a chart scrolled to the oldest bill; leaving and coming back starts at the newest again. Costs is checked the same way, plus a tap on its oldest bar, once that page exists.
+- **Latest changes** (`js/latest-changes.js`): this release's entry: Home's chart opens at the newest bill, and charts keep their scroll when Explain or the language changes.
+
+### Docs
+- **`docs/VISUAL-DESIGN.md` §7**: charts of bills open at the newest bill on narrow screens and keep their scroll while the page redraws.
+
+---
+
+## 2026-11-27 · #251
+
+### Changed
+- **Staging shows a pull request with its own staging tools** (`tools/staging_prs.py`, `tools/staging_own_tools.sh`, new; `.github/workflows/deploy-staging.yml`, `tools/make_staging_site.py`; #250): a pull request that changes `tools/make_staging_site.py` or `tools/staging_edit.js` now has its folders on dev.mienergiapr.com built with its own copy, so a change to the bar or the Edit panel can be tried there before it merges. The whole site is still built with master's tools first; then each such pull request's `pr-<N>` folder is built again with its own `make_staging_site.py` (run without the GitHub token) and put in its place. Every other folder, the start page and Live keep master's.
+  - **Only while it's current:** if master has changed the staging tools since the branch last took master in, its copy is out of date and master's is used, and the deploy log says so.
+  - **Never stops a deploy:** if its own tools fail to build, its folder keeps master's and the log shows why.
+  - **Edit with no app change:** such a pull request gets the Edit button even when it changes no app files (it's what it changes), tried on the app it shows.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): a pull request with no app change that changes the staging tools has Edit; `staging_own_tools.sh` puts its own build in its folder and leaves the others alone; tools that fail leave master's folder as it was and don't stop the deploy.
+- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [0.16.0] — 2026-11-27
+
+### Privacy pages (new, Settings → Privacy)
+- **Three pages** that show, on an example bill, what the app reads, how and where it uses each number, and where everything is kept, as agreed in the "Privacy pages final" canvas (2026-11-17). Each opens with ← Back, "Privacy · n of 3" and its title, and ends with links to the previous and next page. Both languages; the bill's printed labels stay in Spanish. Closes #68.
+- **1 · What do we read from a bill?** (`js/views-bill-preview.js`, `js/i18n/bill-preview.js`, `js/billmap-luma.js`; `#/bill-preview`): a redrawn example LUMA bill (all four pages, synthetic figures from `samples/bills/2026-10.json`, no utility logo, an "EXAMPLE · EJEMPLO" watermark) with every field marked: saved on this device (green outline), turned into a code (grey box with a lock), never read (black box, nothing underneath) or not read (dimmed). The whole page shows with no scroll bar; Fit fills the width; edge to edge on phones. Thumbnails and zoom (buttons, pinch, double-tap, Ctrl + wheel, keys; drag to pan) in the side column, above the drawing on phones. A panel sized to its content follows the mark being pointed at (hover, tap or keyboard focus; a bottom sheet on phones): the pages the field is on, its number and name, a status pill, one or two sentences, a link to page 2 for the codes, and ‹ › through all 16 fields. Then the page's counts and the fields not printed on the bill. Page 1 the first time; the same tab returns to where the reader left off, kept in memory only.
+- **2 · How and where do we use the data from a bill?** (`js/views-privacy-use.js`, `js/i18n/privacy-use.js`; `#/privacy-use`): each number joined by lines to the pages that use it (pointing at one draws its lines on top; pages not released yet are faded, their lines dashed), a grid of numbers × pages on phones, and a note saying what the number is for. Then the three codes (Account, Bill and Information code: made from → scrambled → saved, with the real result for an invented number) and *Your data is…*.
+- **3 · Where is the data stored?** (`js/views-privacy-stored.js`, `js/i18n/privacy-stored.js`; `#/privacy-stored`): a diagram of the eight pieces between GitHub Pages and the database, redrawn top to bottom on phones; pointing at a piece fills a panel (a bottom sheet with ‹ › and Close on phones), and moving off clears the highlight but keeps the panel. Then where data goes when you add a bill, look, change a setting, close or clear ("Nothing reaches the internet ①."), how to check it in the browser's developer tools, and how to erase it.
+- **Settings** (`js/views-settings.js`, `js/i18n/settings.js`, `index.html`): Privacy reads "Your bill information never leaves your browser…" and lists the three pages as numbered links joined by a line; Your data adds "See where they're kept →". New colour token `--bad-ink` and icons `tab-costs`, `tab-fuel`, `lock` (`js/ui.js`).
+- **More ways in** (`js/ui.js`, `js/views-import.js`, `js/init.js`, `js/i18n/core.js`): a "What we use from a bill" link on the welcome card (under its buttons), and on the right of the footer on every page (in place of "Your bills never leave this browser."); from the PDF review page, the bills being reviewed are still there on the way back. Each privacy page's **← Back** returns to the page the reader came from before entering the three pages (`PrivacyNav.back`, from the `hashchange` event's old URL; moving between them with Next or the previous link keeps it), or to Settings when opened directly. Hover on the pages' marks, numbers and pieces waits for the pointer to move (`PrivacyNav.settle`), so page 1 opens on the account number even when the pointer rests where the link was.
+- **Welcome card** (`js/ui.js`, `js/i18n/core.js`, `index.html`): reads "Load your bill(s) to start. Everything stays in this browser.", then **Try with example bills** and **Add bills (.pdf)** (now the blue, primary button: adding your own bills is the main action), then the link; the line repeating that nothing is uploaded is gone (the link covers it), and the card now spans the page width like the other cards.
+- **Always Detailed** (`js/ui.js`): a view can register `detailLocked: true`; the header's Explain button then shows on, lit and locked ("Always on for this page", `shell.explainLocked`) without changing the saved setting (`UI.levelLocked`, `UI.level`). The three privacy pages are the first such pages.
+- **The printed history is read** (#134, after #135): field 14 is **Saved** (`js/billmap-luma.js`), its panel says it's read as printed and fills a year on Home and Consumption, page 2 lists it for those two pages, and page 1's drawing of page 4 shows a row of month labels under each chart and costs as `$0.27`, as on the real page.
+
+### Technical
+- **Field map check** (`tools/check_bill_hash.js`): the map in `js/billmap-luma.js` must name every field `Fingerprint.intake` keeps (`ACCOUNT_KEEP`, `METER_KEEP`) as saved and every field it drops (`TOP_DROP`, `SOURCE_DROP`, the meter number) as never read, its example bill must equal the sample, and the codes it shows must be what `js/bill-hash.js` computes.
+- **App checks** (`tools/check_app.py`): `check_bill_preview` (the Settings list and links, footer, welcome-card and review-page links, Back to Settings / to the review page (bill still there) / to Settings when opened directly, the locked switch (setting untouched), the off-bill list, a mark on every page the map names and no other, badge numbers, legend counts, empty black boxes, the watermark, no account number in the drawing, no scroll bar at Fit, hover / focus / stepping and zoom on desktop, the bottom sheet on phones, both languages); `check_privacy_use` (lines lit on top, the phone grid, the codes shown are what `js/bill-hash.js` gives); `check_privacy_stored` (eight pieces, panel and highlight, the phone sheet closed until a tap, both languages); `check_privacy_nav` (a mouse click from Settings opens page 1 on the account number, and Back after Next and the previous link goes to Settings). All three pages are in the every-page loop (both languages, both levels, both widths).
+
+### Docs
+- `docs/DESIGN.md` §5.4 and §5.6, `docs/VISUAL-DESIGN.md` §5.1 and §8.4, `docs/BILL-FORMATS.md` (the LUMA field map), `docs/OPEN-QUESTIONS.md` Q25, `CLAUDE.md` §3, §4 (map kept in step with intake; a locked view; never "encrypted") and §6.
+- **Latest changes** (`js/latest-changes.js`): this release's entry (the privacy pages and the footer link).
+
+## [0.15.2] — 2026-11-26
+
+### Latest changes
+- **One plain line for behind-the-scenes versions** (`js/i18n/changes.js` `lc.quiet`, `js/views-changes.js` `lines()`, `js/latest-changes.js`; #247): every version with nothing visible now reads "Maintenance and minor fixes. Nothing changes for you." / "Mantenimiento y arreglos menores. No cambia nada para ti.", the familiar wording most sites use, instead of its own "Behind-the-scenes work: …" note on developer work a person has no reason to read. The nine entries' `quiet` notes are gone, and an entry with nothing visible is just `lines: []`. The scorecards and the footer's dot are unchanged.
+- **Rules and checks**: `CONTRIBUTING.md` §7, `docs/DESIGN.md` §5.5, the pull request template and `/draft-pr` no longer ask for a note. `tools/check_app.py` expects the new line on every behind-the-scenes version, in both languages, and fails if an entry adds its own `quiet` note again. Closes #247.
+
+## [0.15.1] — 2026-11-26
+
+### Technical
+- **No commit in a local checkout's footer** (`js/core.js` `appLabel()`, `js/init.js`, `js/ui.js`; #239): a local checkout of a pull request's branch reads **Local · PR #N** again, in both languages. `readLocalCommit()` and `appLocalCommit()` are gone, so the app no longer reads the checkout's `.git` folder, and the only fetch at runtime is the app's own files (`CLAUDE.md` §4 loses its exception). Staging and production are unchanged. `tools/check_app.py` expects the shorter label and checks that no code reads `.git`; `CLAUDE.md` §2 and §4, `CONTRIBUTING.md` §4 and `docs/VISUAL-DESIGN.md` (Footer) follow. Closes #239.
+
+## [0.15.0] — 2026-11-24
+
+### Home
+- **Edit a saved bill** (`js/views-edit.js`, `js/i18n/edit.js`, new; `js/views-home.js`; edit CSS slot in `index.html`): with your own bills loaded, each month in **Show all bills** has a small **Edit** button, which reads **Edited** once the bill has edits. It opens the editor (`#/edit?bill=<id>`): the review page's card with the period dates locked ("To fix a date, delete this bill and add it again."), what the bill says under each changed field, an **Edited** chip, "You changed N figures." with **Reset to original** (asks: **Reset** / **Keep my changes**), and **Save changes** / **Cancel** pinned at the bottom. A total that doesn't add up can be saved and keeps its warning. With Explain on, the table and the chart say when they use edited figures. Example bills can't be edited. Closes #79.
+- **A month a later bill corrected** (`Calc.correctedBy`, `Calc.liveEdits`; `ImportView.card`): its kWh and charges come from that correction, so the editor locks them (greyed out with a lock, no lines added or removed) and says why: "Your March 2026 bill corrected this month, so its kWh and charges come from that correction." Days, dates, reading type and balances can still be edited. Edits stored for the locked fields never show and don't mark the row **Edited**.
+- **Delete this bill moves into the editor**: the trash can added to the table by the previous entry is gone, so Edit and Delete can't be mis-tapped for each other. **Delete this bill** sits at the bottom of the editor, with the same question and rules.
+
+### Importing bills
+- **Edits and re-added PDFs** (`UI.addBills` in `js/ui.js`): a PDF added again is compared with the bill as read, so the same one is skipped and the edits stay. A reissued bill that would replace an edited one says "Your changes to this bill will be lost." in its question; **Replace** brings it in clean.
+
+### Technical
+- **Edits stored apart** (`js/calc.js`, `js/db.js`, `js/init.js`, `js/ui.js`): `Calc.diffEdits` keeps only the fields that differ from the bill as read, `UI.saveEdits` stores them by bill id in `State.billOverrides` (IndexedDB `meta` record `overrides`, mirrored to `localStorage` key `utility-bills.overrides`), queued with the imports. Every page reads `Calc.editedBills(State.bills, State.billOverrides)`, which applies them to a copy, recomputes the subtotals and the adds-up warnings, and marks the row `edited`. Bills, fingerprints and their own warnings are never changed. Saving the bill list drops the edits of bills that are gone; Erase data removes the record with everything else. Bills saved before keep working with no edits: nothing to migrate.
+- **The review card serves both pages** (`js/views-import.js`): `ImportView.card(d, i, { edit })`, `ImportView.wire(root, list)` and `ImportView.finish(d)`.
+- **Routing** (`UI.route`, `UI.param`): an address may carry a value after the page (`#/edit?bill=…`).
+- **Icons**: `lock`, `pencil`, `undo`.
+- **Rider codes** (`ParserLuma.lineCode` in `js/parser-luma.js`): the parser's rule in one place (only a "Cláusula …" line takes a code from its label). The review card's save (`ImportView.finish`) keeps each line's code, set by the parser or when its label is typed, so a line nobody changed never reads as an edit. A malformed address after `?` gives no value instead of an error (`UI.param`).
+- **Latest changes** (`js/latest-changes.js`): this PR's entry (Edit, and Delete moved into the editor).
+- **Docs**: `docs/DESIGN.md` §4 (the user's edits) and §5.1, `docs/VISUAL-DESIGN.md` §8.1, `CLAUDE.md` §3, §4 and §6.
+- **Checks**: `tools/check_parser.js` (`lineCode`); `tools/check_calc.js` (a corrected month ignores edits to kWh and charges; only changed fields kept, the bill as read untouched, subtotals and adds-up worked out again, the row marked); `tools/check_app.py` `check_edit`, desktop and phone (example bills, Edit → editor, locked dates, "On the bill", Cancel, Save, storage apart and mirrored, reload, Reset asks, Keep my changes, a total that doesn't add up, same and reissued PDF, both languages and levels, no sideways scroll, delete drops the edits, a corrected month's locked fields and note). `check_delete` now deletes from the editor and checks the table has no trash can.
+
+---
+
+## 2026-11-24 · #233
+
+### Fixed
+- **Staging builds again on branches from before the icon files** (`tools/collect_app_files.sh`; #232): since #228, the script copied `favicon.ico` and `icons/` unconditionally, and staging builds every open pull request with master's copy of it, so the first branch without them stopped every staging deploy. It now copies them when they're there; `--release` still refuses a copy without them.
+- **The staging start page and the redirect pages show the logo in the tab** (`tools/make_staging_site.py`; #232): master's `favicon.ico` and `icons/` are copied to the site root and linked from them. A copy from a branch without the icon files also gets the site root's `favicon.ico`, which browsers ask for when a page links none.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): one commit is built from a checkout without the icon files (as a branch from before #227); its copy has none and the site still builds; the site root holds master's icon files and the start page and a redirect page link them in order, each loading; a release from such a checkout is refused.
+
+---
+
+## [0.14.0] — 2026-11-24
+
+### Home
+- **Delete one bill** (`js/views-home.js`, `js/i18n/home.js`, Home CSS slot in `index.html`): with your own bills loaded, every row of **Show all bills** has a small trash can right after the bill's month (lined up down the column, and visible on a phone without scrolling the table), in Simple and Detailed. It asks first ("Delete your March 2026 bill? This can't be undone." — **Cancel**, then **Delete** in red, with no blue button, so nothing invites the delete; Esc counts as Cancel) and then recomputes every number and chart; a hole left behind shows up in the existing "gap in your bills" flag. The question names what else changes when corrections are involved: deleting a bill that corrects an earlier month sends that month back to its original figures, and deleting a month a later bill corrected keeps the corrected figures. Deleting the bill that holds a correction, once the corrected month's own bill is already gone, says that month goes too. A month shown only from a later bill's correction has no trash can. Example bills have none either; they are still replaced as a set.
+- **Last bill**: deleting it returns to the first screen and resets the account-key salt (nothing pseudonymous stays behind, and another account can be added); language and detail level stay.
+
+### Technical
+- `UI.removeBill(id, opts)` in `js/ui.js`: asks with the existing dialog, then saves the remaining bills through `UI.setBills`. It does nothing while Erase data waits for another tab, and nothing if everything was cleared while the question was open. `UI.ask` takes `danger: true` for this: the safe answer first as a plain button, the action second in a new red `.btn.destructive` (`--danger-ink`); every other question is unchanged. No new place stores data, so Erase data is unchanged. The button uses the existing `trash` icon (the one on Latest changes' **Removed** tag). The question is worked out when it shows, from the bills then, so a delete queued behind an import names the corrections as they are after it.
+- **Deletes wait for imports** (`UI.removeBill`): a delete is queued with the imports (v0.7.8), so it waits for an import's open question and starts from the bills that import saved. Without this, an import waiting on its question saved its list over the delete and brought the bill back.
+- `tools/check_app.py`: deletes a middle bill, checks the table, totals and storage, reloads, checks example bills show no trash can, and deletes down to the last bill. A delete started while an import's question is open waits for it, and both are kept (fails without the queue).
+
+### Docs
+- `docs/DESIGN.md` §5.1 and `docs/VISUAL-DESIGN.md` §8.1: the trash-can column and its rules.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
 
 ---
 
