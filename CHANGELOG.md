@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-06
+
+### Header
+- **Christmas lights in the wordmark** (#298; `index.html`): in December and January, the same dates as the tree (`isHolidaySeason`, #190), the letters of "EnergíaPR" are the lights. When the page loads, a 3-second wave runs from the E to the R: each letter glows for 0.6 s in gold, red, green or blue in turn with a soft halo, 0.3 s after the one before, then fades back to its usual colour (ink, or the accent blue for "PR"). It rests 7 seconds and runs again, three waves in all, then stays still; moving between pages doesn't restart it, since the header's logo isn't redrawn. Each letter is its own `span.lt` with its place (`--i`) and colour (`--c`); the link's name stays the `aria-label` it already had. Reduced motion turns the wave off (the app's global rule). New token `--bulb-blue` (#2F7BD0), because the accent blue would barely change on the P.
+- **Latest changes** (`js/latest-changes.js`): an entry for the glowing letters.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §4 (Logo) and §5.1 (`--bulb-blue`).
+
+---
+
 ## [1.0.0] — 2026-12-06
 
 ### Release
