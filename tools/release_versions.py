@@ -9,8 +9,8 @@ For each tag vX.Y.Z with X >= 1 and no Release, it creates one titled with the t
 commit, as its notes, plus a link to the live site. The newest version is marked Latest. Pre-release v0.x
 tags never get a Release. Re-running is safe: a tag that already has a Release is left alone.
 
-It never guesses: a tag whose commit has no CHANGELOG.md entry for its version is reported and skipped,
-and the run fails (exit 1) after creating the Releases it could.
+It never guesses: a tag whose commit has no CHANGELOG.md entry for its version, or whose Release `gh`
+fails to create, is reported and skipped, and the run fails (exit 1) after creating the Releases it could.
 
 Usage:
   python3 tools/release_versions.py [--dry-run] [--repo PATH] [--gh GH] [-h | --help]
@@ -98,8 +98,13 @@ def main(argv):
             f.write(text)
         args = [gh, "release", "create", tag, "--verify-tag", "--title", title, "--notes-file", f.name,
                 f"--latest={'true' if tag == newest else 'false'}"]
-        run(args)
-        os.unlink(f.name)
+        try:
+            r = subprocess.run(args, capture_output=True, text=True)
+        finally:
+            os.unlink(f.name)
+        if r.returncode != 0:
+            problems.append(f"{tag}: gh release create failed: {r.stderr.strip()}")
+            continue
         created.append(tag)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary and created:

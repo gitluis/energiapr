@@ -32,6 +32,8 @@ jobs:
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: python3 tools/tag_versions.py --push
       - name: Create GitHub Releases (v1.0.0 on)
+        # Also after a failed tagging step: it only reads tags that already exist, so none waits for a later run.
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/release_versions.py

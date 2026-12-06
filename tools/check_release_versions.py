@@ -37,8 +37,9 @@ def repo_with(versions):
     return d
 
 
-def stub(existing=()):
-    """A fake `gh` that lists `existing` Releases and records every `release create` call in calls.jsonl."""
+def stub(existing=(), fail=()):
+    """A fake `gh` that lists `existing` Releases, fails to create the tags in `fail`, and records every
+    `release create` call it accepts in calls.jsonl."""
     d = Path(tempfile.mkdtemp())
     log = d / "calls.jsonl"
     log.write_text("")
@@ -48,6 +49,8 @@ import json, sys
 args = sys.argv[1:]
 if args[:2] == ["release", "list"]:
     print("\\n".join({list(existing)!r}))
+elif args[:2] == ["release", "create"] and args[2] in {list(fail)!r}:
+    sys.exit("HTTP 502")
 elif args[:2] == ["release", "create"]:
     notes = open(args[args.index("--notes-file") + 1], encoding="utf-8").read()
     with open({str(log)!r}, "a") as f:
@@ -117,7 +120,17 @@ out = run(r, gh)
 check(out.returncode == 1 and [x["args"][2] for x in calls(log)] == ["v1.0.0"] and "v1.0.1" in out.stdout,
       f"no entry: {out.returncode} {out.stdout} {calls(log)}")
 
-# 7. -h prints the usage and stops.
+# 7. gh fails to create one Release: the next is still created, the run fails, no notes file is left behind.
+r = repo_with(["1.0.0", "1.0.1"])
+gh, log = stub(fail=["v1.0.0"])
+tmp = tempfile.mkdtemp()
+out = subprocess.run([sys.executable, str(SCRIPT), "--repo", r, "--gh", gh], capture_output=True, text=True,
+                     env=dict(ENV, TMPDIR=tmp))
+check(out.returncode == 1 and [x["args"][2] for x in calls(log)] == ["v1.0.1"] and "v1.0.0" in out.stdout
+      and "HTTP 502" in out.stdout, f"gh fails: {out.returncode} {out.stdout}{out.stderr} {calls(log)}")
+check(os.listdir(tmp) == [], f"gh fails: notes files left {os.listdir(tmp)}")
+
+# 8. -h prints the usage and stops.
 gh, log = stub()
 out = run(r, gh, "-h")
 check(out.returncode == 0 and "Usage:" in out.stdout and calls(log) == [], f"help: {out.stdout[-200:]}")
