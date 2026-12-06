@@ -29,6 +29,12 @@ const LatestChanges = {
       ]
     },
     {
+      version: '1.0.0', date: '2026-12-06',
+      lines: [
+        { tag: 'new', en: '**EnergíaPR 1.0** is here: the first version open to everyone. Your bills still never leave this browser.', es: 'Llegó **EnergíaPR 1.0**: la primera versión abierta para todos. Tus facturas siguen sin salir de este navegador.' }
+      ]
+    },
+    {
       version: '0.18.4', date: '2026-12-05',
       lines: []
     },
