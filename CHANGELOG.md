@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Checks** (`tools/check_release_versions.py`): throwaway repositories with a stub `gh`: no Release for v0.x tags, one for v1.0.0 with the right title and notes, nothing on a re-run, oldest first with only the newest Latest, a dry run, a tag with no entry, and `-h`.
 
 ### Docs
-- `README.md` (status line; Hosting: open to everyone, step 7 to open it; Staging and Claude's access), `CLAUDE.md` §2, §3 and §8, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py`'s notes (production no longer needs the token).
+- `CLAUDE.md` §2 (production open to everyone, its Access application deleted), §3 and §8, `docs/DESIGN.md` (Hosting), Q9 in `docs/OPEN-QUESTIONS.md`, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py`'s notes (production no longer needs the token).
 
 ---
 
