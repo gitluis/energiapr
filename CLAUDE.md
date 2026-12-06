@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v0.18.2 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings**, **Latest changes** (from the footer) and the three **privacy pages** (Settings → Privacy: what we read from a bill, how we use it, where it's kept), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table, Settings → Your data lists what this browser holds right now, and with nothing loaded Home shows a close-up of the example bill under the welcome card.
+**Current version:** v0.18.3 — foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings**, **Latest changes** (from the footer) and the three **privacy pages** (Settings → Privacy: what we read from a bill, how we use it, where it's kept), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table, Settings → Your data lists what this browser holds right now, and with nothing loaded Home shows a close-up of the example bill under the welcome card.
 
 ---
 
@@ -126,6 +126,7 @@ energiapr/
 │   ├── make_staging_site.py ← Finishes the staging site: the bar (All PRs, PR box, Commit list, Live, Edit) and the commit in each copy, each PR's Live, and the start page with a card per PR (run by `deploy-staging.yml`)
 │   ├── staging_edit.js   ← Staging Edit panel: change a PR's text, look and chart settings, leave notes, copy them as one comment (inlined by make_staging_site.py; never served by production)
 │   ├── check_staging_site.py ← Playwright: builds a throwaway staging site from the checkout; the PR box, the Commit list, commits and PRs with no app change, Live, the footer label, the Edit panel (with a chart's settings, on the example bills), and a PR shown with its own staging tools
+│   ├── check_live_hosts.py ← Fetches the live pages (mienergiapr.com, dev.mienergiapr.com) past Cloudflare Access with the service token, and fails on Cloudflare's analytics beacon or anything loaded from a host not listed in §2 (#229; run by hand, `--self-test` offline)
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   └── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 └── js/
@@ -225,6 +226,7 @@ node tools/check_bill_hash.js    # hashing, account keys, what intake drops, dup
 node tools/check_history_local.js --pdfjs DIR bill.pdf …  # owner only, on real bills kept outside the repo: page-4 history, pass/fail per file
 python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
 python3 tools/check_staging_site.py  # staging bar, footer label, Edit panel (charts too) and a PR with its own staging tools, on a throwaway site; --chrome PATH, --chartjs PATH for offline runs
+python3 tools/check_live_hosts.py --self-test  # the live-site check's rules, offline; without --self-test it checks the live sites (needs the Access service token, #229)
 python3 tools/check_app.py       # headless browser; --chrome PATH, --chartjs PATH and --pdfjs DIR for offline runs, --shots DIR
 ```
 

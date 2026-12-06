@@ -7,7 +7,8 @@ commit it needs into BUILDS/<commit>/ (tools/collect_app_files.sh, 7-character c
   newest older commit of the pull request that changes the app, or master as Live has it when none does (a pull request with
   no app change). Each copy's <html> tag gets the commit you picked (data-commit) and the PR number (data-pr, when the commit
   didn't set it yet), so the footer reads "Staging · PR #N · abc1234", that commit, even when it changes no
-  app files (so /review-qa finds the pull request's latest commit);
+  app files (so /review-qa finds the pull request's latest commit). A copy whose app code is older than that label
+  ("Preview · PR #N", or just the version) gets a few lines before js/init.js that set it (#259);
 - right after <body> in each copy, the staging bar: an All PRs button back to the start page (a house icon; on a phone, a
   row of its own with its words; #274); a PR box you can type in (a number matches the start of PR numbers, a
   word matches titles) listing every open pull request, lowest number first, with Ready or Draft (soft blue), a pull
@@ -477,6 +478,48 @@ def check_sha(sha, what):
         sys.exit(f"{what}: not a commit hash: {sha!r}")
 
 
+# A copy whose app code is older than the commit in its label (#187, #225) gets this just before js/init.js (#259), so it
+# still reads "Staging · PR #N · abc1234". Code that has appLabel() but no commit ("Preview · PR #N", from before #187) gets
+# appLabel() replaced, which also covers Settings → About. Code from before the PR label (#121) writes "EnergíaPR vX.Y.Z"
+# straight into the footer, so the footer's first part is set again every time the app redraws it, and shows it in Settings
+# → About through its 'set.about.version' string, which is set to the label in both languages.
+OLD_LABEL_JS = """<script>/* Staging only (#259): this commit's app is older than the commit in its label. */
+(function () {
+  var root = document.documentElement;
+  var label = 'Staging \\u00b7 PR #' + root.getAttribute('data-pr') + ' \\u00b7 ' + (root.getAttribute('data-commit') || '').slice(0, 7);
+  if (typeof appLabel === 'function') { appLabel = function () { return label; }; return; }
+  if (typeof I18N === 'object' && I18N && typeof I18N.add === 'function') {
+    I18N.add({ en: { 'set.about.version': label }, es: { 'set.about.version': label } });
+  }
+  var footer = document.getElementById('footer');
+  if (!footer) return;
+  function fix() { var s = footer.firstElementChild; if (s && s.textContent !== label) s.textContent = label; }
+  new MutationObserver(fix).observe(footer, { childList: true, subtree: true, characterData: true });
+  fix();
+})();
+</script>
+"""
+
+
+def old_label(dest):
+    """Whether a copy's app code is older than the commit in its label: its js/core.js never reads data-commit (#187)."""
+    with open(os.path.join(dest, "js", "core.js"), encoding="utf-8") as f:
+        return "data-commit" not in f.read()
+
+
+def add_old_label(path):
+    """Puts OLD_LABEL_JS right before js/init.js (the app's boot), or before </body> in a copy that has no such tag."""
+    with open(path, encoding="utf-8") as f:
+        page = f.read()
+    page, n = re.subn(r'(<script\b[^>]*\bsrc="js/init\.js")', lambda m: OLD_LABEL_JS + m.group(1), page, count=1)
+    if n != 1:
+        page, n = re.subn(r"(</body>)", lambda m: OLD_LABEL_JS + m.group(1), page, count=1)
+    if n != 1:
+        sys.exit(f"{path}: no js/init.js and no </body> to put the label fix before")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(page)
+
+
 def finish_copy(site, builds, live_dir, pr, commit, prs, live):
     """One commit's copy: its own build, or the build of the app it shares (Live when the PR changes no app files)."""
     sha = commit["sha"]
@@ -499,6 +542,8 @@ def finish_copy(site, builds, live_dir, pr, commit, prs, live):
             tag = re.sub(r'\s*\bdata-pr="[^"]*"', "", tag).replace("<html", f'<html data-pr="{pr["number"]}"', 1)
         return tag.replace("<html", f'<html data-commit="{sha}"', 1)
     add_bar(f"{dest}/index.html", tag_fix, bar(prs, pr, sha, live))
+    if old_label(dest):
+        add_old_label(f"{dest}/index.html")
 
 
 def finish_live(site, pr, live_dir, live, prs):

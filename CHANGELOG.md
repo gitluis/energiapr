@@ -21,6 +21,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-04 · #278
+
+### Technical
+- **Live-site check for third-party hosts** (#229; `tools/check_live_hosts.py`): fetches the pages as mienergiapr.com and dev.mienergiapr.com serve them (production's app and staging's start page; `--url` adds others, such as a pull request's Live copy) and fails when one carries Cloudflare's Web Analytics beacon (`static.cloudflareinsights.com`, `/cdn-cgi/rum` or `data-cf-beacon`, in a script or that attribute, not in plain text such as a card on the staging start page), loads a script, stylesheet, icon, preload, image or frame from a host other than the page's own and the pinned jsDelivr CDN (`CLAUDE.md` §2), or redirects to another host. Cloudflare writes the beacon into the HTML as it serves it, so no browser is needed. Behind Cloudflare Access it sends the service token from `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (never printed, and dropped on a redirect to another host); a page that answers with the sign-in is reported as not checked, never as passed (exit 0 clean, 1 failed, 2 not checked; a response cut short is not checked too). `--self-test` checks the rules on 14 built-in pages with no network. Run by hand: no workflow runs it.
+
+### Docs
+- `CLAUDE.md` §3 and §8 list the new check.
+
+---
+
+## [0.18.3] — 2026-12-03
+
+### Footer
+- **The footer's privacy link reads "Privacy"** (`js/ui.js`, `js/i18n/core.js`): the link on the right of the footer (every page) to privacy page 1, and the welcome card's fallback link when the close-up can't be drawn, now read **Privacy** / **Privacidad** instead of "What we use from a bill" / "Qué usamos de una factura" (new key `shell.privacyLink`). On phones it now fits on the footer's line instead of wrapping under it. The close-up card's heading keeps "What we use from a bill".
+
+### Technical
+- **Staging footer names the commit on older commits too** (`tools/make_staging_site.py`; #259): each staging copy runs its own commit's app code, so a commit from before the commit label showed "Preview · PR #N", or just "EnergíaPR vX.Y.Z" when older than the PR label, instead of "Staging · PR #N · abc1234". A copy whose `js/core.js` never reads `data-commit` now gets a few lines just before `js/init.js`: they replace `appLabel()` when the app has it (the footer and Settings → About), and otherwise set the footer's label every time the app redraws it and Settings → About's `set.about.version` string, in both languages. Copies with today's code, and Live, are left as they are. This also keeps `/review-qa`'s staging check from failing when a PR's latest commit shares an older commit's app.
+- **Checks** (`tools/check_staging_site.py`): two builds with older footer code, one per label, each reading "Staging · PR #N · abc1234" in the footer and Settings → About, after a page change and in Spanish; a copy with today's code and Live don't get the fix.
+- **Docs**: `README.md` (Staging); `docs/DESIGN.md` §5.6 and `docs/VISUAL-DESIGN.md` (the footer link's text); **Latest changes** (`js/latest-changes.js`): this version's entry (the footer link).
+
+---
+
 ## 2026-12-03 · #276
 
 ### Technical
