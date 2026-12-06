@@ -13,7 +13,7 @@ By default it checks production's app and staging's start page, not a copy of th
 with --url, such as a pull request's Live copy (/pr-<N>/live/).
 
 Both sites sit behind Cloudflare Access for now. With a service token in the environment
-(CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET, README.md, Hosting) the pages are fetched past the sign-in;
+(CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET, docs/HOSTING.md) the pages are fetched past the sign-in;
 without one, a page that answers with the sign-in is reported as not checked, never as passed.
 The token is sent only to the hosts of the pages checked (never on a redirect to another host), and never printed.
 

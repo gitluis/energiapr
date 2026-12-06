@@ -2,7 +2,7 @@
 # Runs on each push to master (only merged PRs reach it) and on demand from the Actions tab.
 # Publishes only what the app loads (tools/collect_app_files.sh, CONTRIBUTING.md §7, App files):
 # never docs, tools, per-month samples, PDFs or anything else in the repository.
-# Runs only while the repository variable DEPLOY_PRODUCTION is "true" (README.md, Hosting).
+# Runs only while the repository variable DEPLOY_PRODUCTION is "true" (docs/HOSTING.md).
 name: Deploy to Production
 
 on:
@@ -36,7 +36,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment:
-      name: production   # protected to master in Settings → Environments (README.md, Hosting); was github-pages until #183
+      name: production   # protected to master in Settings → Environments (docs/HOSTING.md); was github-pages until #183
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment

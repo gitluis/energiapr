@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Docs
+- **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, and pointers to `CONTRIBUTING.md`, `CLAUDE.md` and `LICENSE`. The version line, the status paragraph, the docs list and the hosting and staging sections are gone from it.
+- **New `docs/HOSTING.md`:** production and staging, with their one-time setup, moved there as they were. The deploy workflows, `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` point to it instead of "`README.md`, Hosting".
+- **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
+
+---
+
 ## 2026-12-05 · #288
 
 ### Docs
