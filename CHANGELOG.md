@@ -5,11 +5,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [X.Y.Z] — 2026-12-06
 
 ### Header
 - **A menu button on desktop like the phone's** (#296; `js/ui.js`, `index.html`): the gear with its small arrow becomes three lines in a white round button with the Explain button's border, and a dark × while the menu is open; the menu (Language, Word guide, Settings) is unchanged, and its Settings row keeps the gear icon. The button no longer turns dark on Settings, since a dark button now means the menu is open; the Settings row is still tinted there. Both icons stay in the button and CSS shows one, so the click that opens the menu never lands on a removed node (which the click-outside rule would read as outside). Phones don't change. `docs/VISUAL-DESIGN.md` §4 follows.
 - **Checks** (`tools/check_app.py`): on desktop, in both languages and levels, the closed button shows three lines with Explain's border and isn't dark on Settings, and the open one shows ×.
+
+---
+
+## [1.0.0] — 2026-12-06
+
+### Release
+- **1.0.0, the first usable release** (#266; Q11, `CONTRIBUTING.md` §7): mienergiapr.com is open to everyone. Every item the 1.0.0 rule asks for is on `master`: the app is hosted at its own domain (#116); PDF import works for LUMA Energy bills in both formats, with the 13-month history printed on each bill; Home, Consumption, Readings, Settings and Latest changes are complete in English and Spanish; and the three privacy pages are live (#69). The sign-in comes off production in Cloudflare, not in the repository: the Access application **EnergíaPR Production** is deleted (the account doesn't block domains with no Access application, so the site opens). Staging is where changes are tried before they ship, so production doesn't keep a way back to the sign-in. Staging keeps its own.
+- **Latest changes** (`js/latest-changes.js`): this version's entry announces 1.0.
+
+### Technical
+- **GitHub Releases from v1.0.0 on** (#284; `tools/release_versions.py`, `.github/workflows/tag-versions.yml`, now named **Tag and release versions**): after tagging, the workflow creates a GitHub Release for every tag from v1.0.0 on that has none, titled with the tag's message, with that version's `CHANGELOG.md` entry (read at the tagged commit) as its notes and a link to the live site; the newest is marked Latest. Pre-release v0.x tags never get one. Re-running creates no second Release; a tag with no `CHANGELOG.md` entry of its own, or whose Release `gh` fails to create, is skipped and fails the run, and the other tags are still released. The Release step also runs when the tagging step fails, so an existing tag never waits for a later run for its Release.
+- **Checks** (`tools/check_release_versions.py`): throwaway repositories with a stub `gh`: no Release for v0.x tags, one for v1.0.0 with the right title and notes, nothing on a re-run, oldest first with only the newest Latest, a dry run, a tag with no entry, a Release `gh` fails to create (the next one is still created, no notes file left behind), and `-h`.
+
+### Docs
+- `CLAUDE.md` §2 (production open to everyone, its Access application deleted), §3 and §8, `docs/DESIGN.md` (Hosting), Q9 in `docs/OPEN-QUESTIONS.md`, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py` (production no longer needs the token, and the Access sign-in on production now fails the check instead of leaving it not checked).
 
 ---
 
