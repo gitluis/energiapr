@@ -74,4 +74,4 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
 <!-- One "Done when" item per closed issue. Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked -->
 
 Session: <link>
-<!-- Claude sessions only (CLAUDE.md §0); otherwise delete -->
+<!-- Claude sessions only (CLAUDE.md §0); otherwise delete. More than one different session: "Sessions:" and one "- <link>" bullet each, oldest first; a session already listed isn't added again -->
