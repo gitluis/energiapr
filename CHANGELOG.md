@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-12-06
+## [1.1.0] — 2026-12-06
 
 ### App shell (phones)
 - **Page tabs in a bottom bar** (`index.html`, `js/ui.js` `UI.renderBottomBar`; #213): under 760 px the tabs leave the header for a bar fixed to the bottom of the screen, one item per tab with its icon (22 px) in a 36 px circle over its name (12 px). The current page's icon sits in the dark circle the desktop tabs use, its name in ink and bold, marked `aria-current="page"`; finger down shows a smaller grey circle, keyboard focus a 3 px blue ring, and switching fades the circle over (none with reduced motion). Items share the width by name length, so five names (with Costs and Fuel Check) fit whole at 320 px in English and Spanish. The bar pads by the phone's home-indicator strip (`env(safe-area-inset-bottom)`; the viewport tag gains `viewport-fit=cover`), about 6 px elsewhere; the page gets the same room at its foot and toasts sit above the bar, both from the bar's measured height (`--bar-h`, so larger text still clears it). With `viewport-fit=cover` the page also keeps clear of a notch in landscape (side insets on `body`) and the review page's pinned Save / Cancel clear the home indicator. The bar keeps its items when only the page changes, so the circle really fades over; a passive `touchstart` listener lets iOS show the finger-down circle. Settings, Latest changes and the three privacy pages keep it with no item marked, the privacy pages' bottom sheet opening just above it (`--bar-h`) and out of sight below it when shut; the review page and the bill editor have none (new `registerView` option `bottomBar: false`), their pinned Save / Cancel bars in that place.

@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '1.1.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'On phones, the pages are in a bar at the bottom of the screen, one tap away. The page you are on is in a dark circle.', es: 'En el celular, las páginas están en una barra abajo en la pantalla, a un toque. La página en la que estás está en un círculo oscuro.' },
         { tag: 'improved', en: 'On phones, **Explain**, **Add bills** and the settings are at the top, always in view, and the name EnergíaPR shows on every screen size.', es: 'En el celular, **Explicar**, **Añadir facturas** y la configuración están arriba, siempre a la vista, y el nombre EnergíaPR se ve en cualquier tamaño de pantalla.' },
