@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-05 · #285
+
+### Technical
+- **Staging cards: Closes lines written as links** (`tools/staging_prs.py`; #283): a start-page card now lists the issues a pull request closes when its description writes them as a link (`Closes [#151](…/issues/151)`) or a full issue URL, not only as `#N`, and in a numbered or `+` list too. A link counts by the issue its URL names. Cards for pull requests written that way showed no Closes line. A link to another repository's issue, a "Related to" line and a "close #N" mid-sentence still don't count.
+- **Checks** (`tools/check_staging_site.py`): `staging_prs.py`'s Closes and Summary on a description with every way of writing a Closes line, without GitHub.
+
+---
+
 ## 2026-12-04 · #278
 
 ### Technical
