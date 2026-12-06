@@ -9,10 +9,13 @@
 # dev.mienergiapr.com itself asks you to choose; /pr-<N>/ opens the newest commit that changes the app.
 # The whole site is rebuilt and deployed in one go: on every push to a pull request (each one adds a commit to its list) and
 # whenever the list changes (a pull request opened, closed or merged, reopened, retitled, or moved between draft and ready).
+# A pull request that changes the staging tools (make_staging_site.py, staging_edit.js) is shown with its own (#250,
+# tools/staging_own_tools.sh): every other folder, the start page and Live use master's.
 # A closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for comparing, rebuilt
 # with the rest: a merge closes its pull request, which rebuilds the site, so Live follows master. A merge is still a
 # production release (deploy-production.yml). Every response carries a header that keeps search engines out.
-# Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
+# Runs only while the repository variable DEPLOY_STAGING is "true", with the secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID set.
 name: Deploy to Staging
 
 on:
@@ -25,7 +28,7 @@ permissions:
   pull-requests: read
 
 env:
-  APP_FILES: '^(index\.html|favicon\.ico$|icons/|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
+  APP_FILES: '^(index\.html|favicon\.ico$|LICENSE$|icons/|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
 
 jobs:
   # Does this event change the site? A run that won't deploy (an edit that doesn't change the title) stays out of the
@@ -96,6 +99,16 @@ jobs:
             (cd "src/$sha" && bash ../../ci/tools/collect_app_files.sh "../../_builds/${sha:0:7}" > /dev/null)
           done < builds.txt
           python3 ci/tools/make_staging_site.py _site --builds _builds --live _live --live-sha "$live_sha" --live-message "$live_msg" < prs.json
+          # A pull request that changes the staging tools (#250) shows its own bar and Edit panel: its pr-<N> folder is
+          # built again with its own make_staging_site.py, run without the token; if that fails, master's stays.
+          jq -r '.[] | select(.tools) | "\(.number) \(.head)"' prs.json | while read -r n head; do
+            mkdir -p "src/own-$n"
+            if gh api "repos/$REPO/tarball/$head" | tar -xz -C "src/own-$n" --strip-components=1; then
+              bash ci/tools/staging_own_tools.sh _site "$n" "src/own-$n" _builds _live "$live_sha" "$live_msg" < prs.json
+            else
+              echo "#$n: couldn't fetch its own staging tools, so it keeps master's"
+            fi
+          done
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > _site/_headers
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
