@@ -1,8 +1,10 @@
 /* EnergíaPR — views-changes.js: Latest changes (DESIGN.md §5.6, #153). Opened from the footer link, not a tab.
- * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the newest
- * LatestChanges.SHOW versions, plus the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
- * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed
- * and its number in a grey pill on the right (#214); the version in use adds a green-dot "Live" tag before the pill.
+ * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the versions
+ * with something visible, plus the one in use (LatestChanges.listed, #253), the newest LatestChanges.SHOW of them and
+ * the rest of the last day (LatestChanges.shown). Each day's heading has its date and how
+ * many versions came out that day; under it, each version with its lines tagged New / Improved / Fixed / Removed,
+ * each line's text under its tag (#267), and its number in a grey pill on the right of the first tag's row (#214); the
+ * version in use adds a green-dot "Live" tag before the pill.
  * Four scorecards sit above the title (#202): Last update, New, Improved and Fixes. On a pull request's
  * branch, the branch's own unversioned entry shows first as "Preview of PR #N". Opening the page marks the
  * version as seen (UI.changesSeen), which clears the footer's dot.
@@ -43,8 +45,8 @@ const ChangesView = {
   tag(kind) { return UI.chip(t('lc.tag.' + kind), ChangesView.TONE[kind], { icon: ChangesView.ICON[kind] }); },
 
   lines(entry) {
-    // Nothing visible: the entry's one line on the behind-the-scenes work, or the general one
-    if (!entry.lines.length) return `<p class="lc-quiet muted">${entry.quiet ? LatestChanges.html(entry.quiet) : escapeHtml(t('lc.quiet'))}</p>`;
+    // Nothing visible: the one general line (#247). Only the version in use and a branch's empty preview get here; the others aren't listed (#253)
+    if (!entry.lines.length) return `<p class="lc-quiet muted">${escapeHtml(t('lc.quiet'))}</p>`;
     return entry.lines.map(l => `<div class="lc-item">${ChangesView.tag(l.tag)}<p>${LatestChanges.html(l)}</p></div>`).join('');
   },
 
@@ -78,9 +80,8 @@ const ChangesView = {
   },
 
   /** One version (#214): its lines, then its number in a grey pill (and Live, when it's the version in use) on the right.
-   *  Desktop: the pill sits in its own column, level with the first tag, and every line wraps before it. Phones: it sits
-   *  on the first tag's row, on the right, and each line's text runs full width under its tag; a version with only a
-   *  behind-the-scenes line keeps that row for the pill (index.html, .lc-rel.is-quiet). */
+   *  On every screen (#267): the pill sits on the first tag's row, on the right, and each line's text runs full width
+   *  under its tag; a version with only a behind-the-scenes line keeps that row for the pill (index.html, .lc-rel.is-quiet). */
   release(entry) {
     const current = entry.version === appVersion();
     return `<section class="lc-rel${entry.lines.length ? '' : ' is-quiet'}" aria-label="${escapeAttr(t('lc.version', { v: entry.version }))}">

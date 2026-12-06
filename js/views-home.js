@@ -11,7 +11,7 @@ registerView('home', {
       H.billsTable(A)
     ].join('');
   },
-  after(A) { HomeView.drawChart(A); }
+  after(A, root) { HomeView.drawChart(A); HomeView.wireEdit(root); }
 });
 
 const HomeView = {
@@ -173,6 +173,9 @@ const HomeView = {
         const months = HomeView.list(marks.at.map(i => Fmt.monthYear(rows[i].ym)));
         notes += `<div class="note"><h3>${escapeHtml(t('home.note.band.title'))}</h3><p>${escapeHtml(t('home.note.band.text', { months }))}</p></div>`;
       }
+      // Bills the user edited (#79): the chart uses their figures, and says so.
+      const edited = rows.filter(x => x.edited).length;
+      if (edited) notes += `<div class="note"><p>${escapeHtml(t('edit.chartNote', { n: edited }))}</p></div>`;
       if (hist.length) notes += UI.historyNote(A, hist);
     }
     return UI.card({
@@ -262,8 +265,9 @@ const HomeView = {
       { label: t('unit.kwhDay'), num: true }, { label: t('home.col.reading') }, { label: t('home.col.charges'), num: true },
       { label: t('home.col.cents'), num: true }
     ];
+    const canEdit = HomeView.canEdit();
     const rows = A.rows.slice().reverse().map(r => [
-      escapeHtml(Fmt.monthYear(r.ym)),
+      canEdit ? `<span class="bill-cell"><span class="bill-name">${escapeHtml(Fmt.monthYear(r.ym))}</span>${HomeView.editButton(r)}</span>` : escapeHtml(Fmt.monthYear(r.ym)),
       escapeHtml(Fmt.num(r.days)),
       escapeHtml(Fmt.num(r.kwh)),
       escapeHtml(Fmt.num(r.kwhDay, 1)),
@@ -272,7 +276,45 @@ const HomeView = {
       escapeHtml(Fmt.money(r.current)),
       escapeHtml(Fmt.cents(r.allIn))
     ]);
-    const note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
+    let note = isDetailed() && A.corrected.length ? `<p class="table-note">${escapeHtml(t('home.table.note'))}</p>` : '';
+    if (isDetailed() && A.rows.some(r => r.edited)) note += `<p class="table-note">${escapeHtml(t('edit.tableNote'))}</p>`;
     return UI.expander('home-bills', t('home.table.show'), t('home.table.hide'), UI.table(cols, rows) + note);
+  },
+
+  /* ---------- Editing and deleting one bill (#79; deleting from #50 moved into the editor) ---------- */
+  /** Only the user's own bills, never example bills (State.source 'sample'). */
+  canEdit() { return State.source === 'user'; },
+
+  /**
+   * "Edit" by the month, "Edited" once the bill has edits; both open the editor (js/views-edit.js), where
+   * "Delete this bill" lives. A stand-in row has no stored bill behind it (its figures live in a later bill's
+   * correction): no button.
+   */
+  editButton(r) {
+    if (r.standIn) return '';
+    const month = Fmt.monthYearLong(r.ym);
+    const label = t(r.edited ? 'edit.labelEdited' : 'edit.label', { month });
+    return `<a class="edit-btn${r.edited ? ' is-edited' : ''}" href="#/edit?bill=${encodeURIComponent(r.id)}" data-edit-bill="${escapeAttr(r.id)}" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${UI.icon('pencil')}<span aria-hidden="true">${escapeHtml(t(r.edited ? 'edit.mark' : 'edit.button'))}</span></a>`;
+  },
+
+  /**
+   * The question names what else changes: a month this bill corrects goes back to its original figures; a month a
+   * later bill corrected keeps the corrected figures (Calc.rows rebuilds it from that correction).
+   */
+  deleteQuestion(rows, row) {
+    const month = Fmt.monthYearLong(row.ym);
+    const corrects = rows.filter(x => x.corrected && x.corrected.byId === row.id && x.id !== row.id);
+    const names = list => HomeView.list(list.map(x => Fmt.monthYearLong(x.ym)));
+    // A corrected month whose own bill is gone (a stand-in) has no original figures to go back to: it goes too.
+    const gone = corrects.filter(x => x.standIn), back = corrects.filter(x => !x.standIn);
+    if (back.length) return t('home.del.askCorrects', { month, target: names(back) }) + (gone.length ? ' ' + t('home.del.alsoGone', { target: names(gone) }) : '');
+    if (gone.length) return t('home.del.askCorrectsGone', { month, target: names(gone) });
+    if (row.corrected && row.corrected.byId !== row.id) return t('home.del.askCorrected', { month, by: Fmt.monthYearLong(row.corrected.byEnd.slice(0, 7)) });
+    return t('home.del.ask', { month });
+  },
+
+  /** A fresh editor for each bill opened: nothing typed earlier and left unsaved carries over. */
+  wireEdit(root) {
+    $$('[data-edit-bill]', root).forEach(a => a.addEventListener('click', () => { if (typeof EditView !== 'undefined') EditView.d = null; }));
   }
 };
