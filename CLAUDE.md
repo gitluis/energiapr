@@ -33,7 +33,7 @@
 
 ### Staging edits
 
-- **Text edits copied from staging's Edit mode** (§2, Staging) come marked EN or ES. For each entry whose meaning changes, look for the same entry's edit in the other language in the same comment. When it's there, apply both as written. When it's missing, write it yourself (natural Puerto Rican Spanish, or plain English) and show the pair to @gitluis for approval before changing any file; in a pull request, post the pairs as one comment marked **Needs approval** and leave those entries out of the commit until he approves them. An edit that only fixes a typo or punctuation in one language needs nothing in the other: say so.
+- **Text edits copied from staging's Edit panel** (§2, Staging) come marked EN or ES. For each entry whose meaning changes, look for the same entry's edit in the other language in the same comment. When it's there, apply both as written. When it's missing, write it yourself (natural Puerto Rican Spanish, or plain English) and show the pair to @gitluis for approval before changing any file; in a pull request, post the pairs as one comment marked **Needs approval** and leave those entries out of the commit until he approves them. An edit that only fixes a typo or punctuation in one language needs nothing in the other: say so.
 
 ### Skills: `/new-issue`, `/draft-pr` and `/review-qa`
 
