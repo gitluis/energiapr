@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-06
+
+### Header
+- **A menu button on desktop like the phone's** (#296; `js/ui.js`, `index.html`): the gear with its small arrow becomes three lines in a white round button with the Explain button's border, and a dark × while the menu is open; the menu (Language, Word guide, Settings) is unchanged, and its Settings row keeps the gear icon. The button no longer turns dark on Settings, since a dark button now means the menu is open; the Settings row is still tinted there. Both icons stay in the button and CSS shows one, so the click that opens the menu never lands on a removed node (which the click-outside rule would read as outside). Phones don't change. `docs/VISUAL-DESIGN.md` §4 follows.
+- **Checks** (`tools/check_app.py`): on desktop, in both languages and levels, the closed button shows three lines with Explain's border and isn't dark on Settings, and the open one shows ×.
+
+---
+
 ## [1.0.0] — 2026-12-06
 
 ### Release

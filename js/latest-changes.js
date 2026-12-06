@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'improved', en: 'On a computer, the menu button at the top right now has three lines, like on a phone. **Settings** is still inside it.', es: 'En la computadora, el botón del menú arriba a la derecha ahora tiene tres rayitas, como en el celular. **Configuración** sigue adentro.' }
+      ]
+    },
+    {
       version: '1.0.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: '**EnergíaPR 1.0** is here: the first version open to everyone. Your bills still never leave this browser.', es: 'Llegó **EnergíaPR 1.0**: la primera versión abierta para todos. Tus facturas siguen sin salir de este navegador.' }

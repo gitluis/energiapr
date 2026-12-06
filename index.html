@@ -13,7 +13,7 @@
   jsDelivr CDN; Tabler Icons (MIT License); the Atkinson Hyperlegible Next and
   Mono fonts (SIL Open Font License 1.1, see the license files in fonts/).
 -->
-<html lang="en" data-version="1.0.0" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="297">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -207,9 +207,12 @@ button { font: inherit; color: inherit; }
 .seg.compact button { min-height: 30px; padding: 0 11px; font-size: 13px; }
 /* Gear menu: Language, Word guide, Settings (VISUAL-DESIGN.md §4) */
 .gear-wrap { position: relative; display: inline-flex; }
-.gear-btn { gap: 1px; padding: 0 6px 0 8px; }
-.gear-btn .ico + .ico { width: 14px; height: 14px; stroke-width: 2.4; }
-.gear-btn[aria-expanded="true"] .ico + .ico { transform: rotate(180deg); }
+/* Three lines, × while open, like the phone's menu button; both icons stay in the button so a click never lands on a removed node */
+/* A white round button with the Explain button's border; dark only while the menu is open (the Settings row shows where you are, not the button) */
+.gear-btn { width: var(--ctl); padding: 0; background: var(--bg); border-color: var(--axis); }
+.gear-btn[aria-expanded="true"] { border-color: var(--ink); }
+.gear-btn .ico + .ico, .gear-btn[aria-expanded="true"] .ico:first-child { display: none; }
+.gear-btn[aria-expanded="true"] .ico + .ico { display: inline-block; }
 .gear-menu {
   position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 300px; padding: 6px;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 8px 24px rgba(19, 32, 45, .12);

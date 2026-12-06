@@ -2813,6 +2813,18 @@ def check_pr_label(page, base, size, fails):
 
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
 # Position and size of everything in the header that is on screen, to prove a switch moves nothing (#155)
+# The desktop menu button (#296): which icon shows ("menu" = three lines, "close" = ×), whether it has Explain's border, and whether it's dark (ink).
+MENU_BTN = """(() => {
+  const b = document.querySelector('#gear-btn'), cs = getComputedStyle(b);
+  const shown = [...b.querySelectorAll('svg')].find(s => getComputedStyle(s).display !== 'none');
+  const d = shown ? shown.innerHTML : '';
+  const probe = document.createElement('span'); probe.style.color = 'var(--ink)'; document.body.appendChild(probe);
+  const ink = getComputedStyle(probe).color; probe.remove();
+  const ex = document.querySelector('#level-btn');
+  return { icon: d.includes('M4 7h16') ? 'menu' : d.includes('M6 6l12 12') ? 'close' : d.slice(0, 40),
+           bordered: cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0 && (!ex || cs.borderTopColor === getComputedStyle(ex).borderTopColor),
+           dark: cs.backgroundColor === ink };
+})()"""
 HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn, .header .nav-toggle')]
   .filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })"""
 VISIBLE_TAG_LABEL = f"(() => {{ const e = {VISIBLE_TAG}; return e ? e.childNodes[1].textContent : null; }})()"
@@ -3984,9 +3996,18 @@ def main():
                     if size == "desktop":
                         if not page.is_hidden("#gear-menu"):
                             fails.append(f"[{size} {lang} {level}] the gear menu is open before the gear is clicked")
+                        # the menu button (#296): three lines with Explain's border while closed, × while open, never dark on Settings
+                        if "#/settings" not in page.url:   # the check runs on Settings, where the gear used to turn dark
+                            page.goto(f"{base}#/settings")
+                            page.wait_for_timeout(150)
+                        menu_btn = page.evaluate(MENU_BTN)
+                        if menu_btn["icon"] != "menu" or not menu_btn["bordered"] or menu_btn["dark"]:
+                            fails.append(f"[{size} {lang} {level}] the closed menu button is not three lines in a white bordered circle on Settings: {menu_btn}")
                         page.click("#gear-btn")
                         if page.is_hidden("#gear-menu") or page.get_attribute("#gear-btn", "aria-expanded") != "true":
                             fails.append(f"[{size} {lang} {level}] the gear menu did not open")
+                        if page.evaluate(MENU_BTN)["icon"] != "close":
+                            fails.append(f"[{size} {lang} {level}] the open menu button does not show ×")
                     rows = page.evaluate("[...document.querySelectorAll('#gear-menu .menu-label')].map(e => e.textContent.trim())")
                     if rows != {"en": ["Language", "Word guide", "Settings"], "es": ["Idioma", "Guía de palabras", "Configuración"]}[lang]:
                         fails.append(f"[{size} {lang} {level}] gear menu rows are {rows}")
