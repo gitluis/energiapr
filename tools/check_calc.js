@@ -168,6 +168,36 @@ const derived = Calc.mean(bench.years.map(y => y.salesMWh * 1000 / y.customers /
 check('benchmark = EIA 2023–24 average ≈ 460 kWh a month', Math.round(derived) === bench.kwhPerMonth && bench.kwhPerMonth === 460,
   derived.toFixed(1) + ' kWh/mo, ' + (bench.kwhPerMonth / HK.daysPerMonth).toFixed(2) + ' kWh/day');
 
+// The user's edits (#79): the bill as read is never changed; only differing fields are kept; pages read them applied.
+{
+  const b0 = bills[20];
+  const before = JSON.stringify(b0);
+  const ed = JSON.parse(before);
+  ed.kwh += 20; ed.meter.curr += 20;
+  ed.charges.clauses[0].amount = Calc.round2(ed.charges.clauses[0].amount + 1);
+  const ov = Calc.diffEdits(b0, ed);
+  check('diffEdits keeps only the changed fields', JSON.stringify(Object.keys(ov).sort()) === JSON.stringify(['charges.clauses', 'kwh', 'meter.curr']), Object.keys(ov).join(', '));
+  check('countEdits counts fields and changed line cells', Calc.countEdits(b0, ov) === 3, String(Calc.countEdits(b0, ov)));
+  check('no edits → empty diff', Object.keys(Calc.diffEdits(b0, JSON.parse(before))).length === 0);
+  const e = Calc.applyEdits(b0, ov);
+  check('applyEdits never changes the bill as read', JSON.stringify(b0) === before);
+  check('applyEdits applies the fields', e.kwh === b0.kwh + 20 && e.meter.curr === b0.meter.curr + 20 && e.edited === true);
+  check('applyEdits recomputes the clause subtotal', near(e.charges.clausesSubtotal, b0.charges.clausesSubtotal + 1, 0.001), e.charges.clausesSubtotal + ' vs ' + b0.charges.clausesSubtotal);
+  check('an edited line that no longer adds up is flagged', Calc.failsReconcile(e.warnings) && !Calc.failsReconcile(b0.warnings), JSON.stringify(e.warnings));
+  check('no edits → the same bill object', Calc.applyEdits(b0, {}) === b0 && Calc.applyEdits(b0, null) === b0);
+  const rows = Calc.analyze(Calc.editedBills(bills, { [b0.id]: ov })).rows;
+  const r = rows.find(x => x.id === b0.id);
+  check('analysis reads the edited kWh and marks the row', r.kwh === b0.kwh + 20 && r.edited && rows.filter(x => x.edited).length === 1);
+  // A month a later bill corrected: its kWh and charges come from the correction, so edits to them are ignored.
+  const corrector = bills.find(b => (b.adjustments || []).length);
+  const cid = corrector.adjustments[0].replacesBillId;
+  check('correctedBy finds the month a later bill corrects', (Calc.correctedBy(bills)[cid] || {}).id === corrector.id && !Calc.correctedBy(bills)[corrector.id]);
+  const cb = Calc.editedBills(bills, { [cid]: { kwh: 1, 'charges.current': 1, 'period.days': 40 } }).find(b => b.id === cid);
+  check('on a corrected month, only edits outside kWh and charges apply', cb.edited && cb.period.days === 40 && cb.kwh !== 1 && cb.charges.current !== 1);
+  check('a corrected month with only kWh edits is not marked edited', !Calc.analyze(Calc.editedBills(bills, { [cid]: { kwh: 1 } })).rows.find(r => r.id === cid).edited);
+  check('unknown paths in stored edits are ignored', Calc.applyEdits(b0, { 'period.start': '1999-01-01' }).period.start === b0.period.start);
+}
+
 // The 13-month history printed on each bill (#104).
 {
   check('with all 24 bills, only the 12 months before the first bill come from a printed history, and no history disagrees with a bill',

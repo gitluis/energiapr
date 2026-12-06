@@ -25,7 +25,13 @@
   window.addEventListener('storage', e => {
     if (e.key === LS_PREFIX + 'bills' && e.newValue === null && !DB._deleting) SettingsView.clearedElsewhere();
   });
-  window.addEventListener('hashchange', () => { UI._navOpen = false; UI._menuOpen = false; UI.render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', e => {
+    UI._from = (String(e.oldURL || '').split('#')[1] || '').replace(/^\/?/, '') || null;   // for a page's "Back" link (UI.backHref)
+    UI._navOpen = false;
+    UI._menuOpen = false;
+    UI.render();
+    window.scrollTo(0, 0);
+  });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):
@@ -77,11 +83,14 @@
   });
 
   UI.render();   // shell first, then the stored bills
-  readLocalCommit(() => UI.render());   // a local checkout of a branch: its commit in the footer once read (#225)
   DB.load().then(res => {
     const stored = (res.bills || []).filter(Calc.isBill);
     State.salt = res.salt || null;
     State.source = stored.length ? (res.source || 'user') : null;
+    // The user's edits (#79), only for bills that are still here.
+    const ov = res.overrides || {};
+    State.billOverrides = {};
+    stored.forEach(b => { if (ov[b.id] && Object.keys(ov[b.id]).length) State.billOverrides[b.id] = ov[b.id]; });
     // Bills saved by an earlier version: drop identifying fields, add fingerprints, save back.
     const migrate = stored.some(Fingerprint.needsIntake);
     let migrateOk = true;
@@ -91,7 +100,7 @@
       State.bills = bills;
       State.loaded = true;
       UI.render();
-      if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt);
+      if (migrate && migrateOk) DB.save(State.bills, State.source, State.salt, State.billOverrides);
     });
   });
 
