@@ -50,7 +50,7 @@ Links to issues filed with a contributor's go, or "None".
 
 | Check | Result | Notes |
 |---|---|---|
-| Version matches CHANGELOG, index.html, README and CLAUDE.md, and is next after master | ✅ Pass | |
+| Version matches CHANGELOG, index.html and CLAUDE.md, and is next after master | ✅ Pass | |
 | ... | | |
 <!-- Re-run on every new commit and replace the line and the table in place (earlier runs stay in the edit history). Spell out anything failed or skipped in its Notes cell, one line each; no raw logs. Until the version is set before merging, mark the version check ⏭️ Skipped: "No version yet" ("No app change" when it needs none). -->
 
@@ -74,4 +74,4 @@ What the tests couldn't cover (real devices or browsers, real data, external ser
 <!-- One "Done when" item per closed issue. Claude ticks an item only when it can test it and the test passes, adding "Done:" and how it checked -->
 
 Session: <link>
-<!-- Claude sessions only (CLAUDE.md §0); otherwise delete -->
+<!-- Claude sessions only (CLAUDE.md §0); otherwise delete. More than one different session: "Sessions:" and one "- <link>" bullet each, oldest first; a session already listed isn't added again -->
