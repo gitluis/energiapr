@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-12-05
+## [0.18.4] — 2026-12-05
 
 ### Technical
 - **The all-rights-reserved notice on the live site** (#293; `index.html`, `tools/collect_app_files.sh`): `LICENSE` (#287) lived only in the private repository, so nothing the site served said all rights are reserved. `index.html` now opens, right after its doctype, with a comment holding `LICENSE`'s copyright line, its all-rights-reserved sentence, a pointer to the full terms and the third-party parts that keep their own licenses (Chart.js, pdf.js, Tabler Icons, the Atkinson Hyperlegible fonts), so it's the first thing view-source shows. `LICENSE` itself is now deployed with the app files as `LICENSE.txt`, so browsers show it rather than download it, on production (mienergiapr.com/LICENSE.txt) and staging; it's optional for branches made before it and required by `--release`, like the icon files. It joins the app-file lists in `.github/workflows/deploy-staging.yml` (`APP_FILES`), `tools/tag_versions.py` (`APP_FILES`) and `CONTRIBUTING.md` §7, so a change to it gets a version. Nothing visible changes.
