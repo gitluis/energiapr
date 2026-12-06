@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## YYYY-MM-DD · #291
 
 ### Workflow
 - **Several sessions are listed as bullets** (`CLAUDE.md` §0, `CONTRIBUTING.md` §4, `.github/pull_request_template.md`, `/review-qa`, `/draft-pr`, `/new-issue`; #290): an issue or pull request that more than one different session worked on ends with `Sessions:` and one bullet per session, oldest first, instead of a second `Session:` line. A later session adds its link, and a session already listed isn't added again. One session keeps `Session: <link>`.
