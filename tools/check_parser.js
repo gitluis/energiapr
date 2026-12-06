@@ -213,6 +213,11 @@ function compare(b, r, tag) {
   check(`all ${bills.length} samples round-trip through the parser (${style} dates)`, bad.length === 0, bad.slice(0, 3).join(' | '));
 });
 
+// 1a. A rider line's code (#79): only a "Cláusula …" line takes a code from its label, as the parser and the
+// review card's save (ImportView.finish) both give it, so an unchanged line never reads as an edit.
+check('lineCode: a Cláusula line takes its code, any other line is OTHER',
+  Parser.lineCode('Cláusula de compra de combustible (FCA)') === 'FCA' && Parser.lineCode('Ajuste provisional') === 'OTHER' && Parser.lineCode('') === 'OTHER');
+
 // 1b. Page 4's history (#104): paired with the months by position, whatever order the values come in.
 {
   const withHist = bills.filter(b => (b.history13 || []).length === 13);

@@ -2,6 +2,8 @@
  * Every parsed bill is shown pre-filled and editable, and nothing is stored until "Add N bills".
  * Drafts live only in memory here (ImportView.drafts); "Erase data" empties them (js/views-settings.js).
  * Opened by the flow (#/import), not a tab. Reuses the visual system (cards, chips, flags, table).
+ * The card also serves the editor for saved bills (js/views-edit.js, #79): card(d, i, { edit }) locks the period
+ * dates, shows what the bill says under a changed field, and ends with "Delete this bill" instead of "Leave out".
  * Add / Cancel sit in a bar pinned to the bottom with one note on what Add keeps, the same at both levels (#78).
  */
 'use strict';
@@ -71,9 +73,11 @@ const ImportView = {
   },
 
   /* ---------- One bill ---------- */
-  card(d, i) {
+  /** opts.edit (the editor, #79): { orig: the bill as read, top: html under the head (Edited strip) } */
+  card(d, i, opts) {
     const b = d.bill;
-    const file = `<span class="muted small">${escapeHtml(t('import.file', { file: d.file }))}${d.pages ? ' · ' + escapeHtml(t('import.pages', { n: d.pages })) : ''}</span>`;
+    const edit = opts && opts.edit;
+    const file = edit ? '' : `<span class="muted small">${escapeHtml(t('import.file', { file: d.file }))}${d.pages ? ' · ' + escapeHtml(t('import.pages', { n: d.pages })) : ''}</span>`;
     if (d.failed) {
       return `<section class="card imp-card" data-draft="${d.key}">
         <div class="card-head"><div><h2 class="card-title">${escapeHtml(d.file)}</h2></div></div>
@@ -86,31 +90,38 @@ const ImportView = {
     const chips = [UI.statusChip({ readingType: b.meter.readingType })];
     chips.push(rec.ok ? UI.chip(t('import.addsUp'), 'ok', { icon: 'ok' }) : UI.chip(t('import.notAddsUp', { sum: Fmt.money(rec.sum) }), 'warn', { icon: 'warn' }));
     if (b.source.billFormat && isDetailed()) chips.push(UI.chip(t('import.format', { format: b.source.billFormat }), 'neutral'));
+    if (edit && edit.changed) chips.push(UI.chip(t('edit.mark'), 'neutral', { icon: 'pencil' }));
     // A period already here: say whether Save will skip it or ask first (DESIGN.md §3.3; one account per workspace).
-    const have = b.period.start && State.source === 'user' ? State.bills.find(x => x.id === 'bill_' + b.period.start) : null;
+    const have = !edit && b.period.start && State.source === 'user' ? State.bills.find(x => x.id === 'bill_' + b.period.start) : null;
     if (have) {
       const same = have.fingerprint && have.period.end === b.period.end && Fingerprint.content(b) === have.fingerprint.content;
       chips.push(same ? UI.chip(t('import.already'), 'info', { icon: 'info' }) : UI.chip(t('import.differs'), 'warn', { icon: 'warn' }));
     }
     const warns = d.warnings.map(w => UI.flag(escapeHtml(ImportView.warnText(w)), 'warn')).join('');
     const hint = key => isDetailed() ? `<p class="card-sub">${escapeHtml(t(key))}</p>` : '';
-    const f = (path, label, type, extra) => ImportView.field(d, path, label, type, extra);
+    const f = (path, label, type, extra) => ImportView.field(d, path, label, type, extra, edit);
+    const lock = edit ? ' readonly aria-readonly="true"' : '';
+    // A month a later bill corrected (#79): its kWh and charges come from that correction, so they are locked too.
+    const fixed = edit && edit.correctedBy ? lock : '';
     return `<section class="card imp-card" data-draft="${d.key}">
       <div class="card-head"><div><h2 class="card-title">${escapeHtml(title)}</h2>${file}</div><div class="chips">${chips.join('')}</div></div>
+      ${edit && edit.top ? edit.top : ''}
       ${warns ? `<div class="flags imp-warns">${warns}</div>` : ''}
 
       <h3 class="imp-h">${escapeHtml(t('import.sec.period'))}</h3>${hint('import.sec.period.hint')}
       <div class="imp-grid">
-        ${f('period.start', t('import.f.start'), 'date')}${f('period.end', t('import.f.end'), 'date')}${f('period.days', t('import.f.days'), 'int')}
+        ${f('period.start', t('import.f.start'), 'date', lock)}${f('period.end', t('import.f.end'), 'date', lock)}${f('period.days', t('import.f.days'), 'int')}
         ${f('period.issued', t('import.f.issued'), 'date')}${f('period.due', t('import.f.due'), 'date')}
-        ${f('kwh', t('import.f.kwh'), 'int')}${f('meter.prev', t('import.f.prev'), 'int')}${f('meter.curr', t('import.f.curr'), 'int')}
+        ${f('kwh', t('import.f.kwh'), 'int', fixed)}${f('meter.prev', t('import.f.prev'), 'int')}${f('meter.curr', t('import.f.curr'), 'int')}
         ${f('meter.readingType', t('import.f.readingType'), 'reading')}
       </div>
+      ${edit ? `<p class="muted small imp-lock-note">${escapeHtml(t('edit.datesLocked'))}</p>` : ''}
 
       <h3 class="imp-h">${escapeHtml(t('import.sec.charges'))}</h3>${hint('import.sec.charges.hint')}
-      ${ImportView.linesTable(d)}
+      ${fixed ? `<p class="muted small imp-lock-note">${escapeHtml(t('edit.correctedLocked', { by: edit.correctedBy }))}</p>` : ''}
+      ${ImportView.linesTable(d, edit)}
       <div class="imp-grid imp-grid-2">
-        ${f('charges.current', t('import.f.current'), 'money')}
+        ${f('charges.current', t('import.f.current'), 'money', fixed)}
         <div class="field"><span class="field-label">${escapeHtml(t('import.sum', { sum: Fmt.money(rec.sum) }))}</span>
           ${rec.ok ? UI.chip(t('import.addsUp'), 'ok', { icon: 'ok' }) : UI.chip(t('import.notAddsUp', { sum: Fmt.money(rec.sum) }), 'warn', { icon: 'warn' })}</div>
       </div>
@@ -119,14 +130,25 @@ const ImportView = {
       <div class="imp-grid">
         ${f('balance.previous', t('import.f.previous'), 'money')}${f('balance.payments', t('import.f.payments'), 'money')}${f('balance.total', t('import.f.total'), 'money')}
       </div>
-      <div class="btn-row imp-foot"><button type="button" class="btn" data-remove="${d.key}">${escapeHtml(t('import.remove'))}</button></div>
+      <div class="btn-row imp-foot">${edit
+        ? `<button type="button" class="btn danger-outline" data-action="delete">${UI.icon('trash')}${escapeHtml(t('edit.delete'))}</button>`
+        : `<button type="button" class="btn" data-remove="${d.key}">${escapeHtml(t('import.remove'))}</button>`}</div>
     </section>`;
   },
 
-  /** One labelled input bound to a path in the draft's bill. */
-  field(d, path, label, type, extra) {
+  /** One labelled input bound to a path in the draft's bill. In the editor, a changed field says what the bill says. */
+  field(d, path, label, type, extra, edit) {
     const v = ImportView.get(d.bill, path);
     const id = 'f-' + d.key + '-' + path.replace(/\./g, '-');
+    const locked = extra && extra.indexOf('readonly') >= 0;
+    let was = '';
+    if (edit && !locked) {
+      const o = ImportView.get(edit.orig, path);
+      if (JSON.stringify(o == null ? null : o) !== JSON.stringify(v == null ? null : v)) {
+        const shown = o == null || o === '' ? '—' : (type === 'reading' ? t('status.' + o) : type === 'money' ? Fmt.money(o) : type === 'date' ? Fmt.date(o) : String(o));
+        was = `<span class="field-was">${escapeHtml(t('edit.was', { value: shown }))}</span>`;
+      }
+    }
     let input;
     if (type === 'reading') {
       const opts = [['actual', t('status.actual')], ['estimated', t('status.estimated')], ['unknown', t('status.unknown')]];
@@ -137,27 +159,33 @@ const ImportView = {
           : type === 'money' ? 'type="number" step="0.01" inputmode="decimal"' : 'type="text"';
       input = `<input id="${id}" ${attrs} data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(v, type))}"${extra || ''}>`;
     }
-    return `<div class="field"><label class="field-label" for="${id}">${escapeHtml(label)}</label>${input}</div>`;
+    return `<div class="field${was ? ' is-changed' : ''}${locked ? ' is-locked' : ''}"><label class="field-label" for="${id}">${escapeHtml(label)}${locked ? UI.icon('lock') : ''}</label>${input}${was}</div>`;
   },
 
-  linesTable(d) {
+  linesTable(d, edit) {
     const b = d.bill, ch = b.charges;
+    const fixed = !!(edit && edit.correctedBy);   // a corrected month: the lines are locked, none added or removed
+    const changed = path => {
+      if (!edit) return false;
+      const o = ImportView.get(edit.orig, path), v = ImportView.get(b, path);
+      return JSON.stringify(o == null ? null : o) !== JSON.stringify(v == null ? null : v);
+    };
     const cell = (path, type) => `<input ${type === 'text' ? 'type="text"' : type === 'rate' ? 'type="number" step="0.000001" inputmode="decimal"' : type === 'int' ? 'type="number" step="1" inputmode="numeric"' : 'type="number" step="0.01" inputmode="decimal"'}
-      id="f-${d.key}-${path.replace(/\./g, '-')}" class="cell-${type}" data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(ImportView.get(b, path), type))}" aria-label="${escapeAttr(path)}">`;
+      id="f-${d.key}-${path.replace(/\./g, '-')}" class="cell-${type}${changed(path) ? ' is-changed' : ''}" data-d="${d.key}" data-f="${path}" data-t="${type}" value="${escapeAttr(ImportView.str(ImportView.get(b, path), type))}" aria-label="${escapeAttr(path)}"${fixed ? ' readonly aria-readonly="true"' : ''}>`;
     const rows = [[escapeHtml(t('import.line.customer')), '', '', cell('charges.customer.amount', 'money'), '']];
     rows.push([escapeHtml(t('import.line.tier1')), cell('charges.consumption.kwh', 'int'), cell('charges.consumption.rate', 'rate'), cell('charges.consumption.amount', 'money'), '']);
     if (ch.consumptionAdd) rows.push([escapeHtml(t('import.line.tier2')), cell('charges.consumptionAdd.kwh', 'int'), cell('charges.consumptionAdd.rate', 'rate'), cell('charges.consumptionAdd.amount', 'money'), '']);
     ch.clauses.forEach((c, k) => {
       const p = 'charges.clauses.' + k + '.';
-      rows.push([cell(p + 'label', 'text'), cell(p + 'kwh', 'int'), cell(p + 'rate', 'rate'), cell(p + 'amount', 'money'),
+      rows.push([cell(p + 'label', 'text'), cell(p + 'kwh', 'int'), cell(p + 'rate', 'rate'), cell(p + 'amount', 'money'), fixed ? '' :
         `<button type="button" class="icon-btn soft" data-remove-line="${d.key}:${k}" aria-label="${escapeAttr(t('import.line.remove'))}" title="${escapeAttr(t('import.line.remove'))}">×</button>`]);
     });
     const cols = [{ label: t('import.col.line') }, { label: t('import.col.kwh'), num: true }, { label: t('import.col.rate'), num: true }, { label: t('import.col.amount'), num: true }, { label: '' }];
-    return `<div class="imp-lines">${UI.table(cols, rows)}
-      <div class="btn-row">
+    return `<div class="imp-lines${fixed ? ' is-locked' : ''}">${UI.table(cols, rows)}
+      ${fixed ? '' : `<div class="btn-row">
         ${ch.consumptionAdd ? '' : `<button type="button" class="pill-btn" data-add-tier2="${d.key}">${escapeHtml(t('import.line.addTier2'))}</button>`}
         <button type="button" class="pill-btn" data-add-line="${d.key}">${escapeHtml(t('import.line.add'))}</button>
-      </div></div>`;
+      </div>`}</div>`;
   },
 
   warnText(w) {
@@ -192,8 +220,10 @@ const ImportView = {
   },
 
   /* ---------- Events ---------- */
-  wire(root) {
-    const byKey = key => ImportView.drafts.find(d => d.key === key);
+  /** list: the drafts the page shows (the review page's, or the editor's one bill). */
+  wire(root, list) {
+    const drafts = () => list || ImportView.drafts;
+    const byKey = key => drafts().find(d => d.key === key);
     $$('[data-f]', root).forEach(el => el.addEventListener('change', () => {
       const d = byKey(el.getAttribute('data-d'));
       if (!d) return;
@@ -251,7 +281,7 @@ const ImportView = {
     if (ImportView._down) { ImportView._pending = true; return; }
     clearTimeout(ImportView._rt);
     ImportView._rt = setTimeout(() => {
-      if (State.view !== 'import') return;
+      if (State.view !== 'import' && State.view !== 'edit') return;
       const active = document.activeElement;
       const id = active && active.id && $('#main').contains(active) ? active.id : null;
       UI.renderView();
@@ -296,21 +326,25 @@ const ImportView = {
   },
 
   /* ---------- Save ---------- */
+  /** A draft's bill as it will be stored: id, days, empty lines dropped, each line's clause code kept (from its label when it has none). */
+  finish(d) {
+    const b = JSON.parse(JSON.stringify(d.bill));
+    b.id = 'bill_' + b.period.start;
+    if (b.period.days == null) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end);
+    if (b.charges.consumptionAdd && b.charges.consumptionAdd.amount == null && !b.charges.consumptionAdd.kwh) delete b.charges.consumptionAdd;
+    b.charges.clauses = b.charges.clauses.filter(c => c.amount != null || c.rate != null);
+    // A line keeps the code it has (the parser's, or refresh's when its label was typed), so an unchanged line never reads as an edit.
+    b.charges.clauses.forEach(c => { if (!c.code) c.code = ParserLuma.clauseCode(c.label || ''); });
+    b.warnings = d.warnings.slice();   // what the parser couldn't find stays on the record; UI.addBills adds reconciliation
+    if (b.balance && b.balance.total == null) b.balance = null;
+    return b;
+  },
+
   save() {
     if (ImportView._saving) return;   // a double click: the second run would find them all "already added" and say so
     const ready = ImportView.drafts.filter(d => !d.failed);
     if (ready.some(d => !d.bill.period.start || !d.bill.period.end)) { UI.toast(t('import.needDates'), 'warn', 7000); return; }
-    const bills = ready.map(d => {
-      const b = JSON.parse(JSON.stringify(d.bill));
-      b.id = 'bill_' + b.period.start;
-      if (b.period.days == null) b.period.days = ParserLuma.daysBetween(b.period.start, b.period.end);
-      if (b.charges.consumptionAdd && b.charges.consumptionAdd.amount == null && !b.charges.consumptionAdd.kwh) delete b.charges.consumptionAdd;
-      b.charges.clauses = b.charges.clauses.filter(c => c.amount != null || c.rate != null);
-      b.charges.clauses.forEach(c => { c.code = ParserLuma.clauseCode(c.label || ''); });
-      b.warnings = d.warnings.slice();   // what the parser couldn't find stays on the record; UI.addBills adds reconciliation
-      if (b.balance && b.balance.total == null) b.balance = null;
-      return b;
-    });
+    const bills = ready.map(ImportView.finish);
     // Dates are checked above; what else a bill needs is the kWh and "Cargos corrientes" (Calc.isBill).
     const bad = bills.filter(b => !Calc.isBill(b));
     if (bad.length) { UI.toast(t('import.needFields'), 'warn', 7000); return; }
