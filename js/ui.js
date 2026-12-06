@@ -204,8 +204,8 @@ const UI = {
   gearMenu() {
     const open = UI._menuOpen && !UI._navOpen;
     return `<span class="gear-wrap">
-      <button type="button" class="icon-btn gear-btn${State.view === 'settings' ? ' is-pressed' : ''}" id="gear-btn" aria-expanded="${open}" aria-controls="gear-menu"
-        aria-label="${escapeAttr(t('shell.gearMenu'))}" title="${escapeAttr(t('shell.gearMenu'))}">${UI.icon('gear')}${UI.icon('chevron')}</button>
+      <button type="button" class="icon-btn gear-btn" id="gear-btn" aria-expanded="${open}" aria-controls="gear-menu"
+        aria-label="${escapeAttr(t('shell.gearMenu'))}" title="${escapeAttr(t('shell.gearMenu'))}">${UI.icon('menu')}${UI.icon('close')}</button>
       <div class="gear-menu" id="gear-menu" role="group" aria-label="${escapeAttr(t('shell.gearMenu'))}"${open ? '' : ' hidden'}>${UI.gearRows()}</div></span>`;
   },
   wireGearMenu() {
