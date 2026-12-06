@@ -159,10 +159,29 @@ const UI = {
     bar.hidden = !show;
     document.body.classList.toggle('has-bar', show);
     bar.setAttribute('aria-label', t('shell.nav'));
-    bar.innerHTML = !show ? '' : TAB_ORDER.filter(id => Views[id] && Views[id].tab).map(id => {
-      const active = State.view === id;
-      return `<a class="bar-tab" href="#/${id}"${active ? ' aria-current="page"' : ''}><span class="bar-ico">${UI.icon('tab-' + id)}</span><span class="bar-name">${escapeHtml(t('tab.' + id))}</span></a>`;
-    }).join('');
+    const ids = !show ? [] : TAB_ORDER.filter(id => Views[id] && Views[id].tab);
+    const key = ids.map(id => id + ':' + t('tab.' + id)).join('|');
+    if (show && bar.dataset.key === key) {
+      // The same items: only move the mark, so the circle fades over (a new element would start out dark)
+      $$('.bar-tab', bar).forEach(a => a.getAttribute('href') === '#/' + State.view
+        ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    } else {
+      bar.dataset.key = show ? key : '';
+      bar.innerHTML = ids.map(id => {
+        const active = State.view === id;
+        return `<a class="bar-tab" href="#/${id}"${active ? ' aria-current="page"' : ''}><span class="bar-ico">${UI.icon('tab-' + id)}</span><span class="bar-name">${escapeHtml(t('tab.' + id))}</span></a>`;
+      }).join('');
+    }
+    // The bar's real height (it grows with larger text), for the page's room under it and a bottom sheet above it.
+    // Hidden (wider screens, or no bar) it measures 0 and the stylesheet's value stands.
+    if (!UI._barObserver && window.ResizeObserver) {
+      UI._barObserver = new ResizeObserver(() => {
+        const h = bar.offsetHeight;
+        if (h) document.body.style.setProperty('--bar-h', h + 'px');
+        else document.body.style.removeProperty('--bar-h');
+      });
+      UI._barObserver.observe(bar);
+    }
   },
 
   /** Phones: with no data tag in the header, a slim strip under it says when example bills are loaded, with a link to add

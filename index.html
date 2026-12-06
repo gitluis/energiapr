@@ -107,6 +107,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--font); font-size: 16px; line-height: 1.45;
+  /* viewport-fit=cover (#213) turns off Safari's own side margins: keep the page clear of a notch in landscape */
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
 }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
 p { margin: 0; }
@@ -270,10 +272,11 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   .bar-tab[aria-current="page"] .bar-ico { background: var(--ink); color: var(--on-dark); }
   .bar-tab:active .bar-ico { background: var(--line); color: var(--ink); transform: scale(.92); }   /* finger down */
   .bar-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-  /* Room under the page so its last card and the footer clear the bar; toasts sit above it. --bar-h is the bar's own height
-     (4 + 54 px items + 1 px line + the bottom padding), for a page's bottom sheet to open just above it (the privacy pages) */
-  body.has-bar { --bar-h: calc(59px + max(6px, env(safe-area-inset-bottom))); padding-bottom: calc(64px + max(6px, env(safe-area-inset-bottom))); }
-  body.has-bar .toast { bottom: calc(76px + max(6px, env(safe-area-inset-bottom))); }
+  /* Room under the page so its last card and the footer clear the bar; toasts sit above it. --bar-h is the bar's own height,
+     for a page's bottom sheet to open just above it (the privacy pages): UI.renderBottomBar measures it, so larger text
+     still fits; this value (4 + 54 px items + 1 px line + the bottom padding) is what it starts from */
+  body.has-bar { --bar-h: calc(59px + max(6px, env(safe-area-inset-bottom))); padding-bottom: calc(var(--bar-h) + 5px); }
+  body.has-bar .toast { bottom: calc(var(--bar-h) + 17px); }
 }
 /* The smallest phones: tighter gaps, so the name still fits beside the three buttons */
 @media (max-width: 340px) {
@@ -636,7 +639,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .imp-foot { padding-top: 6px; border-top: 1px solid var(--line-soft); }
 .imp-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); }
 .imp-stored { align-self: flex-start; font-size: 14px; padding: 10px 12px; }
-@media (max-width: 640px) { .imp-actions { padding-bottom: 16px; } .imp-actions .btn.primary { flex: 1 1 auto; } }
+@media (max-width: 640px) { .imp-actions { padding-bottom: max(16px, env(safe-area-inset-bottom)); } .imp-actions .btn.primary { flex: 1 1 auto; } }
 /* Phones: the on-screen keyboard leaves little room, so the bar steps aside while a field is being typed in. */
 @media (pointer: coarse) { body:has(.imp input:focus) .imp-actions { display: none; } }
 .empty.is-over { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--info-bg); }

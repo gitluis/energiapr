@@ -4011,7 +4011,7 @@ def main():
                         tip = page.text_content(".data-tag.is-example .tag-tip") or ""
                         if str(len(BILLS)) not in tip:
                             fails.append(f"[{size} {lang} {level}] example tag tooltip is {tip!r}")
-                    if size == "phone":   # the loop ends on the review page, which has no examples strip
+                    if size == "phone":   # check the examples strip on Home, whichever page the loop ended on
                         page.goto(f"{base}#/home")
                         page.wait_for_timeout(200)
                     ring_of = "#data-strip" if size == "phone" else VISIBLE_TAG
