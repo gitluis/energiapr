@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-12-05 · #294
 
 ### Docs
 - **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
