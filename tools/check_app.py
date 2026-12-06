@@ -2258,6 +2258,33 @@ def check_bill_preview(page, base, fails, tag, size):
     page.evaluate("setLang('en')")
 
 
+def check_costs_teaser_privacy(page, base, fails, tag):
+    """Privacy page 2 with the Costs tab teaser (#164): Costs' lines are solid only for what the tab reads (its `reads`),
+    dashed for the full page's other uses, and the note says "(soon)" after Costs for those."""
+    def bad(msg):
+        fails.append(f"{tag} {msg}")
+    reads = page.evaluate("Views.costs && Views.costs.reads")
+    if not reads:
+        return   # the full Costs page (#32) lists no reads: every use is its own
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/privacy-use")
+    page.wait_for_timeout(400)
+    got = page.evaluate("""() => PrivacyUse.USES.filter(u => u.pages.indexOf('costs') >= 0)
+        .map(u => [u.id, PrivacyUse.later(u.id, 'costs')])""")
+    for uid, later in got:
+        if later == (uid in reads):
+            bad(f"Costs' line for '{uid}' is {'dashed' if later else 'solid'}, expected {'solid' if uid in reads else 'dashed'}")
+    later_ids = [uid for uid, later in got if later]
+    if not later_ids:
+        bad("no Costs use is left for the full page, so nothing shows as soon")
+    for uid in later_ids[:1] + [r for r in reads if r in [g[0] for g in got]][:1]:
+        page.evaluate(f"PrivacyUse.select('{uid}', document)")
+        note = page.inner_text("#pu-note")
+        want_soon = uid in later_ids
+        if ("Costs (soon)" in note) != want_soon:
+            bad(f"the note for '{uid}' reads {note!r}, expected Costs {'with' if want_soon else 'without'} '(soon)'")
+
+
 def check_privacy_use(page, base, fails, tag, size):
     """Privacy page 2: the map (desktop) or grid (phone), the note, the three codes, the locked switch and the page links."""
     def bad(msg):
@@ -4295,6 +4322,7 @@ def main():
                 check_bill_preview(page, base, fails, f"[{size} bill-preview]", size)
             if "privacy-use" in registered:
                 check_privacy_use(page, base, fails, f"[{size} privacy-use]", size)
+                check_costs_teaser_privacy(page, base, fails, f"[{size} privacy-use costs]")
             if "privacy-stored" in registered:
                 check_privacy_stored(page, base, fails, f"[{size} privacy-stored]", size)
             if size == "desktop" and "privacy-stored" in registered:

@@ -4,6 +4,9 @@
 'use strict';
 
 registerView('costs', {
+  // What this tab reads from a bill (BillMap ids): Settings → Privacy, page 2 draws only these as Costs' lines and keeps
+  // the full page's other uses dashed, as "soon". The full page (#32) drops this list along with the rest of the file.
+  reads: ['charges', 'period'],
   render(A) {
     return [CostsView.share(A.latest), CostsView.soon()].join('');
   }

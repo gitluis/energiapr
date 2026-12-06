@@ -21,6 +21,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Cost pieces** (`Calc.COST_GROUPS`, `Calc.costGroup`, `Calc.breakdown` in `js/calc.js`): a bill's charges in five groups and the fuel + purchased power total and share, the same code as #32's.
 - **Colours** (`index.html`): `--c-fuel` `#D9542B` and `--c-purchased` `#16967A`, #32's values.
 - **Checks**: `tools/check_calc.js` checks that the five groups add up to every sample's charges and that the latest sample comes to $289.07 (59%); `tools/check_app.py` checks the Costs card in both languages, both levels, desktop and phone: the share and the three amounts against `samples/bills.json`, a bar whose three pieces fill it, Explain's two sentences only with Explain on, and three coming-soon tiles with hidden sketches.
+- **Settings → Privacy, page 2** (`js/views-privacy-use.js`): Costs' lines are solid only for what this tab reads, the charges and the bill's period (`reads` in `js/views-costs.js`); the kWh, rates and balance the full page (#32) will use stay dashed, and the note says "Costs (soon)" for them ("Costos (pronto)"), as it now also does for a page not released yet. #32 drops `reads`, so every Costs line turns solid with it. `docs/DESIGN.md` §5.7 says so.
+- **Checks** (`tools/check_app.py`, new `check_costs_teaser_privacy`): Costs' solid and dashed lines on privacy page 2 follow `reads`, and the note says "(soon)" only for the dashed ones.
 - **Checks** (`tools/check_app.py`, `check_phone_scroll`): master's sideways-scroll check (#101) looks for #32's Costs chart; it now counts the Costs page only once it draws that chart, so this tab, which has none, isn't failed for it.
 
 ---
