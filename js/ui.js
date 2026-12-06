@@ -16,7 +16,7 @@ function registerView(id, def) {
   // oneLevel: the page reads the same at both levels (Settings), so it keeps the Simple layout and doesn't move when Explain is switched.
   // It sets the layout only: isDetailed() and tl() still follow the level, so such a page must not use them.
   // explain: false hides the header's Explain button on that page only (Latest changes, #153); the setting itself is untouched.
-  // bottomBar: false hides the phones' bottom bar on that page (the review page, whose pinned Save bar takes that place, #213).
+  // bottomBar: false hides the phones' bottom bar on that page (the review page and the bill editor, whose pinned Save bars take that place, #213).
   Views[id] = Object.assign({ tab: true, needsData: true, oneLevel: false, explain: true, bottomBar: true }, def);
 }
 
@@ -151,7 +151,7 @@ const UI = {
 
   /** Phones (#213; index.html shows it under 760 px): the page tabs in a bar at the bottom of the screen, each an icon over its
    *  name. The current page's icon sits in the dark circle the desktop tabs use; on a page that isn't a tab (Settings,
-   *  Latest changes) none is marked. A page registered with bottomBar: false (the review page) has no bar. */
+   *  Latest changes) none is marked. A page registered with bottomBar: false (the review page and the bill editor) has no bar. */
   renderBottomBar() {
     const bar = $('#bottom-bar');
     const view = Views[State.view];

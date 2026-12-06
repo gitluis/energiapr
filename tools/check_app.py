@@ -3610,8 +3610,9 @@ def check_phone_bar(browser, args, base, fails):
     and 320 px, in English and Spanish: one header row (logo and name, Explain, Add bills, gear, in that order) with no data
     tag; a bar with one item per tab, icon over a name that isn't cut, the current page's icon in the dark circle and
     marked for assistive tech; tapping an item changes page and leaves the header where it was; a strip under the header
-    only while example bills are loaded, whose link opens the file picker; Settings and Latest changes keep the bar with no
-    item marked (Settings' gear is dark), the review page hides it; the footer clears the bar. At desktop width there is no
+    only while example bills are loaded, whose link opens the file picker; Settings, Latest changes and the privacy pages
+    keep the bar with no item marked (Settings' gear is dark), with the privacy pages' bottom sheet opening just above it
+    and out of sight when shut; the review page and the bill editor hide it; the footer clears the bar. At desktop width there is no
     bar or strip and the tabs stay in the header. Nothing scrolls sideways."""
     errors = []
     BAR = """() => {
@@ -3685,8 +3686,10 @@ def check_phone_bar(browser, args, base, fails):
             foot = page.evaluate("document.querySelector('#footer').getBoundingClientRect().bottom")
             if foot > page.evaluate(BAR)["top"] + 0.5:
                 fails.append(f"{tag} the footer ends under the bar ({foot:.0f} > {page.evaluate(BAR)['top']:.0f})")
-            # pages that aren't tabs: Settings and Latest changes keep the bar with nothing marked, the review page has none
-            for view, shown in (("settings", True), ("changes", True), ("import", False)):
+            # pages that aren't tabs: Settings, Latest changes and the privacy pages keep the bar with nothing marked; the
+            # review page and the bill editor, each with its own pinned Save bar, have none
+            for view, shown in (("settings", True), ("changes", True), ("bill-preview", True), ("privacy-use", True),
+                                ("privacy-stored", True), ("edit", False), ("import", False)):
                 if view not in page.evaluate("Object.keys(Views)"):
                     continue
                 page.goto(f"{base}#/{view}")
@@ -3698,6 +3701,21 @@ def check_phone_bar(browser, args, base, fails):
                     fails.append(f"{tag} the gear is not dark on Settings")
                 if view == "import" and page.is_visible("#data-strip"):
                     fails.append(f"{tag} the examples strip shows on the review page")
+                # the privacy pages' bottom sheet opens just above the bar, and shut it is out of sight (not over the bar)
+                sheet = {"bill-preview": ("#bp-panel", "#bp-paper .bp-badge[data-field='reading']", "#bp-panel [data-action='sheet-close']"),
+                         "privacy-stored": ("#ps-panel", "#ps-draw-phone .ps-hit[data-piece='3']", "#ps-panel .ps-close")}.get(view)
+                if sheet:
+                    box = f"(() => {{ const r = document.querySelector('{sheet[0]}').getBoundingClientRect(); return [r.top, r.bottom]; }})()"
+                    page.click(sheet[1])
+                    page.wait_for_timeout(350)
+                    top, bottom = page.evaluate(box)
+                    if abs(bottom - bar["top"]) > 1.5:
+                        fails.append(f"{tag} on {view} the open sheet ends at {bottom:.0f}, not on the bar's top edge ({bar['top']:.0f})")
+                    page.click(sheet[2])
+                    page.wait_for_timeout(350)
+                    top, _ = page.evaluate(box)
+                    if top < page.evaluate("window.innerHeight") - 0.5:
+                        fails.append(f"{tag} on {view} the shut sheet still shows from {top:.0f} px (covers the bar)")
             if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                 fails.append(f"{tag} the page scrolls sideways")
         if phone:

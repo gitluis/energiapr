@@ -270,8 +270,9 @@ a.menu-row[aria-current="page"] { background: var(--surface-2); }
   .bar-tab[aria-current="page"] .bar-ico { background: var(--ink); color: var(--on-dark); }
   .bar-tab:active .bar-ico { background: var(--line); color: var(--ink); transform: scale(.92); }   /* finger down */
   .bar-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-  /* Room under the page so its last card and the footer clear the bar; toasts sit above it */
-  body.has-bar { padding-bottom: calc(64px + max(6px, env(safe-area-inset-bottom))); }
+  /* Room under the page so its last card and the footer clear the bar; toasts sit above it. --bar-h is the bar's own height
+     (4 + 54 px items + 1 px line + the bottom padding), for a page's bottom sheet to open just above it (the privacy pages) */
+  body.has-bar { --bar-h: calc(59px + max(6px, env(safe-area-inset-bottom))); padding-bottom: calc(64px + max(6px, env(safe-area-inset-bottom))); }
   body.has-bar .toast { bottom: calc(76px + max(6px, env(safe-area-inset-bottom))); }
 }
 /* The smallest phones: tighter gaps, so the name still fits beside the three buttons */
@@ -971,6 +972,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     box-shadow: 0 -8px 24px rgba(19, 32, 45, .16); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
   }
   .bp-panel.is-open { transform: none; }
+  body.has-bar .bp-panel { bottom: var(--bar-h); transform: translateY(calc(105% + var(--bar-h))); }   /* above the bottom bar (#213), and all the way below it when shut */
+  body.has-bar .bp-panel.is-open { transform: none; }
   .bp-sheet-close { display: inline-flex; }
 }
 /* the welcome card's close-up of page 1 (BillPreview.peek): the bill on the left, its key on the right (stacked on phones) */
@@ -1146,6 +1149,8 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
     box-shadow: 0 -8px 24px rgba(19, 32, 45, .16); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
   }
   .ps-panel.is-open { transform: none; }
+  body.has-bar .ps-panel { bottom: var(--bar-h); transform: translateY(calc(105% + var(--bar-h))); }   /* above the bottom bar (#213), and all the way below it when shut */
+  body.has-bar .ps-panel.is-open { transform: none; }
   .ps-close { display: inline-flex; }
   .ps-table thead { display: none; }
   .ps-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
