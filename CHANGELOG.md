@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Docs
+- **All rights reserved instead of the MIT License** (#287; `LICENSE`): EnergíaPR, its code and its website may no longer be copied, changed, distributed or sold without @gitluis's written permission. `LICENSE` keeps the copyright line and names the third-party parts that keep their own licenses: Chart.js (MIT), pdf.js (Apache-2.0), the Tabler Icons sparkles icon (MIT, `js/ui.js`) and the Atkinson Hyperlegible fonts (SIL OFL 1.1, `fonts/`). `README.md`'s last line and the project tree in `CLAUDE.md` §3 follow, and `CONTRIBUTING.md` §1 says contributions are made on the same terms.
+
+---
+
 ## 2026-12-04 · #278
 
 ### Technical

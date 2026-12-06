@@ -65,4 +65,4 @@ Every change starts as an issue and goes through its own branch and pull request
 
 ---
 
-*EnergíaPR v0.18.3 — personal project, MIT License (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*
+*EnergíaPR v0.18.3 — personal project, all rights reserved (see `LICENSE`). Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.*

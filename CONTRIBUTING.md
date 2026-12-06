@@ -8,6 +8,7 @@ The owner is @gitluis. Nothing reaches `master` except through a pull request he
 
 - **Privacy.** Never put anything from a real bill in the repository: not in code, docs, samples, commits, issues, pull requests, comments or screenshots. That covers amounts, consumption, dates, readings and which months were estimated, and anything that identifies a person: a name, an address, an account, meter or phone number. Use the example bills in `samples/`, and quote only published tariff rates. The full rule is `CLAUDE.md` §7.
 - **No issue and no pull request without a contributor's go.** Claude creates one only when a contributor has said to.
+- **Your contributions.** EnergíaPR is all rights reserved (`LICENSE`). By contributing, you agree that @gitluis may use, change and publish what you contribute as part of EnergíaPR on the same terms; it grants no license to anyone else.
 - **Everything is written in English:** issues, branches, pull requests and commits. The app itself is in English and Spanish.
 
 ## 2. Issues
