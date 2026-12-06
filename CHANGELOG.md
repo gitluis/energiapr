@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-12-05
+## [1.0.0] — 2026-12-06
 
 ### Release
 - **1.0.0, the first usable release** (#266; Q11, `CONTRIBUTING.md` §7): mienergiapr.com is open to everyone. Every item the 1.0.0 rule asks for is on `master`: the app is hosted at its own domain (#116); PDF import works for LUMA Energy bills in both formats, with the 13-month history printed on each bill; Home, Consumption, Readings, Settings and Latest changes are complete in English and Spanish; and the three privacy pages are live (#69). The sign-in comes off production in Cloudflare, not in the repository: the Access application **EnergíaPR Production** is deleted (the account doesn't block domains with no Access application, so the site opens). Staging is where changes are tried before they ship, so production doesn't keep a way back to the sign-in. Staging keeps its own.
