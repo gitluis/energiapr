@@ -20,6 +20,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.18.4] — 2026-12-05
+
+### Technical
+- **The all-rights-reserved notice on the live site** (#293; `index.html`, `tools/collect_app_files.sh`): `LICENSE` (#287) lived only in the private repository, so nothing the site served said all rights are reserved. `index.html` now opens, right after its doctype, with a comment holding `LICENSE`'s copyright line, its all-rights-reserved sentence, a pointer to the full terms and the third-party parts that keep their own licenses (Chart.js, pdf.js, Tabler Icons, the Atkinson Hyperlegible fonts), so it's the first thing view-source shows. `LICENSE` itself is now deployed with the app files as `LICENSE.txt`, so browsers show it rather than download it, on production (mienergiapr.com/LICENSE.txt) and staging; it's optional for branches made before it and required by `--release`, like the icon files. It joins the app-file lists in `.github/workflows/deploy-staging.yml` (`APP_FILES`), `tools/tag_versions.py` (`APP_FILES`) and `CONTRIBUTING.md` §7, so a change to it gets a version. Nothing visible changes.
+- **Checks** (`tools/check_app.py`, `tools/check_staging_site.py`): `index.html`'s opening comment has `LICENSE`'s copyright line and all-rights-reserved sentence word for word, points to `LICENSE.txt` and names the third-party licenses; `LICENSE` is deployed as `LICENSE.txt`, and that name is checked against the ad-block list with the other served files; a branch without `LICENSE` builds a copy with no `LICENSE.txt`, and a release from it is refused.
+
+---
+
+## 2026-12-05 · #294
+
+### Docs
+- **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
+- **Hosting setup out of the repository:** the README's Hosting and Staging sections are gone and not moved to another doc: how production and staging are set up in GitHub and Cloudflare isn't something contributors need. The deploy workflows say which repository variable switches each one on (and the secrets staging needs); `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` no longer point to the README for it.
+- **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
+
+---
+
 ## 2026-12-05 · #288
 
 ### Docs

@@ -14,7 +14,8 @@
 # A closed pull request's folder is gone on the next deploy. Master comes here only as Live, a copy for comparing, rebuilt
 # with the rest: a merge closes its pull request, which rebuilds the site, so Live follows master. A merge is still a
 # production release (deploy-production.yml). Every response carries a header that keeps search engines out.
-# Runs only while the repository variable DEPLOY_STAGING is "true" (README.md, Hosting).
+# Runs only while the repository variable DEPLOY_STAGING is "true", with the secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID set.
 name: Deploy to Staging
 
 on:
@@ -27,7 +28,7 @@ permissions:
   pull-requests: read
 
 env:
-  APP_FILES: '^(index\.html|favicon\.ico$|icons/|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
+  APP_FILES: '^(index\.html|favicon\.ico$|LICENSE$|icons/|js/|fonts/|reference/|fuel-prices/|samples/bills\.json$)'
 
 jobs:
   # Does this event change the site? A run that won't deploy (an edit that doesn't change the title) stays out of the
