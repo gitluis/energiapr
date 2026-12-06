@@ -6,7 +6,7 @@ Builds a throwaway site the way deploy-staging.yml does (tools/collect_app_files
 that changes the app, then make_staging_site.py --builds --live), serves it locally and checks: the start page (a card per
 pull request, lowest number first, with Ready or a soft blue Draft, a pull request with no app change greyed, #273; its
 number linking to GitHub, its title to staging, its Summary and the issues it closes, a list from before #272 without
-them; #272); the All PRs button (#274: back to the start page from a pull request and Live, marked and not a link on
+them; #272; staging_prs.py's Closes and Summary, however a description writes its Closes lines, #283); the All PRs button (#274: back to the start page from a pull request and Live, marked and not a link on
 the start page, at the bar's left on desktop and on its own row on a phone); on a phone with the Edit panel open, the bar
 showing only its button (#275); the PR box (every pull request on focus, a number
 matching the start of PR numbers, a word matching titles, no match, Enter opening a pull request on the page you're on, the
@@ -30,6 +30,7 @@ import argparse
 import functools
 import http.server
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -240,6 +241,17 @@ def check_icons(site, tmp, page, base):
                        cwd=tmp / "old-branch", capture_output=True, text=True)
     if r.returncode == 0 or "favicon.ico is missing" not in r.stdout:
         bad("a release from a branch without the icon files isn't refused")
+    # #293: LICENSE is optional the same way (served as LICENSE.txt), and a release must have it.
+    if (b / "LICENSE.txt").exists():
+        bad("the copy built from a branch without LICENSE has a LICENSE.txt")
+    shutil.copy2(ROOT / "favicon.ico", tmp / "old-branch")
+    shutil.copytree(ROOT / "icons", tmp / "old-branch" / "icons")
+    r = subprocess.run(["bash", str(ROOT / "tools/collect_app_files.sh"), str(tmp / "old-release-2"), "--release"],
+                       cwd=tmp / "old-branch", capture_output=True, text=True)
+    shutil.rmtree(tmp / "old-branch" / "icons")
+    (tmp / "old-branch" / "favicon.ico").unlink()
+    if r.returncode == 0 or "LICENSE is missing" not in r.stdout:
+        bad("a release from a branch without LICENSE isn't refused")
 
 
 def check_production(tmp):
@@ -914,6 +926,51 @@ def phone_rows(page, width):
         bad(f"at {width} px the PR box reads {page.input_value('#staging-pr')!r}")
 
 
+def card_fields():
+    """tools/staging_prs.py's card fields, without GitHub: the issues a pull request closes, however its Closes lines write
+    them (#283), and the Summary as plain text (#272)."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import staging_prs
+    body = """## Summary
+- **One** thing, a < b and c > d
+- Two [link](https://example.com)
+
+**Suggested version:** None (no app change)
+
+## Issues
+- Closes #5
+- Closes gitluis/energiapr#6
+- Closes [#151](https://github.com/gitluis/energiapr/issues/151)
+- Fixes https://github.com/gitluis/energiapr/issues/7
+- resolves: <https://github.com/gitluis/energiapr/issues/8>
+- Closes #5
+- Closes [#9](https://github.com/other/repo/issues/9)
+- Closes https://github.com/other/repo/issues/10
+- Related to [#225](https://github.com/gitluis/energiapr/issues/225)
+<!-- - Closes #12 -->
+We'll close #11 once the other PR merges.
+- Closes #12abc
+- Closes [#13](https://github.com/gitluis/energiapr/issues/14)
+1. Closes #15
++ Fixes #16
+"""
+    repo = os.environ.pop("REPO", None)   # the lines above are gitluis/energiapr's, closes()'s default
+    try:
+        _card_fields(staging_prs, body)
+    finally:
+        if repo is not None:
+            os.environ["REPO"] = repo
+
+
+def _card_fields(staging_prs, body):
+    if staging_prs.closes(body) != [5, 6, 151, 7, 8, 14, 15, 16]:
+        bad(f"staging_prs.closes reads {staging_prs.closes(body)}, expected [5, 6, 151, 7, 8, 14, 15, 16] (#283)")
+    if staging_prs.summary(body) != "One thing, a < b and c > d Two link":
+        bad(f"staging_prs.summary reads {staging_prs.summary(body)!r}")
+    if staging_prs.closes(None) != [] or staging_prs.summary(None) != "":
+        bad("staging_prs reads Closes or a Summary from a pull request with no description")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", help="path to a Chrome/Chromium binary (default: Playwright's)")
@@ -923,6 +980,7 @@ def main():
         tmp = pathlib.Path(t)
         site = tmp / "site"
         build(site)
+        card_fields()
         check_production(tmp)
         own_tools(tmp)
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))

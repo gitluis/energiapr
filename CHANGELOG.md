@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## 2026-12-03 · #210
+## YYYY-MM-DD · #277
 
 ### Added
 - **Staging Edit panel: chart settings** (`tools/staging_edit.js`; #210, phase 2 of the panel), option B from the staging design canvas (Edit panel: charts). Picking a chart (Home's Last 24 bills, Consumption's) shows **Chart** in place of Style (the Chart tab on a phone), headed "Chart" over the chart's card title, with no Applies to: a setting changes that chart only.
@@ -17,7 +17,62 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_staging_site.py`, new `--chartjs PATH` for offline runs; otherwise it fetches the pinned Chart.js): with the example bills, the chart's head and no Applies to, the search's example, every group closed, searches by name, by option and with no match, one group open at a time, each kind of setting on the drawn chart (height, gridlines, label angle, colour, legend, end label, tooltip), the count and each group's count, the Charts table, settings kept through Explain and a reload, Undo and Reset this element; Consumption's own labels (bar values, season band) and hiding its bars; the Chart tab with the search on a phone; section titles at 16 px extra bold.
-- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+- **Docs:** `CLAUDE.md` §2, §3 and §8.
+
+---
+
+## [1.0.0] — 2026-12-06
+
+### Release
+- **1.0.0, the first usable release** (#266; Q11, `CONTRIBUTING.md` §7): mienergiapr.com is open to everyone. Every item the 1.0.0 rule asks for is on `master`: the app is hosted at its own domain (#116); PDF import works for LUMA Energy bills in both formats, with the 13-month history printed on each bill; Home, Consumption, Readings, Settings and Latest changes are complete in English and Spanish; and the three privacy pages are live (#69). The sign-in comes off production in Cloudflare, not in the repository: the Access application **EnergíaPR Production** is deleted (the account doesn't block domains with no Access application, so the site opens). Staging is where changes are tried before they ship, so production doesn't keep a way back to the sign-in. Staging keeps its own.
+- **Latest changes** (`js/latest-changes.js`): this version's entry announces 1.0.
+
+### Technical
+- **GitHub Releases from v1.0.0 on** (#284; `tools/release_versions.py`, `.github/workflows/tag-versions.yml`, now named **Tag and release versions**): after tagging, the workflow creates a GitHub Release for every tag from v1.0.0 on that has none, titled with the tag's message, with that version's `CHANGELOG.md` entry (read at the tagged commit) as its notes and a link to the live site; the newest is marked Latest. Pre-release v0.x tags never get one. Re-running creates no second Release; a tag with no `CHANGELOG.md` entry of its own, or whose Release `gh` fails to create, is skipped and fails the run, and the other tags are still released. The Release step also runs when the tagging step fails, so an existing tag never waits for a later run for its Release.
+- **Checks** (`tools/check_release_versions.py`): throwaway repositories with a stub `gh`: no Release for v0.x tags, one for v1.0.0 with the right title and notes, nothing on a re-run, oldest first with only the newest Latest, a dry run, a tag with no entry, a Release `gh` fails to create (the next one is still created, no notes file left behind), and `-h`.
+
+### Docs
+- `CLAUDE.md` §2 (production open to everyone, its Access application deleted), §3 and §8, `docs/DESIGN.md` (Hosting), Q9 in `docs/OPEN-QUESTIONS.md`, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py` (production no longer needs the token, and the Access sign-in on production now fails the check instead of leaving it not checked).
+
+---
+
+## [0.18.4] — 2026-12-05
+
+### Technical
+- **The all-rights-reserved notice on the live site** (#293; `index.html`, `tools/collect_app_files.sh`): `LICENSE` (#287) lived only in the private repository, so nothing the site served said all rights are reserved. `index.html` now opens, right after its doctype, with a comment holding `LICENSE`'s copyright line, its all-rights-reserved sentence, a pointer to the full terms and the third-party parts that keep their own licenses (Chart.js, pdf.js, Tabler Icons, the Atkinson Hyperlegible fonts), so it's the first thing view-source shows. `LICENSE` itself is now deployed with the app files as `LICENSE.txt`, so browsers show it rather than download it, on production (mienergiapr.com/LICENSE.txt) and staging; it's optional for branches made before it and required by `--release`, like the icon files. It joins the app-file lists in `.github/workflows/deploy-staging.yml` (`APP_FILES`), `tools/tag_versions.py` (`APP_FILES`) and `CONTRIBUTING.md` §7, so a change to it gets a version. Nothing visible changes.
+- **Checks** (`tools/check_app.py`, `tools/check_staging_site.py`): `index.html`'s opening comment has `LICENSE`'s copyright line and all-rights-reserved sentence word for word, points to `LICENSE.txt` and names the third-party licenses; `LICENSE` is deployed as `LICENSE.txt`, and that name is checked against the ad-block list with the other served files; a branch without `LICENSE` builds a copy with no `LICENSE.txt`, and a release from it is refused.
+
+---
+
+## 2026-12-05 · #294
+
+### Docs
+- **Simpler README** (#292): the README now says only what the app is, the link to mienergiapr.com, what each page shows, how to try it, the repository at a glance, the docs, and a License section (all rights reserved, linking `LICENSE`). The version line, the status paragraph and the hosting and staging sections are gone from it.
+- **Hosting setup out of the repository:** the README's Hosting and Staging sections are gone and not moved to another doc: how production and staging are set up in GitHub and Cloudflare isn't something contributors need. The deploy workflows say which repository variable switches each one on (and the secrets staging needs); `CLAUDE.md`, `docs/OPEN-QUESTIONS.md` and `tools/check_live_hosts.py` no longer point to the README for it.
+- **No version in the README:** `CONTRIBUTING.md` §4, §5 and §7, `/draft-pr` and the pull request template's version check no longer list `README.md` among the places a version is set.
+
+---
+
+## 2026-12-05 · #288
+
+### Docs
+- **All rights reserved instead of the MIT License** (#287; `LICENSE`): EnergíaPR, its code and its website may no longer be copied, changed, distributed or sold without @gitluis's written permission. `LICENSE` keeps the copyright line and names the third-party parts that keep their own licenses: Chart.js (MIT), pdf.js (Apache-2.0), the Tabler Icons sparkles icon (MIT, `js/ui.js`) and the Atkinson Hyperlegible fonts (SIL OFL 1.1, `fonts/`). It also carries the same non-affiliation note as Settings → About and `README.md` (no utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico). `README.md`'s last line and the project tree in `CLAUDE.md` §3 follow, and `CONTRIBUTING.md` §1 says contributions are made on the same terms.
+
+---
+
+## 2026-12-05 · #291
+
+### Workflow
+- **Several sessions are listed as bullets** (`CLAUDE.md` §0, `CONTRIBUTING.md` §4, `.github/pull_request_template.md`, `/review-qa`, `/draft-pr`, `/new-issue`; #290): an issue or pull request that more than one different session worked on ends with `Sessions:` and one bullet per session, oldest first, instead of a second `Session:` line. A later session adds its link, and a session already listed isn't added again. One session keeps `Session: <link>`.
+- **The "Generated by Claude Code" line is ignored** (`CLAUDE.md` §0, `/review-qa`; #289): Claude still never writes it, but no longer reads back, removes or reports one that the session's GitHub connection adds on save, which came back every time.
+
+---
+
+## 2026-12-05 · #285
+
+### Technical
+- **Staging cards: Closes lines written as links** (`tools/staging_prs.py`; #283): a start-page card now lists the issues a pull request closes when its description writes them as a link (`Closes [#151](…/issues/151)`) or a full issue URL, not only as `#N`, and in a numbered or `+` list too. A link counts by the issue its URL names. Cards for pull requests written that way showed no Closes line. A link to another repository's issue, a "Related to" line and a "close #N" mid-sentence still don't count.
+- **Checks** (`tools/check_staging_site.py`): `staging_prs.py`'s Closes and Summary on a description with every way of writing a Closes line, without GitHub.
 
 ---
 
@@ -110,7 +165,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_staging_site.py`): the panel on desktop (its place and push, the empty state, the footer greyed out with no changes; a text matched to its entry, Put back, values and bold, a number from the bills, text with no entry, a chart; All like this on every element of a kind, with Before and After, and the note when they didn't all look alike (before, after and in the copy); This one only on one element, kept when the page renders again; a # code, a wrong one, New colour; the readability warning; a note; Undo; links that don't act; a Spanish edit; the copied comment; a reload; Reset and Undo after it; Esc, not while typing) and on a phone at 390 and 360 px (a bottom sheet, Text | Style | Note tabs).
-- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+- **Docs:** `CLAUDE.md` §2, §3 and §8.
 
 ---
 
@@ -203,7 +258,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Technical
 - **Checks** (`tools/check_staging_site.py`): a pull request with no app change that changes the staging tools has Edit; `staging_own_tools.sh` puts its own build in its folder and leaves the others alone; tools that fail leave master's folder as it was and don't stop the deploy.
-- **Docs:** `README.md` (Staging), `CLAUDE.md` §2, §3 and §8.
+- **Docs:** `CLAUDE.md` §2, §3 and §8.
 
 ---
 

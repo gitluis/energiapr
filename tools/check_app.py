@@ -2659,11 +2659,45 @@ def check_blocked_names(fails):
     served = [ROOT / "index.html", ROOT / "favicon.ico", ROOT / "samples" / "bills.json"]
     for d in ["js", "fonts", "icons", "reference", "fuel-prices"]:
         served += [f for f in (ROOT / d).rglob("*") if f.is_file()]
-    for f in served:
-        rel = f.relative_to(ROOT).as_posix()
+    rels = [f.relative_to(ROOT).as_posix() for f in served] + ["LICENSE.txt"]    # LICENSE, served under this name (#293)
+    for rel in rels:
         if BLOCKED_NAME.search(rel):
             fails.append(f"[blocked names] {rel}: ad blockers block files named like this (#146)")
 
+
+
+# What index.html's opening comment must say, so view-source shows the same terms as LICENSE (#293).
+NOTICE_THIRD_PARTY = ["Chart.js (MIT License)", "pdf.js (Apache License 2.0)", "Tabler Icons (MIT License)",
+                      "Atkinson Hyperlegible Next and", "(SIL Open Font License 1.1"]
+
+
+def check_copyright_notice(fails):
+    """index.html opens, right after its doctype, with LICENSE's copyright line, its all-rights-reserved sentence, a pointer to
+    LICENSE.txt and the third-party licenses; LICENSE is served as LICENSE.txt (#293)."""
+    lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    html_ = (ROOT / "index.html").read_text(encoding="utf-8")
+    m = re.match(r"<!doctype html>\s*<!--(.*?)-->\s*<html\b", html_, re.S | re.I)
+    if not m:
+        fails.append("[copyright] index.html doesn't open with a comment between the doctype and <html>")
+        return
+    words = lambda s: " ".join(s.split())
+    note, lic_w = words(m.group(1)), words(lic)
+    copyright_line = lic.splitlines()[0].strip()
+    if not copyright_line.startswith("Copyright (c)") or copyright_line not in note:
+        fails.append(f"[copyright] index.html's notice lacks LICENSE's first line: {copyright_line!r}")
+    for phrase in ["No part of them may be copied, modified, distributed, sublicensed or sold, in whole or in part, without prior written permission from the copyright holder.",
+                   "Third-party components keep their own licenses and are not covered by this notice"]:
+        if phrase not in lic_w:
+            fails.append(f"[copyright] LICENSE no longer says {phrase!r}: update index.html's notice and this check together")
+        elif phrase not in note:
+            fails.append(f"[copyright] index.html's notice doesn't say {phrase!r}, as LICENSE does")
+    if "LICENSE.txt" not in note:
+        fails.append("[copyright] index.html's notice doesn't point to LICENSE.txt, the name LICENSE is served under")
+    for part in NOTICE_THIRD_PARTY:
+        if part not in note:
+            fails.append(f"[copyright] index.html's notice doesn't name {part!r}")
+    if 'cp LICENSE "$out/LICENSE.txt"' not in (ROOT / "tools" / "collect_app_files.sh").read_text(encoding="utf-8"):
+        fails.append("[copyright] tools/collect_app_files.sh doesn't deploy LICENSE as LICENSE.txt")
 
 # Wording that says the bills themselves are kept, when only the numbers read from them are (#206).
 BILLS_KEPT = {
@@ -4325,6 +4359,7 @@ def main():
     httpd.shutdown()
 
     check_blocked_names(fails)
+    check_copyright_notice(fails)
     for f in fails:
         print("FAIL", f)
     print(f"\n{len(fails)} problem(s)" if fails else "All app checks passed")
