@@ -17,12 +17,21 @@ Open the site, or `index.html` in a browser, and choose **Try with example bills
 ## Repository
 
 - `index.html`, `js/`: the app (vanilla JS, no build step)
-- `docs/`: design, bill formats, hosting and decisions
 - `samples/`: synthetic example bills
 - `tools/`: checks and maintainer scripts
 
-To contribute, see `CONTRIBUTING.md`. For the architecture, see `CLAUDE.md`.
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). For the architecture, see [CLAUDE.md](CLAUDE.md).
 
----
+## Docs
 
-*All rights reserved (see `LICENSE`). Not affiliated with any utility, generator or regulator.*
+- [DESIGN.md](docs/DESIGN.md): what each page shows and how the app reasons about a bill
+- [VISUAL-DESIGN.md](docs/VISUAL-DESIGN.md): colours, type, components and screen layouts
+- [BILL-FORMATS.md](docs/BILL-FORMATS.md): supported utility profiles, with public tariff rates only
+- [OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md): the owner's decisions, dated, and what is still open
+- [HOSTING.md](docs/HOSTING.md): production and staging, with their one-time setup
+
+## License
+
+Copyright (c) 2026 Luis Rivera. All rights reserved. See [LICENSE](LICENSE).
+
+Not affiliated with any utility, generator or regulator.
