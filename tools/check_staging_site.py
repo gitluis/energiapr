@@ -27,6 +27,7 @@ import argparse
 import functools
 import http.server
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -766,9 +767,22 @@ def card_fields():
 - Related to [#225](https://github.com/gitluis/energiapr/issues/225)
 <!-- - Closes #12 -->
 We'll close #11 once the other PR merges.
+- Closes #12abc
+- Closes [#13](https://github.com/gitluis/energiapr/issues/14)
+1. Closes #15
++ Fixes #16
 """
-    if staging_prs.closes(body) != [5, 6, 151, 7, 8]:
-        bad(f"staging_prs.closes reads {staging_prs.closes(body)}, expected [5, 6, 151, 7, 8] (#283)")
+    repo = os.environ.pop("REPO", None)   # the lines above are gitluis/energiapr's, closes()'s default
+    try:
+        _card_fields(staging_prs, body)
+    finally:
+        if repo is not None:
+            os.environ["REPO"] = repo
+
+
+def _card_fields(staging_prs, body):
+    if staging_prs.closes(body) != [5, 6, 151, 7, 8, 14, 15, 16]:
+        bad(f"staging_prs.closes reads {staging_prs.closes(body)}, expected [5, 6, 151, 7, 8, 14, 15, 16] (#283)")
     if staging_prs.summary(body) != "One thing, a < b and c > d Two link":
         bad(f"staging_prs.summary reads {staging_prs.summary(body)!r}")
     if staging_prs.closes(None) != [] or staging_prs.summary(None) != "":

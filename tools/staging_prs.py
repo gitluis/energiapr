@@ -71,15 +71,16 @@ def summary(body):
 
 def closes(body):
     """The issues a pull request closes: the lines that start with "Closes #N" (or Fixes, Resolves), as the template writes one
-    per issue, in order. After the keyword the issue may be "#N", "gitluis/energiapr#N", a link "[#N](...)" to it on GitHub
-    (#283) or its full URL. A "close #N" in the middle of a sentence (a decision about another PR, say) doesn't count, and
-    neither does a link or URL to another repository's issue."""
+    per issue, in order, on a line of its own or a list item ("-", "*", "+", "1."). After the keyword the issue may be "#N",
+    "gitluis/energiapr#N", a link "[#N](...)" to it on GitHub (#283; its URL names the issue) or its full URL. A "close #N"
+    in the middle of a sentence (a decision about another PR, say) doesn't count, and neither does a link or URL to another
+    repository's issue."""
     found = []
     text = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
     repo = re.escape(os.environ.get("REPO") or "gitluis/energiapr")   # "Closes gitluis/energiapr#N" is this repository's too
-    url = rf"https://github\.com/{repo}/(?:issues|pull)/(\d+)"
-    ref = rf"(?:\[(?:{repo})?#(\d+)\]\({url}\)|<?{url}>?|(?:{repo})?#(\d+))"
-    for m in re.finditer(rf"^[ \t]*(?:[-*][ \t]+)?(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+{ref}", text, flags=re.I | re.M):
+    url = rf"https://github\.com/{repo}/(?:issues|pull)/(\d+)\b"
+    ref = rf"(?:\[(?:{repo})?#\d+\]\({url}\)|<?{url}>?|(?:{repo})?#(\d+)\b)"   # a link counts by its URL
+    for m in re.finditer(rf"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+{ref}", text, flags=re.I | re.M):
         n = int(next(g for g in m.groups() if g))
         if n not in found:
             found.append(n)
