@@ -24,10 +24,11 @@ mkdir -p "$out/samples"
 cp index.html "$out/"
 cp -R js fonts reference fuel-prices "$out/"
 # The icon files (#227) and LICENSE (#293) came after many open branches were made, and staging builds those branches with
-# this script (#232): copy them when they're there. A release must have them.
+# this script (#232): copy them when they're there. A release must have them. LICENSE is served as LICENSE.txt, so browsers
+# show it rather than download it.
 for f in favicon.ico icons LICENSE; do
   if [ -e "$f" ]; then
-    cp -R "$f" "$out/"
+    if [ "$f" = LICENSE ]; then cp LICENSE "$out/LICENSE.txt"; else cp -R "$f" "$out/"; fi
   elif [ "${2:-}" = "--release" ]; then
     echo "::error::$f is missing; nothing is published."
     exit 1

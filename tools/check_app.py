@@ -2656,11 +2656,11 @@ BLOCKED_TEXT = {
 
 def check_blocked_names(fails):
     """No file the site serves (CONTRIBUTING.md §7) has a name ad-block lists match (#146)."""
-    served = [ROOT / "index.html", ROOT / "favicon.ico", ROOT / "LICENSE", ROOT / "samples" / "bills.json"]
+    served = [ROOT / "index.html", ROOT / "favicon.ico", ROOT / "samples" / "bills.json"]
     for d in ["js", "fonts", "icons", "reference", "fuel-prices"]:
         served += [f for f in (ROOT / d).rglob("*") if f.is_file()]
-    for f in served:
-        rel = f.relative_to(ROOT).as_posix()
+    rels = [f.relative_to(ROOT).as_posix() for f in served] + ["LICENSE.txt"]    # LICENSE, served under this name (#293)
+    for rel in rels:
         if BLOCKED_NAME.search(rel):
             fails.append(f"[blocked names] {rel}: ad blockers block files named like this (#146)")
 
@@ -2673,7 +2673,7 @@ NOTICE_THIRD_PARTY = ["Chart.js (MIT License)", "pdf.js (Apache License 2.0)", "
 
 def check_copyright_notice(fails):
     """index.html opens, right after its doctype, with LICENSE's copyright line, its all-rights-reserved sentence, a pointer to
-    LICENSE and the third-party licenses; LICENSE is one of the files the site serves (#293)."""
+    LICENSE.txt and the third-party licenses; LICENSE is served as LICENSE.txt (#293)."""
     lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
     html_ = (ROOT / "index.html").read_text(encoding="utf-8")
     m = re.match(r"<!doctype html>\s*<!--(.*?)-->\s*<html\b", html_, re.S | re.I)
@@ -2691,13 +2691,13 @@ def check_copyright_notice(fails):
             fails.append(f"[copyright] LICENSE no longer says {phrase!r}: update index.html's notice and this check together")
         elif phrase not in note:
             fails.append(f"[copyright] index.html's notice doesn't say {phrase!r}, as LICENSE does")
-    if "LICENSE" not in note:
-        fails.append("[copyright] index.html's notice doesn't point to LICENSE")
+    if "LICENSE.txt" not in note:
+        fails.append("[copyright] index.html's notice doesn't point to LICENSE.txt, the name LICENSE is served under")
     for part in NOTICE_THIRD_PARTY:
         if part not in note:
             fails.append(f"[copyright] index.html's notice doesn't name {part!r}")
-    if "LICENSE" not in (ROOT / "tools" / "collect_app_files.sh").read_text(encoding="utf-8"):
-        fails.append("[copyright] tools/collect_app_files.sh doesn't deploy LICENSE")
+    if 'cp LICENSE "$out/LICENSE.txt"' not in (ROOT / "tools" / "collect_app_files.sh").read_text(encoding="utf-8"):
+        fails.append("[copyright] tools/collect_app_files.sh doesn't deploy LICENSE as LICENSE.txt")
 
 # Wording that says the bills themselves are kept, when only the numbers read from them are (#206).
 BILLS_KEPT = {
