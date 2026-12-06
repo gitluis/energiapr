@@ -36,12 +36,19 @@ const Tour = {
   },
   seen() { const v = lsGet('tourSeen', []); return Array.isArray(v) ? v : []; },
 
+  /** Pages the tour never starts on and hides on, coming back after: the review page and the bill editor (each with its own
+   *  pinned Save bar where the phone sheet would go) and the privacy pages, where Explain is locked on (detailLocked), so its
+   *  tip would explain a button that can't be switched there. */
+  away() {
+    const v = Views[State.view];
+    return !!v && (v.bottomBar === false || !!v.detailLocked);
+  },
 
   /** Called after every full render (UI.render): keeps a showing card in place, or starts the cards not seen yet
    *  whose controls exist now. */
   maybeStart() {
     if (Tour.step >= 0) { Tour.place(); return; }
-    if (window.__noTour || !State.loaded || State.view === 'import') return;
+    if (window.__noTour || !State.loaded || Tour.away()) return;
     if ($('.wn-tip')) return;   // What's new (#153) is showing: one tip at a time
     const seen = Tour.seen();
     const bills = State.bills.length > 0;
@@ -85,7 +92,7 @@ const Tour = {
       box.id = 'tour';
       document.body.appendChild(box);
     }
-    box.hidden = State.view === 'import';   // the review page has its own pinned bar; the tour comes back after it
+    box.hidden = Tour.away();   // the review page, the bill editor and the privacy pages: the tour comes back after them
     const drawn = [Tour.step, State.lang, State.source].join('|');
     if (Tour._drawn !== drawn || !$('.tour-card', box)) {
       Tour._drawn = drawn;

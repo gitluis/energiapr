@@ -3483,7 +3483,8 @@ def check_tour(browser, args, base, fails):
     """First-visit tips: on a first visit (the welcome screen) Add bills, on phones the pages, and the gear; the first
     time bills are on screen, Explain and, on desktop, the data tag; a visit that already has bills, all four. Each
     step rings its control; on phones the card sits above the bottom bar. Only Done, Skip tips, × and Esc close it:
-    clicks elsewhere and other pages don't, and the review page hides it. Erase data clears it."""
+    clicks elsewhere and other pages don't. It never starts on the review page, the bill editor or the privacy pages, and
+    hides there. Erase data clears it."""
     for size, opts in [("desktop", {"viewport": {"width": 1280, "height": 900}}),
                        ("phone", {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True})]:
         for lang in ["en", "es"]:
@@ -3531,6 +3532,11 @@ def check_tour(browser, args, base, fails):
         page.wait_for_timeout(300)
         if page.query_selector("#tour"):
             fails.append(f"{tag} started on the review page")
+        for away in ("edit", "bill-preview", "privacy-stored"):   # nor on the bill editor or a privacy page
+            page.goto(f"{base}#/{away}")
+            page.wait_for_timeout(250)
+            if page.query_selector("#tour"):
+                fails.append(f"{tag} started on #/{away}")
         page.goto(f"{base}#/home")
         page.wait_for_selector("#tour .tour-card", timeout=5000)
         page.mouse.click(40, 500)                           # the page, not the card
@@ -3539,10 +3545,12 @@ def check_tour(browser, args, base, fails):
         got = page.evaluate(TOUR_RING_JS)
         if not got or got["step"] != "add":
             fails.append(f"{tag} a click elsewhere or another page closed the tips ({got})")
-        page.goto(f"{base}#/import")
-        page.wait_for_timeout(200)
-        if not page.evaluate("document.querySelector('#tour').hidden"):
-            fails.append(f"{tag} shown on the review page")
+        # hidden on the review page, the bill editor and the privacy pages, back on Home on the same card
+        for away in ("import", "edit", "bill-preview", "privacy-use", "privacy-stored"):
+            page.goto(f"{base}#/{away}")
+            page.wait_for_timeout(200)
+            if not page.evaluate("document.querySelector('#tour').hidden"):
+                fails.append(f"{tag} shown on #/{away}")
         page.goto(f"{base}#/home")
         page.wait_for_timeout(300)
         tour_steps(page, tag, fails, ["add", "explain", "tag", "gear"], "desktop", "en")
