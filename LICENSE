@@ -1,21 +1,19 @@
-MIT License
+Copyright (c) 2026 Luis Rivera. All rights reserved.
 
-Copyright (c) 2026 Luis Rivera
+EnergíaPR, its source code and its website (mienergiapr.com) are the property
+of the copyright holder. No part of them may be copied, modified, distributed,
+sublicensed or sold, in whole or in part, without prior written permission from
+the copyright holder.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+EnergíaPR is a personal project. Not affiliated with any utility, generator
+or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de
+Energía de Puerto Rico.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Third-party components keep their own licenses and are not covered by this
+notice:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+- Chart.js (MIT License), loaded from the jsDelivr CDN
+- pdf.js / pdfjs-dist (Apache License 2.0), loaded from the jsDelivr CDN
+- Tabler Icons (MIT License), for the sparkles icon in js/ui.js
+- Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono fonts
+  (SIL Open Font License 1.1), see the license files in fonts/

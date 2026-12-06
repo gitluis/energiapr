@@ -43,8 +43,8 @@ TRAILING_PR = re.compile(r"\(#(\d+)\)\s*$")
 TOP = re.compile(r"^## (.+?)\s*$", re.M)
 DATED = re.compile(r"^(\d{4}-\d{2}-\d{2}|YYYY-MM-DD) · #(\d+|N)$")
 # What the app loads; a change here needs a version (CONTRIBUTING.md §7).
-APP_FILES = ("index.html", "samples/bills.json")
-APP_FOLDERS = ("js/", "fonts/", "reference/", "fuel-prices/")
+APP_FILES = ("index.html", "favicon.ico", "LICENSE", "samples/bills.json")
+APP_FOLDERS = ("js/", "fonts/", "icons/", "reference/", "fuel-prices/")
 
 
 def git(repo, *args, check=True, env=None):
