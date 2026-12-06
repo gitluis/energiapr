@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-12-05 · #288
 
 ### Docs
 - **All rights reserved instead of the MIT License** (#287; `LICENSE`): EnergíaPR, its code and its website may no longer be copied, changed, distributed or sold without @gitluis's written permission. `LICENSE` keeps the copyright line and names the third-party parts that keep their own licenses: Chart.js (MIT), pdf.js (Apache-2.0), the Tabler Icons sparkles icon (MIT, `js/ui.js`) and the Atkinson Hyperlegible fonts (SIL OFL 1.1, `fonts/`). It also carries the same non-affiliation note as Settings → About and `README.md` (no utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico). `README.md`'s last line and the project tree in `CLAUDE.md` §3 follow, and `CONTRIBUTING.md` §1 says contributions are made on the same terms.
