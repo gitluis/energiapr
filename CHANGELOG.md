@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-05
+
+### Release
+- **1.0.0, the first usable release** (#266; Q11, `CONTRIBUTING.md` §7): mienergiapr.com is open to everyone. Every item the 1.0.0 rule asks for is on `master`: the app is hosted at its own domain (#116); PDF import works for LUMA Energy bills in both formats, with the 13-month history printed on each bill; Home, Consumption, Readings, Settings and Latest changes are complete in English and Spanish; and the three privacy pages are live (#69). The sign-in comes off production in Cloudflare, not in the repository: a **Bypass** policy for **Everyone** on the Access application **EnergíaPR Production**, kept so the sign-in can come back by removing that policy. Staging keeps its own sign-in.
+- **Latest changes** (`js/latest-changes.js`): this version's entry announces 1.0.
+
+### Technical
+- **GitHub Releases from v1.0.0 on** (#284; `tools/release_versions.py`, `.github/workflows/tag-versions.yml`, now named **Tag and release versions**): after tagging, the workflow creates a GitHub Release for every tag from v1.0.0 on that has none, titled with the tag's message, with that version's `CHANGELOG.md` entry (read at the tagged commit) as its notes and a link to the live site; the newest is marked Latest. Pre-release v0.x tags never get one. Re-running creates no second Release; a tag with no `CHANGELOG.md` entry of its own is skipped and fails the run.
+- **Checks** (`tools/check_release_versions.py`): throwaway repositories with a stub `gh`: no Release for v0.x tags, one for v1.0.0 with the right title and notes, nothing on a re-run, oldest first with only the newest Latest, a dry run, a tag with no entry, and `-h`.
+
+### Docs
+- `README.md` (status line; Hosting: open to everyone, step 7 to open it or bring the sign-in back; Staging and Claude's access), `CLAUDE.md` §2, §3 and §8, `CONTRIBUTING.md` §7 (a release pull request takes 1.0.0 when the last item isn't a pull request; Tags: Releases are created by the workflow from v1.0.0 on), and `tools/check_live_hosts.py`'s notes (production no longer needs the token).
+
+---
+
 ## 2026-12-04 · #278
 
 ### Technical

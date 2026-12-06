@@ -1,7 +1,8 @@
 # Tag every version merged to master as vX.Y.Z (CONTRIBUTING.md §7, Tags).
 # Runs on each push to master (only merged PRs reach it) and on demand from the Actions tab.
-# The first run also tags every earlier version. Tags only; GitHub Releases stay manual.
-name: Tag versions
+# The first run also tags every earlier version. Then every tag from v1.0.0 on gets its GitHub Release
+# (tools/release_versions.py, #284); v0.x tags never do.
+name: Tag and release versions
 
 on:
   push:
@@ -30,3 +31,7 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: python3 tools/tag_versions.py --push
+      - name: Create GitHub Releases (v1.0.0 on)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release_versions.py
