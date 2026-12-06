@@ -2623,7 +2623,14 @@ def check_phone_scroll(browser, args, base, fails):
         page.goto(base)
         load_samples(page, base)
         registered = page.evaluate("Object.keys(Views)")
-        views = [v for v in SCROLLERS if v in registered]
+
+        def has_chart(view):
+            page.goto(f"{base}#/{view}")
+            page.wait_for_timeout(250)
+            return page.evaluate("id => !!document.getElementById(id)", SCROLLERS[view])
+
+        # A page checked "later" counts once it draws its bill chart: the Costs tab teaser (#167) has none, #32's page does.
+        views = [v for v in SCROLLERS if v in registered and (v not in SCROLLERS_LATER or has_chart(v))]
         missing = [v for v in SCROLLERS if v not in registered and v not in SCROLLERS_LATER]
         if missing:
             fails.append(f"[phone scroll] pages missing: {missing}")
