@@ -69,6 +69,7 @@ const UI = {
     UI.renderView();
     UI.renderFooter();
     if (UI._panelOpen) UI.renderPanel();
+    if (typeof Tour !== 'undefined') Tour.maybeStart();   // first-visit tips (js/tour.js)
   },
 
   renderView() {
@@ -147,6 +148,7 @@ const UI = {
     $('.brand').classList.toggle('is-holiday', isHolidaySeason());   // Christmas logo, Dec–Jan (#190); same link and name
     UI.renderBottomBar();
     UI.renderStrip(n && example && State.view !== 'import');   // not on the review page, where bills are being added already
+    if (typeof Tour !== 'undefined') Tour.place();        // keeps the tips' ring on its control
   },
 
   /** Phones (#213; index.html shows it under 760 px): the page tabs in a bar at the bottom of the screen, each an icon over its

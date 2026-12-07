@@ -13,7 +13,7 @@
   jsDelivr CDN; Tabler Icons (MIT License); the Atkinson Hyperlegible Next and
   Mono fonts (SIL Open Font License 1.1, see the license files in fonts/).
 -->
-<html lang="en" data-version="1.1.0" data-pr="">
+<html lang="en" data-version="1.2.0" data-pr="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -513,6 +513,38 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ask p { margin: 0 0 16px; font-weight: 600; }
 
 /* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */
+/* ===== First-visit tips (js/tour.js, VISUAL-DESIGN.md §4) ===== */
+/* Under the gear menu, the Word guide and toasts (z-index 20 and up), which a step can send the person to */
+.tour-ring { position: absolute; z-index: 15; pointer-events: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+.tour-card {
+  position: absolute; z-index: 16; width: 320px; max-width: calc(100vw - 32px); padding: 16px 18px 18px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 10px 30px rgba(19, 32, 45, .16);
+}
+.tour-card::before {   /* the arrow up to the control */
+  content: ""; position: absolute; top: -7px; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px;
+  background: var(--bg); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg);
+}
+.tour-top { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 4px 0; }
+.tour-count { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tour-x .ico { width: 16px; height: 16px; }
+.tour-title { margin: 0 0 4px; font-size: 17px; font-weight: 800; color: var(--ink); }
+.tour-text { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.tour-btns { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.tour-nav { display: flex; gap: 8px; margin-left: auto; }
+.tour-skip { padding: 6px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tour-skip:hover { color: var(--accent-hover); }
+/* Phones: a sheet at the bottom, full width, just above the bottom bar (#213), so it never covers what it points at */
+.tour-card.is-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none;
+  padding: 16px var(--gutter) calc(18px + env(safe-area-inset-bottom)); border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
+  box-shadow: 0 -8px 24px rgba(19, 32, 45, .14);
+}
+.tour-card.is-sheet::before { display: none; }
+@media (max-width: 760px) { body.has-bar .tour-card.is-sheet { bottom: calc(var(--bar-h) + 5px); padding-bottom: 18px; } }
+/* While the sheet is open the page gets its height as room below, so what it covers can be scrolled above it */
+body.tour-sheet { padding-bottom: calc(var(--tour-sheet, 0px) + 16px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body.has-bar.tour-sheet { padding-bottom: calc(var(--bar-h) + 5px + var(--tour-sheet, 0px) + 16px); } }
+
 /* [view-css:settings] */
 .settings-title { font-size: 30px; font-weight: 800; }
 .settings { display: flex; flex-direction: column; gap: 16px; max-width: 860px; }
@@ -1230,7 +1262,7 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"
   integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
 
-<!-- App: core → i18n → profile → calc → pdf-text → parser → db → ui → views → init. pdf.js itself is pinned (+ SRI) in js/pdf-text.js and loaded only when a PDF is chosen. -->
+<!-- App: core → i18n → profile → calc → pdf-text → parser → db → ui → tour → views → init. pdf.js itself is pinned (+ SRI) in js/pdf-text.js and loaded only when a PDF is chosen. -->
 <script src="js/core.js"></script>
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
@@ -1240,6 +1272,8 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
 <script src="js/parser-luma.js"></script>
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/i18n/tour.js"></script>
+<script src="js/tour.js"></script>
 
 <!-- Views: each page fills only its own slot, between its start and end markers (keeps page PRs independent) -->
 <!-- [view:settings] -->

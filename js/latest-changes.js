@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: '1.2.0', date: '2026-12-06',
+      lines: [
+        { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },
+      ]
+    },
+    {
       version: '1.1.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'On phones, the pages are in a bar at the bottom of the screen, one tap away. The page you are on is in a dark circle.', es: 'En el celular, las páginas están en una barra abajo en la pantalla, a un toque. La página en la que estás está en un círculo oscuro.' },
