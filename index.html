@@ -13,7 +13,7 @@
   jsDelivr CDN; Tabler Icons (MIT License); the Atkinson Hyperlegible Next and
   Mono fonts (SIL Open Font License 1.1, see the license files in fonts/).
 -->
-<html lang="en" data-version="1.2.0" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="301">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -84,6 +84,8 @@
   --star-edge: #C9961A;
   --bulb-lit: #FFD43B;    /* the Explain bulb when on */
   --on-dark: #FFFFFF;
+  --shadow-float: 0 10px 30px rgba(19, 32, 45, .16); /* floating layers: gear menu, Word guide, tip card */
+  --shadow-sheet: 0 -8px 24px rgba(19, 32, 45, .16); /* phone sheets rising from the bottom */
 
   --font: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
@@ -214,7 +216,7 @@ button { font: inherit; color: inherit; }
 .gear-btn[aria-expanded="true"] .ico + .ico { transform: rotate(180deg); }
 .gear-menu {
   position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 300px; padding: 6px;
-  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 8px 24px rgba(19, 32, 45, .12);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-float);
 }
 .menu-row {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-tile);
@@ -446,7 +448,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   position: absolute; z-index: 20; top: 58px; right: max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter)));
   width: min(400px, calc(100vw - 2 * var(--gutter))); max-height: min(70vh, 640px); overflow-y: auto;
   background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card);
-  box-shadow: 0 12px 32px rgba(19, 32, 45, .16); padding: 18px 20px;
+  box-shadow: var(--shadow-float); padding: 18px 20px;
   transition: opacity .15s;
 }
 .defs-panel.is-closing { opacity: 0; pointer-events: none; }   /* a click outside fades it out (js/ui.js) */
@@ -518,7 +520,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tour-ring { position: absolute; z-index: 15; pointer-events: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
 .tour-card {
   position: absolute; z-index: 16; width: 320px; max-width: calc(100vw - 32px); padding: 16px 18px 18px;
-  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 10px 30px rgba(19, 32, 45, .16);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-float);
 }
 .tour-card::before {   /* the arrow up to the control */
   content: ""; position: absolute; top: -7px; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px;
@@ -537,7 +539,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tour-card.is-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none;
   padding: 16px var(--gutter) calc(18px + env(safe-area-inset-bottom)); border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
-  box-shadow: 0 -8px 24px rgba(19, 32, 45, .14);
+  box-shadow: var(--shadow-sheet);
 }
 .tour-card.is-sheet::before { display: none; }
 @media (max-width: 760px) { body.has-bar .tour-card.is-sheet { bottom: calc(var(--bar-h) + 5px); padding-bottom: 18px; } }
@@ -1004,7 +1006,7 @@ body.tour-sheet { padding-bottom: calc(var(--tour-sheet, 0px) + 16px + env(safe-
   .bp-stage { padding: 8px; }
   .bp-panel {
     position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; min-height: 0; border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
-    box-shadow: 0 -8px 24px rgba(19, 32, 45, .16); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
+    box-shadow: var(--shadow-sheet); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
   }
   .bp-panel.is-open { transform: none; }
   body.has-bar .bp-panel { bottom: var(--bar-h); transform: translateY(calc(105% + var(--bar-h))); }   /* above the bottom bar (#213), and all the way below it when shut */
@@ -1181,7 +1183,7 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
   .ps-draw.is-phone { display: block; }
   .ps-panel {
     position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; top: auto; border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
-    box-shadow: 0 -8px 24px rgba(19, 32, 45, .16); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
+    box-shadow: var(--shadow-sheet); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
   }
   .ps-panel.is-open { transform: none; }
   body.has-bar .ps-panel { bottom: var(--bar-h); transform: translateY(calc(105% + var(--bar-h))); }   /* above the bottom bar (#213), and all the way below it when shut */

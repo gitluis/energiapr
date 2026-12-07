@@ -17,7 +17,7 @@
    - the **Word guide** (§3), a row in the gear menu, opens the definitions panel;
    - **"Show …" expanders** hold the full tables.
 4. **State is encoded in form, not only in colour.** Estimated = hatched; corrected = dashed violet outline; a new rate period = dashed vertical line plus a shaded band; good / warning / info = chip colour plus an icon.
-5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadows in the app are on the floating Word guide, the gear menu, the phone sheets and the first-visit tip card.
+5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadows in the app are on the floating Word guide, the gear menu, the phone sheets and the first-visit tip card, all from two tokens (§5.1).
 6. **The header always says whose data is on screen**: an "Example bills" tag while the synthetic samples are loaded, a "Your bills" tag once the user's own are.
 
 ---
@@ -143,6 +143,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--sun` | `#F2B53A` | Logo arc only |
 | `--tree` / `--tree-shade` / `--trunk` | `#2E9150` / `#23774A` / `#7A4E24` | Christmas logo only (December and January): the tree, its shaded side, its trunk |
 | `--ornament` / `--star` / `--star-edge` | `#C8102E` / `#FFD43B` / `#C9961A` | Christmas logo only: red ornaments; star, garlands and gold ornaments; the star's edge |
+| `--shadow-float` / `--shadow-sheet` | `0 10px 30px` / `0 -8px 24px`, `--ink` at 16% | The only shadows (principle 5): falling under the gear menu, the Word guide and the desktop tip card / rising over the phone sheets (the tip sheet, the privacy pages' panel) |
 
 Semantic colours (warn, danger, info, ok, est, corr) are separate from the accent. Estimated and actual also differ in pattern and lightness, never in hue alone. All text pairs meet 4.5:1.
 
