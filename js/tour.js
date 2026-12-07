@@ -6,7 +6,8 @@
  * Desktop: a white card under the control, which gets a blue ring. Phones: a sheet just above the bottom bar.
  * Only Done, Skip tips, × and Esc close it: clicks elsewhere and other pages leave it open (hidden on the review page).
  * Saved: lsSet('tourSeen', [step ids]). Done saves the cards just shown; Skip tips, × and Esc save them all.
- * Erase data clears it with every other utility-bills.* key. */
+ * Erase data clears it with every other utility-bills.* key and starts the tips afresh (Tour.reset); an Erase data that
+ * fails puts it back (SettingsView.restoreLocal). */
 const Tour = {
   batch: [],         // the steps this run of the tour shows, in order
   step: -1,          // index in batch; -1: not showing
@@ -174,6 +175,16 @@ const Tour = {
     if (Tour.step < 0) return;
     const ids = done ? Tour.seen().concat(Tour.batch.map(s => s.id)) : Tour.STEPS.map(s => s.id);
     lsSet('tourSeen', Tour.STEPS.map(s => s.id).filter(id => ids.includes(id)));
+    const from = Tour._from;
+    Tour.reset();
+    if (from && document.contains(from)) from.focus();
+    if (done) Tour.maybeStart();   // bills arrived while the tour was showing: their cards follow now
+  },
+
+  /** Takes the tour off the screen without saving anything. Erase data (SettingsView.showCleared) calls it before
+   *  rendering again, so the next render starts the tips afresh, as on a first visit, instead of carrying on with
+   *  cards whose controls (or saved setting) are gone. */
+  reset() {
     Tour.step = -1;
     Tour.batch = [];
     Tour._drawn = '';
@@ -182,9 +193,7 @@ const Tour = {
     if (box) box.remove();
     document.body.classList.remove('tour-sheet');
     document.body.style.removeProperty('--tour-sheet');
-    if (Tour._from && document.contains(Tour._from)) Tour._from.focus();
     Tour._from = null;
-    if (done) Tour.maybeStart();   // bills arrived while the tour was showing: their cards follow now
   },
 
   listen(on) {
@@ -211,6 +220,7 @@ const Tour = {
   _esc(e) {
     const box = $('#tour');
     if (e.key !== 'Escape' || Tour.step < 0 || !box || box.hidden) return;
+    if (UI._menuOpen || UI._panelOpen) return;   // Esc closes the gear menu or the Word guide first (js/init.js), not the tips
     e.stopImmediatePropagation();
     Tour.end(false);
   },

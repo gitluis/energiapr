@@ -17,7 +17,7 @@
    - the **Word guide** (§3), a row in the gear menu, opens the definitions panel;
    - **"Show …" expanders** hold the full tables.
 4. **State is encoded in form, not only in colour.** Estimated = hatched; corrected = dashed violet outline; a new rate period = dashed vertical line plus a shaded band; good / warning / info = chip colour plus an icon.
-5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadows in the app are on the floating Word guide and the gear menu.
+5. **White page, quiet structure.** Cards are separated by a 1 px border, not shadows. The only shadows in the app are on the floating Word guide, the gear menu, the phone sheets and the first-visit tip card.
 6. **The header always says whose data is on screen**: an "Example bills" tag while the synthetic samples are loaded, a "Your bills" tag once the user's own are.
 
 ---

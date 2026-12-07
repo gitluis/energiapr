@@ -917,7 +917,7 @@ def check_clear_everything(browser, args, base, fails):
         # A delete that fails keeps the bills, and puts localStorage back, so a reload keeps the language and level.
         tag = "[erase data, the delete fails]"
         load_samples(page, base)
-        page.evaluate("setLang('es'); setDetailLevel('detailed')")
+        page.evaluate("setLang('es'); setDetailLevel('detailed'); lsSet('tourSeen', ['add', 'gear'])")
         page.evaluate(FAIL_DELETE_JS)
         clear_everything(page, base)
         try:
@@ -925,7 +925,7 @@ def check_clear_everything(browser, args, base, fails):
         except PlaywrightError:
             fails.append(f"{tag} no 'could not be deleted' toast")
         keys = page.evaluate(STORED_JS)["keys"]
-        missing = [k for k in ("bills", "source", "lang", "detailLevel") if "utility-bills." + k not in keys]
+        missing = [k for k in ("bills", "source", "lang", "detailLevel", "tourSeen") if "utility-bills." + k not in keys]
         if missing:
             fails.append(f"{tag} localStorage lost {', '.join(missing)} although nothing was deleted")
         page.reload()
@@ -3644,6 +3644,65 @@ def check_tour(browser, args, base, fails):
             fails.append(f"{tag} could not be checked ({first_line(e)})")
         fails += [f"{tag} {e}" for e in errors]
         ctx.close()
+    # On the gear step, with the gear menu open: the menu sits over the card, and the first Esc closes the menu, not the
+    # tips; the second ends them.
+    tag = "[tour desktop gear menu]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, tour=True, viewport={"width": 1280, "height": 900})
+    try:
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#tour .tour-card", timeout=5000)
+        page.click("#tour [data-tour=next]")
+        page.click("#gear-btn")
+        page.wait_for_function("UI._menuOpen")
+        on_top = page.evaluate("""() => { const rows = [...document.querySelectorAll('.gear-menu .menu-row')]
+            .filter(r => r.getBoundingClientRect().height > 0);
+          return rows.length > 0 && rows.every(r => { const b = r.getBoundingClientRect();
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            return !!(hit && hit.closest('.gear-menu')); }); }""")
+        if not on_top:
+            fails.append(f"{tag} the tip card covers the gear menu's rows")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+        got = page.evaluate("[UI._menuOpen, Tour.step >= 0 && Tour.batch[Tour.step].id, lsGet('tourSeen', null)]")
+        if got != [False, "gear", None]:
+            fails.append(f"{tag} the first Esc didn't just close the menu (menu open, step, saved = {got})")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+        if page.query_selector("#tour"):
+            fails.append(f"{tag} the second Esc didn't end the tips")
+    except PlaywrightError as e:
+        fails.append(f"{tag} could not be checked ({first_line(e)})")
+    fails += [f"{tag} {e}" for e in errors]
+    ctx.close()
+    # Erase data while the tips are showing with bills (they stay open on Settings): they start afresh as on a first
+    # visit, and nothing is saved for the cards of the run that was erased.
+    tag = "[tour desktop erase mid-tour]"
+    errors = []
+    ctx, page = open_page(browser, args, errors, tour=True, viewport={"width": 1280, "height": 900})
+    try:
+        page.goto(f"{base}#/import")
+        page.wait_for_function("State.loaded")
+        page.evaluate("b => UI.setBills(b, 'sample')", BILLS)
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#tour .tour-card", timeout=5000)
+        page.click("#tour [data-tour=next]")               # Explain
+        clear_everything(page, base)
+        wait_toast(page, "set.data.cleared")
+        page.wait_for_timeout(300)
+        got = page.evaluate("[Tour.batch.map(s => s.id), Tour.step, lsGet('tourSeen', null)]")
+        if got != [["add", "gear"], 0, None]:
+            fails.append(f"{tag} after Erase data: steps, step, saved = {got} (expected the welcome tips from the start, nothing saved)")
+        page.goto(f"{base}#/home")
+        page.wait_for_selector("#tour .tour-card", timeout=5000)
+        page.wait_for_timeout(200)
+        tour_steps(page, tag, fails, ["add", "gear"], "desktop", "en")
+        if page.evaluate("lsGet('tourSeen', [])") != ["add", "gear"]:
+            fails.append(f"{tag} Done after Erase data saved {page.evaluate('lsGet(\"tourSeen\", [])')} (expected add, gear)")
+    except PlaywrightError as e:
+        fails.append(f"{tag} could not be checked ({first_line(e)})")
+    fails += [f"{tag} {e}" for e in errors]
+    ctx.close()
 def png_pixels(data):
     """Decodes an 8-bit RGB or RGBA PNG (what Playwright's screenshots are) into (width, height, rows of (r, g, b))."""
     import struct
