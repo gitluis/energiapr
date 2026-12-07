@@ -31,6 +31,8 @@
     UI.render();
     window.scrollTo(0, 0);
   });
+  // iOS Safari shows :active on links only once the page listens for touches: the bottom bar's "finger down" circle (#213)
+  document.addEventListener('touchstart', () => {}, { passive: true });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):
