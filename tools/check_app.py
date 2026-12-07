@@ -3671,6 +3671,17 @@ def check_tour(browser, args, base, fails):
         page.wait_for_timeout(150)
         if page.query_selector("#tour"):
             fails.append(f"{tag} the second Esc didn't end the tips")
+        # With no bills, the tips seen are listed with what's saved, and are enough to enable Erase data, which clears them.
+        page.goto(f"{base}#/settings")
+        page.wait_for_selector("[data-saved-now]")
+        row = page.inner_text("[data-saved=settings] dd")
+        if "Tips seen" not in row or page.is_disabled("[data-action=clear]"):
+            fails.append(f"{tag} with only the tips seen saved: Settings row {row!r}, Erase data disabled = {page.is_disabled('[data-action=clear]')}")
+        else:
+            clear_everything(page, base)
+            wait_toast(page, "set.data.cleared")
+            if page.evaluate("lsGet('tourSeen', null)") is not None or "Tips seen" in page.inner_text("[data-saved=settings] dd"):
+                fails.append(f"{tag} Erase data left the tips seen, or still lists them")
     except PlaywrightError as e:
         fails.append(f"{tag} could not be checked ({first_line(e)})")
     fails += [f"{tag} {e}" for e in errors]

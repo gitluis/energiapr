@@ -79,7 +79,8 @@ const SettingsView = {
     const keys = n && !sample ? Fingerprint.keys(State.bills).length : 0;
     const salt = State.salt ? 1 : 0;
     const settings = [lsGet('lang', null) != null ? t('set.saved.settings.lang') : null,
-      lsGet('detailLevel', null) != null ? t('set.saved.settings.level') : null].filter(Boolean);
+      lsGet('detailLevel', null) != null ? t('set.saved.settings.level') : null,
+      lsGet('tourSeen', null) != null ? t('set.saved.settings.tips') : null].filter(Boolean);   // the first-visit tips seen (#157)
     const none = t('set.saved.none');
     const codes = n || salt;   // with no bills and no salt there is nothing to count
     const rows = [
@@ -117,7 +118,8 @@ const SettingsView = {
     </section>`;
   },
 
-  hasSettings() { return lsGet('lang', null) != null || lsGet('detailLevel', null) != null; },
+  /** Something besides bills that Erase data removes: a language or Explain chosen, or the first-visit tips seen (#157). */
+  hasSettings() { return ['lang', 'detailLevel', 'tourSeen'].some(k => lsGet(k, null) != null); },
 
   wire(root) {
     $$('[data-set-lang]', root).forEach(b => b.addEventListener('click', () => setLang(b.getAttribute('data-set-lang'))));
