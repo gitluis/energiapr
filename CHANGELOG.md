@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — 2026-12-06
+## [1.2.0] — 2026-12-06
 
 ### Added
 - **First-visit tips** (#157; `js/tour.js`, `js/i18n/tour.js`): a short tour explains the controls one at a time, each ringed in blue with a card ("1 of 2", ×, **Skip tips**, **Back**, **Next** / **Done**). Desktop: **Add bills**, **Explain** (the light bulb), the **data tag** and the **gear menu**. Phones (#213): Add bills, Explain, **the pages** (the bottom bar: "Tap a page down here to move between them. The page you're on is in the dark circle." / "Toca una página aquí abajo para moverte entre ellas. La página en la que estás está en el círculo oscuro.") and the gear; phones show no data tag. A first visit, on the welcome screen, shows the cards that need no bills (Add bills on the welcome card's blue button, the pages on phones, the gear); the first time bills are on screen it picks up with the rest. Someone who already has bills sees all four at once; someone who finished at one width sees only the other width's card later. On desktop the card hangs under the control; on phones it is a sheet just above the bottom bar, and the pages step's ring stays on the fixed bar as the page scrolls. In English and Spanish. Not on the PDF review page, the bill editor or the privacy pages (where it hides and comes back after; `Tour.away()`), and not while a Latest changes tip is showing (#153).
