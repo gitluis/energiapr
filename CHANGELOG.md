@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-07
+
+### Changed
+- **Shadows from two tokens** (#300; `index.html`): the floating layers no longer write their shadow colour out. `--shadow-float` (`0 10px 30px`, ink at 16%) falls under the gear menu, the Word guide and the desktop tip card; `--shadow-sheet` (`0 -8px 24px`, ink at 16%) rises over the phone sheets (the tip sheet and the privacy pages' panel). The gear menu's shadow is a touch deeper than before and the Word guide's a touch tighter, so all of them match.
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 lists the two tokens; principle 5 points to them.
+
 ## [1.2.0] — 2026-12-06
 
 ### Added
