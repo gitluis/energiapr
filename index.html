@@ -13,7 +13,7 @@
   jsDelivr CDN; Tabler Icons (MIT License); the Atkinson Hyperlegible Next and
   Mono fonts (SIL Open Font License 1.1, see the license files in fonts/).
 -->
-<html lang="en" data-version="1.2.0" data-pr="">
+<html lang="en" data-version="X.Y.Z" data-pr="299">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -82,6 +82,7 @@
   --ornament: #C8102E;    /* its red ornaments */
   --star: #FFD43B;        /* its star, garlands and gold ornaments */
   --star-edge: #C9961A;
+  --bulb-blue: #2F7BD0;   /* Christmas logo: the blue of the glowing letters */
   --bulb-lit: #FFD43B;    /* the Explain bulb when on */
   --on-dark: #FFFFFF;
 
@@ -136,8 +137,15 @@ button { font: inherit; color: inherit; }
 .brand .brand-holiday { display: none; width: 40.3px; }
 .brand.is-holiday .brand-mark { display: none; }
 .brand.is-holiday .brand-holiday { display: block; }
-.wordmark { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
-.wordmark b { color: var(--accent); font-weight: 800; }
+.wordmark { font-size: 20px; font-weight: 800; letter-spacing: -.01em; --base: var(--ink); }
+.wordmark b { color: var(--accent); font-weight: 800; --base: var(--accent); }
+/* Christmas logo (#298): the letters are the lights. When the page loads, a 3 s wave runs from E to R (each letter lit
+   0.6 s, 0.3 s after the one before), rests 7 s, three waves in all; then the wordmark stays still. Reduced motion: none. */
+.brand.is-holiday .wordmark .lt { animation: wm-glow 10s linear 3; animation-delay: calc(var(--i) * .3s); }
+@keyframes wm-glow {
+  0%, 6%, 100% { color: var(--base); text-shadow: 0 0 0 transparent; }
+  2%, 4.5% { color: var(--c); text-shadow: 0 0 .3em color-mix(in srgb, var(--c) 45%, transparent); }
+}
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; }
 /* The link keeps a 44 px hit area; the visible pill inside it is as tall as the logo. */
 .tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 15px; }
@@ -1244,7 +1252,7 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
         <circle cx="33.5" cy="3.6" r="3.4" fill="var(--star)" opacity=".25"/>
         <path d="M33.50 0.50 L34.26 2.55 L36.45 2.64 L34.74 4.00 L35.32 6.11 L33.50 4.90 L31.68 6.11 L32.26 4.00 L30.55 2.64 L32.74 2.55 Z" fill="var(--star)" stroke="var(--star-edge)" stroke-width=".4" stroke-linejoin="round"/>
       </svg>
-      <span class="wordmark">Energía<b>PR</b></span>
+      <span class="wordmark"><span class="lt" style="--i: 0; --c: var(--sun)">E</span><span class="lt" style="--i: 1; --c: var(--ornament)">n</span><span class="lt" style="--i: 2; --c: var(--tree)">e</span><span class="lt" style="--i: 3; --c: var(--bulb-blue)">r</span><span class="lt" style="--i: 4; --c: var(--sun)">g</span><span class="lt" style="--i: 5; --c: var(--ornament)">í</span><span class="lt" style="--i: 6; --c: var(--tree)">a</span><b><span class="lt" style="--i: 7; --c: var(--bulb-blue)">P</span><span class="lt" style="--i: 8; --c: var(--sun)">R</span></b></span>
     </a>
     <nav class="tabs" id="tabs"></nav>
     <div class="controls" id="controls"></div>
