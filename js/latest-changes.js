@@ -23,6 +23,20 @@ const LatestChanges = {
       lines: []
     },
     {
+      version: '1.2.0', date: '2026-12-06',
+      lines: [
+        { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },
+      ]
+    },
+    {
+      version: '1.1.0', date: '2026-12-06',
+      lines: [
+        { tag: 'new', en: 'On phones, the pages are in a bar at the bottom of the screen, one tap away. The page you are on is in a dark circle.', es: 'En el celular, las páginas están en una barra abajo en la pantalla, a un toque. La página en la que estás está en un círculo oscuro.' },
+        { tag: 'improved', en: 'On phones, **Explain**, **Add bills** and the settings are at the top, always in view, and the name EnergíaPR shows on every screen size.', es: 'En el celular, **Explicar**, **Añadir facturas** y la configuración están arriba, siempre a la vista, y el nombre EnergíaPR se ve en cualquier tamaño de pantalla.' },
+        { tag: 'improved', en: 'On phones, a strip under the top bar says when you are looking at example bills, with a link to add yours.', es: 'En el celular, una franja debajo de la barra de arriba te dice cuando estás viendo facturas de ejemplo, con un enlace para añadir las tuyas.' }
+      ]
+    },
+    {
       version: '1.0.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: '**EnergíaPR 1.0** is here: the first version open to everyone. Your bills still never leave this browser.', es: 'Llegó **EnergíaPR 1.0**: la primera versión abierta para todos. Tus facturas siguen sin salir de este navegador.' }
