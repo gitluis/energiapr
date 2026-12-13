@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.2.1] — 2026-12-13
+
+### License
+- **PolyForm Noncommercial 1.0.0 instead of all rights reserved** (#302): `LICENSE` now holds the PolyForm Noncommercial License 1.0.0, word for word, under a short notice: a `Required Notice:` copyright line, that anyone may use, study, change and share EnergíaPR for any noncommercial purpose while selling it or commercial use stays reserved to the copyright holder, that the EnergíaPR name and logo are not licensed (a changed version uses its own, and no copy may pass itself off as the official EnergíaPR), the non-affiliation note and the third-party licenses as before. The notice at the top of `index.html` says the same in short and still points to `LICENSE.txt`. Nothing changes in the app.
+
+### Docs
+- `CONTRIBUTING.md` §1 gets **Contribution terms**: contributing means accepting them; contributors keep ownership and grant @gitluis a perpetual, irrevocable, royalty-free license to use, modify, distribute, sell and relicense their work, while everyone else gets it under `LICENSE`. `README.md` (License) and `CLAUDE.md` §3 follow.
+
+### Technical
+- `tools/check_app.py` (`check_copyright_notice`): the notice must open with `LICENSE`'s `Required Notice:` line and repeat its license sentences, and `LICENSE` must hold the PolyForm Noncommercial 1.0.0 text, each of its sections.
+
 ## [1.2.0] — 2026-12-06
 
 ### Added

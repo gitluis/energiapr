@@ -2682,8 +2682,9 @@ NOTICE_THIRD_PARTY = ["Chart.js (MIT License)", "pdf.js (Apache License 2.0)", "
 
 
 def check_copyright_notice(fails):
-    """index.html opens, right after its doctype, with LICENSE's copyright line, its all-rights-reserved sentence, a pointer to
-    LICENSE.txt and the third-party licenses; LICENSE is served as LICENSE.txt (#293)."""
+    """index.html opens, right after its doctype, with LICENSE's Required Notice copyright line, its license sentences (PolyForm
+    Noncommercial 1.0.0, the name and logo not licensed), a pointer to LICENSE.txt and the third-party licenses; LICENSE is served
+    as LICENSE.txt (#293), and holds the PolyForm Noncommercial 1.0.0 text under its notice (#302)."""
     lic = (ROOT / "LICENSE").read_text(encoding="utf-8")
     html_ = (ROOT / "index.html").read_text(encoding="utf-8")
     m = re.match(r"<!doctype html>\s*<!--(.*?)-->\s*<html\b", html_, re.S | re.I)
@@ -2693,9 +2694,19 @@ def check_copyright_notice(fails):
     words = lambda s: " ".join(s.split())
     note, lic_w = words(m.group(1)), words(lic)
     copyright_line = lic.splitlines()[0].strip()
-    if not copyright_line.startswith("Copyright (c)") or copyright_line not in note:
+    if not copyright_line.startswith("Required Notice: Copyright (c)") or copyright_line not in note:
         fails.append(f"[copyright] index.html's notice lacks LICENSE's first line: {copyright_line!r}")
-    for phrase in ["No part of them may be copied, modified, distributed, sublicensed or sold, in whole or in part, without prior written permission from the copyright holder.",
+    if "# PolyForm Noncommercial License 1.0.0" not in lic or "<https://polyformproject.org/licenses/noncommercial/1.0.0>" not in lic:
+        fails.append("[copyright] LICENSE doesn't hold the PolyForm Noncommercial License 1.0.0 text (#302)")
+    for section in ["Acceptance", "Copyright License", "Distribution License", "Notices", "Changes and New Works License",
+                    "Patent License", "Noncommercial Purposes", "Personal Uses", "Noncommercial Organizations", "Fair Use",
+                    "No Other Rights", "Patent Defense", "Violations", "No Liability", "Definitions"]:
+        if f"\n## {section}\n" not in lic:
+            fails.append(f"[copyright] LICENSE's PolyForm Noncommercial 1.0.0 text lacks its {section!r} section (#302)")
+    for phrase in ["licensed under the PolyForm Noncommercial License 1.0.0",
+                   "anyone may use, study, change and share them for any noncommercial purpose.",
+                   "Selling them or using them for a commercial purpose is reserved to the copyright holder.",
+                   "The EnergíaPR name and logo are not licensed under these terms.",
                    "Third-party components keep their own licenses and are not covered by this notice"]:
         if phrase not in lic_w:
             fails.append(f"[copyright] LICENSE no longer says {phrase!r}: update index.html's notice and this check together")

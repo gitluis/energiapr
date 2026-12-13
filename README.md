@@ -31,6 +31,6 @@ To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). For the architecture, see
 
 ## License
 
-Copyright (c) 2026 Luis Rivera. All rights reserved. See [LICENSE](LICENSE).
+Copyright (c) 2026 Luis Rivera. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for any noncommercial use; commercial use is reserved. The EnergíaPR name and logo are not licensed. Contributions follow the [contribution terms](CONTRIBUTING.md#contribution-terms).
 
 Not affiliated with any utility, generator or regulator.

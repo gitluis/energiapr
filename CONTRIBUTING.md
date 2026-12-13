@@ -8,8 +8,20 @@ The owner is @gitluis. Nothing reaches `master` except through a pull request he
 
 - **Privacy.** Never put anything from a real bill in the repository: not in code, docs, samples, commits, issues, pull requests, comments or screenshots. That covers amounts, consumption, dates, readings and which months were estimated, and anything that identifies a person: a name, an address, an account, meter or phone number. Use the example bills in `samples/`, and quote only published tariff rates. The full rule is `CLAUDE.md` §7.
 - **No issue and no pull request without a contributor's go.** Claude creates one only when a contributor has said to.
-- **Your contributions.** EnergíaPR is all rights reserved (`LICENSE`). By contributing, you agree that @gitluis may use, change and publish what you contribute as part of EnergíaPR on the same terms; it grants no license to anyone else.
+- **Your contributions.** Contributing means accepting the contribution terms below.
 - **Everything is written in English:** issues, branches, pull requests and commits. The app itself is in English and Spanish.
+
+### Contribution terms
+
+EnergíaPR is licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE`). Contributing to it means accepting these terms. If you don't accept them, don't contribute.
+
+By submitting a contribution (code, docs, designs, images, translations, or text in issues and pull requests), you agree that:
+
+1. **It's yours to give.** You wrote it, or you have the right to submit it. Anything that isn't your own work is marked in the pull request with its source and license. Work made with help from an AI tool is fine once you have reviewed it and have the right to submit it.
+2. **You keep ownership.** Your contribution stays yours, and you can use it however you like.
+3. **The owner can use it freely.** You grant the project owner (@gitluis) a perpetual, worldwide, irrevocable, royalty-free license to use, modify, distribute, sell and relicense your contribution under any terms, commercial ones included.
+4. **Everyone else gets the public license.** Your contribution is published with the project under its `LICENSE`. These terms give you no commercial rights to the project or to other people's contributions, and no right to the EnergíaPR name or logo.
+5. **No payment or promise.** The owner doesn't have to use, keep or pay for a contribution.
 
 ## 2. Issues
 
