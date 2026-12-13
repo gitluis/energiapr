@@ -31,6 +31,10 @@
 - `.claude/settings.json` turns off Claude Code's own attribution (`attribution.commit` and `attribution.pr` empty); don't add it by hand either.
 - **Design images and screenshots** go in pull requests as `CONTRIBUTING.md` §4 (Images) says. When an agreed design is headed for a pull request, first ask for access to the contributor's Downloads folder yourself (a folder-access request they approve), unless it's already connected; don't wait for them to add it. Then do the rest without asking for help in between: export the agreed boards with Claude in Chrome (the canvas's own export, answering its download prompt) and pick them up from Downloads; take screenshots of the build in the session's own headless browser. Compress them, check each one for anything from a real bill (§7), commit them to `design-images` (Claude as author, the `Claude-Session:` trailer) and link them by commit. If Chrome, the desktop app or the folder isn't available, say which and describe the images in text instead.
 
+### Staging edits
+
+- **Text edits copied from staging's Edit panel** (§2, Staging) come marked EN or ES. For each entry whose meaning changes, look for the same entry's edit in the other language in the same comment. When it's there, apply both as written. When it's missing, write it yourself (natural Puerto Rican Spanish, or plain English) and show the pair to @gitluis for approval before changing any file; in a pull request, post the pairs as one comment marked **Needs approval** and leave those entries out of the commit until he approves them. An edit that only fixes a typo or punctuation in one language needs nothing in the other: say so.
+
 ### Skills: `/new-issue`, `/draft-pr` and `/review-qa`
 
 Three project skills in `.claude/skills/` carry out `CONTRIBUTING.md`. A contributor can start one by typing it, and Claude can run them itself when a contributor asks for what they do (file an issue, open a draft, review a pull request). They load in Claude Code sessions in this repository (terminal, desktop or web), not in a claude.ai Project's chat, which doesn't read a repository's skills.
