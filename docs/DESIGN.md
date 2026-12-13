@@ -1,10 +1,10 @@
 # EnergíaPR — Functional Design
 
-> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings**, **Costs** and **Settings**. Pages and features that are designed but not built yet (Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
+> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings**, **Costs**, **Fuel Check** and **Settings**. Pages and features that are designed but not built yet (Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the Word guide) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Costs was designed from the same system and locked 2026-11-09.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the Word guide) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Costs was designed from the same system and locked 2026-11-09; Fuel Check was designed from the same system and approved in its PR.
 
 ---
 
@@ -200,17 +200,35 @@ Four tabs (Home, Consumption, Readings, Costs) plus Settings, which opens from t
 - **Switchover note** on that card: when a bill's period started before the rate change's effective date (from the profile) but was billed wholly at the new rates, say so — "your <month> bill charged all <N> days at the new prices, including <D> days before <effective date>; a day-by-day split would have been about $<diff> less" — computed from the user's own bill. The split prices the days before the effective date at the previous bill's rates and the rest at this bill's: fixed charge, base energy (its threshold prorated by days too) and the riders that don't move quarterly; fuel and purchased power are left as billed. Samples: 20 of 30 days, about $5.75 less. Informational, not an accusation.
 - "Why can they charge this?" (§7) sits collapsed at the end of the tab, with links to the regulator and the consumer advocate.
 
-### 5.5 Settings
+### 5.5 Fuel Check
+
+Answers "does what we pay for fuel track the market?" — carefully, because **the bill never says how much fuel was bought or at what price**; it only prints the fuel rider's rate in $/kWh. So:
+
+- **Key numbers** (Simple: four tiles; Detailed: sentences): the latest fuel rider, its change since the first bill, Brent's change over the same months, and whether the rider follows oil prices.
+- **One chart, every line indexed to 100 at the first bill**: the fuel rider (charge-group colour) and Brent by default. "Compare with" toggles add the purchased-power rider (its charge-group colour), Henry Hub natural gas, No. 2 diesel and WTI. Market lines are ink lines told apart by dash pattern and labelled at their ends, so the two riders are the only colours. This replaces the two charts first planned (fuel rider and purchased-power rider each against the indices): one chart with toggles is simpler, and the purchased-power rider is one tap away.
+  - Market series and what they stand for (the profile's generation-mix section maps them to plants): **Brent** stands in for No. 6 residual fuel oil, which oil-fired steam units burn — EIA suspended its residual fuel oil prices in 2022 (surveys EIA-782A/C), so there is no current monthly series; **No. 2 diesel** (New York Harbor heating oil) for combustion turbines; **Henry Hub** as the proxy for LNG and gas-indexed contracts; **WTI** as a second crude reference.
+  - **Coal** (Q4, off by default) is not included yet: no monthly coal price series has been sourced. It is added when one is.
+  - No rate-period band on this chart: rate periods are defined by the fixed charge and base rates, which the fuel and purchased-power riders are not part of, so a "New rates" band here would suggest the fuel price changed with the rate order.
+  - _Decision (Q4): the series groups are stored; the owner expressed no preference, so defaults follow the recommendation._
+- **Delay** (needs ≥ 12 bills): the lag 0–4 months with the highest correlation between the rider and Brent (§6), said in words — "follows closely, about 2 months behind" (r ≥ 0.7), "loosely" (r ≥ 0.4), or "no clear pattern" below that, with the reason (fuel bought ahead, charge reset quarterly). Detailed also gives the correlation.
+- **Implied fuel cost estimate (Q5: included)**, labelled **"Estimate"**: a shaded range per bill between an efficient gas plant at the bottom (Henry Hub + an optional shipping adder, × the combined-cycle heat rate) and an oil plant at the top (Brent per barrel ÷ residual fuel oil's heat content, × the oil steam heat rate), with the fuel rider drawn over it. Chips count the bills inside, above and below the range. A range rather than a generation-mix slider, because no official split of the public plants' oil and gas use was found, and the range needs none. Defaults (EIA 2025 tested heat rates: oil steam 10,319 and gas combined cycle 7,535 Btu/kWh; residual fuel oil 6.287 MMBtu/bbl; shipping $0 because no official figure was found) live in `reference/heat-rates.js` with their sources; every one is shown and editable under "Show the assumptions", with a reset. Edits stay in memory for the visit. A fuel rider persistently above the whole range is the strongest signal the app can give; it still is not proof.
+- **What this can and cannot prove** (shown on the tab, not hidden): a divergence (fuel rider rising while fuel falls) is a reason to look at the regulator's fuel-reconciliation proceedings, not proof of overbuying. Link to the regulator and consumer advocate named in the profile.
+- **Show the monthly figures**: each bill's fuel rider next to the market prices of its month (Detailed adds the market month, the purchased-power rider, WTI and diesel).
+
+Each bill is compared with the market month its period's midpoint falls in. Fuel data is **stored in the repo** (`fuel-prices/eia-monthly.js`, 36 months, monthly), sourced from EIA, with provenance fields; refreshed by a documented script, not by the app at runtime (see §8). Settings shows which months it covers and when they were checked.
+
+### 5.6 Settings
 
 Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
 - **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
 - **Your data**: what is loaded (example bills or the user's own, with the count); **Load example bills**, offered only while nothing is saved (they would replace the user's own bills, and once loaded they are already there; the loader itself refuses with any bills saved, #171); **Add bills** (PDFs only, each reviewed before it is added; any other file is named and turned away, #63); **Erase data**, after a confirmation. Above the buttons, **In this browser right now** (#99) lists what is saved for this visitor, as counts and names only, never a figure, date or code value: **Bill data** ("From 24 bills", "Numbers only, PDF files discarded."; "From 24 example bills", "Invented, not yours"), **Account code** (how many account keys: 1 for the user's own bills, 0 for example bills), **A random code** (the salt: 1 once the user's own bills were added, 0 otherwise), **Settings** (Language, Explain and Tips seen, each when saved) or **None** for each when nothing is saved. It is read from what is stored, so it follows adding bills and Erase data; it ends with **See where it's kept →** (privacy page 3). Privacy page 1's blue note ends with **See what's saved →**, which opens Settings at Your data. The Word guide defines **Random code**.
-- **Privacy**: "Your bill information never leaves your browser", then the three privacy pages as numbered links joined by a line (§5.7). The copy says the bills' data or numbers are kept, never the bills themselves (#206).
+- **Fuel price data**: which months the fuel prices cover and when they were checked.
+- **Privacy**: "Your bill information never leaves your browser", then the three privacy pages as numbered links joined by a line (§5.8). The copy says the bills' data or numbers are kept, never the bills themselves (#206).
 - **About**: the version and the not-affiliated note.
 
-### 5.6 Latest changes
+### 5.7 Latest changes
 
 Opened from the **Latest changes** link in the footer, right after the version (`EnergíaPR vX.Y.Z · Latest changes`), not a tab. It needs no bills and reads the same with Explain on or off, so the header shows no Explain button on it (the setting is untouched and the button returns on the next page). Spanish: **Últimos cambios**. Its address is `#/changes` (it was **What's new**, at `#/whatsnew`, before #185).
 
@@ -220,7 +238,7 @@ Opened from the **Latest changes** link in the footer, right after the version (
 - **After a release**: a blue dot after the footer link, only when a version the person hasn't seen has something they can see (a **New**, **Improved**, **Fixed** or **Removed** line, #196); a release with only behind-the-scenes work lights nothing, but a visible one released before it still does. Opening the page clears it until the next such release. There is no pop-up card (it was removed in #196). Only with the person's own bills loaded: with example bills there is nothing to catch up on. The version someone adds their first bills on counts as seen, so it isn't announced to them then or on later visits; the next release is. Someone whose bills were saved before Latest changes existed sees it once.
 - **Saved**: one value, the last version seen (`changesSeen`; on a branch, the pull request's number), written with the first own bills and when the page is opened, in the browser only, removed by Erase data.
 
-### 5.7 Privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`; not tabs)
+### 5.8 Privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`; not tabs)
 
 Three short pages that show, on an example bill, what the app reads, how and where it uses each number, and where everything is kept. Built 2026-11 (`js/views-bill-preview.js`, `js/views-privacy-use.js`, `js/views-privacy-stored.js`); the owner agreed the design in the "Privacy pages final" canvas (2026-11-17, desktop and phone, English and Spanish), replacing the single Bill Preview page agreed on 2026-11-09.
 
@@ -246,7 +264,7 @@ Three short pages that show, on an example bill, what the app reads, how and whe
 
 **The field map** (`js/billmap-luma.js`, the utility profile's) is the single source for page 1's marks and counts and page 2's codes: each field names the model paths it keeps or drops, and `tools/check_bill_hash.js` fails when the map and `Fingerprint`'s whitelists disagree or when the codes shown are not what the app computes, so the pages can't go stale quietly. Another utility profile would bring its own drawing and map.
 
-### 5.8 First-visit tips
+### 5.9 First-visit tips
 
 A short tour of the controls, one card per control, each with a title, one or two sentences, a count ("1 of 2"), × (close), **Skip tips**, **Back** (from the second card) and **Next** (**Done** on the last):
 
@@ -278,6 +296,9 @@ The tour stays open while the person uses the app: clicks elsewhere and other pa
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
 | Cost pieces | Σ line amounts per piece (base, fuel, purchased power, subsidies and other, fixed); shares over this period's charges | Costs, §5.4. Pieces add up to the charges |
 | Switchover split | days before the effective date `d`; `k_old = round(kwh × d / days)`; each part priced at its own rates with the fixed charge and threshold × `d / days`, fuel and purchased power left out; `diff = charged − split` | Costs, §5.4 |
+| Bill's market month | the month containing `start + floor((days − 1) / 2)` | Fuel Check, §5.5 |
+| Fuel lag | argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag}); "closely" r ≥ 0.7, "loosely" r ≥ 0.4, else "no clear pattern" | Needs ≥ 12 bills to show |
+| Implied fuel cost | oil: `brent / 6.287 × heatRate_oil / 10⁶`; gas: `(henryHub + shipping) × heatRate_gas / 10⁶` ($/kWh generated) | Fuel Check "Estimate", §5.5. Assumptions in `reference/heat-rates.js` |
 
 ---
 
@@ -305,10 +326,12 @@ Utilities change their rates and sometimes their bill layout; each observed form
 
 | Dataset | Source | Stored where | Refresh |
 |---|---|---|---|
+| Crude (Brent, WTI), No. 2 diesel, Henry Hub | EIA monthly averages, read from FRED (which republishes the EIA series as plain CSV, no key) | `fuel-prices/eia-monthly.js` (committed, with `source`, `eia_series`, `fetched_at`; JavaScript, not JSON, so the app also works from disk) | `tools/fetch_fuel_prices.py` run by the maintainer; app never fetches at runtime (keeps it offline and privacy-clean). Optional "check for newer data" button later. No. 6 residual: EIA suspended its prices in 2022 (Brent stands in). Coal: not sourced yet. |
+| Heat rates, fuel heat content | EIA Electric Power Annual Table 8.2; EIA Monthly Energy Review Appendix A; EIA Units and calculators | `reference/heat-rates.js`, each value with its source and year | Manual |
 | Typical Puerto Rico household kWh (the Consumption benchmark, Q21) | EIA Electric Power Annual, Puerto Rico residential sales and customers, 2023 and 2024 | `reference/household-kwh.js` (JS so `file://` works), with source, date and retrieval date per row | Manual |
 | Definitions and the readings help card | Regulator orders, the bill's explanatory page, consumer-rights law (per profile) | `js/i18n/*.js` | Manual, cite |
 
-No fabricated numbers: every reference value carries a source URL and date in `reference/`, and the UI names the source next to the figure (the benchmark's note says EIA and the years). Fuel prices, appliance figures and heat rates are not stored yet (§12.3).
+No fabricated numbers: every reference value carries a source URL and date in `reference/`, and the UI names the source next to the figure (the benchmark's note says EIA and the years). Fuel prices and heat rates are stored with their sources (`fuel-prices/eia-monthly.js`, `reference/heat-rates.js`); appliance figures are not stored yet (§12.2).
 
 ---
 
@@ -341,27 +364,9 @@ Net-metering (solar) bills, tariffs other than the profile's general residential
 
 ## 12. Not built yet
 
-Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Fuel Check #33; Big Consumers is shelved), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
+Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Big Consumers is shelved), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
 
-### 12.1 Fuel Check
-
-Answers "does what we pay for fuel track the market?" — carefully, because **the bill never says how much fuel was bought or at what price**; it only prints the fuel rider's rate in $/kWh. So:
-
-- Chart A: **fuel rider $/kWh** (from bills) vs an index of market prices, both normalised to 100 at the first month:
-  - Brent and WTI crude (USD/bbl)
-  - No. 6 residual fuel oil and No. 2 diesel / heating oil (USD/gal) — what oil-fired steam and combustion-turbine units burn
-  - Henry Hub natural gas (USD/MMBtu) — proxy for imported LNG and gas-indexed contracts
-  - Coal — **off by default**, toggle on
-  - Which series map to which plants is part of the profile's generation-mix section.
-  - _Decision (Q4): all four series groups are stored; the owner expressed no preference, so defaults follow the recommendation._
-- Chart B: **purchased-power rider $/kWh** vs the same indices (private plants are often fuel-indexed).
-- Readout: correlation and **lag** (fuel is bought and reconciled periodically, so the fuel rider follows the market with a delay of a few months; the app finds the best-fitting lag and says so in words: "Your fuel charge follows oil prices with about a 2-month delay").
-- **Implied fuel cost estimate (Q5: included).** Market price × assumed heat rate → expected fuel $/kWh, drawn as a shaded band next to the fuel-rider line. Defaults: oil steam units ≈10,500 BTU/kWh, gas combined-cycle ≈7,500 BTU/kWh, a generation mix slider, and a delivery/logistics adder. Every assumption is visible and editable, sourced in `reference/heat-rates.json`, and the panel is labelled **"Estimate"**. A fuel rider persistently above the whole band is the strongest signal the app can give; it still is not proof.
-- **What this can and cannot prove** (shown on the tab, not hidden): a divergence (fuel rider rising while fuel falls) is a reason to look at the regulator's fuel-reconciliation proceedings, not proof of overbuying. Link to the regulator and consumer advocate named in the profile.
-
-Fuel data is **stored in the repo** (`fuel-prices/eia-monthly.json`, 36 months, monthly), sourced from EIA, with provenance fields; refreshed by a documented script, not by the app at runtime (§12.3).
-
-### 12.2 Big Consumers (separate tab)
+### 12.1 Big Consumers (separate tab)
 
 Static reference table of the **top 10 electricity users in a Puerto Rico home**, computed at the **user's own all-in $/kWh** from their bills (falls back to the island average when no bills are loaded):
 
@@ -369,17 +374,12 @@ Static reference table of the **top 10 electricity users in a Puerto Rico home**
 
 Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, electric water heater, refrigerator, clothes dryer, electric stove/oven, pool pump, washing machine, lighting, TV/entertainment, desktop computers. Each row has a one-line saving tip. Sort by $/month. A slider "hours per day" per row lets the user personalise.
 
-### 12.3 Smaller pieces
+### 12.2 Smaller pieces
 
-- **Fuel and reference data** for the pages above:
+- **Reference data** for Big Consumers:
 
   | Dataset | Source | Stored where | Refresh |
   |---|---|---|---|
-  | Crude (Brent, WTI), No. 2 diesel, No. 6 residual, Henry Hub, coal | EIA open data (monthly) | `fuel-prices/eia-monthly.json` (committed, with `source`, `series_id`, `fetched_at`) | `tools/fetch_fuel_prices.py` run by the maintainer; app never fetches at runtime (keeps it offline and privacy-clean). |
   | Appliance table | The utility's consumption calculator, EIA RECS, DOE | `reference/appliances.json`, with citations per row | Manual |
-  | Heat rates and fuel-cost assumptions | Cited per row | `reference/heat-rates.json` | Manual |
 
-  Which market series map to which plants is in the LUMA profile (`docs/BILL-FORMATS.md`, Generation mix).
-- **Fuel lag** (§6 for the others): `argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag})`, shown only with ≥ 12 bills.
-
-- **Settings**: a fuel-data version line (with Fuel Check) and a theme choice (only once a dark palette is designed, Q19).
+- **Settings**: a theme choice (only once a dark palette is designed, Q19).

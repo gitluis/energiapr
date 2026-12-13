@@ -659,6 +659,76 @@ const Calc = {
     return { total: b.total, carried, previous: b.previous, payments: b.payments, adjustments: b.adjustments };
   },
 
+  /* ---------- Fuel Check ---------- */
+  /** The market month a bill is compared with: the month its period's midpoint falls in. */
+  billMonth(row) {
+    const mid = Calc._ms(row.start) + Math.floor((row.days - 1) / 2) * 86400000;
+    return new Date(mid).toISOString().slice(0, 7);
+  },
+
+  /** A rider's price per kWh on a bill (its lines' amounts ÷ kWh if it appears twice), or null when absent. */
+  riderRate(row, code) {
+    const ls = row.charges.clauses.filter(c => c.code === code);
+    if (!ls.length) return null;
+    if (ls.length === 1) return ls[0].rate;
+    const k = Calc.sum(ls.map(c => c.kwh));
+    return k ? Calc.sum(ls.map(c => c.amount)) / k : null;
+  },
+
+  /** A market series' value for month ym, shifted back by lag months; null when the month isn't in the data. */
+  marketAt(prices, id, ym, lag) {
+    const s = prices.series.find(x => x.id === id);
+    if (!s) return null;
+    const i = prices.months.indexOf(Calc.addMonths(ym, -(lag || 0)));
+    return i < 0 ? null : (s.values[i] == null ? null : s.values[i]);
+  },
+
+  /** Each value as 100 × value ÷ the first value that exists; null stays null. */
+  indexed(values) {
+    const base = values.find(v => v != null && v !== 0);
+    return values.map(v => (v == null || base == null ? null : 100 * v / base));
+  },
+
+  /** Pearson correlation over the positions where both series have a value; null with fewer than 3 pairs. */
+  corr(x, y) {
+    const p = x.map((v, i) => [v, y[i]]).filter(([a, b]) => a != null && b != null);
+    if (p.length < 3) return null;
+    const mx = Calc.mean(p.map(q => q[0])), my = Calc.mean(p.map(q => q[1]));
+    let sxy = 0, sxx = 0, syy = 0;
+    p.forEach(([a, b]) => { sxy += (a - mx) * (b - my); sxx += (a - mx) ** 2; syy += (b - my) ** 2; });
+    return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
+  },
+
+  /**
+   * The delay (0..maxLag months) at which a rider best follows a market series (DESIGN.md §6): the lag with the
+   * highest correlation between the rider on each bill and the market price lag months before that bill's month.
+   * Needs at least 12 bills; returns null otherwise. strength: 'close' (r ≥ 0.7), 'loose' (r ≥ 0.4) or 'none'.
+   */
+  fuelLag(rows, code, prices, id, maxLag) {
+    if (rows.length < 12) return null;
+    const rider = rows.map(r => Calc.riderRate(r, code));
+    const byLag = [];
+    for (let lag = 0; lag <= (maxLag == null ? 4 : maxLag); lag++) {
+      byLag.push({ lag, r: Calc.corr(rider, rows.map(r => Calc.marketAt(prices, id, Calc.billMonth(r), lag))) });
+    }
+    const ok = byLag.filter(b => b.r != null);
+    if (!ok.length) return null;
+    const best = ok.reduce((a, b) => (b.r > a.r ? b : a));
+    return { lag: best.lag, r: best.r, byLag, strength: best.r >= 0.7 ? 'close' : (best.r >= 0.4 ? 'loose' : 'none') };
+  },
+
+  /**
+   * Fuel cost per kWh generated at market prices ($/kWh), for an oil steam plant and a gas combined-cycle plant
+   * (DESIGN.md §5.5 "Estimate"): $/MMBtu × heat rate (Btu/kWh) ÷ 1,000,000. Oil: residual fuel oil priced at Brent
+   * per barrel ÷ its heat content per barrel. Gas: Henry Hub + any shipping adder ($/MMBtu). a = assumptions
+   * { oilHeatRate, gasHeatRate, residualMMBtuPerBbl, gasShipping }.
+   */
+  impliedFuelCost(brentPerBbl, gasPerMMBtu, a) {
+    const oil = brentPerBbl == null ? null : brentPerBbl / a.residualMMBtuPerBbl * a.oilHeatRate / 1e6;
+    const gas = gasPerMMBtu == null ? null : (gasPerMMBtu + (a.gasShipping || 0)) * a.gasHeatRate / 1e6;
+    return { oil, gas, low: oil == null || gas == null ? null : Math.min(oil, gas), high: oil == null || gas == null ? null : Math.max(oil, gas) };
+  },
+
   /* ---------- Everything a view needs, computed once per render ---------- */
   analyze(bills) {
     const rows = Calc.rows(bills);

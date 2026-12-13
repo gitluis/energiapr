@@ -104,9 +104,11 @@ energiapr/
 ├── fonts/                ← Self-hosted Atkinson Hyperlegible Next + Mono (woff2, OFL licence file)
 ├── favicon.ico           ← Tab icon for browsers that don't take an SVG (16, 32, 48 px), the logo mark (#227)
 ├── icons/                ← icon.svg (tab icon; swaps colours on dark browsers) and apple-touch-icon.png (phones' home screens)
-├── fuel-prices/          ← Empty (`.gitkeep` only)
-├── reference/            ← Cited reference numbers (each row has source + date)
-│   └── household-kwh.js  ← Benchmark consumption: EIA 2023–24 average per PR home, ≈460 kWh a month (JS so `file://` works)
+├── fuel-prices/
+│   └── eia-monthly.js    ← EIA monthly fuel series, 36 months (source, eia_series, fetched_at); JS so file:// works
+├── reference/            ← Cited reference numbers (each row has source + date); JS so file:// works
+│   ├── household-kwh.js  ← Benchmark consumption: EIA 2023–24 average per PR home, ≈460 kWh a month (JS so `file://` works)
+│   └── heat-rates.js     ← Generation heat-rate and fuel-cost assumptions
 ├── samples/
 │   ├── README.md
 │   ├── bills.json        ← All 24 synthetic bills (Oct 2024 → Oct 2026, both formats), one array
@@ -131,7 +133,8 @@ energiapr/
 │   ├── tag_versions.py   ← Tags each version merged to `master` on its merge commit (run by `tag-versions.yml`, CONTRIBUTING.md §7, Tags)
 │   ├── check_tag_versions.py ← Checks `tag_versions.py` on throwaway repositories
 │   ├── release_versions.py ← Creates a GitHub Release for each version tag from v1.0.0 on that has none, with its CHANGELOG.md entry as notes (run by `tag-versions.yml`, #284)
-│   └── check_release_versions.py ← Checks `release_versions.py` on throwaway repositories with a stub `gh`
+│   ├── check_release_versions.py ← Checks `release_versions.py` on throwaway repositories with a stub `gh`
+│   └── fetch_fuel_prices.py ← refreshes fuel-prices/eia-monthly.js (EIA series, read from FRED)
 └── js/
     ├── core.js           ← State, helpers, lsGet/lsSet, formatting, t()/tHtml()/tl()
     ├── i18n/             ← core.js (shell, definitions) + one file per page
@@ -143,7 +146,7 @@ energiapr/
     ├── billmap-luma.js   ← Privacy pages' field map for the LUMA profile: every printed field, its status, pages and model paths, plus the example bill
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, Word guide), phones' bottom bar and examples strip, chart helpers
-    ├── tour.js           ← First-visit tips: one card per header control, shown once (`docs/DESIGN.md` §5.8)
+    ├── tour.js           ← First-visit tips: one card per header control, shown once (`docs/DESIGN.md` §5.9)
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
@@ -177,7 +180,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
 - **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. The one exception is a view registered with `detailLocked: true` (the privacy pages): it is always Detailed, the header's Explain button shows on, lit and locked ("Always on for this page"; `UI.levelLocked()`, `UI.level()`), and the saved setting is left alone. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Erase data. The user sees it as a button labelled **Explain** (a light bulb that lights up when on); "Simple" and "Detailed" are internal names only. Jargon (kWh, rider, FCA) is defined in the **Word guide** (a row in the header's gear menu); Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Cited reference numbers are committed to `reference/` and updated by hand.
-- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser. Don't call the key "encrypted" either: nothing unlocks it. **Whatever intake keeps or drops is also shown to the user on the privacy pages** (`docs/DESIGN.md` §5.7), drawn from the field map `js/billmap-luma.js`: a change to `ACCOUNT_KEEP`, `METER_KEEP`, `TOP_DROP` or `SOURCE_DROP` updates the map (and its copy in `docs/BILL-FORMATS.md`) in the same PR; `tools/check_bill_hash.js` fails otherwise.
+- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser. Don't call the key "encrypted" either: nothing unlocks it. **Whatever intake keeps or drops is also shown to the user on the privacy pages** (`docs/DESIGN.md` §5.8), drawn from the field map `js/billmap-luma.js`: a change to `ACCOUNT_KEEP`, `METER_KEEP`, `TOP_DROP` or `SOURCE_DROP` updates the map (and its copy in `docs/BILL-FORMATS.md`) in the same PR; `tools/check_bill_hash.js` fails otherwise.
 - **Duplicates by fingerprint** (`docs/DESIGN.md` §3.3). Same bill fingerprint and same content → skip. Same bill, different content → ask before replacing. Never put amounts in the bill fingerprint.
 - **One account per workspace** (Q7); bills with a different account key are turned away. Sample bills never mix with the user's own.
 
@@ -197,7 +200,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | settings | import | changes | edit | bill-preview | privacy-use | privacy-stored` (the last seven are not tabs; a view registered with `explain: false` hides the header's Explain button on that page, and the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `fuel`; and `consumers`, for the shelved Big Consumers page (§12.2).
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | costs | settings | import | changes | edit | bill-preview | privacy-use | privacy-stored` (the last seven are not tabs; a view registered with `explain: false` hides the header's Explain button on that page, and the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `fuel`; and `consumers`, for the shelved Big Consumers page (§12.1).
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`). They stay specific enough not to collide with other apps should the app ever share an origin (GitHub Pages serves every `gitluis.github.io` project from one origin; the app's own domain avoids that, §2).

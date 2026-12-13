@@ -118,6 +118,11 @@ EXPECT = {
         "en": [f"${LATEST['charges']['current']:,.2f}"],
         "es": [f"${LATEST['charges']['current']:,.2f}"],
     },
+    # Fuel Check: the latest bill's fuel charge in ¢ per kWh
+    "fuel": {
+        "en": [f"{next(c['rate'] for c in LATEST['charges']['clauses'] if c['code'] == 'FCA') * 100:.2f}¢"],
+        "es": [f"{next(c['rate'] for c in LATEST['charges']['clauses'] if c['code'] == 'FCA') * 100:.2f}¢"],
+    },
 }
 
 # Shared by the draw and hover checks: a canvas is on screen when it's on the page, not hidden (it has an

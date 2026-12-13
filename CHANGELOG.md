@@ -7,6 +7,34 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [X.Y.Z] — YYYY-MM-DD
 
+### Fuel Check
+- **Fuel Check page** (`js/views-fuel.js`, `js/i18n/fuel.js`, Fuel Check CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.5 and the new `docs/VISUAL-DESIGN.md` §8.5, with Explain off and on:
+  - **Key numbers**: the latest fuel charge, its change since the first bill, Brent's change over the same months, and whether the charge follows oil prices (the delay 0–4 months that matches best, in words; needs 12 bills).
+  - **Your fuel charge vs fuel prices**: every line indexed to 100 at the first bill. The fuel charge and Brent by default; "Compare with" toggles add the purchased-power charge, natural gas (Henry Hub), diesel (No. 2) and WTI. A "Why Brent crude?" note under the chart, in Simple and Detailed, says Brent stands in for the residual fuel oil the plants burn.
+  - **What the fuel would cost at market prices** ("Estimate"): the fuel charge over a range between an efficient gas plant and an oil plant at each month's prices, with counts of bills inside, above and below it. Every assumption is shown, sourced and editable, with a reset.
+  - **What this can and can't prove**, with links to the regulator and the consumer advocate; **Show the monthly figures**.
+- **Settings**: a "Fuel price data" card with the months covered and when they were checked (`js/views-settings.js`).
+
+### Technical
+- **Fuel prices** (`fuel-prices/eia-monthly.js`): 36 months (Nov 2023 → Oct 2026) of EIA monthly averages for Brent, WTI, New York Harbor No. 2 heating oil and Henry Hub, with provenance; diesel is published through Aug 2026. JavaScript rather than JSON, so the page also works when opened from disk.
+- **Refresh script** (`tools/fetch_fuel_prices.py`): rebuilds that file from FRED, which republishes the EIA series as plain CSV with no key.
+- **Assumptions** (`reference/heat-rates.js`): EIA 2025 tested heat rates (oil steam 10,319, gas combined cycle 7,535 Btu/kWh), residual fuel oil's heat content (6.287 MMBtu/bbl), and why Brent stands in for residual fuel oil, each with its source.
+- **Calculations** (`js/calc.js`): `billMonth`, `riderRate`, `marketAt`, `indexed`, `corr`, `fuelLag` and `impliedFuelCost`, checked in `tools/check_calc.js` (including a rider built two months behind Brent, which must come out as a 2-month delay).
+- **Profile** (`js/profile-luma.js`): Puerto Rico's generation by fuel, fiscal year 2022 (EIA).
+- **Charge-group colours** (`index.html`): the same tokens as Costs, for the fuel and purchased-power lines.
+
+### Docs
+- `docs/DESIGN.md`: Latest changes moves to §5.7 and the privacy pages to §5.8 (Costs §5.4, Fuel Check §5.5, Settings §5.6); §12 renumbers (Big Consumers §12.1), and the references follow.
+- **`docs/DESIGN.md` §5.5, §5.7, §6, §8**: one chart with toggles instead of two, Brent for residual fuel oil, coal not yet sourced, the estimate as a range, the delay thresholds, fuel data as JavaScript.
+- **`docs/BILL-FORMATS.md`** (LUMA profile, generation mix): sourced shares, which plants burn what, the coal deadline, and why there is no residual price.
+- **`docs/VISUAL-DESIGN.md`**: §8.5 Fuel Check (the privacy pages move to §8.6), two charts in §7, the charge-group colours in §5.1. **`CLAUDE.md` §3**: the data files' names.
+- **`docs/OPEN-QUESTIONS.md`**: Q4 (residual and coal) and Q20.
+- **Latest changes** (`js/latest-changes.js`): a line for the Fuel Check page, in #32's unversioned entry while this PR is stacked on it (only one unversioned entry is allowed, `tools/check_app.py`); it becomes this PR's own entry when #32 merges and this branch syncs.
+
+---
+
+## [X.Y.Z] — YYYY-MM-DD
+
 ### Costs
 - **Costs page** (`js/views-costs.js`, `js/i18n/costs.js`, Costs CSS and script slots in `index.html`), following `docs/DESIGN.md` §5.4 and §7 and the new `docs/VISUAL-DESIGN.md` §8.4, with Explain off and on:
   - **This bill, piece by piece**: a doughnut of the selected bill's charges in five pieces (base energy, fuel, purchased power, subsidies and other, fixed charge), the same five the bill's own pie prints, with each piece's $ and %. A **Bill** picker (or a tap on a bar in the chart below) shows another bill; the latest is shown by default.

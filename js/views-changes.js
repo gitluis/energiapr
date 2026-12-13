@@ -1,4 +1,4 @@
-/* EnergíaPR — views-changes.js: Latest changes (DESIGN.md §5.6, #153). Opened from the footer link, not a tab.
+/* EnergíaPR — views-changes.js: Latest changes (DESIGN.md §5.7, #153). Opened from the footer link, not a tab.
  * Lists the versions from js/latest-changes.js grouped by the day they came out, newest day first (#185): the versions
  * with something visible, plus the one in use (LatestChanges.listed, #253), the newest LatestChanges.SHOW of them and
  * the rest of the last day (LatestChanges.shown). Each day's heading has its date and how

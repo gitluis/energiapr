@@ -1,4 +1,4 @@
-/* EnergíaPR — i18n/tour.js: first-visit tips (#157, DESIGN.md §5.8). */
+/* EnergíaPR — i18n/tour.js: first-visit tips (#157, DESIGN.md §5.9). */
 I18N.add({
   en: {
     'tour.count': '{i} of {total}',

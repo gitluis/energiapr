@@ -10,6 +10,7 @@ Understand your Puerto Rico electricity bill: how much power you use, how the pr
 - **Consumption**: kWh per month and per day, your highest and lowest months, the trend, the summer AC season and a typical Puerto Rico home for comparison.
 - **Readings**: which bills were read and which were estimated, the catch-up bill that follows an estimate, and whether that cost you anything.
 - **Costs**: where the money on each bill goes, piece by piece, what changed with the latest rate change, and what each charge is and why it can be charged.
+- **Fuel Check**: whether the fuel charge on your bills follows oil and gas prices, what the fuel would cost at market prices, and what that comparison can and can't prove.
 
 ## Try it
 

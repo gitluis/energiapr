@@ -137,6 +137,30 @@ const sw = Calc.switchover(rc.row, rc.prevRow, '2026-07-01', A.threshold, A.peri
 check('switchover: 20 of 30 days before Jul 1, a day split ≈ $5.75 less', sw && sw.daysBefore === 20 && sw.daysAfter === 10 && sw.diff === 5.75,
   sw && (sw.daysBefore + '/' + (sw.daysBefore + sw.daysAfter) + ' days, ' + sw.diff));
 check('no switchover for a bill that starts after the change', Calc.switchover(A.latest, A.rows[A.rows.length - 2], '2026-07-01', A.threshold, A.periods) === null);
+// Fuel Check (DESIGN.md §5.5, §6): bill ↔ market month, the delay finder and the estimate.
+// The data files are browser scripts (const NAME = {...}); run each in a fresh context and read its value.
+const loadJs = (file, name) => require('vm').runInNewContext(fs.readFileSync(path.join(root, file), 'utf8') + '\n' + name, {});
+const FP = loadJs('fuel-prices/eia-monthly.js', 'FUEL_PRICES'), HR = loadJs('reference/heat-rates.js', 'HEAT_RATES');
+check('fuel prices: 36 months, 4 EIA series', FP.months.length === 36 && FP.series.length === 4 && FP.series.every(s => s.values.length === 36),
+  FP.months[0] + ' → ' + FP.months[35]);
+check('a bill is matched to the month of its midpoint', Calc.billMonth(A.rows[0]) === '2024-10' && Calc.billMonth(A.latest) === '2026-09',
+  Calc.billMonth(A.rows[0]) + ', ' + Calc.billMonth(A.latest));
+check('fuel rider on the latest bill = 11.01¢', Calc.riderRate(A.latest, 'FCA') === 0.1101);
+check('indexed series start at 100', Calc.indexed([null, 4, 6])[1] === 100 && Calc.indexed([null, 4, 6])[2] === 150 && Calc.indexed([null, 4, 6])[0] === null);
+check('fuel lag needs 12 bills', Calc.fuelLag(A.rows.slice(0, 11), 'FCA', FP, 'brent') === null);
+// A rider built as Brent two months earlier must come out as a 2-month delay with r ≈ 1.
+const shifted = A.rows.map(r => Object.assign({}, r, { charges: Object.assign({}, r.charges, {
+  clauses: [{ code: 'FCA', kwh: r.kwh, rate: Calc.marketAt(FP, 'brent', Calc.billMonth(r), 2) / 1000, amount: 0 }] }) }));
+const lagT = Calc.fuelLag(shifted, 'FCA', FP, 'brent');
+check('fuel lag finds a known 2-month delay', lagT && lagT.lag === 2 && lagT.r > 0.999 && lagT.strength === 'close', lagT && (lagT.lag + ' months, r ' + lagT.r.toFixed(3)));
+const lagS = Calc.fuelLag(A.rows, 'FCA', FP, 'brent');
+check('synthetic samples: fuel charge has no clear pattern vs Brent', lagS && lagS.strength === 'none', lagS && ('r ' + lagS.r.toFixed(2)));
+const asm = { oilHeatRate: HR.heatRates.oilSteam.value, gasHeatRate: HR.heatRates.gasCombinedCycle.value,
+  residualMMBtuPerBbl: HR.heatContent.residual.value, gasShipping: 0 };
+const ic = Calc.impliedFuelCost(123.93, 2.99, asm);
+check('estimate at Oct 2026 prices: oil plant ≈ 20.3¢, gas plant ≈ 2.25¢ per kWh', near(ic.oil, 0.2034, 0.0001) && near(ic.gas, 0.02253, 0.00001) && ic.low === ic.gas,
+  (ic.oil * 100).toFixed(2) + '¢, ' + (ic.gas * 100).toFixed(3) + '¢');
+check('gas shipping adds to the gas plant only', near(Calc.impliedFuelCost(123.93, 2.99, Object.assign({}, asm, { gasShipping: 5 })).gas, (2.99 + 5) * 7535 / 1e6, 1e-9));
 // Consumption benchmark (Q21): the stored kWh a month must match EIA's sales ÷ customers, the two years averaged.
 const HK = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'household-kwh.js'), 'utf8') + '\nReference.householdKwh', { window: {} });
 const bench = HK.rows.find(r => r.id === HK.benchmark);

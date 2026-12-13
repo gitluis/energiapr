@@ -1,4 +1,4 @@
-/* EnergíaPR — views-privacy-use.js: privacy page 2, "How and where do we use the data from a bill?" (DESIGN.md §5.7).
+/* EnergíaPR — views-privacy-use.js: privacy page 2, "How and where do we use the data from a bill?" (DESIGN.md §5.8).
  * #/privacy-use, not a tab. Three parts:
  *  - From your bill to the pages: each number read from the bill joined to the pages that use it. Side by side, lines
  *    drawn between two columns (pointing at a number lights its lines); on phones, a grid of numbers × pages.

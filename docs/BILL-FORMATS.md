@@ -135,7 +135,7 @@ Net effect, worked from the published rates for an **illustrative 1,000-kWh mont
 
 ### Privacy pages field map (`js/billmap-luma.js`)
 
-What privacy page 1 (`docs/DESIGN.md` §5.7) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_bill_hash.js` keeps this list and `js/bill-hash.js` in step.
+What privacy page 1 (`docs/DESIGN.md` §5.8) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_bill_hash.js` keeps this list and `js/bill-hash.js` in step.
 
 | # | Field | Pages | Status | Model |
 |---|---|---|---|---|
@@ -158,11 +158,21 @@ What privacy page 1 (`docs/DESIGN.md` §5.7) says about each printed field, and 
 
 The example drawn is the synthetic sample `samples/bills/2026-10.json` with an invented account number and salt (no real figures, CLAUDE.md §7).
 
-### Generation mix (for the Fuel Check, not built yet: `docs/DESIGN.md` §12.1)
+### Generation mix (for the Fuel Check, `docs/DESIGN.md` §5.5)
 
 - Fuel rider (FCA) ↔ oil and gas burned by PREPA/Genera units: **No. 6 residual** (steam units), **No. 2 diesel** (combustion turbines), **LNG** at San Juan 5&6 (proxy: Henry Hub).
-- Purchased-power rider (PPCA) ↔ private plants: **EcoEléctrica** (gas-indexed, proxy: Henry Hub), **AES Guayama** (coal, contract through 2027), solar farms.
-- Default heat-rate assumptions are to be cited in `reference/heat-rates.json`, which doesn't exist yet (`docs/DESIGN.md` §12.3).
+- Purchased-power rider (PPCA) ↔ private plants: **EcoEléctrica** (gas-indexed, proxy: Henry Hub), **AES Guayama** (coal), solar farms.
+- Default heat-rate assumptions live in `reference/heat-rates.js`.
+
+Sourced detail (checked 2026-11-06; the Fuel Check's Detailed view quotes the island-wide shares from `js/profile-luma.js`):
+
+| Fact | Source |
+|---|---|
+| Island-wide generation, fiscal year 2022 (Jul 2021 – Jun 2022): natural gas ≈ 43%, petroleum ≈ 37%, coal ≈ 17%, renewables ≈ 3%. The newest official shares found. | [EIA, Puerto Rico Territory Profile and Energy Estimates](https://www.eia.gov/state/analysis.php?sid=RQ), last updated 2023-01-19 |
+| No. 6 fuel oil is bought for the Aguirre, Costa Sur, San Juan and Palo Seco steam plants; San Juan 7 & 9 burn heavy fuel oil, with a conversion to natural gas approved (No. 6 kept as backup); Palo Seco 3 & 4's gas conversion was approved in March 2026. | [NEPR Resolution and Order, NEPR-MI-2021-0002, 2026-03-20](https://energia.pr.gov/wp-content/uploads/sites/7/2026/03/20260320-MI20210002-Resolution-and-Order.pdf) |
+| San Juan 5 & 6 (combined cycle) run on natural gas or diesel; Costa Sur 5 & 6 on natural gas, No. 6 fuel oil, or a mix. | [Genera PR motion, NEPR-MI-2020-0001, 2026-03-26](https://energia.pr.gov/wp-content/uploads/sites/7/2026/03/20260326-MI20200001-Genera-Motion-in-compliance.pdf) |
+| Coal: Act 1-2025 (approved 2025-03-03) requires eliminating coal for generation on or before Dec 31, 2032. Earlier end dates (2027, 2028) appear only in secondary sources. | [Act 1-2025](https://bvirtualogp.pr.gov/ogp/Bvirtual/leyesreferencia/PDF/2-ingles/0001-2025.pdf) |
+| EIA's No. 6 residual fuel oil prices stop at March 2022: the surveys behind them (EIA-782A/C) were suspended in 2023 after a June 2022 IT failure, and their elimination was proposed in Nov 2024. The Fuel Check prices residual fuel oil at Brent. | [EIA press release, 2023-05-16](https://www.eia.gov/pressroom/releases/press532.php); [Federal Register, 2024-11-20](https://govinfo.gov/content/pkg/FR-2024-11-20/pdf/2024-27071.pdf) |
 
 ### Corrected bills ("Ajustado"): from LUMA's filing, not yet seen on a real bill
 
