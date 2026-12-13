@@ -3,6 +3,8 @@ I18N.add({
   en: {
     'cons.eyebrow.one': '{range} · 1 bill',
     'cons.eyebrow.other': '{range} · {n} bills',
+    'cons.eyebrowMonths.one': '{range} · {months} months (1 bill)',
+    'cons.eyebrowMonths.other': '{range} · {months} months ({n} bills)',
     'cons.trend.rising': 'Rising',
     'cons.trend.flat': 'Steady',
     'cons.trend.falling': 'Falling',
@@ -10,6 +12,7 @@ I18N.add({
 
     'cons.detailed.avg.one': 'On this bill you used **{month} kWh**, about **{day} kWh a day**.',
     'cons.detailed.avg.other': 'Across these {n} bills you used **{month} kWh a month** on average, about **{day} kWh a day**.',
+    'cons.detailed.avgMonths': 'Across these {months} months, counting the history printed on your bills, you used **{month} kWh a month** on average, about **{day} kWh a day**.',
     'cons.detailed.trend.rising': 'Over the last {n} bills your use has been **rising**: about **{pct} more** a day by the end than at the start.',
     'cons.detailed.trend.falling': 'Over the last {n} bills your use has been **falling**: about **{pct} less** a day by the end than at the start.',
     'cons.detailed.trend.flat': 'Over the last {n} bills your use has stayed **about the same**.',
@@ -24,7 +27,7 @@ I18N.add({
     'cons.tile.trendSub': '{pct} a day, start to end',
 
     'cons.season.title': 'kWh a day, by month',
-    'cons.season.sub': 'Your highest bill was {peak} ({peakV} kWh a day) and your lowest was {low} ({lowV}).',
+    'cons.season.sub': 'Your highest month was {peak} ({peakV} kWh a day) and your lowest was {low} ({lowV}).',
     'cons.season.aria': 'Bar chart of kWh a day for each bill, oldest to newest. Highest: {peak}, {peakV}. Lowest: {low}, {lowV}.',
     'cons.season.ariaMonths': 'Bar chart of kWh a day for each month, oldest to newest. Highest: {peak}, {peakV}. Lowest: {low}, {lowV}.',
     'cons.legend.peak': 'Highest month',
@@ -40,7 +43,7 @@ I18N.add({
     'cons.note.month.title': 'Which month is which?',
     'cons.note.month.text': 'Each month is the bill named after it, as the utility names them: the July bill covers mid-June to mid-July.',
     'cons.note.latest.title': 'Only your latest {n} months',
-    'cons.note.latest.text': 'The chart shows your bills from the latest {n} months. Older bills still count in the averages and in the highest and lowest above.',
+    'cons.note.latest.text': 'The chart shows your latest {n} months. Older months still count in the averages and in the highest and lowest above.',
     'cons.note.spread.title': 'Why spread the estimates?',
     'cons.note.spread.text': "An estimated bill and the catch-up after it are spread evenly over both bills' days, so one guess doesn't make one month look too low and the next too high.",
     'cons.note.bench.title': 'The dashed line',
@@ -90,6 +93,8 @@ I18N.add({
   es: {
     'cons.eyebrow.one': '{range} · 1 factura',
     'cons.eyebrow.other': '{range} · {n} facturas',
+    'cons.eyebrowMonths.one': '{range} · {months} meses (1 factura)',
+    'cons.eyebrowMonths.other': '{range} · {months} meses ({n} facturas)',
     'cons.trend.rising': 'Subiendo',
     'cons.trend.flat': 'Estable',
     'cons.trend.falling': 'Bajando',
@@ -97,6 +102,7 @@ I18N.add({
 
     'cons.detailed.avg.one': 'En esta factura usaste **{month} kWh**, unos **{day} kWh al día**.',
     'cons.detailed.avg.other': 'En estas {n} facturas usaste **{month} kWh al mes** en promedio, unos **{day} kWh al día**.',
+    'cons.detailed.avgMonths': 'En estos {months} meses, contando el historial impreso en tus facturas, usaste **{month} kWh al mes** en promedio, unos **{day} kWh al día**.',
     'cons.detailed.trend.rising': 'En las últimas {n} facturas tu consumo ha ido **subiendo**: cerca de **{pct} más** al día al final que al principio.',
     'cons.detailed.trend.falling': 'En las últimas {n} facturas tu consumo ha ido **bajando**: cerca de **{pct} menos** al día al final que al principio.',
     'cons.detailed.trend.flat': 'En las últimas {n} facturas tu consumo se ha mantenido **más o menos igual**.',
@@ -111,7 +117,7 @@ I18N.add({
     'cons.tile.trendSub': '{pct} al día, del principio al final',
 
     'cons.season.title': 'kWh al día, por mes',
-    'cons.season.sub': 'Tu factura más alta fue la de {peak} ({peakV} kWh al día) y la más baja, la de {low} ({lowV}).',
+    'cons.season.sub': 'Tu mes más alto fue {peak} ({peakV} kWh al día) y el más bajo, {low} ({lowV}).',
     'cons.season.aria': 'Gráfica de barras con los kWh al día de cada factura, de la más antigua a la más reciente. Más alta: {peak}, {peakV}. Más baja: {low}, {lowV}.',
     'cons.season.ariaMonths': 'Gráfica de barras con los kWh al día de cada mes, del más antiguo al más reciente. Más alta: {peak}, {peakV}. Más baja: {low}, {lowV}.',
     'cons.legend.peak': 'Mes más alto',
@@ -127,7 +133,7 @@ I18N.add({
     'cons.note.month.title': '¿Qué mes es cuál?',
     'cons.note.month.text': 'Cada mes es la factura que lleva su nombre, como las nombra la compañía: la factura de julio cubre de mediados de junio a mediados de julio.',
     'cons.note.latest.title': 'Solo tus últimos {n} meses',
-    'cons.note.latest.text': 'La gráfica muestra tus facturas de los últimos {n} meses. Las más antiguas siguen contando en los promedios y en el más alto y el más bajo de arriba.',
+    'cons.note.latest.text': 'La gráfica muestra tus últimos {n} meses. Los meses más antiguos siguen contando en los promedios y en el más alto y el más bajo de arriba.',
     'cons.note.spread.title': '¿Por qué repartir los estimados?',
     'cons.note.spread.text': 'Una factura estimada y la que se pone al día después se reparten por igual entre los días de ambas, para que un estimado no haga ver un mes muy bajo y el siguiente muy alto.',
     'cons.note.bench.title': 'La línea discontinua',

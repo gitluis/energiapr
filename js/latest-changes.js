@@ -19,6 +19,13 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'fixed', en: 'On **Consumption**, **Highest** and **Lowest** now count the months read from the history printed on your bills, so they always match the tallest and shortest bars on the chart. The averages and the dates at the top count those months too.', es: 'En **Consumo**, **Más alto** y **Más bajo** ahora cuentan los meses leídos del historial impreso en tus facturas, así que siempre coinciden con las barras más alta y más baja de la gráfica. Los promedios y las fechas de arriba también cuentan esos meses.' },
+        { tag: 'improved', en: 'The **AC season** shading on the **Consumption** chart is softer.', es: 'El sombreado de la **temporada de aire acondicionado** en la gráfica de **Consumo** es más suave.' }
+      ]
+    },
+    {
       version: '1.2.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },

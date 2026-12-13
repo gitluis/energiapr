@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-01
+
+### Consumption
+- **Highest and Lowest count the months from your bills' printed history** (#258): the Highest and Lowest tiles, and the amber bar, now pick from every month on "kWh a day, by month": the bills plus the months read from the 13-month history printed on them, within the chart's latest 24 months, instead of the bills alone. History only fills the months the bills don't cover, up to 24 in all (14 bills get 10 printed months, 9 bills get 12; with 24 bills nothing changes). A tile can no longer name one month while a taller or shorter bar sits beside it. When the Highest month comes from history, its bar is a lighter amber (`--peak-light`), as history bars are lighter blue. On a tie at the 0.1 shown, the most recent month wins.
+- **The header and both averages cover the same months** (#258): the header reads "Oct 2024 – Feb 2026 · 17 months (5 bills)" (Spanish "17 meses (5 facturas)") when printed-history months are on the chart, and **Average a month** and **Average a day** count them too. With Explain on, the opening sentence says the average counts the history printed on the bills, and the "Only your latest 24 months" note now talks about months, not bills. The sentence under the chart's title says "Your highest **month** was…" ("Tu mes más alto fue…"), since it can be a month from history rather than a bill. **First 425 kWh vs the rest** stays on the bills added.
+- **A softer AC season band** (#258): `--season` goes from `#FCF1D6` to `#FDF6E4`, about 35% lighter, on the chart and its legend swatch.
+
+### Technical
+- **`Calc.kpis(rows, pairs, history, max)`** (`js/calc.js`): takes the printed-history months (`Calc.history`, up to the latest bill and within the latest `max` months, the chart's 24) as `Calc.historyRow` rows with their calendar days and a `month` link to the chart slot, and returns `months`, `historyMonths` and `from` for the header. Without `history` it behaves as before (`js/views-consumption.js` passes it).
+- **Checks**: `tools/check_calc.js` (17 months from 5 bills, Highest/Lowest are the tallest/shortest bars, averages over the 17, 24 bills unchanged, 14 bills fill 10 months, the old call unchanged, ties go to the newest month); `tools/check_app.py` (the amber bar follows the Highest month, history ones included; 5 example bills with their history: tiles, lighter amber and the header in English and Spanish).
+
+### Docs
+- **`docs/DESIGN.md` §5.2** and **`docs/VISUAL-DESIGN.md`** (tokens, the kWh-a-day chart): the KPIs cover the chart's months; `--peak-light`; the new `--season`.
+
 ## [1.2.0] — 2026-12-06
 
 ### Added
