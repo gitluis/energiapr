@@ -89,7 +89,8 @@ const SettingsView = {
     const keys = n && !sample ? Fingerprint.keys(State.bills).length : 0;
     const salt = State.salt ? 1 : 0;
     const settings = [lsGet('lang', null) != null ? t('set.saved.settings.lang') : null,
-      lsGet('detailLevel', null) != null ? t('set.saved.settings.level') : null].filter(Boolean);
+      lsGet('detailLevel', null) != null ? t('set.saved.settings.level') : null,
+      lsGet('tourSeen', null) != null ? t('set.saved.settings.tips') : null].filter(Boolean);   // the first-visit tips seen (#157)
     const none = t('set.saved.none');
     const codes = n || salt;   // with no bills and no salt there is nothing to count
     const rows = [
@@ -127,7 +128,8 @@ const SettingsView = {
     </section>`;
   },
 
-  hasSettings() { return lsGet('lang', null) != null || lsGet('detailLevel', null) != null; },
+  /** Something besides bills that Erase data removes: a language or Explain chosen, or the first-visit tips seen (#157). */
+  hasSettings() { return ['lang', 'detailLevel', 'tourSeen'].some(k => lsGet(k, null) != null); },
 
   wire(root) {
     $$('[data-set-lang]', root).forEach(b => b.addEventListener('click', () => setLang(b.getAttribute('data-set-lang'))));
@@ -146,7 +148,7 @@ const SettingsView = {
     SettingsView._confirm = false;
     UI.renderView();
     // The settings as saved (null: never chosen), so a delete that fails can put back exactly these.
-    const saved = { lang: lsGet('lang', null), detailLevel: lsGet('detailLevel', null) };
+    const saved = { lang: lsGet('lang', null), detailLevel: lsGet('detailLevel', null), tourSeen: lsGet('tourSeen', null) };
     DB.clearAll(() => {
       SettingsView._waiting = true;
       UI.renderView();
@@ -163,8 +165,9 @@ const SettingsView = {
   },
 
   /**
-   * localStorage as it was before an Erase data that then failed: bills, source, salt, and the language and level
-   * only if they had been saved (one never chosen stays unsaved, so the first-visit language still applies).
+   * localStorage as it was before an Erase data that then failed: bills, source, salt, the language and level
+   * only if they had been saved (one never chosen stays unsaved, so the first-visit language still applies), and the
+   * first-visit tips already seen (#157), unless the tips saved them again while the delete waited.
    */
   restoreLocal(saved) {
     lsSet('bills', State.bills);
@@ -173,6 +176,7 @@ const SettingsView = {
     // The values in use (one may have been changed while the delete waited), if they were saved or changed since.
     if ((saved && saved.lang != null) || State.lang !== browserLang()) lsSet('lang', State.lang);
     if ((saved && saved.detailLevel != null) || State.detailLevel !== 'simple') lsSet('detailLevel', State.detailLevel);
+    if (saved && saved.tourSeen != null && lsGet('tourSeen', null) == null) lsSet('tourSeen', saved.tourSeen);
   },
 
   /** True while this page still shows anything Erase data resets: bills, or a level other than Simple (the language stays). */
@@ -206,6 +210,7 @@ const SettingsView = {
     State.detailLevel = 'simple';
     SettingsView._confirm = false;
     UI._open = {};
+    if (typeof Tour !== 'undefined') Tour.reset();   // the tips start afresh with the render, as on a first visit (#157)
     UI.render();
     UI.toast(t(msgKey), tone);
   }

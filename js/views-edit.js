@@ -9,6 +9,7 @@
 
 registerView('edit', {
   tab: false,
+  bottomBar: false,    // phones: the pinned Save changes / Cancel bar takes the bottom bar's place, as on the review page (#213)
   render() { return EditView.render(); },
   after(A, root) { EditView.wire(root); }
 });

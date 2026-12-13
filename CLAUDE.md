@@ -2,7 +2,7 @@
 
 > Read this file and `CONTRIBUTING.md` at the start of every session. `CONTRIBUTING.md` holds the workflow for everyone (issues, branches, pull requests, approvals, versions); this file says what the project is, how it is built, the rules for any change to it, and the rules for Claude only (§0). Functional design lives in `docs/DESIGN.md`; visual design (tokens, components, screen layouts) in `docs/VISUAL-DESIGN.md`; utility profiles (bill layouts, labels, public rates) in `docs/BILL-FORMATS.md`; decisions (and anything still open) in `docs/OPEN-QUESTIONS.md`.
 
-**Current version:** v1.0.0 — the first public release, open to everyone at mienergiapr.com: foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings**, **Latest changes** (from the footer) and the three **privacy pages** (Settings → Privacy: what we read from a bill, how we use it, where it's kept), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table, Settings → Your data lists what this browser holds right now, and with nothing loaded Home shows a close-up of the example bill under the welcome card.
+**Current version:** v1.2.0 — the first public release (v1.0.0), open to everyone at mienergiapr.com, then on phones the page tabs in a bottom bar under a one-row header that keeps the site name (v1.1.0), then first-visit tips that explain the header's controls one at a time: foundation + **Settings**, **Home**, **bill fingerprints**, **PDF import** (with the 13-month history printed on each bill), **Consumption**, **Readings**, **Latest changes** (from the footer) and the three **privacy pages** (Settings → Privacy: what we read from a bill, how we use it, where it's kept), with the compact header (Explain button, gear menu, Word guide, searchable) and wider page; bills are added as PDFs only, with example PDFs to try it, the app opens with an ad blocker on, and a saved bill can be edited (or deleted) from Home's bills table, Settings → Your data lists what this browser holds right now, and with nothing loaded Home shows a close-up of the example bill under the welcome card.
 
 ---
 
@@ -145,7 +145,8 @@ energiapr/
     ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── billmap-luma.js   ← Privacy pages' field map for the LUMA profile: every printed field, its status, pages and model paths, plus the example bill
     ├── db.js             ← IndexedDB layer
-    ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, phone menu, Word guide), chart helpers
+    ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, Word guide), phones' bottom bar and examples strip, chart helpers
+    ├── tour.js           ← First-visit tips: one card per header control, shown once (`docs/DESIGN.md` §5.9)
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
@@ -161,7 +162,7 @@ energiapr/
     └── init.js           ← Boot IIFE
 ```
 
-Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → [i18n/<page> → views-<page>]… → init`. The bill-preview slot loads `billmap-luma.js` before its i18n and view.
+Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → i18n/tour → tour → [i18n/<page> → views-<page>]… → init`. The bill-preview slot loads `billmap-luma.js` before its i18n and view.
 
 **Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption, Readings and Costs, with Settings in the gear menu and Latest changes in the footer. A new page adds its own files, slots and row in this tree.
 
