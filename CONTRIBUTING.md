@@ -94,7 +94,7 @@ Priority and milestone go on the issue only, never on its pull request.
 - **Designs come first.** A screen is sketched on a design canvas, and the issue and pull request follow once a design is agreed. The agreed boards go in the pull request's **Design** heading, under **What changed**, never in the issue.
 - **Screenshots of the build** go under **Behavior**: before and after, Explain off and on, English and Spanish, desktop and phone where the change shows.
 - **Where the images live:** on the `design-images` branch (§3), one folder per issue: `<issue number>/<board>.png` for the design, `<issue number>/screens/<name>.png` for screenshots. Nothing goes on `master`, so the repository and the Pages site don't grow.
-- **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). Only people who can see the repository can see them.
+- **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). The repository is public (§6), so anyone can see them.
 - **Only the boards that were agreed,** compressed before they're committed. Synthetic data only (`CLAUDE.md` §7): git keeps every image for good, so check each one before committing it.
 - **Without a way to export the images,** describe them in text instead and say why.
 
@@ -150,7 +150,7 @@ Independent pull requests merge in any order. When GitHub won't merge one becaus
 **GitHub enforcement.** The repository has three rulesets (enforced on it since it moved to @gitluis's GitHub Pro plan on 2026-11-06, while private), listed by their names under **Settings → Rules**:
 
 - **`Block force-push to master`** (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too), on `master`:
-  - A pull request is required before merging into `master`, with 0 required approvals (the author can't approve their own pull request; chat approvals are recorded as comments).
+  - A pull request is required before merging into `master`, with 0 required approvals (GitHub doesn't let an author approve their own pull request in a review; chat and `/review-qa` approvals are recorded as comments).
   - Every review conversation must be resolved before merging.
   - Force pushes and branch deletion are blocked.
   - Allowed merge methods: merge, squash, rebase. This repository uses merge commits.

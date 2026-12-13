@@ -14,7 +14,7 @@ They take `/code-review`'s arguments, in its order: an optional effort level, op
 
 - **Effort level:** `low` through `max`, or `ultra`. Default `medium`. Always pass a level, so the review never reuses one remembered from an earlier session.
 - **Flags:** any `/code-review` flag, such as `--max-findings <n|all>`, passed through as typed. On a PR, add `--fix` and `--comment` if they weren't typed: the steps below depend on them.
-- **`--no-merge`:** this skill's own flag, anywhere before the target. Don't pass it to `/code-review`. Run every step except the merge: step 6 checks the merge conditions and reports, but posts no approval and doesn't merge. @gitluis approves and merges himself.
+- **`--no-merge`:** this skill's own flag, anywhere before the target. Don't pass it to `/code-review`. Run every step except the merge: step 6 checks the merge conditions and reports, but posts no approval and doesn't merge. An approver (Approval, below) approves and merges.
 - **Target:** decides which PR this run works on and what the review covers.
 
 | Target | PR this run works on | What `/code-review` reviews |
@@ -154,7 +154,7 @@ Merge only when all of these hold:
 - no `Blocked by` issue in the **Issues** section is still open, and no issue this PR closes is blocked by an open issue: read each closed issue's GitHub dependencies (`GET /repos/{owner}/{repo}/issues/{N}/dependencies/blocked_by`, one request per issue) and the `Blocked by` lines in its **Related issues**, since an issue filed through a form may have the line without the dependency. Another PR may have set that dependency without touching this description (`CONTRIBUTING.md` §4);
 - an approver typed this run, without `--no-merge`, or asked in chat (Approval, above).
 
-With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for an approver to merge when every condition holds, or say what's blocking. The commit from step 5 stays; if `master` moves before he merges, a version has to be set again.
+With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for an approver to merge when every condition holds, or say what's blocking. The commit from step 5 stays; if `master` moves before it's merged, a version has to be set again.
 
 Otherwise, then:
 
