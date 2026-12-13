@@ -809,7 +809,7 @@
 
   /* Whether the app has something of its own that its Esc handler (js/init.js) closes. */
   function appCloses() {
-    try { if (UI._panelOpen || UI._menuOpen || UI._navOpen) return true; } catch (e) {}
+    try { if (UI._panelOpen || UI._menuOpen) return true; } catch (e) {}
     var some = function (sel, f) { return Array.prototype.some.call(document.querySelectorAll(sel), f); };
     return some('.data-tag', function (x) {
       return !x.classList.contains('is-shut') && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement);
