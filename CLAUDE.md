@@ -49,7 +49,7 @@ Each skill's `SKILL.md` has its steps.
 
 EnergíaPR is a **single-origin, zero-build, vanilla JavaScript dashboard** that reads a household's LUMA (Puerto Rico) electricity bills and explains, for a non-technical person, how much electricity they use, how the price changed, and whether readings were estimated and what that cost. It runs entirely in the browser; bills never leave the machine.
 
-Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`), **Latest changes** (`#/changes`, from the footer) and the three privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`, from Settings → Privacy). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
+Built pages: **Home**, **Consumption**, **Readings**, a first **Fuel Check** tab (one card until the full page, #33) and **Settings**, plus the PDF review page (`#/import`), **Latest changes** (`#/changes`, from the footer) and the three privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`, from Settings → Privacy). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, the full Fuel Check page, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
 
 ---
 
@@ -138,15 +138,16 @@ energiapr/
     ├── profile-luma.js   ← Facts from the LUMA profile: markers, regulator, channels, printed labels, format dates (no rates)
     ├── pdf-text.js       ← Loads pdf.js on demand (pinned + SRI) and turns a PDF into lines of text per page, plus positioned items
     ├── parser-luma.js    ← Lines of text → bill model (§4 of DESIGN.md); pure, runs in Node
-    ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months
+    ├── calc.js           ← Pure calculations: tiers, trends, timeline, gaps, comparisons, rate-change %, estimation cost, printed-history months, the fuel charge bill by bill
     ├── bill-hash.js      ← `Fingerprint`: account key, bill and content fingerprints, intake (drops identifying fields)
     ├── billmap-luma.js   ← Privacy pages' field map for the LUMA profile: every printed field, its status, pages and model paths, plus the example bill
     ├── db.js             ← IndexedDB layer
     ├── ui.js             ← View registry, header (tabs, Explain button, gear menu, Word guide), phones' bottom bar and examples strip, chart helpers
-    ├── tour.js           ← First-visit tips: one card per header control, shown once (`docs/DESIGN.md` §5.7)
+    ├── tour.js           ← First-visit tips: one card per header control, shown once (`docs/DESIGN.md` §5.8)
     ├── views-home.js     ← Home
     ├── views-consumption.js
     ├── views-readings.js
+    ├── views-fuel.js     ← Fuel Check: the fuel charge per kWh bill by bill (the full page, #33, replaces it)
     ├── views-settings.js
     ├── views-import.js   ← Review page for bills read from PDFs (#/import, not a tab)
     ├── views-edit.js     ← Edit a saved bill (#/edit?bill=<id>, not a tab; reuses the review card)
@@ -160,7 +161,7 @@ energiapr/
 
 Script load order (no bundler enforces it): `core → i18n/core → profile → calc → bill-hash → pdf-text → parser → db → ui → i18n/tour → tour → [i18n/<page> → views-<page>]… → init`. The bill-preview slot loads `billmap-luma.js` before its i18n and view.
 
-**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption and Readings, with Settings in the gear menu and Latest changes in the footer. A new page adds its own files, slots and row in this tree.
+**Page slots.** `index.html` has one slot per page for its CSS (between `/* [view-css:<page>] */` and `/* [/view-css:<page>] */`) and one for its scripts (between `<!-- [view:<page>] -->` and `<!-- [/view:<page>] -->`). A page PR writes only between its own markers, so page code never conflicts between page PRs. The CHANGELOG entry and the version lines still conflict between parallel PRs; resolve them when merging `master` forward. The header shows a tab only for pages that exist: Home, Consumption, Readings and Fuel Check, with Settings in the gear menu and Latest changes in the footer. A new page adds its own files, slots and row in this tree.
 
 ---
 
@@ -176,7 +177,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 - **Every visible string goes through `t()`.** No hard-coded English or Spanish in views.
 - **Simple first, Detailed on request** (Q18). Every view renders in two levels from the same data, following `docs/VISUAL-DESIGN.md` §2 and §8. The one exception is a view registered with `detailLocked: true` (the privacy pages): it is always Detailed, the header's Explain button shows on, lit and locked ("Always on for this page"; `UI.levelLocked()`, `UI.level()`), and the saved setting is left alone. **Simple** (the default) shows key numbers, one chart and short notes. **Detailed** shows the same sections in the same order with plain-language sentences, comparisons and method notes. The level is one app-wide setting: `lsGet/lsSet('detailLevel')`, `'simple' | 'detailed'`, reset by Erase data. The user sees it as a button labelled **Explain** (a light bulb that lights up when on); "Simple" and "Detailed" are internal names only. Jargon (kWh, rider, FCA) is defined in the **Word guide** (a row in the header's gear menu); Detailed copy may also explain it inline.
 - **Nothing leaves the browser.** No fetch at runtime except loading the app's own files. Cited reference numbers are committed to `reference/` and updated by hand.
-- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser. Don't call the key "encrypted" either: nothing unlocks it. **Whatever intake keeps or drops is also shown to the user on the privacy pages** (`docs/DESIGN.md` §5.6), drawn from the field map `js/billmap-luma.js`: a change to `ACCOUNT_KEEP`, `METER_KEEP`, `TOP_DROP` or `SOURCE_DROP` updates the map (and its copy in `docs/BILL-FORMATS.md`) in the same PR; `tools/check_bill_hash.js` fails otherwise.
+- **Privacy by default** (Q24, replacing Q14). Nothing that identifies the customer is stored: no name, address, account number (whole or in part), meter number or source file name. **Every bill enters through `Fingerprint.intake`** (`UI.intake` / `UI.seal`), which keeps only whitelisted account and meter fields; a parser hands over `account.number` once and never stores it itself. The account is told apart by an **account key** (salted PBKDF2 of the full number). The key is a pseudonym, not anonymous data: don't call it anonymous in copy or docs, and keep it, the salt and the fingerprints in the browser. Don't call the key "encrypted" either: nothing unlocks it. **Whatever intake keeps or drops is also shown to the user on the privacy pages** (`docs/DESIGN.md` §5.7), drawn from the field map `js/billmap-luma.js`: a change to `ACCOUNT_KEEP`, `METER_KEEP`, `TOP_DROP` or `SOURCE_DROP` updates the map (and its copy in `docs/BILL-FORMATS.md`) in the same PR; `tools/check_bill_hash.js` fails otherwise.
 - **Duplicates by fingerprint** (`docs/DESIGN.md` §3.3). Same bill fingerprint and same content → skip. Same bill, different content → ask before replacing. Never put amounts in the bill fingerprint.
 - **One account per workspace** (Q7); bills with a different account key are turned away. Sample bills never mix with the user's own.
 
@@ -196,7 +197,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 6. Naming conventions
 
-- Views: `views-<tab>.js`, view ids `home | consumption | readings | settings | import | changes | edit | bill-preview | privacy-use | privacy-stored` (the last seven are not tabs; a view registered with `explain: false` hides the header's Explain button on that page, and the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`, `fuel`; and `consumers`, for the shelved Big Consumers page (§12.3).
+- Views: `views-<tab>.js`, view ids `home | consumption | readings | fuel | settings | import | changes | edit | bill-preview | privacy-use | privacy-stored` (the last seven are not tabs; a view registered with `explain: false` hides the header's Explain button on that page, and the privacy pages load after `bill-preview`, whose `PrivacyNav` they use). Reserved for the pages not built yet (`docs/DESIGN.md` §12): `costs`; and `consumers`, for the shelved Big Consumers page (§12.3).
 - Clause codes: `FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL, OTHER` (open enum).
 - Bill ids: `bill_<period start YYYY-MM-DD>` (what views and `adjustments[].replacesBillId` refer to). Whether two records are the same bill is decided by `fingerprint.id`, not by this id.
 - Storage names are **generic, never the app's name**, so a rename never strands saved data: IndexedDB `utility_bills_db`, localStorage keys `utility-bills.<key>` (via `lsGet`/`lsSet`). They stay specific enough not to collide with other apps should the app ever share an origin (GitHub Pages serves every `gitluis.github.io` project from one origin; the app's own domain avoids that, §2).

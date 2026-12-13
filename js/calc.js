@@ -547,6 +547,55 @@ const Calc = {
     return { total: b.total, carried, previous: b.previous, payments: b.payments, adjustments: b.adjustments };
   },
 
+  /* ---------- Fuel Check (first card, DESIGN.md §5.4) ---------- */
+  /** A rider's rate on a bill ($/kWh): the printed rate, or the kWh-weighted average when the bill prints it twice
+   *  (a rate change inside the period). null when the bill has no such line. The same code as #33's. */
+  riderRate(row, code) {
+    const ls = row.charges.clauses.filter(c => c.code === code);
+    if (!ls.length) return null;
+    if (ls.length === 1) return ls[0].rate;
+    const k = Calc.sum(ls.map(c => c.kwh));
+    return k ? Calc.sum(ls.map(c => c.amount)) / k : null;
+  },
+
+  /**
+   * The fuel charge bill by bill, for the Fuel Check card. points: the latest `max` bills that have a fuel charge
+   * (oldest first, rebilled bills with their corrected figures, as Calc.rows gives them; printed-history months have
+   * no rider rate and stay out). vs3 / vs12: the latest rate against the bill whose month is 3 and 12 months earlier,
+   * or null when there is no such bill. highest / lowest: index in points of the first bill at the highest and lowest
+   * rate, or null when the latest bill is at that rate itself (latestIs says which) or every rate is the same.
+   * null when no bill has a fuel charge.
+   */
+  fuelTeaser(rows, max) {
+    const all = rows.filter(r => r.charges)
+      .map(r => ({ row: r, ym: r.ym, rate: Calc.riderRate(r, 'FCA') }))
+      .filter(p => p.rate != null && isFinite(p.rate));
+    if (!all.length) return null;
+    const points = all.slice(-(max || 24));
+    const latest = points[points.length - 1];
+    const vs = n => {
+      const ym = Calc.addMonths(latest.ym, -n);
+      const p = all.find(x => x.ym === ym);
+      return p && p.rate ? { months: n, ym, rate: p.rate, change: latest.rate / p.rate - 1 } : null;
+    };
+    // Rates are compared to 1/1000 of a cent, so a kWh-weighted average doesn't make a tie look like a new high.
+    const key = p => Math.round(p.rate * 1e5);
+    let hi = 0, lo = 0;
+    points.forEach((p, i) => {
+      if (key(p) > key(points[hi])) hi = i;
+      if (key(p) < key(points[lo])) lo = i;
+    });
+    const flat = key(points[hi]) === key(points[lo]);
+    const last = points.length - 1;
+    const latestIs = flat ? null : (key(latest) === key(points[hi]) ? 'highest' : (key(latest) === key(points[lo]) ? 'lowest' : null));
+    return {
+      points, latest, vs3: vs(3), vs12: vs(12), latestIs,
+      highest: flat || latestIs === 'highest' || hi === last ? null : hi,
+      lowest: flat || latestIs === 'lowest' || lo === last ? null : lo,
+      maxRate: points[hi].rate, minRate: points[lo].rate, maxYm: points[hi].ym, minYm: points[lo].ym
+    };
+  },
+
   /* ---------- Everything a view needs, computed once per render ---------- */
   analyze(bills) {
     const rows = Calc.rows(bills);

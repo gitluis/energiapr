@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'new', en: 'A **Fuel Check** tab: what each kWh paid for fuel on your latest bill, how that changed since 3 months ago and since last year, and the fuel charge bill by bill. With **Explain** on, it marks your highest and lowest bills. More of this page is coming.', es: 'Una pestaña **Combustible**: cuánto pagó cada kWh por combustible en tu última factura, cómo cambió desde hace 3 meses y desde el año pasado, y el cargo de combustible factura por factura. Con **Explicar** encendido, marca tus facturas más alta y más baja. Pronto habrá más en esta página.' }
+      ]
+    },
+    {
       version: '1.2.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },

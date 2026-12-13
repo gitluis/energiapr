@@ -1,4 +1,4 @@
-/* EnergíaPR — i18n/bill-preview.js: privacy page 1 (DESIGN.md §5.6), reached from Settings → Privacy, plus the titles of all three.
+/* EnergíaPR — i18n/bill-preview.js: privacy page 1 (DESIGN.md §5.7), reached from Settings → Privacy, plus the titles of all three.
  * The bill's own printed labels stay in Spanish as printed (js/views-bill-preview.js); everything around them is here. */
 I18N.add({
   en: {

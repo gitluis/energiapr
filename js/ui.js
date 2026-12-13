@@ -786,9 +786,10 @@ const UI = {
       // Consumption: a plug (prongs, body, cord), so the selected tab never looks like the Explain bulb beside it (#200)
       'tab-consumption': '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v5"/>',
       'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
-      // pages not built yet, for the privacy pages' map
+      // a page not built yet, for the privacy pages' map
       'tab-costs': '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.8 9.2c-.4-1-1.4-1.5-2.8-1.5-1.7 0-2.8.8-2.8 2 0 2.6 5.6 1.4 5.6 4.1 0 1.3-1.2 2.1-2.8 2.1-1.6 0-2.7-.7-3-1.8"/>',
-      'tab-fuel': '<path d="M12 3.5c-3 3.6-5.5 6.6-5.5 9.8a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-9.8z"/>',
+      // Fuel Check: a flame, the fuel the plants burn (#204)
+      'tab-fuel': '<path d="M12 21a6 6 0 0 0 6-6c0-4.2-3.4-6.6-4.6-11-2.2 1.8-3 4.3-2.6 6.6-1.3-.7-2-1.9-2.2-3.1C7.1 9.3 6 11.7 6 15a6 6 0 0 0 6 6z"/><path d="M12 21a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.3-2.4 2.6-4.1 1.3 1.7 2.6 2.5 2.6 4.1A2.6 2.6 0 0 1 12 21z"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',
       info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
@@ -821,6 +822,8 @@ const UI = {
       // IN THE SOFTWARE. Shifted half a unit right so the three sparks sit in the middle of the box.
       sparkles: '<path transform="translate(.5 0)" d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
       up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+      down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+      minus: '<path d="M6 12h12"/>',
       wrench: '<path d="M15.44 3.96a4.2 4.2 0 0 0-3.9 5.7L4.54 16.66a1.98 1.98 0 0 0 2.8 2.8l7-7a4.2 4.2 0 0 0 5.7-3.9l-2.6 2.6-2.4-.6-.6-2.4z"/>',
       trash: '<path d="M4.5 7.5h15M9.5 7.5V5h5v2.5M6.5 7.5l.9 11.5h9.2l.9-11.5M12 10.5v5"/>',
       lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
@@ -1193,6 +1196,40 @@ const ChartKit = {
       ctx.strokeText(o.text, el.x - 6, el.y - 8);
       ctx.fillStyle = ChartKit.css('--ink');
       ctx.fillText(o.text, el.x - 6, el.y - 8);
+      ctx.restore();
+    }
+  },
+
+  /** options.plugins.epPointLabels = { datasetIndex, items: [{ index, text, below }] } — a label centred above
+   *  (or below) a point of a line, on a white halo so it stays readable over the line (Fuel Check's highest and
+   *  lowest bills, #204). The labels drawn are kept on chart.$epPointLabels as { index, x0, x1, y0, y1 } boxes, for the checks. */
+  pointLabels: {
+    id: 'epPointLabels',
+    afterDatasetsDraw(chart, args, o) {
+      if (!o || !o.items || !o.items.length) { chart.$epPointLabels = []; return; }
+      const meta = chart.getDatasetMeta(o.datasetIndex || 0);
+      const ctx = chart.ctx, a = chart.chartArea, h = 12, gap = 11;
+      ctx.save();
+      ctx.font = '500 12px ' + ChartKit.fontMono();
+      ctx.textBaseline = 'bottom';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      const drawn = [];
+      o.items.forEach(it => {
+        const el = meta.data[it.index];
+        if (!el) return;
+        const w = ctx.measureText(it.text).width;
+        // Kept inside the chart's width: a label near either end slides in rather than being cut off.
+        const x = Math.min(Math.max(el.x, a.left + w / 2), a.right - w / 2);
+        const y1 = it.below ? el.y + gap + h : el.y - gap;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = ChartKit.css('--bg');
+        ctx.strokeText(it.text, x, y1);
+        ctx.fillStyle = ChartKit.css('--ink');
+        ctx.fillText(it.text, x, y1);
+        drawn.push({ index: it.index, x0: x - w / 2, x1: x + w / 2, y0: y1 - h, y1 });
+      });
+      chart.$epPointLabels = drawn;
       ctx.restore();
     }
   },

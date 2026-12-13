@@ -1,4 +1,4 @@
-/* EnergíaPR — views-bill-preview.js: privacy page 1, "What do we read from a bill?" (DESIGN.md §5.6, VISUAL-DESIGN.md §8.4).
+/* EnergíaPR — views-bill-preview.js: privacy page 1, "What do we read from a bill?" (DESIGN.md §5.7, VISUAL-DESIGN.md §8.5).
  * Reached from Settings → Privacy (#/bill-preview), not a tab. Shows a redrawn example bill (synthetic figures from
  * js/billmap-luma.js) with every field marked by what the app does with it, and a panel that follows the mark being
  * pointed at. Pages 2 and 3 (views-privacy-use.js, views-privacy-stored.js) explain the codes and where things are
@@ -11,7 +11,7 @@
  */
 'use strict';
 
-/** The three privacy pages, in order, and the bar that links each to the next (DESIGN.md §5.6). */
+/** The three privacy pages, in order, and the bar that links each to the next (DESIGN.md §5.7). */
 const PrivacyNav = {
   pages: [
     { n: 1, route: 'bill-preview', key: 'pv.title.1' },
