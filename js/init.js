@@ -31,6 +31,9 @@
     UI.render();
     window.scrollTo(0, 0);
   });
+  // A toast stays clear of the review page's pinned bar when the window changes size or the bar steps aside for the keyboard (#179).
+  window.addEventListener('resize', () => UI.placeToast());
+  ['focusin', 'focusout'].forEach(ev => document.addEventListener(ev, () => setTimeout(() => UI.placeToast(), 0)));
   // iOS Safari shows :active on links only once the page listens for touches: the bottom bar's "finger down" circle (#213)
   document.addEventListener('touchstart', () => {}, { passive: true });
   document.addEventListener('keydown', e => {

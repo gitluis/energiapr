@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'fixed', en: 'On the page where you check your bills before adding them, messages now show just above the note and the Add and Cancel buttons instead of on top of them.', es: 'En la página donde revisas tus facturas antes de añadirlas, los mensajes ahora salen justo encima de la nota y de los botones de Añadir y Cancelar, en vez de taparlos.' }
+      ]
+    },
+    {
       version: '1.2.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },
