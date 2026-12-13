@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-12-13 · #307
 
 ### Docs
 - **Public repository** (#306): `CONTRIBUTING.md` §6 says the repository is public since 2026-12-13 and records who can take part: Issues and Pull requests for collaborators only, an interaction limit to collaborators (6 months, renewed by hand) and a pull request limit of 5 per user without write access, drafts counted. `CLAUDE.md` §2 and §7, `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q10, Repository visibility) and `CONTRIBUTING.md` §4 (Images: anyone can see the design images) no longer describe a private repository.
