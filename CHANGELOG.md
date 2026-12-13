@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## 2026-12-13 · #307
+
+### Docs
+- **Public repository** (#306): `CONTRIBUTING.md` §6 says the repository is public since 2026-12-13 and records who can take part: Issues and Pull requests for collaborators only, an interaction limit to collaborators (6 months, renewed by hand) and a pull request limit of 5 per user without write access, drafts counted. `CLAUDE.md` §2 and §7, `docs/DESIGN.md` (Hosting), `docs/OPEN-QUESTIONS.md` (Q10, Repository visibility) and `CONTRIBUTING.md` §4 (Images: anyone can see the design images) no longer describe a private repository.
+- **Any collaborator approves a merge, never on their own pull request** (@gitluis, as the owner, may approve his own): `CONTRIBUTING.md` (intro and §6), `CLAUDE.md` §0 and the `/review-qa` skill, which now checks that the person running it is a collaborator and, unless it's @gitluis, not the pull request's author. Settings, rulesets and stacked pull requests stay @gitluis's.
+
+---
+
 ## [1.2.2] — 2026-12-13
 
 ### Settings

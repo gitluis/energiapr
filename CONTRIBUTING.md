@@ -2,7 +2,7 @@
 
 How work moves through this repository: issues, branches, pull requests, approvals and versions. It applies to everyone, people and Claude alike. Claude also follows the Claude-only rules in `CLAUDE.md` §0. How the app is built and tested is in `CLAUDE.md` §1–§8.
 
-The owner is @gitluis. Nothing reaches `master` except through a pull request he approves.
+The owner is @gitluis. Nothing reaches `master` except through a pull request a collaborator approves (§6).
 
 ## 1. Before you start
 
@@ -94,7 +94,7 @@ Priority and milestone go on the issue only, never on its pull request.
 - **Designs come first.** A screen is sketched on a design canvas, and the issue and pull request follow once a design is agreed. The agreed boards go in the pull request's **Design** heading, under **What changed**, never in the issue.
 - **Screenshots of the build** go under **Behavior**: before and after, Explain off and on, English and Spanish, desktop and phone where the change shows.
 - **Where the images live:** on the `design-images` branch (§3), one folder per issue: `<issue number>/<board>.png` for the design, `<issue number>/screens/<name>.png` for screenshots. Nothing goes on `master`, so the repository and the Pages site don't grow.
-- **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). Only people who can see the repository can see them.
+- **Links point at a commit,** so they still work after the pull request's branch is deleted: `<img src="https://github.com/gitluis/energiapr/blob/<commit SHA>/<path>?raw=true" alt="<board>" width="720">` (260 for a phone board). The repository is public (§6), so anyone can see them.
 - **Only the boards that were agreed,** compressed before they're committed. Synthetic data only (`CLAUDE.md` §7): git keeps every image for good, so check each one before committing it.
 - **Without a way to export the images,** describe them in text instead and say why.
 
@@ -135,16 +135,22 @@ Independent pull requests merge in any order. When GitHub won't merge one becaus
 
 ## 6. Approval and merging
 
-- **Only @gitluis approves a merge,** in one of three ways: on GitHub (he merges, or comments his approval), in chat with Claude, or by running `/review-qa` on the pull request without `--no-merge`. A chat or `/review-qa` approval is recorded in a pull request comment before merging (`CLAUDE.md` §0).
-- **New commits after an approval need a fresh one,** except the commits added during the `/review-qa` run he started, as long as every check passes.
+- **A collaborator approves a merge** (anyone with write access, @gitluis included), **never on their own pull request;** @gitluis, as the owner, may also approve his own. Three ways: on GitHub (they merge, or comment their approval), in chat with Claude, or by running `/review-qa` on the pull request without `--no-merge`. A chat or `/review-qa` approval is recorded in a pull request comment before merging (`CLAUDE.md` §0). A pull request's author is the account that opened it, so one Claude opened from a contributor's session is that contributor's.
+- **New commits after an approval need a fresh one,** except the commits added during the `/review-qa` run the approver started, as long as every check passes.
 - **The checklist** (the description's last section) has one *Done when* item per closed issue plus decisions for @gitluis. An item may be ticked only after it was tested and passed, noting how it was checked. Anything that fails or can't be tested (taste, wording, a real device, the owner's own bills) stays for him.
 - **No merge while a `Blocked by` issue is still open:** one listed in the pull request's **Issues** section, or one set as a GitHub dependency on any issue it closes (§4). Nor before the pull requests listed ahead of it in its merge order.
 - **Merge with a merge commit** titled `<pull request title> (#N)`. GitHub then closes every issue the description lists with `Closes #N`, and deletes the branch.
 
-**GitHub enforcement.** The repository is private, on @gitluis's GitHub Pro plan (since 2026-11-06), which enforces rulesets on private repositories. It has three rulesets, listed by their names under **Settings → Rules**:
+**Who can take part.** The repository is public since 2026-12-13: anyone can read its code, issues and pull requests, but only invited collaborators open issues and pull requests and push work. Collaborators get write access, never the repository's settings. @gitluis set this on GitHub:
+
+- **Settings → General:** Issues and Pull requests are open to **Collaborators only**.
+- **Settings → Moderation options → Interaction limits:** limited to repository collaborators, so others can't comment either. GitHub allows 6 months at most, so @gitluis renews it by hand.
+- **Pull request limits:** at most 5 open pull requests per user without write access, drafts counted (a backstop: they can't open any while pull requests are for collaborators only).
+
+**GitHub enforcement.** The repository has three rulesets (enforced on it since it moved to @gitluis's GitHub Pro plan on 2026-11-06, while private), listed by their names under **Settings → Rules**:
 
 - **`Block force-push to master`** (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too), on `master`:
-  - A pull request is required before merging into `master`, with 0 required approvals (the author can't approve their own pull request; chat approvals are recorded as comments).
+  - A pull request is required before merging into `master`, with 0 required approvals (GitHub doesn't let an author approve their own pull request in a review; chat and `/review-qa` approvals are recorded as comments).
   - Every review conversation must be resolved before merging.
   - Force pushes and branch deletion are blocked.
   - Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
