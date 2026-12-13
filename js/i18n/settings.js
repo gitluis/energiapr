@@ -47,6 +47,8 @@ I18N.add({
     'set.saved.where': 'See where it\u2019s kept →',
     'set.privacy.text': 'Your bills never leave this browser. There is no account and no upload: EnergíaPR keeps only the numbers it reads from them, on this device, and discards the PDFs. "Erase data" removes everything.',
     'set.about.title': 'About',
+    'set.about.code': 'GitHub',
+    'set.about.codeLabel': 'GitHub (opens in a new tab)',
     'set.about.notAffiliated': 'A personal project. Not affiliated with any utility, generator or regulator, including LUMA Energy, PREPA/AEE, Genera PR and the Negociado de Energía de Puerto Rico.'
   },
 
@@ -97,6 +99,8 @@ I18N.add({
     'set.saved.where': 'Mira dónde se guarda →',
     'set.privacy.text': 'Tus facturas nunca salen de este navegador. No hay cuenta ni se sube nada: EnergíaPR guarda solo los números que lee de ellas, en este dispositivo, y descarta los PDF. "Borrar datos" lo elimina todo.',
     'set.about.title': 'Acerca de',
+    'set.about.code': 'GitHub',
+    'set.about.codeLabel': 'GitHub (se abre en una pestaña nueva)',
     'set.about.notAffiliated': 'Un proyecto personal. No está afiliado con ninguna compañía de luz, generadora ni regulador, incluidos LUMA Energy, la AEE, Genera PR y el Negociado de Energía de Puerto Rico.'
   }
 });

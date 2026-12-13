@@ -20,6 +20,8 @@ registerView('settings', {
 });
 
 const SettingsView = {
+  /** The public repository, linked from About (#304). */
+  REPO_URL: 'https://github.com/gitluis/energiapr',
   _confirm: false,
   _waiting: false,    // Erase data is waiting for another tab to let go of the database
 
@@ -115,6 +117,7 @@ const SettingsView = {
       <div><h3>${escapeHtml(t('set.about.title'))}</h3>
       <p>${escapeHtml(appLabel())}</p>
       <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
+      <p class="about-code"><a href="${escapeAttr(SettingsView.REPO_URL)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(t('set.about.codeLabel'))}">${escapeHtml(t('set.about.code'))}${UI.icon('external')}</a></p>
     </section>`;
   },
 
