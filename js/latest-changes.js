@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '1.2.2', date: '2026-12-13',
       lines: [
         { tag: 'new', en: 'In **Settings**, About has a link to EnergíaPR\u2019s code on **GitHub**.', es: 'En **Configuración**, Acerca de tiene un enlace al código de EnergíaPR en **GitHub**.' }
       ]
