@@ -1,4 +1,4 @@
-/* EnergíaPR — i18n/changes.js: the Latest changes page (DESIGN.md §5.5). Its title is `tab.changes` in i18n/core.js, since the footer link uses it on every page. */
+/* EnergíaPR — i18n/changes.js: the Latest changes page (DESIGN.md §5.6). Its title is `tab.changes` in i18n/core.js, since the footer link uses it on every page. */
 I18N.add({
   en: {
     'lc.back': 'Back',

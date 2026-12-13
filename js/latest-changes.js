@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'new', en: 'The full **Costs** page: what each piece of your bill paid for, bill by bill, and how each charge changed.', es: 'La página completa de **Costos**: para qué pagó cada parte de tu factura, factura por factura, y cómo cambió cada cargo.' }
+      ]
+    },
+    {
       version: '1.2.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },

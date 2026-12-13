@@ -1,10 +1,10 @@
 # EnergíaPR — Functional Design
 
-> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings** and **Settings**. Pages and features that are designed but not built yet (Costs, Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
+> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings**, **Costs** and **Settings**. Pages and features that are designed but not built yet (Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
-> Visual design (layout, colours, typography, the Simple | Detailed views and the Word guide) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings.
+> Visual design (layout, colours, typography, the Simple | Detailed views and the Word guide) is in `docs/VISUAL-DESIGN.md`, locked 2026-11-03 for Home, Consumption and Readings. Costs was designed from the same system and locked 2026-11-09.
 
 ---
 
@@ -16,7 +16,7 @@ Puerto Rico households get a monthly electricity bill whose total is driven larg
 2. **What did our last bill charge, and did the utility's prices change?**
 3. **Were any of our bills based on an *estimated* reading instead of a real one — and did that cost us money?**
 
-Three more questions are designed but not built yet (§12): what each line of the bill pays for, whether the fuel charge tracks the market, and what each appliance costs at the household's own rate.
+Costs answers what each line of the bill pays for (§5.4). Two more questions are designed but not built yet (§12): whether the fuel charge tracks the market, and what each appliance costs at the household's own rate.
 
 The audience is a non-technical adult who does not know what a watt is. Every number on screen must either be self-explanatory or sit next to a one-sentence "what does this mean" explainer.
 
@@ -136,7 +136,7 @@ Rider codes are an **open enum** — the parser keeps any rider line it does not
 
 ## 5. The tabs
 
-Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gear menu, and the PDF review page (§3.2). Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the definitions panel (`docs/VISUAL-DESIGN.md` §3).
+Four tabs (Home, Consumption, Readings, Costs) plus Settings, which opens from the gear menu, and the PDF review page (§3.2). Each tab: key numbers → one chart → "Show …" expander. The quoted sentences below are the **Detailed** view's copy; the **Simple** view (the default) shows the same facts as stat tiles, chips and one-line flags. Both views share their sections, order, charts and colours (`docs/VISUAL-DESIGN.md` §2, §8). Every tab also has the Word guide (`docs/VISUAL-DESIGN.md` §3).
 
 ### 5.1 Home (Overview)
 
@@ -177,17 +177,40 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 - **Current-bill alert:** if the most recent bill is estimated, Home and Readings say so and suggest submitting a meter reading before the due date.
 - Plain-language guidance: how to submit your own reading or request a re-read, and the right to object to a bill before the due date — using the channels and law named in the profile.
 
-### 5.4 Settings
+### 5.4 Costs (where the money goes)
+
+- **Five pieces, everywhere on the tab:** base energy · fuel rider · purchased-power rider · subsidies and other riders · fixed charge. They are the five pieces the bill's own breakdown pie prints (when it prints one), so users can reconcile with paper, and each keeps one colour on every chart. Both base-energy tiers are one piece here: the tier split lives on Consumption (§5.2), and a sixth colour would add little (in the samples' second rate period both tiers cost the same).
+- Doughnut for the selected bill (the latest by default; a bill picker, or a tap on a bar, selects another), with the total in the middle and each piece's $ and % beside it. Next to it, the share of the bill that goes to the two riders reset every quarter (fuel + purchased power).
+- Stacked bar per bill (the last 24) in the same five pieces, with the rate-change marker and the corrected outline around the whole bar. Hovering (or tapping) a bar shows that bill's total and every piece's $ and %, so there is no separate per-bill table.
+- **Every line item explained**, one card each, in both languages, with: what it is, who gets the money, how often the rate changes (fuel and purchased-power riders typically quarterly; others per rate order), and its average rate and $ over the uploaded bills. The generic roles are:
+
+  | Role | Plain meaning |
+  |---|---|
+  | Fixed charge | Charged just for having the account |
+  | Base energy (tier 1 / tier 2) | Cost of running the grid and plants (base tariff), possibly priced differently above a threshold |
+  | Fuel rider | What was paid for the fuel burned to make your electricity — pass-through |
+  | Purchased-power rider | Energy bought from private plants |
+  | Municipal, subsidy and efficiency riders | Contributions and programs set by law or regulatory order |
+  | Temporary riders | Charges a regulator adds for a limited time, e.g. during a rate review |
+
+  The per-utility label, code and wording for each card come from the profile's line-item table.
+
+- Rate history: a small line (sparkline) on each line-item card, the rate on every bill (the bill prints the rate, so this is exact), with the rate-change marker and a gap where a bill doesn't have the line. Line items absent from some bills get "Since <month>" / "Ended · <month>" chips and a flag at the top of the tab.
+- **"What changed"** card for the latest rate change (only when bills on both sides exist; the same change Home's flag names): the first new-period bill's kWh priced with the last old-period bill's rates and with its own — "your <month> usage would have cost $X under the old prices vs $Y now" — with the same two %s as Home (leaving out fuel and purchased power, and with every charge), and a before/after table of every rate behind "Show …".
+- **Switchover note** on that card: when a bill's period started before the rate change's effective date (from the profile) but was billed wholly at the new rates, say so — "your <month> bill charged all <N> days at the new prices, including <D> days before <effective date>; a day-by-day split would have been about $<diff> less" — computed from the user's own bill. The split prices the days before the effective date at the previous bill's rates and the rest at this bill's: fixed charge, base energy (its threshold prorated by days too) and the riders that don't move quarterly; fuel and purchased power are left as billed. Samples: 20 of 30 days, about $5.75 less. Informational, not an accusation.
+- "Why can they charge this?" (§7) sits collapsed at the end of the tab, with links to the regulator and the consumer advocate.
+
+### 5.5 Settings
 
 Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
 - **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
 - **Your data**: what is loaded (example bills or the user's own, with the count); **Load example bills**, offered only while nothing is saved (they would replace the user's own bills, and once loaded they are already there; the loader itself refuses with any bills saved, #171); **Add bills** (PDFs only, each reviewed before it is added; any other file is named and turned away, #63); **Erase data**, after a confirmation. Above the buttons, **In this browser right now** (#99) lists what is saved for this visitor, as counts and names only, never a figure, date or code value: **Bill data** ("From 24 bills", "Numbers only, PDF files discarded."; "From 24 example bills", "Invented, not yours"), **Account code** (how many account keys: 1 for the user's own bills, 0 for example bills), **A random code** (the salt: 1 once the user's own bills were added, 0 otherwise), **Settings** (Language, Explain and Tips seen, each when saved) or **None** for each when nothing is saved. It is read from what is stored, so it follows adding bills and Erase data; it ends with **See where it's kept →** (privacy page 3). Privacy page 1's blue note ends with **See what's saved →**, which opens Settings at Your data. The Word guide defines **Random code**.
-- **Privacy**: "Your bill information never leaves your browser", then the three privacy pages as numbered links joined by a line (§5.6). The copy says the bills' data or numbers are kept, never the bills themselves (#206).
+- **Privacy**: "Your bill information never leaves your browser", then the three privacy pages as numbered links joined by a line (§5.7). The copy says the bills' data or numbers are kept, never the bills themselves (#206).
 - **About**: the version and the not-affiliated note.
 
-### 5.5 Latest changes
+### 5.6 Latest changes
 
 Opened from the **Latest changes** link in the footer, right after the version (`EnergíaPR vX.Y.Z · Latest changes`), not a tab. It needs no bills and reads the same with Explain on or off, so the header shows no Explain button on it (the setting is untouched and the button returns on the next page). Spanish: **Últimos cambios**. Its address is `#/changes` (it was **What's new**, at `#/whatsnew`, before #185).
 
@@ -197,7 +220,7 @@ Opened from the **Latest changes** link in the footer, right after the version (
 - **After a release**: a blue dot after the footer link, only when a version the person hasn't seen has something they can see (a **New**, **Improved**, **Fixed** or **Removed** line, #196); a release with only behind-the-scenes work lights nothing, but a visible one released before it still does. Opening the page clears it until the next such release. There is no pop-up card (it was removed in #196). Only with the person's own bills loaded: with example bills there is nothing to catch up on. The version someone adds their first bills on counts as seen, so it isn't announced to them then or on later visits; the next release is. Someone whose bills were saved before Latest changes existed sees it once.
 - **Saved**: one value, the last version seen (`changesSeen`; on a branch, the pull request's number), written with the first own bills and when the page is opened, in the browser only, removed by Erase data.
 
-### 5.6 Privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`; not tabs)
+### 5.7 Privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`; not tabs)
 
 Three short pages that show, on an example bill, what the app reads, how and where it uses each number, and where everything is kept. Built 2026-11 (`js/views-bill-preview.js`, `js/views-privacy-use.js`, `js/views-privacy-stored.js`); the owner agreed the design in the "Privacy pages final" canvas (2026-11-17, desktop and phone, English and Spanish), replacing the single Bill Preview page agreed on 2026-11-09.
 
@@ -223,7 +246,7 @@ Three short pages that show, on an example bill, what the app reads, how and whe
 
 **The field map** (`js/billmap-luma.js`, the utility profile's) is the single source for page 1's marks and counts and page 2's codes: each field names the model paths it keeps or drops, and `tools/check_bill_hash.js` fails when the map and `Fingerprint`'s whitelists disagree or when the codes shown are not what the app computes, so the pages can't go stale quietly. Another utility profile would bring its own drawing and map.
 
-### 5.7 First-visit tips
+### 5.8 First-visit tips
 
 A short tour of the controls, one card per control, each with a title, one or two sentences, a count ("1 of 2"), × (close), **Skip tips**, **Back** (from the second card) and **Next** (**Done** on the last):
 
@@ -253,12 +276,14 @@ The tour stays open while the person uses the app: clicks elsewhere and other pa
 | Catch-up pair | every estimated bill whose next bill is actual; `factor = kwhDay_next / mean(kwhDay over the 6 bills before the estimate)` | Always shown; the factor is displayed, not used as a filter |
 | kWh a day by bill | each bill's kWh/day, oldest to newest, latest 24 months, with an empty slot for each month a gap (Calc.gaps) leaves out; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | `Calc.timeline` |
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
+| Cost pieces | Σ line amounts per piece (base, fuel, purchased power, subsidies and other, fixed); shares over this period's charges | Costs, §5.4. Pieces add up to the charges |
+| Switchover split | days before the effective date `d`; `k_old = round(kwh × d / days)`; each part priced at its own rates with the fixed charge and threshold × `d / days`, fuel and purchased power left out; `diff = charged − split` | Costs, §5.4 |
 
 ---
 
 ## 7. "Why are they allowed to charge riders?" (explainer content)
 
-The structure is generic; the names, laws and contacts come from the profile. Today it reaches the user in two places: the Word guide (regulator, rider, fuel and purchased-power charges, consumer advocate) and Readings' help card (how to send a reading, and how to object to a bill before its due date). The full explainer belongs to the Costs page (§12.1).
+The structure is generic; the names, laws and contacts come from the profile. It reaches the user in full on the Costs page, collapsed at the end (§5.4), and in part in two other places: the Word guide (regulator, rider, fuel and purchased-power charges, consumer advocate) and Readings' help card (how to send a reading, and how to object to a bill before its due date).
 
 1. **Who sets the rates.** Which company operates the grid, which runs generation, who owns the assets, and which **regulator** approves every rate. The utility cannot invent a charge.
 2. **Base rate vs. riders.** The base tariff (fixed charge + energy charges) changes only through a rate case. Costs that move month to month — fuel, purchased power — are recovered through regulator-approved **riders**. They are *pass-throughs*: the utility is supposed to recover exactly what it spent, reconciled periodically (over-collections are credited back, under-collections added).
@@ -271,6 +296,7 @@ Utilities change their rates and sometimes their bill layout; each observed form
 
 - the parser is **label-driven and version-tolerant** (unknown riders → `OTHER`, never fatal; a label may appear twice with different rates if a period is ever prorated; a bill's format follows the rule the profile records — for LUMA, its issue date);
 - every average involving rates is computed **per rate period**, and every time chart marks rate-period boundaries;
+- the Costs tab shows line items that *exist in at least one bill*, with a gap in the rate line where a bill doesn't have one, and annotates "charge ended" / "charge started";
 - `docs/BILL-FORMATS.md` keeps one entry per observed format per utility, with public rates only.
 
 ---
@@ -282,7 +308,7 @@ Utilities change their rates and sometimes their bill layout; each observed form
 | Typical Puerto Rico household kWh (the Consumption benchmark, Q21) | EIA Electric Power Annual, Puerto Rico residential sales and customers, 2023 and 2024 | `reference/household-kwh.js` (JS so `file://` works), with source, date and retrieval date per row | Manual |
 | Definitions and the readings help card | Regulator orders, the bill's explanatory page, consumer-rights law (per profile) | `js/i18n/*.js` | Manual, cite |
 
-No fabricated numbers: every reference value carries a source URL and date in `reference/`, and the UI names the source next to the figure (the benchmark's note says EIA and the years). Fuel prices, appliance figures and heat rates are not stored yet (§12.4).
+No fabricated numbers: every reference value carries a source URL and date in `reference/`, and the UI names the source next to the figure (the benchmark's note says EIA and the years). Fuel prices, appliance figures and heat rates are not stored yet (§12.3).
 
 ---
 
@@ -315,30 +341,9 @@ Net-metering (solar) bills, tariffs other than the profile's general residential
 
 ## 12. Not built yet
 
-Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33, Big Consumers #34, all drafts), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
+Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Fuel Check #33; Big Consumers is shelved), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
 
-### 12.1 Costs (where the money goes)
-
-- Stacked bar per bill: Fixed charge · Base energy tier 1 · Base energy tier 2 · Fuel rider · Purchased-power rider · everything else.
-- Pie for the selected bill matching the breakdown the bill itself prints (when it does), so users can reconcile with paper.
-- **Every line item explained**, one card each, in both languages, with: what it is, who gets the money, how often the rate changes (fuel and purchased-power riders typically quarterly; others per rate order), and its average rate and $ over the uploaded bills. The generic roles are:
-
-  | Role | Plain meaning |
-  |---|---|
-  | Fixed charge | Charged just for having the account |
-  | Base energy (tier 1 / tier 2) | Cost of running the grid and plants (base tariff), possibly priced differently above a threshold |
-  | Fuel rider | What was paid for the fuel burned to make your electricity — pass-through |
-  | Purchased-power rider | Energy bought from private plants |
-  | Municipal, subsidy and efficiency riders | Contributions and programs set by law or regulatory order |
-  | Temporary riders | Charges a regulator adds for a limited time, e.g. during a rate review |
-
-  The per-utility label, code and wording for each card come from the profile's line-item table.
-
-- Rate history: a small line chart per line-item rate over time (the bill prints the rate, so this is exact), with the rate-change marker. Line items absent from a bill show "—" and are annotated "charge started" / "charge ended".
-- **"What changed"** card for each rate change (only when bills on both sides exist): a before/after table of every rate, and the same kWh priced both ways — "your <month> usage would have cost $X under the old prices vs $Y now".
-- **Switchover note** on that card: when a bill's period started before the rate change but was billed wholly at the new rates, say so — "your <month> bill charged all <N> days at the new prices, including about <D> days before <effective date>; a day-by-day split would have been about $<diff> less" — computed from the user's own bill, citing the rate order's wording. Informational, not an accusation.
-
-### 12.2 Fuel Check
+### 12.1 Fuel Check
 
 Answers "does what we pay for fuel track the market?" — carefully, because **the bill never says how much fuel was bought or at what price**; it only prints the fuel rider's rate in $/kWh. So:
 
@@ -354,9 +359,9 @@ Answers "does what we pay for fuel track the market?" — carefully, because **t
 - **Implied fuel cost estimate (Q5: included).** Market price × assumed heat rate → expected fuel $/kWh, drawn as a shaded band next to the fuel-rider line. Defaults: oil steam units ≈10,500 BTU/kWh, gas combined-cycle ≈7,500 BTU/kWh, a generation mix slider, and a delivery/logistics adder. Every assumption is visible and editable, sourced in `reference/heat-rates.json`, and the panel is labelled **"Estimate"**. A fuel rider persistently above the whole band is the strongest signal the app can give; it still is not proof.
 - **What this can and cannot prove** (shown on the tab, not hidden): a divergence (fuel rider rising while fuel falls) is a reason to look at the regulator's fuel-reconciliation proceedings, not proof of overbuying. Link to the regulator and consumer advocate named in the profile.
 
-Fuel data is **stored in the repo** (`fuel-prices/eia-monthly.json`, 36 months, monthly), sourced from EIA, with provenance fields; refreshed by a documented script, not by the app at runtime (§12.4).
+Fuel data is **stored in the repo** (`fuel-prices/eia-monthly.json`, 36 months, monthly), sourced from EIA, with provenance fields; refreshed by a documented script, not by the app at runtime (§12.3).
 
-### 12.3 Big Consumers (separate tab)
+### 12.2 Big Consumers (separate tab)
 
 Static reference table of the **top 10 electricity users in a Puerto Rico home**, computed at the **user's own all-in $/kWh** from their bills (falls back to the island average when no bills are loaded):
 
@@ -364,7 +369,7 @@ Static reference table of the **top 10 electricity users in a Puerto Rico home**
 
 Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, electric water heater, refrigerator, clothes dryer, electric stove/oven, pool pump, washing machine, lighting, TV/entertainment, desktop computers. Each row has a one-line saving tip. Sort by $/month. A slider "hours per day" per row lets the user personalise.
 
-### 12.4 Smaller pieces
+### 12.3 Smaller pieces
 
 - **Fuel and reference data** for the pages above:
 
@@ -376,5 +381,5 @@ Candidates (to be sourced, Q6): central AC / mini-splits, window AC units, elect
 
   Which market series map to which plants is in the LUMA profile (`docs/BILL-FORMATS.md`, Generation mix).
 - **Fuel lag** (§6 for the others): `argmax over lag ∈ 0..4 of corr(fuelRider_t, index_{t−lag})`, shown only with ≥ 12 bills.
-- **Rate history per line item** and the **"Why are they allowed to charge riders?"** explainer (§7) in full, on Costs. Costs shows the line items that *exist in at least one bill*, with "—" where absent, annotated "charge ended" / "charge started".
+
 - **Settings**: a fuel-data version line (with Fuel Check) and a theme choice (only once a dark palette is designed, Q19).

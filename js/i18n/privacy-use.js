@@ -1,4 +1,4 @@
-/* EnergíaPR — i18n/privacy-use.js: privacy page 2, "How and where do we use the data from a bill?" (DESIGN.md §5.6). */
+/* EnergíaPR — i18n/privacy-use.js: privacy page 2, "How and where do we use the data from a bill?" (DESIGN.md §5.7). */
 I18N.add({
   en: {
     'tab.privacy-use': 'How and where do we use the data from a bill?',

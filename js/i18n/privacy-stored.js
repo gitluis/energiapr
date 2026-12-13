@@ -1,4 +1,4 @@
-/* EnergíaPR — i18n/privacy-stored.js: privacy page 3, "Where is the data stored?" (DESIGN.md §5.6).
+/* EnergíaPR — i18n/privacy-stored.js: privacy page 3, "Where is the data stored?" (DESIGN.md §5.7).
  * In rich strings, [n] is a number from the picture, **…** is bold and `…` is a key on the keyboard. */
 I18N.add({
   en: {
