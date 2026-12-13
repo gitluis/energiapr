@@ -117,7 +117,7 @@ const SettingsView = {
       <div><h3>${escapeHtml(t('set.about.title'))}</h3>
       <p>${escapeHtml(appLabel())}</p>
       <p class="small muted">${escapeHtml(t('set.about.notAffiliated'))}</p></div>
-      <p class="about-code"><a href="${SettingsView.REPO_URL}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(t('set.about.codeLabel'))}">${escapeHtml(t('set.about.code'))}${UI.icon('external')}</a></p>
+      <p class="about-code"><a href="${escapeAttr(SettingsView.REPO_URL)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeAttr(t('set.about.codeLabel'))}">${escapeHtml(t('set.about.code'))}${UI.icon('external')}</a></p>
     </section>`;
   },
 
