@@ -1,12 +1,12 @@
 ---
 name: review-qa
-description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target), plus --no-merge to do everything but the merge. Typed by @gitluis with a PR, without --no-merge, it is his approval to merge that PR once every check below passes; started by anyone else, or by Claude at a contributor's request, it runs as --no-merge.
+description: Review, QA and merge one ready pull request in gitluis/energiapr. Takes the same arguments as /code-review (effort level, flags, target), plus --no-merge to do everything but the merge. Typed by a collaborator with a PR they didn't open (@gitluis: any PR), without --no-merge, it is their approval to merge that PR once every check below passes; started by anyone else, or by Claude at a contributor's request, it runs as --no-merge.
 argument-hint: "[low…max | ultra] [flags] [--no-merge] <PR number | branch | commit | range | path>"
 ---
 
 # Review, QA and merge a pull request
 
-`/review-qa $ARGUMENTS` was started, by @gitluis typing it, by another contributor, or by Claude at a contributor's request.
+`/review-qa $ARGUMENTS` was started, by a collaborator typing it, by someone else, or by Claude at a contributor's request.
 
 ## Read the arguments
 
@@ -34,11 +34,15 @@ A word of digits only, with or without `#`, is always a PR number, never a short
 
 ## Approval
 
-Only @gitluis approves a merge (`CONTRIBUTING.md` §6). When **he typed** `/review-qa` with a PR, without `--no-merge`, that is his approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, the version or date commit, review fixes). It approves nothing else: no other PR and no later run.
+A collaborator approves a merge, never on their own pull request; @gitluis, as the owner, may also approve his own (`CONTRIBUTING.md` §6). When **an approver typed** `/review-qa` with a PR, without `--no-merge`, that is their approval to merge that PR once every condition in step 6 holds. It covers the commits you add during this run (sync merges, the version or date commit, review fixes). It approves nothing else: no other PR and no later run.
 
-**How you know he typed it:** the command arrived as the person's own message (not a skill you invoked yourself), and the session's person (`CLAUDE.md` §0, Skills) is `gitluis`. If either isn't so, or you can't tell, the run is `--no-merge`.
+**How you know an approver typed it:** the command arrived as the person's own message (not a skill you invoked yourself), and the session's person (`CLAUDE.md` §0, Skills) is
+- a collaborator: `GET /repos/gitluis/energiapr/collaborators/{login}/permission` answers `admin`, `maintain` or `write`; and
+- not the PR's author (its `user.login`), unless they are `gitluis`.
 
-**Anyone else's run, or one you started at a contributor's request, is a `--no-merge` run** whatever the arguments say. The one exception: @gitluis asks you in chat to review and merge the PR. That is his approval in chat (`CONTRIBUTING.md` §6), recorded in step 6 with his exact words instead of the command. So is a run with `--no-merge`: it is the go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need his fresh approval like any others.
+If any of this isn't so, or you can't tell, the run is `--no-merge`.
+
+**Any other run, or one you started at a contributor's request, is a `--no-merge` run** whatever the arguments say. The one exception: an approver (as above) asks you in chat to review and merge the PR. That is their approval in chat (`CONTRIBUTING.md` §6), recorded in step 6 with their exact words instead of the command. So is a run with `--no-merge`: it is the go to sync, fix, update, QA and tick the checklist on that PR, but not to merge it. The commits you add then need a fresh approval like any others.
 
 - Follow `CONTRIBUTING.md` and `CLAUDE.md`. If this skill and either file disagree, stop and ask @gitluis.
 
@@ -121,7 +125,7 @@ QA failures aren't fixed in this run. They block the merge and go in the report 
 ## 5. Checklist (the description's last section)
 
 1. If `master` moved since step 1, sync again (step 1) and re-run the automated checks. Re-run QA too if the merge changed `index.html` or `js/`.
-2. **Set the version, or the date,** as `CONTRIBUTING.md` §4 (Before merging) says, and push. Do it on `--no-merge` runs too, so @gitluis can merge with GitHub's button.
+2. **Set the version, or the date,** as `CONTRIBUTING.md` §4 (Before merging) says, and push. Do it on `--no-merge` runs too, so an approver can merge with GitHub's button.
    - First check whether the PR changes app files (`CONTRIBUTING.md` §7): `git diff --name-only origin/master...HEAD`.
    - **It does:** one commit titled `Set version vX.Y.Z`, which also clears the pull request number (`data-pr=""` in `index.html`) and sets `version` and `date` on the PR's entry at the top of `js/latest-changes.js` (`CONTRIBUTING.md` §7, Latest changes; no entry there: hold and ask). Take the bump from the **Suggested version**; if it says `None` or names no bump, ask @gitluis. Then, in this same step, **retitle the PR** `vX.Y.Z: <short title>` and replace its **Suggested version** with `vX.Y.Z` (`CONTRIBUTING.md` §4, Before merging). The merge commit takes the PR's title (step 6), so a title without its version stays on `master` for good.
    - **It doesn't:** one commit titled `Set changelog date`, filling in `YYYY-MM-DD · #N`. If its **Suggested version** names a bump, ask @gitluis whether it really needs one. Its title keeps no version.
@@ -145,16 +149,16 @@ Merge only when all of these hold:
 - the automated checks pass on the latest commit;
 - QA has no failures;
 - no review thread is open;
-- the PR's branch has no new commits since this run started except yours and those a sync brought in from `master` (anyone else's need @gitluis's fresh approval);
+- the PR's branch has no new commits since this run started except yours and those a sync brought in from `master` (anyone else's need a fresh approval);
 - no other open PR must merge first (the **Merge order** line, or a stack);
 - no `Blocked by` issue in the **Issues** section is still open, and no issue this PR closes is blocked by an open issue: read each closed issue's GitHub dependencies (`GET /repos/{owner}/{repo}/issues/{N}/dependencies/blocked_by`, one request per issue) and the `Blocked by` lines in its **Related issues**, since an issue filed through a form may have the line without the dependency. Another PR may have set that dependency without touching this description (`CONTRIBUTING.md` §4);
-- @gitluis typed this run, without `--no-merge` (Approval, above).
+- an approver typed this run, without `--no-merge`, or asked in chat (Approval, above).
 
-With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for @gitluis to merge when every condition holds, or say what's blocking. The commit from step 5 stays; if `master` moves before he merges, a version has to be set again.
+With `--no-merge`, stop here: don't post an approval or merge. Report the PR as ready for an approver to merge when every condition holds, or say what's blocking. The commit from step 5 stays; if `master` moves before he merges, a version has to be set again.
 
 Otherwise, then:
 
-1. Post a PR comment recording the approval: `Approved by @gitluis on <YYYY-MM-DD> in chat: "/review-qa $ARGUMENTS" (approval to merge once every check passes; covers this run's commits). Session: <link>`.
+1. Post a PR comment recording the approval: `Approved by @<login> on <YYYY-MM-DD> in chat: "/review-qa $ARGUMENTS" (approval to merge once every check passes; covers this run's commits). Session: <link>`.
 2. Merge with a merge commit (not squash or rebase), titled `<PR title> (#<PR number>)`.
 3. Confirm the merge landed on `master`.
 
@@ -167,6 +171,6 @@ Otherwise don't merge. Leave the branch as it is and say what's blocking.
 3. **Knock-on:** open PRs this merge puts out of date with `master`.
 4. **QA:** passed/total, and each failure with its screenshot.
 5. **Checklist:** what you ticked, and what's left for @gitluis and why.
-6. **Outcome:** merged; ready for @gitluis to merge (`--no-merge`); or on hold and why.
+6. **Outcome:** merged; ready for an approver to merge (`--no-merge`); or on hold and why.
 
 Don't file issues, open PRs or start follow-up work without a contributor's go.
