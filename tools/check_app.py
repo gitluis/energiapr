@@ -497,8 +497,12 @@ def check_pdf_import(page, base, fails, tag, pdf_path, shots):
     page.wait_for_timeout(200)
     page.evaluate("UI.toast(t('import.cancelled'), 'info', 60000)")
     home_bottom = page.evaluate("getComputedStyle(document.getElementById('toast')).bottom")
-    if page.evaluate("document.getElementById('toast').style.bottom") != "" or home_bottom != "20px":
-        fails.append(f"{tag} toast on Home is not in its usual place: bottom {home_bottom}")
+    # its usual place: 20 px from the bottom, or above the phones' bottom bar (#213)
+    usual = page.evaluate("""() => { if (!document.body.classList.contains('has-bar')) return '20px';
+      const p = document.createElement('div'); p.style.cssText = 'position:fixed;bottom:calc(var(--bar-h) + 17px)';
+      document.body.appendChild(p); const v = getComputedStyle(p).bottom; p.remove(); return v; }""")
+    if page.evaluate("document.getElementById('toast').style.bottom") != "" or home_bottom != usual:
+        fails.append(f"{tag} toast on Home is not in its usual place: bottom {home_bottom}, expected {usual}")
     page.goto(f"{base}#/import")
     page.wait_for_selector(".imp-actions")
     page.wait_for_timeout(200)
