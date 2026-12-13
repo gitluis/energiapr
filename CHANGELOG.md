@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Import
+- **No guessed format without an issue date** (`js/parser-luma.js`, `js/views-import.js`): a PDF whose issue date isn't found gets no format (F1/F2) instead of one guessed from the period end, which was wrong for a bill issued after a rate change but ending before it. The review page already asks for the date (`parse:issued`) and sets the format once it is typed in.
+
+### Technical
+- **Rate-period labels** (`js/calc.js`): a bill with no known format takes its rate period's label, wherever it sits in the period; two known labels that differ still make the period unlabelled (mixed). Rate periods themselves were and are grouped by the printed rates.
+- **Checks**: `tools/check_parser.js` (no issue date → no format and `parse:issued`), `tools/check_calc.js` (a bill with no format, first or later in its period, keeps the period's label).
+
+### Docs
+- `docs/BILL-FORMATS.md` (What the parser assumes): without an issue date the format stays unknown.
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
 ## [1.2.0] — 2026-12-06
 
 ### Added

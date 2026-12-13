@@ -353,7 +353,9 @@ const ParserLuma = {
       if (!blocks.rebilled.length) warn('parse:adjustments');
     }
 
-    const issued = period.issued || period.end;
+    // The format follows the issue date (Q15). Without one it stays unknown rather than guessed from the period
+    // end, which is wrong for a bill issued after a rate change; the review page asks for the date (parse:issued).
+    const issued = period.issued;
     result.bill = {
       id: period.start ? 'bill_' + period.start : null,
       source: { parsedAt: new Date().toISOString(), parserVersion: P.VERSION, billFormat: Profile.formatFor(issued), pages: result.pages },

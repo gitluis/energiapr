@@ -251,7 +251,8 @@ const Calc = {
       if (same) {
         cur.to = i;
         if (cur.rates.t2 == null) cur.rates.t2 = key.t2;
-        if (r.format && cur.label !== r.format) cur.mixed = true;
+        // A bill with no known format (no issue date) takes its period's label; two known labels that differ mean mixed.
+        if (r.format) { if (!cur.label) cur.label = r.format; else if (cur.label !== r.format) cur.mixed = true; }
       } else {
         periods.push({ index: periods.length, from: i, to: i, rates: key, label: r.format, mixed: false });
       }

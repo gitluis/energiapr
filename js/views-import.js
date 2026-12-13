@@ -323,7 +323,7 @@ const ImportView = {
     const t2 = ch.consumptionAdd && ch.consumptionAdd.amount != null ? ch.consumptionAdd.amount : 0;
     ch.serviceSubtotal = Calc.round2((+ch.customer.amount || 0) + (+ch.consumption.amount || 0) + t2);
     ch.clausesSubtotal = Calc.round2(ch.clauses.reduce((s, c) => s + (+c.amount || 0), 0));
-    if (path === 'period.issued') b.source.billFormat = Profile.formatFor(b.period.issued || b.period.end);
+    if (path === 'period.issued') b.source.billFormat = Profile.formatFor(b.period.issued);
   },
 
   /* ---------- Save ---------- */
