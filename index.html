@@ -581,8 +581,10 @@ body.tour-sheet { padding-bottom: calc(var(--tour-sheet, 0px) + 16px + env(safe-
 .saved-where a { font-weight: 700; text-decoration: none; }
 .saved-where a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* About: a link to the public repository, opening in a new tab (#304) */
-.about-code { margin: -6px 0 0; }
-.about-code a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 16px; font-weight: 700; text-decoration: none; }
+/* The 44 px tap area's spare room sits under the text, so the text is as close to the note as the note is to the label
+   (the card's 14 px gap less 10 px = About's own 4 px), and runs into the card's bottom padding instead of adding to it. */
+.about-code { margin: -10px 0 -20px; }
+.about-code a { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 44px; padding-bottom: 20px; font-size: 16px; line-height: 24px; font-weight: 700; text-decoration: none; }
 .about-code a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .about-code .ico { width: 16px; height: 16px; }
 /* [/view-css:settings] */

@@ -2866,6 +2866,14 @@ def check_about_code(page, base, size, fails):
                 fails.append(f"{tag} GitHub link: icon={a['icon']}, height={a['h']:.0f}px, weight={a['weight']} (want an icon, 44 px, bold)")
             if not (a["last"] and a["afterNote"]):
                 fails.append(f"{tag} GitHub link isn't in the About card under the not-affiliated note")
+            # The link's text sits as close to the note as the note does to the version label (line boxes, not the tap area).
+            gaps = page.evaluate("""(() => { const box = el => { const r = document.createRange(); r.selectNodeContents(el);
+                const rs = [...r.getClientRects()]; return [Math.min(...rs.map(x => x.top)), Math.max(...rs.map(x => x.bottom))]; };
+              const note = document.querySelector('.about-code').previousElementSibling.querySelector('.small.muted');
+              const label = note.previousElementSibling, link = document.querySelector('.about-code a');
+              return [box(note)[0] - box(label)[1], box(link)[0] - box(note)[1]]; })()""")
+            if abs(gaps[0] - gaps[1]) > 2:
+                fails.append(f"{tag} gap from the note to the GitHub link is {gaps[1]:.1f}px, from the label to the note {gaps[0]:.1f}px; want them equal")
             if page.evaluate("!!document.querySelector('#footer a[href*=\"github.com\"]')"):
                 fails.append(f"{tag} the footer links to GitHub; it should stay as it is")
     page.evaluate("setLang('en'); setDetailLevel('simple')")
