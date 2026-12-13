@@ -27,32 +27,22 @@
   });
   window.addEventListener('hashchange', e => {
     UI._from = (String(e.oldURL || '').split('#')[1] || '').replace(/^\/?/, '') || null;   // for a page's "Back" link (UI.backHref)
-    UI._navOpen = false;
     UI._menuOpen = false;
     UI.render();
     window.scrollTo(0, 0);
   });
+  // iOS Safari shows :active on links only once the page listens for touches: the bottom bar's "finger down" circle (#213)
+  document.addEventListener('touchstart', () => {}, { passive: true });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     // A data tag showing its count (tapped, pointed at or focused), or a round header button showing its name (#155):
-    // Esc hides the tooltip until it is left (WCAG 1.4.13). A round button counts only while its tooltip is on screen,
-    // so in the phone menu (no tooltip there) Esc still closes the menu.
+    // Esc hides the tooltip until it is left (WCAG 1.4.13). A round button counts only while its tooltip is on screen.
     const tag = $$('.data-tag').find(x => !x.classList.contains('is-shut')
       && (x.classList.contains('is-open') || x.matches(':hover') || x === document.activeElement))
       || $$('.btn.round').find(x => !x.classList.contains('is-shut') && $$('.tag-tip', x).some(t => t.getClientRects().length));
     if (UI._panelOpen) UI.togglePanel(false);
     else if (UI._menuOpen) { UI.toggleMenu(false); $('#gear-btn').focus(); }   // the focused row is now hidden
     else if (tag) { tag.classList.remove('is-open'); tag.classList.add('is-shut'); }
-    else if (UI._navOpen) { UI.toggleNav(false); $('#nav-toggle').focus(); }   // the focused control was re-rendered away
-  });
-  $('#nav-toggle').addEventListener('click', () => UI.toggleNav());
-  // Phone menu: a link in the header (even to the page already open, which fires no hashchange) or Add bills closes it.
-  // Focus goes to the menu button, since the tapped control is re-rendered away.
-  // Word guide also closes it, but keeps the focus the panel just took.
-  $('.header').addEventListener('click', e => {
-    if (!UI._navOpen) return;
-    if (e.target.closest('#defs-btn')) UI.toggleNav(false);
-    else if (e.target.closest('a, [data-action="import"]')) { UI.toggleNav(false); $('#nav-toggle').focus(); }
   });
   // A click outside the gear menu closes it; outside the Word guide (and not on the gear menu, which opened it) closes that, without moving focus.
   document.addEventListener('click', e => {
