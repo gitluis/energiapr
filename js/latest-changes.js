@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'improved', en: 'The welcome card now says what happens when you add your bills: you review what was read before it is saved. In **Settings**, the line next to **Add bills** is shorter and shows only with **Explain** on.', es: 'La bienvenida ahora dice qué pasa cuando añades tus facturas: revisas lo que se leyó antes de guardarlo. En **Configuración**, la línea junto a **Añadir facturas** es más corta y solo aparece con **Explicar** encendido.' }
+      ]
+    },
+    {
       version: '1.2.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },

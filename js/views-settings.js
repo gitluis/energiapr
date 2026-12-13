@@ -68,7 +68,7 @@ const SettingsView = {
         <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
       </div>
       ${confirm}${waiting}
-      <p class="small muted">${escapeHtml(t('set.data.importNote'))}</p>
+      ${isDetailed() ? `<p class="small muted" data-import-note>${escapeHtml(t(n ? 'set.data.importNote.more' : 'set.data.importNote.start'))}</p>` : ''}
     </section>`;
   },
 
