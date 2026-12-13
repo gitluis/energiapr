@@ -988,6 +988,26 @@ def main():
                     if pp.evaluate("document.documentElement.scrollWidth > innerWidth"):
                         bad(f"at {width} px {path} scrolls sideways with the note")
                 phone.close()
+
+            # Tapping another commit on a phone, with Safari's focus: a tapped link takes no focus, so focus leaves the list
+            # unless the list holds it (#237). Chromium focuses links, so Safari is copied: a link's mousedown that isn't
+            # prevented moves focus to the page.
+            tap = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+            tap.route("https://**/*", lambda r: r.abort())
+            tap.add_init_script("""addEventListener('mousedown', e => {
+                if (!e.defaultPrevented && e.target.closest && e.target.closest('a') && document.activeElement) document.activeElement.blur();
+            });""")
+            tp = tap.new_page()
+            tp.on("pageerror", lambda e: errors.append(str(e)))
+            tp.goto(base + "/pr-999/aaaaaaa/#/readings")
+            tp.wait_for_function("State.loaded")
+            tp.tap("#staging-commit")
+            tp.tap("#staging-commits a[href^='/pr-999/bbbbbbb/']")
+            try:
+                tp.wait_for_url("**/pr-999/bbbbbbb/#/readings", timeout=5000)
+            except Exception:
+                bad(f"on a phone with Safari's focus, tapping another commit stays on {tp.url} (#237)")
+            tap.close()
             browser.close()
         httpd.shutdown()
         for e in errors:

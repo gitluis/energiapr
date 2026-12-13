@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## YYYY-MM-DD · #N
+
+### Fixed
+- **Picking a commit on a phone** (`tools/make_staging_site.py`; #237): in Safari, tapping a commit in the staging bar's Commit list closed the list before the tap landed, so it stayed on the commit already showing. Safari doesn't give a tapped link focus, so focus left the list and its `focusout` closed it. The list now holds focus on `mousedown`, as the PR box does; the link still opens on the click, and the keyboard, Esc and tapping outside work as before.
+
+### Technical
+- **Checks** (`tools/check_staging_site.py`): on a phone with touch, copying Safari's focus (a tapped link takes none), tapping another commit opens it on the same page. Fails without the fix.
+
 ## [1.2.0] — 2026-12-06
 
 ### Added

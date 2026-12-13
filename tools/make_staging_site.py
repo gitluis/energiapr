@@ -255,6 +255,9 @@ SCRIPT = """<script>
     });
     cbtn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); if (cpop.hidden) cbtn.click(); } });
     document.addEventListener('mousedown', function (e) { if (!cpop.hidden && !e.target.closest('#staging-commits, #staging-commit')) closeCommits(); });
+    // A tap or click on a row keeps focus where it is, as the PR box does: Safari doesn't focus a link it taps, so focus
+    // would leave the list and close it before the tap lands (#237). The link still opens on the click.
+    cpop.addEventListener('mousedown', function (e) { e.preventDefault(); });
     cpop.addEventListener('focusout', function (e) { if (!e.relatedTarget || !e.relatedTarget.closest('#staging-commits, #staging-commit')) closeCommits(); });
   }
 
