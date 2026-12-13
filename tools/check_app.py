@@ -2698,6 +2698,11 @@ def check_copyright_notice(fails):
         fails.append(f"[copyright] index.html's notice lacks LICENSE's first line: {copyright_line!r}")
     if "# PolyForm Noncommercial License 1.0.0" not in lic or "<https://polyformproject.org/licenses/noncommercial/1.0.0>" not in lic:
         fails.append("[copyright] LICENSE doesn't hold the PolyForm Noncommercial License 1.0.0 text (#302)")
+    for section in ["Acceptance", "Copyright License", "Distribution License", "Notices", "Changes and New Works License",
+                    "Patent License", "Noncommercial Purposes", "Personal Uses", "Noncommercial Organizations", "Fair Use",
+                    "No Other Rights", "Patent Defense", "Violations", "No Liability", "Definitions"]:
+        if f"\n## {section}\n" not in lic:
+            fails.append(f"[copyright] LICENSE's PolyForm Noncommercial 1.0.0 text lacks its {section!r} section (#302)")
     for phrase in ["licensed under the PolyForm Noncommercial License 1.0.0",
                    "anyone may use, study, change and share them for any noncommercial purpose.",
                    "Selling them or using them for a commercial purpose is reserved to the copyright holder.",

@@ -17,13 +17,11 @@ EnergíaPR is licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE`
 
 By submitting a contribution (code, docs, designs, images, translations, or text in issues and pull requests), you agree that:
 
-1. **It's yours to give.** You wrote it, or you have the right to submit it. Anything that isn't your own work is marked in the pull request with its source and license. Work made with an AI tool counts as yours once you have reviewed it.
+1. **It's yours to give.** You wrote it, or you have the right to submit it. Anything that isn't your own work is marked in the pull request with its source and license. Work made with help from an AI tool is fine once you have reviewed it and have the right to submit it.
 2. **You keep ownership.** Your contribution stays yours, and you can use it however you like.
 3. **The owner can use it freely.** You grant the project owner (@gitluis) a perpetual, worldwide, irrevocable, royalty-free license to use, modify, distribute, sell and relicense your contribution under any terms, commercial ones included.
 4. **Everyone else gets the public license.** Your contribution is published with the project under its `LICENSE`. These terms give you no commercial rights to the project or to other people's contributions, and no right to the EnergíaPR name or logo.
 5. **No payment or promise.** The owner doesn't have to use, keep or pay for a contribution.
-
-These terms cover every contribution you make, including ones made before this section existed.
 
 ## 2. Issues
 
