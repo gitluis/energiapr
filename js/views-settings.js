@@ -50,11 +50,11 @@ const SettingsView = {
       : State.source === 'sample' ? t('set.data.sample', { n })
         : t('set.data.user', { n, from: Fmt.monthYear(A.rows[0].ym), to: Fmt.monthYear(A.latest.ym) });
     const confirm = SettingsView._confirm
-      ? `<div class="confirm" role="alertdialog" aria-labelledby="confirm-text">
-          <p id="confirm-text">${UI.icon('warn')}<span>${escapeHtml(t('set.data.confirm'))}</span></p>
+      ? `<div class="confirm erase" role="alertdialog" aria-labelledby="confirm-text">
+          <p id="confirm-text">${UI.icon('alert')}<span>${escapeHtml(t('set.data.confirm'))}</span></p>
           <div class="btn-row">
-            <button type="button" class="btn danger" data-action="clear-yes">${escapeHtml(t('set.data.clearYes'))}</button>
             <button type="button" class="btn" data-action="clear-no">${escapeHtml(t('set.data.clearNo'))}</button>
+            <button type="button" class="btn destructive" data-action="clear-yes">${escapeHtml(t('set.data.clearYes'))}</button>
           </div></div>` : '';
     const waiting = SettingsView._waiting
       ? `<div class="confirm" role="status" data-clear-waiting><p>${UI.icon('warn')}<span>${escapeHtml(t('set.data.waiting'))}</span></p></div>` : '';
@@ -65,7 +65,7 @@ const SettingsView = {
       <div class="btn-row">
         <button type="button" class="btn primary" data-action="import"${busy}><span class="btn-label">${UI.icon('plus')}${escapeHtml(t('set.data.import'))}</span></button>
         ${n ? '' : `<button type="button" class="btn" data-action="samples"${busy}>${escapeHtml(t('set.data.samples'))}</button>`}
-        <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${escapeHtml(t('set.data.clear'))}</button>
+        <button type="button" class="btn danger-outline" data-action="clear"${!busy && (n || SettingsView.hasSettings()) ? '' : ' disabled'}>${UI.icon('trash')}${escapeHtml(t('set.data.clear'))}</button>
       </div>
       ${confirm}${waiting}
       <p class="small muted">${escapeHtml(t('set.data.importNote'))}</p>
@@ -127,7 +127,7 @@ const SettingsView = {
     const on = (action, fn) => { const b = $('[data-action="' + action + '"]', root); if (b) b.addEventListener('click', fn); };
     on('samples', () => UI.loadSamples());
     on('import', () => UI.openImport());
-    on('clear', () => { SettingsView._confirm = true; UI.renderView(); const y = $('[data-action="clear-yes"]'); if (y) y.focus(); });
+    on('clear', () => { SettingsView._confirm = true; UI.renderView(); const c = $('[data-action="clear-no"]'); if (c) c.focus(); });
     on('clear-no', () => { SettingsView._confirm = false; UI.renderView(); });
     on('clear-yes', () => SettingsView.clearAll());
   },

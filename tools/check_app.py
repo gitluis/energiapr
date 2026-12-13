@@ -752,18 +752,38 @@ def check_clear_everything(browser, args, base, fails):
         page.evaluate("setLang('es'); setDetailLevel('detailed')")      # settings are stored too
         # The button and its confirm say Erase data / Borrar datos (#148).
         page.goto(f"{base}#/settings")
-        for lang, want in (("en", "Erase data"), ("es", "Borrar datos")):
+        for lang, want, yes in (("en", "Erase data", "Yes, erase data"), ("es", "Borrar datos", "Sí, borrar datos")):
             page.evaluate(f"setLang('{lang}')")
+            page.mouse.move(0, 0)
+            # At rest it looks like Delete this bill (#235): --danger-ink text, a --danger-line border, a trash can.
+            rest = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-line'), !!b.querySelector('svg.ico')]; probe.remove(); return r; }""")
+            if rest != [True, True, True]:
+                fails.append(f"{tag} {lang}: at rest Erase data isn't --danger-ink text, a --danger-line border and a trash can ({rest})")
+            # On hover: --danger-bg background, --danger-hover border, text still --danger-ink.
+            page.hover("[data-action=clear]")
+            hot = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
+                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+                const bg = v => { probe.style.backgroundColor = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
+                const r = [cs.backgroundColor === bg('--danger-bg'), cs.borderTopColor === c('--danger-hover'), cs.color === c('--danger-ink')]; probe.remove(); return r; }""")
+            if hot != [True, True, True]:
+                fails.append(f"{tag} {lang}: on hover Erase data isn't --danger-bg with a --danger-hover border and --danger-ink text ({hot})")
             page.click("[data-action=clear]", timeout=5000)
             got = page.evaluate("[$('[data-action=clear]').textContent.trim(), $('[data-action=clear-yes]').textContent.trim()]")
-            if got != [want, want]:
-                fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {want!r}")
-            # Soft red, not the amber of warnings: text --danger-ink, border --danger-line.
-            red = page.evaluate("""() => { const b = $('[data-action=clear]'), cs = getComputedStyle(b), probe = document.createElement('i');
-                document.body.appendChild(probe); const c = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-                const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-line')]; probe.remove(); return r; }""")
-            if red != [True, True]:
-                fails.append(f"{tag} {lang}: the Erase data button isn't --danger-ink text with a --danger-line border ({red})")
+            if got != [want, yes]:
+                fails.append(f"{tag} {lang}: the button and its confirm read {got}, not {[want, yes]!r}")
+            # The note (#235): Cancel first and focused, then Yes in --danger-ink, the round "!" in --danger-ink, a --danger-line border.
+            note = page.evaluate("""() => { const n = $('.confirm.erase'), bs = n ? [...n.querySelectorAll('.btn-row .btn')].map(b => b.dataset.action) : [];
+                return [!!n, bs.join(','), document.activeElement && document.activeElement.dataset.action,
+                        !!(n && n.querySelector('[data-action=clear-yes]').classList.contains('destructive')), !!(n && n.querySelector('.ico .disc')),
+                        (() => { if (!n) return false; const probe = document.createElement('i'); document.body.appendChild(probe);
+                          const bg = v => { probe.style.backgroundColor = `var(${v})`; return getComputedStyle(probe).backgroundColor; };
+                          const r = getComputedStyle(n.querySelector('[data-action=clear-yes]')).backgroundColor === bg('--danger-ink')
+                            && getComputedStyle(n.querySelector('.ico .disc')).fill === bg('--danger-ink')
+                            && getComputedStyle(n).borderTopColor === bg('--danger-line'); probe.remove(); return r; })()]; }""")
+            if note != [True, "clear-no,clear-yes", "clear-no", True, True, True]:
+                fails.append(f"{tag} {lang}: the Erase data note isn't Cancel (focused) then a --danger-ink Yes, the round icon and a --danger-line border ({note})")
             page.click("[data-action=clear-no]", timeout=5000)
         page.evaluate("setLang('es')")
         clear_everything(page, base)
@@ -1463,6 +1483,25 @@ def check_delete(page, base, fails, tag="[delete]"):
     if page.evaluate("State.bills.length") != len(mine):
         bad("Esc deleted the bill")
 
+    # The reds (#241, carried by #236): Delete this bill turns --danger-bg with a --danger-hover border on hover, and the
+    # question's Delete is filled with --danger-ink, the same colours as Erase data and its note.
+    page.goto(base + "#/edit?bill=" + middle)
+    page.wait_for_selector(".imp-card [data-action=delete]")
+    page.evaluate("document.activeElement && document.activeElement.blur()")  # keyboard focus shows --warn-bg on purpose
+    page.hover(".imp-card [data-action=delete]")
+    page.wait_for_timeout(200)
+    reds = page.evaluate("""() => { const b = document.querySelector('.imp-card [data-action=delete]'), cs = getComputedStyle(b), p = document.createElement('i');
+        document.body.appendChild(p); const c = v => { p.style.color = `var(${v})`; return getComputedStyle(p).color; };
+        const bg = v => { p.style.backgroundColor = `var(${v})`; return getComputedStyle(p).backgroundColor; };
+        const r = [cs.color === c('--danger-ink'), cs.borderTopColor === c('--danger-hover'), cs.backgroundColor === bg('--danger-bg')]; p.remove(); return r; }""")
+    if reds != [True, True, True]:
+        bad(f"Delete this bill on hover isn't --danger-ink text, a --danger-hover border and a --danger-bg background ({reds})")
+    ask_text(middle)
+    fill = page.evaluate("""() => { const p = document.createElement('i'); document.body.appendChild(p); p.style.backgroundColor = 'var(--danger-ink)';
+        const want = getComputedStyle(p).backgroundColor; p.remove(); return getComputedStyle(document.querySelector('#ask [data-ask=yes]')).backgroundColor === want; }""")
+    if not fill:
+        bad("the question's Delete isn't filled with --danger-ink")
+    answer("no")
     ask_text(middle)
     answer("yes")
     if page.evaluate("State.bills.length") != len(mine) - 1 or page.evaluate("id => State.bills.some(b => b.id === id)", middle):

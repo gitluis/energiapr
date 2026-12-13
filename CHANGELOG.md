@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — YYYY-MM-DD
+
+### Settings
+- **Erase data looks like Delete this bill** (`js/views-settings.js`, Settings CSS slot in `index.html`; #235): a trash can before its label, `--danger-ink` text and a soft `--danger-line` border, and on hover a `--danger-bg` background with a stronger `--danger-hover` border, the same outlined red button (`.btn.danger-outline`) as the bill editor's **Delete this bill**.
+- **Delete this bill gets the same soft outline and hover** (#241): it shares the colours, so its border is the soft `--danger-line` and its hover the `--danger-bg` background with a `--danger-hover` border; its red text and the question's red **Delete** stay #B5474B.
+- **Its note** (#235): a white box with a soft red border (`--danger-line`) and a round red "!" (`--danger-ink`) instead of the amber warning. It reads "All data saved will be gone. This can't be undone." / "Todos los datos guardados se perderán. Esto no se puede deshacer." (`js/i18n/settings.js`). **Cancel** comes first and takes the focus, then a red **Yes, erase data** / **Sí, borrar datos** (`.btn.destructive`, as in a delete's question), as small pills on one row with the message on desktop; they drop below when the line is too long, and stack full size under the message on a phone (640 px and narrower). The waiting note ("Close your other EnergíaPR tabs…") keeps its amber look.
+
+### Technical
+- `index.html`: the delete colours take the design canvas's soft border and hover, the same lines as #241 (PR #242): `--danger-line` #CF7376 → #E3A29B, `--danger-bg` #FDF2F2 → #FEF3F2, a new `--danger-hover` #B42318; `--danger-ink` stays #B5474B. `.btn.danger-outline` moves out of the Settings slot to sit with `.btn.destructive`, and its hover takes the `--danger-hover` border.
+- `js/ui.js`: a new `alert` icon, a round "!" whose disc is filled in CSS. The old `.btn.danger` class is gone (Erase data's Yes was its only user).
+- `tools/check_app.py`: the Erase data check now tests the button's colours at rest and on hover, the new Yes label in both languages, and the note's order, focus, colours and icon. Delete this bill on hover and its question's red Delete are checked against the same colours (#241).
+
+### Docs
+- `docs/VISUAL-DESIGN.md` §5.1 (the danger tokens' uses) and `docs/DESIGN.md` §5.4 (the note).
+- **Latest changes** (`js/latest-changes.js`): this release's entry.
+
 ## [1.2.0] — 2026-12-06
 
 ### Added

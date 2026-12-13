@@ -133,7 +133,7 @@ Defined once as CSS custom properties in `index.html` (`CLAUDE.md` §5: no hard-
 | `--est-fill-hover` | `#EBC289` | Estimated, hovered: hatch background (`--est-line` at 30% over `--est-fill`) |
 | `--est-text` | `#9A5A06` | Estimated figures and arrows |
 | `--warn-bg` / `--warn-ink` | `#FFF3DC` / `#6B3E00` | Warning chips and flags |
-| `--danger-ink` / `--danger-line` / `--danger-bg` | `#B5474B` / `#CF7376` / `#FDF2F2` | Settings' **Erase data** button: text / border / hover background (the confirm under it stays warn). `--danger-ink` is also the background of a delete question's **Delete** button (`.btn.destructive`, white text, `--ink` on hover) |
+| `--danger-ink` / `--danger-line` / `--danger-hover` / `--danger-bg` | `#B5474B` / `#E3A29B` / `#B42318` / `#FEF3F2` (the solid red kept; border, hover and background from the design canvas, #241) | Every delete: the outlined red buttons (`.btn.danger-outline`: Settings' **Erase data**, the bill editor's **Delete this bill**) have `--danger-ink` text and a `--danger-line` border, and on hover a `--danger-bg` background and a `--danger-hover` border. Erase data's note (#235): white with a 2 px `--danger-line` border and a round `--danger-ink` "!". `--danger-ink` is also the background of a delete question's **Delete** button and of Erase data's **Yes, erase data** (`.btn.destructive`, white text, `--ink` on hover) |
 | `--info-bg` / `--info-ink` | `#E7F0F9` / `#173F66` | Info chips and flags |
 | `--ok-dot` | `#2E9150` | Green status dot on the "Your bills" tag |
 | `--bad-ink` | `#B3261E` | "then discarded" on the storage picture (privacy page 3) |
