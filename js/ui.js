@@ -804,6 +804,8 @@ const UI = {
       // Explain: a flat-shoulder bulb with a filament and rays; the rays and fill show only when on (index.html)
       bulb: '<path class="ray" d="M12 .9v1.5M4.3 3.4l1.1 1.1M19.7 3.4l-1.1 1.1M1.4 9.7h1.5M21.1 9.7h1.5"/><path class="glass" d="M12 2.8a6.3 6.3 0 0 0-3.7 11.4c.5.4.8 1 .8 1.6V17h5.8v-1.2c0-.6.3-1.2.8-1.6A6.3 6.3 0 0 0 12 2.8z"/><path class="fil" d="M10.2 12.4l.9-2.6.9 1.4.9-1.4.9 2.6"/><path d="M9.6 19.6h4.8M10.6 22h2.8"/>',
       arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      // A link that opens in a new tab (Settings → About's GitHub link, #304): a box with an arrow out of its corner
+      external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
       back: '<path d="M15 6l-6 6 6 6"/>',
       clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',   // Latest changes: Last update (#202)
       // Latest changes tags (#153, #198, #214): sparkles = New, up arrow = Improved, wrench = Fixed, trash can = Removed.

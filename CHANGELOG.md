@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [X.Y.Z] — 2026-12-13
+
+### Settings
+- **GitHub link in About** (#304): under the not-affiliated note, a bold **GitHub** link with an open-in-new-tab mark (new `external` icon in `UI.icon`) opens the public repository, github.com/gitluis/energiapr, in a new tab (`rel="noopener noreferrer"`). The word is GitHub in both languages; its label says it opens a new tab ("GitHub (opens in a new tab)" / "GitHub (se abre en una pestaña nueva)", `set.about.code`, `set.about.codeLabel`). 44 px tall to tap, like the page's other links. The footer doesn't change.
+
+### Docs
+- `docs/DESIGN.md` §5.4: About lists the link.
+
+### Technical
+- `tools/check_app.py` (`check_about_code`): one GitHub link on Settings, in About under the note, with its address, new tab and noopener, its label in both languages and levels, an icon, bold, 44 px; and none in the footer.
+
 ## [1.2.1] — 2026-12-13
 
 ### License

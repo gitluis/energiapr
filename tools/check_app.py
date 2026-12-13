@@ -2832,6 +2832,45 @@ def check_pr_label(page, base, size, fails):
     page.evaluate("setLang('en'); setDetailLevel('simple')")
 
 
+ABOUT_CODE = {"en": "GitHub (opens in a new tab)", "es": "GitHub (se abre en una pestaña nueva)"}
+
+
+def check_about_code(page, base, size, fails):
+    """Settings → About links to the public repository (#304): one bold "GitHub" link under the note, opening
+    https://github.com/gitluis/energiapr in a new tab (noopener), with a label that says so, in both languages and levels,
+    an icon, and a hit area at least 44 px tall. The footer gains no link to it."""
+    page.goto(f"{base}#/settings")
+    page.wait_for_selector("#set-level-btn")
+    for lang in ["en", "es"]:
+        for level in ["simple", "detailed"]:
+            page.evaluate(f"setLang('{lang}'); setDetailLevel('{level}')")
+            page.wait_for_timeout(50)
+            tag = f"[{size} {lang} {level} about]"
+            links = page.evaluate("""[...document.querySelectorAll('main a[href*="github.com"]')].map(a => ({
+              href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent.trim(), label: a.getAttribute('aria-label'),
+              icon: !!a.querySelector('svg.ico'), h: a.getBoundingClientRect().height, weight: getComputedStyle(a).fontWeight,
+              last: a.closest('.set-card') === [...document.querySelectorAll('.set-card')].pop(),
+              afterNote: !!a.closest('.set-card') && !!a.closest('.set-card').querySelector('.small.muted') &&
+                (a.closest('.set-card').querySelector('.small.muted').compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) > 0 }))""")
+            if len(links) != 1:
+                fails.append(f"{tag} expected one link to GitHub on Settings, found {len(links)}")
+                continue
+            a = links[0]
+            if a["href"] != "https://github.com/gitluis/energiapr":
+                fails.append(f"{tag} GitHub link goes to {a['href']!r}")
+            if a["target"] != "_blank" or "noopener" not in a["rel"]:
+                fails.append(f"{tag} GitHub link doesn't open in a new tab with noopener (target={a['target']!r}, rel={a['rel']!r})")
+            if a["text"] != "GitHub" or a["label"] != ABOUT_CODE[lang]:
+                fails.append(f"{tag} GitHub link reads {a['text']!r} / label {a['label']!r}, expected 'GitHub' / {ABOUT_CODE[lang]!r}")
+            if not a["icon"] or a["h"] < 44 or int(a["weight"]) < 700:
+                fails.append(f"{tag} GitHub link: icon={a['icon']}, height={a['h']:.0f}px, weight={a['weight']} (want an icon, 44 px, bold)")
+            if not (a["last"] and a["afterNote"]):
+                fails.append(f"{tag} GitHub link isn't in the About card under the not-affiliated note")
+            if page.evaluate("!!document.querySelector('#footer a[href*=\"github.com\"]')"):
+                fails.append(f"{tag} the footer links to GitHub; it should stay as it is")
+    page.evaluate("setLang('en'); setDetailLevel('simple')")
+
+
 VISIBLE_TAG = "[...document.querySelectorAll('.data-tag')].find(e => e.getClientRects().length)"
 # Position and size of everything in the header that is on screen, to prove a switch moves nothing (#155)
 HEADER_BOXES = """[...document.querySelectorAll('.header .brand, .header .tab, .header .data-tag, .header .nav-sep, .header .actions .btn, .header .gear-btn')]
@@ -4590,6 +4629,7 @@ def main():
             # pull request number (#121, #144): footer and Settings → About show "Local · PR #N" (or, on a staging preview, "Staging · PR #N · abc1234") only while data-pr holds a number
             if "settings" in registered:
                 check_pr_label(page, base, size, fails)
+                check_about_code(page, base, size, fails)
             if "changes" in registered:
                 check_whats_new(page, base, size, fails)
                 check_scorecards(page, base, size, fails)
