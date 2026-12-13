@@ -16,7 +16,7 @@
 <html lang="en" data-version="X.Y.Z" data-pr="263">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EnergíaPR</title>
 <meta name="description" content="Understand your electricity bill. Your bills never leave this browser.">
 <!-- Tab and home-screen icons: the logo mark (#227). The SVG swaps its colours on dark browsers; the .ico is for
@@ -108,6 +108,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--font); font-size: 16px; line-height: 1.45;
+  /* viewport-fit=cover (#213) turns off Safari's own side margins: keep the page clear of a notch in landscape */
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
 }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
 p { margin: 0; }
@@ -225,39 +227,61 @@ button { font: inherit; color: inherit; }
 button.menu-row, a.menu-row { cursor: pointer; }
 button.menu-row:hover, a.menu-row:hover { background: var(--surface-2); }
 a.menu-row[aria-current="page"] { background: var(--surface-2); }
-.nav-toggle { display: none; margin-left: auto; }
-.tag-phone { display: none; }
-/* Phones: tabs and controls fold under the menu button */
+/* Phones (#213): the header keeps the logo and name, then Explain, Add bills and the gear; the page tabs move to the bottom bar.
+   No data tag here: a strip under the header says when example bills are loaded. */
+.bottom-bar, .data-strip { display: none; }
 @media (max-width: 760px) {
-  .nav-toggle { display: inline-flex; min-width: 44px; min-height: 44px; margin-left: 0; }
-  /* Whose data is on screen stays visible next to the menu button; the menu doesn't repeat it */
-  .header-in { column-gap: 8px; }
-  .tag-phone { display: inline-flex; margin-left: auto; min-width: 0; }
-  .tag-phone .data-tag { height: 28px; padding: 0 8px; gap: 6px; font-size: 13px; position: static; }
-  /* The tooltip hangs from the header's right edge, so a long count never runs off a narrow screen */
-  .header-in { position: relative; }
-  .tag-phone .tag-tip { left: auto; right: var(--gutter); top: 50px;   /* under the first row, also with the menu open */ }
-  .controls .data-tag { display: none; }
-  .tabs, .controls { display: none; width: 100%; margin-left: 0; }
-  .header.is-open .tabs { display: flex; flex-direction: column; align-items: stretch; border-top: 1px solid var(--line-soft); padding-top: 4px; }
-  .header.is-open .tab > span { height: 36px; flex: 1; }
-  .header.is-open .tab.is-active > span { width: auto; padding: 0 12px 0 9px; justify-content: flex-start; }
-  .header.is-open .tab.is-active .sr-only { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
-  .header.is-open .controls { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 6px 0 10px; border-top: 1px solid var(--line-soft); }
-  .nav-sep { display: none; }
-  /* Explain and Add bills sit on the right of one row, 44 px round buttons (#155); the gear's rows follow as plain rows */
-  .header.is-open .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 0 10px; }
-  .header.is-open .actions .btn.round { width: 44px; min-width: 44px; min-height: 44px; }
-  .header.is-open .actions .tag-tip { display: none; }   /* no hover on phones; the names are in the labels */
-  .header.is-open .gear-btn { display: none; }
-  .header.is-open .gear-wrap { display: block; border-top: 1px solid var(--line-soft); padding-top: 6px; }
-  .header.is-open .gear-menu { display: block !important; position: static; width: auto; padding: 0; border: 0; box-shadow: none; }
-  .header.is-open .gear-menu[hidden] { display: block !important; }
-  .header.is-open .menu-row { min-height: 48px; padding: 0 6px; }
+  .header-in { flex-wrap: nowrap; column-gap: 8px; position: relative; }
+  .tabs, .nav-sep, .controls .data-tag { display: none; }
+  .controls { flex-wrap: nowrap; gap: 8px; position: static; }   /* the gear menu hangs from the whole header row, not the controls */
+  .actions { gap: 8px; }
+  .actions .btn.round, .gear-btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; }
+  .gear-btn .ico + .ico { display: none; }   /* the gear alone, no chevron */
+  .actions .tag-tip { display: none; }   /* no hover on phones; the names are in the labels */
+  /* The gear menu opens as a sheet under the header, across its width */
+  .gear-wrap { position: static; }
+  .gear-menu { left: var(--gutter); right: var(--gutter); width: auto; }
+  .gear-menu .menu-row { min-height: 48px; }
+  /* Example bills: a slim strip under the header, only while they're loaded (js/ui.js) */
+  .data-strip:not([hidden]) {
+    display: flex; align-items: center; gap: 8px; padding: 6px var(--gutter); background: var(--surface-2);
+    border-bottom: 1px solid var(--line-soft); font-size: 14px; font-weight: 600; color: var(--ink-2);
+  }
+  .data-strip .dot { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--est-line); flex: none; }
+  .data-strip .strip-add {
+    margin-left: auto; min-height: 36px; padding: 0 4px; border: 0; background: none; font: inherit; color: var(--accent);
+    text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer;
+  }
+  .data-strip .strip-add:hover { color: var(--accent-hover); }
+  /* The bottom bar: one item per page tab, icon over name; the current page's icon in the dark circle the desktop tabs use.
+     It pads by the phone's home-indicator strip where there is one (env(), with viewport-fit=cover), about 6 px elsewhere. */
+  .bottom-bar:not([hidden]) {
+    display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
+    padding: 4px max(4px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    background: var(--bg); border-top: 1px solid var(--line);
+  }
+  .bar-tab {
+    flex: 1 1 auto; min-width: 0; min-height: 54px;   /* the width shared by name length, so 5 names fit at 320 px */ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: var(--r-tile); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center;
+    text-decoration: none; -webkit-tap-highlight-color: transparent;
+  }
+  .bar-ico { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+    transition: background-color .18s ease, color .18s ease, transform .1s ease; }
+  .bar-ico .ico { width: 22px; height: 22px; }
+  .bar-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-tab[aria-current="page"] { color: var(--ink); font-weight: 700; }
+  .bar-tab[aria-current="page"] .bar-ico { background: var(--ink); color: var(--on-dark); }
+  .bar-tab:active .bar-ico { background: var(--line); color: var(--ink); transform: scale(.92); }   /* finger down */
+  .bar-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* Room under the page so its last card and the footer clear the bar; toasts sit above it. --bar-h is the bar's own height,
+     for a page's bottom sheet to open just above it (the privacy pages): UI.renderBottomBar measures it, so larger text
+     still fits; this value (4 + 54 px items + 1 px line + the bottom padding) is what it starts from */
+  body.has-bar { --bar-h: calc(59px + max(6px, env(safe-area-inset-bottom))); padding-bottom: calc(var(--bar-h) + 5px); }
+  body.has-bar .toast { bottom: calc(var(--bar-h) + 17px); }
 }
-/* Small phones: the logo mark without the wordmark while a tag needs the room beside the menu button; with no bills loaded the name stays */
-@media (max-width: 400px) {
-  .header.has-tag .wordmark { display: none; }
+/* The smallest phones: tighter gaps, so the name still fits beside the three buttons */
+@media (max-width: 340px) {
+  .header-in, .controls, .actions { column-gap: 4px; gap: 4px; }
 }
 
 /* ===== Layout ===== */
@@ -490,6 +514,38 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .ask p { margin: 0 0 16px; font-weight: 600; }
 
 /* ===== View styles: each page fills only its own slot, between its start and end markers (keeps page PRs independent) ===== */
+/* ===== First-visit tips (js/tour.js, VISUAL-DESIGN.md §4) ===== */
+/* Under the gear menu, the Word guide and toasts (z-index 20 and up), which a step can send the person to */
+.tour-ring { position: absolute; z-index: 15; pointer-events: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+.tour-card {
+  position: absolute; z-index: 16; width: 320px; max-width: calc(100vw - 32px); padding: 16px 18px 18px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 10px 30px rgba(19, 32, 45, .16);
+}
+.tour-card::before {   /* the arrow up to the control */
+  content: ""; position: absolute; top: -7px; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px;
+  background: var(--bg); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg);
+}
+.tour-top { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 4px 0; }
+.tour-count { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tour-x .ico { width: 16px; height: 16px; }
+.tour-title { margin: 0 0 4px; font-size: 17px; font-weight: 800; color: var(--ink); }
+.tour-text { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.tour-btns { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.tour-nav { display: flex; gap: 8px; margin-left: auto; }
+.tour-skip { padding: 6px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tour-skip:hover { color: var(--accent-hover); }
+/* Phones: a sheet at the bottom, full width, just above the bottom bar (#213), so it never covers what it points at */
+.tour-card.is-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none;
+  padding: 16px var(--gutter) calc(18px + env(safe-area-inset-bottom)); border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
+  box-shadow: 0 -8px 24px rgba(19, 32, 45, .14);
+}
+.tour-card.is-sheet::before { display: none; }
+@media (max-width: 760px) { body.has-bar .tour-card.is-sheet { bottom: calc(var(--bar-h) + 5px); padding-bottom: 18px; } }
+/* While the sheet is open the page gets its height as room below, so what it covers can be scrolled above it */
+body.tour-sheet { padding-bottom: calc(var(--tour-sheet, 0px) + 16px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body.has-bar.tour-sheet { padding-bottom: calc(var(--bar-h) + 5px + var(--tour-sheet, 0px) + 16px); } }
+
 /* [view-css:settings] */
 .settings-title { font-size: 30px; font-weight: 800; }
 .settings { display: flex; flex-direction: column; gap: 16px; max-width: 860px; }
@@ -616,7 +672,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .imp-foot { padding-top: 6px; border-top: 1px solid var(--line-soft); }
 .imp-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line-soft); }
 .imp-stored { align-self: flex-start; font-size: 14px; padding: 10px 12px; }
-@media (max-width: 640px) { .imp-actions { padding-bottom: 16px; } .imp-actions .btn.primary { flex: 1 1 auto; } }
+@media (max-width: 640px) { .imp-actions { padding-bottom: max(16px, env(safe-area-inset-bottom)); } .imp-actions .btn.primary { flex: 1 1 auto; } }
 /* Phones: the on-screen keyboard leaves little room, so the bar steps aside while a field is being typed in. */
 @media (pointer: coarse) { body:has(.imp input:focus) .imp-actions { display: none; } }
 .empty.is-over { outline: 3px dashed var(--accent); outline-offset: -3px; background: var(--info-bg); }
@@ -952,6 +1008,8 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     box-shadow: 0 -8px 24px rgba(19, 32, 45, .16); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
   }
   .bp-panel.is-open { transform: none; }
+  body.has-bar .bp-panel { bottom: var(--bar-h); transform: translateY(calc(105% + var(--bar-h))); }   /* above the bottom bar (#213), and all the way below it when shut */
+  body.has-bar .bp-panel.is-open { transform: none; }
   .bp-sheet-close { display: inline-flex; }
 }
 /* the welcome card's close-up of page 1 (BillPreview.peek): the bill on the left, its key on the right (stacked on phones) */
@@ -1127,6 +1185,8 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
     box-shadow: 0 -8px 24px rgba(19, 32, 45, .16); padding: 14px var(--gutter) 22px; transform: translateY(105%); transition: transform .2s;
   }
   .ps-panel.is-open { transform: none; }
+  body.has-bar .ps-panel { bottom: var(--bar-h); transform: translateY(calc(105% + var(--bar-h))); }   /* above the bottom bar (#213), and all the way below it when shut */
+  body.has-bar .ps-panel.is-open { transform: none; }
   .ps-close { display: inline-flex; }
   .ps-table thead { display: none; }
   .ps-table tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
@@ -1187,12 +1247,12 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
       </svg>
       <span class="wordmark">Energía<b>PR</b></span>
     </a>
-    <span class="tag-phone" id="tag-phone"></span>
-    <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-controls="tabs controls"></button>
     <nav class="tabs" id="tabs"></nav>
     <div class="controls" id="controls"></div>
   </div>
 </header>
+<div class="data-strip" id="data-strip" hidden></div>
+<nav class="bottom-bar" id="bottom-bar" hidden></nav>
 <div class="defs-panel" id="defs-panel" role="dialog" aria-modal="false" aria-labelledby="defs-title" hidden></div>
 <main class="main" id="main"></main>
 <footer class="footer" id="footer"></footer>
@@ -1203,7 +1263,7 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"
   integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
 
-<!-- App: core → i18n → profile → calc → pdf-text → parser → db → ui → views → init. pdf.js itself is pinned (+ SRI) in js/pdf-text.js and loaded only when a PDF is chosen. -->
+<!-- App: core → i18n → profile → calc → pdf-text → parser → db → ui → tour → views → init. pdf.js itself is pinned (+ SRI) in js/pdf-text.js and loaded only when a PDF is chosen. -->
 <script src="js/core.js"></script>
 <script src="js/i18n/core.js"></script>
 <script src="js/profile-luma.js"></script>
@@ -1213,6 +1273,8 @@ code.key { display: inline-block; padding: 0 6px; border: 1px solid var(--contro
 <script src="js/parser-luma.js"></script>
 <script src="js/db.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/i18n/tour.js"></script>
+<script src="js/tour.js"></script>
 
 <!-- Views: each page fills only its own slot, between its start and end markers (keeps page PRs independent) -->
 <!-- [view:settings] -->
