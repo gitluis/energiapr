@@ -1,7 +1,7 @@
 /* Staging Edit panel (#246, phase 1: text, notes and styles): change a pull request's text and look, and leave notes, right on
  * dev.mienergiapr.com, then copy it all as one comment for the PR. Added to each staging copy at deploy time by
  * tools/make_staging_site.py (inlined after the bar's buttons); never part of the app, so production never has it.
- * Chart settings: #210. Layout: later.
+ * Chart settings: #210 (phase 2). Layout: later.
  *
  * The Edit panel button (#244) opens and closes the panel; Esc and a second click close it. While it's open the app's links and
  * buttons don't act: a click (tap) picks an element. Desktop: a 380 px panel on the right, pushing the page aside. Phone: a
@@ -13,8 +13,11 @@
  * - Style: the app's colours (docs/VISUAL-DESIGN.md §5.1) as circles, then any colour from a picker or a # code (marked New
  *   colour); a see-through colour shows how opaque it is ("accent at 50%"); the app's two fonts, size, weight, border width
  *   and colour, corners; a warning when text gets hard to read (see-through colours blended over what's behind them).
- * - Note: a note on anything. A chart has a placeholder for its settings (phase 2).
- * - Footer: N changes, Undo, Reset (puts back everything) and Copy (Text, Style and Notes for the PR).
+ * - Chart (#210): picking a chart (a Chart.js canvas) shows a search, then seven groups, all closed: Size, Y axis, X axis, Series,
+ *   Bars, Labels, Tooltip. Each setting is laid over the chart as built by a staging-only Chart.js plugin each time it draws, so
+ *   it stays through Explain, a language switch and a reload. Its data never changes. On a phone it's the Chart tab.
+ * - Note: a note on anything.
+ * - Footer: N changes, Undo, Reset (puts back everything) and Copy (Text, Style, Charts and Notes for the PR).
  * Kept in this tab only (sessionStorage 'staging-edit'), apart from the app's saved data.
  * Plain script, no request, nothing from another site. window.StagingEdit is for tools/check_staging_site.py.
  */
@@ -27,11 +30,11 @@
   var textEls = {};                // edit id → the elements showing it, so Undo can bring an edit back
   var ownVars = new WeakMap();     // each edited element's own {name} values (two elements can share one entry)
 
-  function blank() { return { edits: [], notes: [], groups: {}, ones: [] }; }
+  function blank() { return { edits: [], notes: [], groups: {}, ones: [], charts: {} }; }
   function load() {
     try {
       var d = JSON.parse(sessionStorage.getItem(STORE) || 'null');
-      if (d && d.edits && d.notes) { d.groups = d.groups || {}; d.ones = d.ones || []; return d; }   // kept by an earlier Edit mode too
+      if (d && d.edits && d.notes) { d.groups = d.groups || {}; d.ones = d.ones || []; d.charts = d.charts || {}; return d; }   // kept by an earlier Edit mode too
     } catch (e) {}
     return blank();
   }
@@ -275,7 +278,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.se-noted'), function (el) { el.classList.remove('se-noted'); });
     data.notes.forEach(function (n) { if (n.page !== page()) return; var el = matches(n.sel)[n.idx]; if (el) el.classList.add('se-noted'); });
   }
-  function refresh() { clearOnes(); applyStyles(); applyTexts(); markNotes(); outline(); save(); render(); }
+  function refresh() { clearOnes(); applyStyles(); applyTexts(); markNotes(); applyCharts(); outline(); save(); render(); }
 
   /* ---------- what's picked ---------- */
   function pickable(el) {
@@ -303,6 +306,7 @@
   }
   function locate(el) { var k = kindOf(el); return { sel: k.sel, idx: matches(k.sel).indexOf(el), name: k.name }; }
   function pick(el) {
+    if (el !== sel) { cq = ''; copen = null; }   // a new chart starts with its search empty and every group closed
     var p0 = $('se-panel'), b0 = p0 && p0.querySelector('.se-body'); if (b0) b0.scrollTop = 0; if (p0) p0.scrollTop = 0;   // a new element starts at the top
     sel = el; pickOpen = null; copyOpen = false; textSnap = false;
     var info = textInfo(el);
@@ -418,6 +422,7 @@
     data.edits = data.edits.filter(function (e) { return e.id !== id; });
     data.ones = data.ones.filter(function (o) { return !(o.page === page() && o.sel === loc.sel && o.idx === loc.idx); });
     data.notes = data.notes.filter(function (n) { return !(n.page === page() && n.sel === loc.sel && n.idx === loc.idx); });
+    if (sel.tagName === 'CANVAS') delete data.charts[chartKey(sel)];
     refresh();
   }
   function undo() { if (!hist.length) return; data = hist.pop(); textSnap = false; refresh(); }
@@ -426,8 +431,254 @@
     var n = data.edits.length + data.notes.filter(function (x) { return norm(x.text); }).length;
     Object.keys(data.groups).forEach(function (s) { n += Object.keys(data.groups[s].after).length; });
     data.ones.forEach(function (o) { n += Object.keys(o.after).length; });
+    Object.keys(data.charts).forEach(function (k) { n += Object.keys(data.charts[k].after).length; });
     return n;
   }
+
+  /* ---------- charts (#210, phase 2): settings tried on a chart, applied each time it draws ---------- */
+  // Each chart is told apart by its canvas id on its page. A staging-only Chart.js plugin keeps what it was built with
+  // (chart.$se) and lays the saved settings over it whenever the app draws it again, so they stay through Explain, a
+  // language switch and a reload. Its data never changes: another chart type or new data is a note.
+  var CGROUPS = [['size', 'Size'], ['y', 'Y axis'], ['x', 'X axis'], ['series', 'Series'], ['bars', 'Bars'], ['labels', 'Labels'], ['tooltip', 'Tooltip']];
+  var SERIES_BAR = [['bar', '#2F6DB0'], ['accent', '#1F5C9E'], ['ink-2', '#2C3B49'], ['muted', '#4A5866'], ['axis', '#9AA9B6'], ['peak', '#D9841A']];
+  var SERIES_LINE = [['ink', '#13202D'], ['accent', '#1F5C9E'], ['ink-2', '#2C3B49'], ['peak', '#D9841A'], ['danger-ink', '#B5474B'], ['ok-ink', '#1D5E33']];
+  var PLUGIN_NAMES = { epEndLabel: 'Line end label', epBarValues: 'Bar values', epHLine: 'Reference line', epBands: 'Season band',
+                       epRatePeriods: 'New-rates lines', epOutline: 'Corrected-bill outline' };
+  var ONOFF = [['on', 'On'], ['off', 'Off']], SHOWN = [['on', 'Shown'], ['off', 'Hidden']];
+  var cq = '', copen = null;   // the Chart section's search and its open group (one at a time; none to start)
+
+  function chartOf(canvas) { try { return Chart.getChart(canvas) || null; } catch (e) { return null; } }
+  function chartKey(canvas) { return page() + '|' + canvas.id; }
+  function chartName(canvas) {
+    var card = canvas.closest('.card, section'), hd = card && card.querySelector('h1, h2, h3, h4');
+    return hd ? short(norm(hd.textContent), 50) : canvas.id;
+  }
+  function hexUp(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c.trim()) ? c.trim().toUpperCase() : null; }
+  function plainColour(v) {   // a dataset's own colour: the one most of its bars or its line use
+    var list = Array.isArray(v) ? v : [v], n = {}, best = null;
+    list.forEach(function (c) { var h = hexUp(c); if (h) { n[h] = (n[h] || 0) + 1; if (!best || n[h] > n[best]) best = h; } });
+    return best;
+  }
+  function getPath(o, path) { for (var i = 0; i < path.length; i++) { if (o == null) return undefined; o = o[path[i]]; } return o; }
+  function setPath(o, path, v) {   // undefined deletes, and never makes the objects on its way (a scales.y2 would be a new axis)
+    for (var i = 0; i < path.length - 1; i++) {
+      if (o[path[i]] == null || typeof o[path[i]] !== 'object') { if (v === undefined) return; o[path[i]] = {}; }
+      o = o[path[i]];
+    }
+    if (v === undefined) delete o[path[path.length - 1]]; else o[path[path.length - 1]] = v;
+  }
+  var OPT_PATHS = [];
+  ['x', 'y', 'y2'].forEach(function (a) {
+    [['display'], ['beginAtZero'], ['grace'], ['ticks', 'maxTicksLimit'], ['ticks', 'callback'], ['ticks', 'maxRotation'], ['ticks', 'minRotation'],
+     ['grid', 'display'], ['title', 'display']].forEach(function (p) { OPT_PATHS.push(['scales', a].concat(p)); });
+  });
+  OPT_PATHS.push(['plugins', 'legend'], ['plugins', 'tooltip', 'enabled']);
+  Object.keys(PLUGIN_NAMES).forEach(function (k) { OPT_PATHS.push(['plugins', k]); });
+  var DS_KEYS = ['hidden', 'backgroundColor', 'hoverBackgroundColor', 'borderColor', 'borderWidth', 'pointRadius', 'pointBackgroundColor',
+                 'categoryPercentage', 'maxBarThickness'];
+  function cut(v) { return Array.isArray(v) ? v.slice() : v; }
+  function capture(chart) {   // what the chart was built with, before any setting
+    if (chart.$se) return chart.$se;
+    var o = chart.config.options || {}, box = chart.canvas.parentElement;
+    chart.$se = {
+      h: Math.round(parseFloat(box.style.height) || box.clientHeight || 300), hStyle: box.style.height,
+      opts: OPT_PATHS.map(function (p) { return [p, cut(getPath(o, p))]; }),
+      ds: chart.config.data.datasets.map(function (d) { var s = {}; DS_KEYS.forEach(function (k) { s[k] = cut(d[k]); }); return s; })
+    };
+    return chart.$se;
+  }
+  function restore(chart) {
+    var b = capture(chart), o = chart.config.options;
+    b.opts.forEach(function (x) { setPath(o, x[0], cut(x[1])); });
+    chart.config.data.datasets.forEach(function (d, i) { DS_KEYS.forEach(function (k) { if (b.ds[i][k] === undefined) delete d[k]; else d[k] = cut(b.ds[i][k]); }); });
+    chart.canvas.parentElement.style.height = b.hStyle;
+  }
+  /* The settings this chart offers, each with its value as built (base). */
+  function chartDefs(chart) {
+    var b = capture(chart), o = {}, defs = [];
+    b.opts.forEach(function (x) { setPath(o, x[0], x[1]); });
+    var sc = o.scales || {}, y = sc.y || {}, y2 = chart.config.options.scales && chart.config.options.scales.y2 ? sc.y2 || {} : null, x = sc.x || {};
+    function add(k, g, label, kind, opts, base) { defs.push({ k: k, g: g, label: label, kind: kind, opts: opts, base: base }); }
+    add('height', 'size', 'Height', 'step', { lo: 160, hi: 640, by: 20, unit: ' px' }, b.h);
+    add('yShow', 'y', y2 ? 'Left axis' : 'Axis', 'seg', SHOWN, y.display === false ? 'off' : 'on');
+    if (y2) add('y2Show', 'y', 'Right axis', 'seg', SHOWN, y2.display === false ? 'off' : 'on');
+    add('yZero', 'y', 'Starts at', 'seg', [['0', '0'], ['auto', 'Auto']], y.beginAtZero ? '0' : 'auto');
+    add('yTop', 'y', 'Headroom', 'seg', [['0', 'As built'], ['10', '+10%'], ['25', '+25%'], ['50', '+50%']], '0');
+    add('yTicks', 'y', 'Ticks', 'seg', [['auto', 'Auto'], ['4', 'Fewer'], ['10', 'More']], 'auto');
+    add('yGrid', 'y', 'Gridlines', 'seg', ONOFF, y.grid && y.grid.display === false ? 'off' : 'on');
+    add('yTitle', 'y', 'Title', 'seg', SHOWN, y.title && y.title.display ? 'on' : 'off');
+    add('xEvery', 'x', 'Month labels', 'seg', [['1', 'All'], ['2', 'Every 2nd'], ['3', 'Every 3rd'], ['6', 'Every 6th']], '1');
+    add('xAngle', 'x', 'Label angle', 'seg', [['flat', 'Flat'], ['tilt', 'Tilted']], x.ticks && x.ticks.maxRotation > 0 ? 'tilt' : 'flat');
+    var bars = false;
+    chart.config.data.datasets.forEach(function (d, i) {
+      var type = d.type || chart.config.type;
+      var ds = chart.config.data.datasets;
+      if (!d.label && ds.some(function (x) { return x !== d && x.label && x.data === d.data; })) return;   // a line's white halo follows it
+      if (type === 'bar') bars = true;
+      var name = d.label ? d.label + (type === 'line' ? ' (line)' : ' (bars)') : type === 'line' ? 'Line' : 'Bars', list = type === 'line' ? SERIES_LINE : SERIES_BAR;
+      var base = plainColour(type === 'line' ? b.ds[i].borderColor : b.ds[i].backgroundColor) || list[0][1];
+      if (!token(list, base)) list = [['as built', base]].concat(list);
+      add('show' + i, 'series', name, 'seg', SHOWN, b.ds[i].hidden ? 'off' : 'on');
+      add('color' + i, 'series', 'Colour', 'sw', list, base);
+      if (type === 'line') {
+        add('width' + i, 'series', 'Line width', 'step', { lo: 1, hi: 5, by: 0.5, unit: ' px' }, +b.ds[i].borderWidth || 3);
+        add('dots' + i, 'series', 'Dots', 'seg', [['built', 'As built'], ['0', 'None'], ['3', '3 px'], ['5', '5 px']], 'built');
+      }
+    });
+    if (bars) add('thick', 'bars', 'Thickness', 'seg', [['thin', 'Thin'], ['built', 'As built'], ['wide', 'Wide']], 'built');
+    var lg = o.plugins && o.plugins.legend;
+    add('legend', 'labels', 'Legend', 'seg', [['off', 'Off'], ['top', 'Top'], ['bottom', 'Bottom']], lg && lg.display ? (lg.position === 'bottom' ? 'bottom' : 'top') : 'off');
+    Object.keys(PLUGIN_NAMES).forEach(function (k) {
+      var v = o.plugins && o.plugins[k];
+      if (v && typeof v === 'object' && Object.keys(v).length) add('pl:' + k, 'labels', PLUGIN_NAMES[k], 'seg', ONOFF, 'on');
+    });
+    add('tooltip', 'tooltip', 'On hover', 'seg', ONOFF, o.plugins && o.plugins.tooltip && o.plugins.tooltip.enabled === false ? 'off' : 'on');
+    return defs;
+  }
+  function showC(d, v) {
+    if (d.kind === 'step') return v + d.opts.unit;
+    if (d.kind === 'sw') { var t = token(d.opts, v); return t ? t + ' ' + v : v; }
+    var f = d.opts.filter(function (x) { return x[0] === v; })[0];
+    return f ? f[1] : String(v);
+  }
+  /* Lays one setting over the chart as built. */
+  function applyOne(chart, k, v) {
+    var o = chart.config.options, ds = chart.config.data.datasets, axes = ['y', 'y2'].filter(function (a) { return o.scales && o.scales[a]; });
+    var hover = function (c) { try { return Chart.helpers.getHoverColor(c); } catch (e) { return c; } };
+    if (k === 'height') chart.canvas.parentElement.style.height = v + 'px';
+    else if (k === 'yShow') setPath(o, ['scales', 'y', 'display'], v === 'on');
+    else if (k === 'y2Show') setPath(o, ['scales', 'y2', 'display'], v === 'on');
+    else if (k === 'yZero') axes.forEach(function (a) { setPath(o, ['scales', a, 'beginAtZero'], v === '0'); });
+    else if (k === 'yTop') axes.forEach(function (a) { setPath(o, ['scales', a, 'grace'], v === '0' ? undefined : v + '%'); });
+    else if (k === 'yTicks') axes.forEach(function (a) { setPath(o, ['scales', a, 'ticks', 'maxTicksLimit'], v === 'auto' ? undefined : +v); });
+    else if (k === 'yGrid') setPath(o, ['scales', 'y', 'grid', 'display'], v === 'on');
+    else if (k === 'yTitle') axes.forEach(function (a) { setPath(o, ['scales', a, 'title', 'display'], v === 'on'); });
+    else if (k === 'xEvery') {
+      var orig = getPath(o, ['scales', 'x', 'ticks', 'callback']), n = (chart.config.data.labels || []).length, every = +v;
+      setPath(o, ['scales', 'x', 'ticks', 'callback'], function (value, index) {
+        if ((n - 1 - index) % every) return '';   // the newest always keeps its label
+        return orig ? orig.apply(this, arguments) : this.getLabelForValue(value);
+      });
+    } else if (k === 'xAngle') { setPath(o, ['scales', 'x', 'ticks', 'maxRotation'], v === 'tilt' ? 45 : 0); setPath(o, ['scales', 'x', 'ticks', 'minRotation'], v === 'tilt' ? 45 : 0); }
+    else if (k === 'thick') ds.forEach(function (d) {
+      if ((d.type || chart.config.type) !== 'bar') return;
+      d.categoryPercentage = v === 'thin' ? 0.45 : v === 'wide' ? 0.95 : d.categoryPercentage;
+      if (v === 'thin') d.maxBarThickness = 20; else if (v === 'wide') delete d.maxBarThickness;
+    });
+    else if (k === 'legend') setPath(o, ['plugins', 'legend'], v === 'off' ? { display: false } :
+      { display: true, position: v, labels: { filter: function (it) { return !!it.text; } } });
+    else if (k.indexOf('pl:') === 0) { if (v === 'off') setPath(o, ['plugins', k.slice(3)], false); }
+    else if (k === 'tooltip') setPath(o, ['plugins', 'tooltip', 'enabled'], v === 'on');
+    else {
+      var m = /^(show|color|width|dots)(\d+)$/.exec(k);
+      if (!m) return;
+      var i = +m[2], d = ds[i], line = (d.type || chart.config.type) === 'line';
+      var halo = ds.filter(function (x) { return !x.label && x.yAxisID === d.yAxisID && x.data === d.data; });   // its unnamed white halo
+      if (m[1] === 'show') [d].concat(halo).forEach(function (x) { x.hidden = v === 'off'; });
+      else if (m[1] === 'color') {
+        var was = plainColour(line ? capture(chart).ds[i].borderColor : capture(chart).ds[i].backgroundColor);
+        var swap = function (c) { return hexUp(c) === was ? v : c; };
+        var swapH = function (c, j) { return Array.isArray(d.backgroundColor) && hexUp(capture(chart).ds[i].backgroundColor[j]) === was ? hover(v) : c; };
+        if (line) { d.borderColor = v; d.pointBackgroundColor = Array.isArray(d.pointBackgroundColor) ? d.pointBackgroundColor.map(swap) : (hexUp(d.pointBackgroundColor) ? v : d.pointBackgroundColor); }
+        else {
+          d.backgroundColor = Array.isArray(d.backgroundColor) ? d.backgroundColor.map(swap) : swap(d.backgroundColor);
+          if (Array.isArray(d.hoverBackgroundColor)) d.hoverBackgroundColor = d.hoverBackgroundColor.map(swapH);
+          d.borderColor = Array.isArray(d.borderColor) ? d.borderColor.map(swap) : swap(d.borderColor);
+        }
+      } else if (m[1] === 'width') d.borderWidth = v;
+      else if (m[1] === 'dots' && v !== 'built') d.pointRadius = +v;
+    }
+  }
+  function applyChart(chart, live) {
+    var c = data.charts[chartKey(chart.canvas)];
+    if (!c && !chart.$seSet) return;
+    restore(chart);
+    if (c) Object.keys(c.after).forEach(function (k) { applyOne(chart, k, c.after[k]); });
+    chart.$seSet = !!c;
+    if (live) { chart.resize(); chart.update('none'); }
+  }
+  function applyCharts() {
+    try { Object.keys(Chart.instances).forEach(function (i) { var ch = Chart.instances[i]; if (ch && ch.canvas && document.contains(ch.canvas)) applyChart(ch, true); }); } catch (e) {}
+  }
+  var chartsHooked = false;
+  function hookCharts() {   // the plugin, once Chart.js has loaded
+    if (chartsHooked || typeof Chart === 'undefined' || !Chart.register) return;
+    chartsHooked = true;
+    Chart.register({ id: 'stagingEdit', beforeInit: function (chart) { capture(chart); applyChart(chart, false); } });
+    applyCharts();   // charts drawn before the plugin
+  }
+  function setChart(k, v) {
+    var chart = sel && chartOf(sel);
+    if (!chart) return;
+    var key = chartKey(sel), d = chartDefs(chart).filter(function (x) { return x.k === k; })[0];
+    if (!d) return;
+    var c = data.charts[key], now = c && k in c.after ? c.after[k] : d.base;
+    if (now === v) return;
+    push();
+    if (!c) c = data.charts[key] = { page: page(), id: sel.id, name: chartName(sel), after: {}, text: {} };
+    if (v === d.base) { delete c.after[k]; delete c.text[k]; }
+    else {
+      c.after[k] = v;
+      var gname = CGROUPS.filter(function (g) { return g[0] === d.g; })[0][1];
+      var series = d.g === 'series' && !/^show/.test(k) ? chartDefs(chart).filter(function (x) { return x.k === 'show' + k.replace(/\D/g, ''); })[0] : null;
+      c.text[k] = { setting: gname + ' · ' + (series ? series.label + ' · ' : '') + d.label, before: showC(d, d.base), after: showC(d, v) };
+    }
+    if (!Object.keys(c.after).length) delete data.charts[key];
+    refresh();
+  }
+  function chartPart() {
+    var chart = chartOf(sel);
+    var h = '<section class="se-sec se-chartsec" aria-label="Chart settings">' +
+      '<label class="se-q"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
+      '<input type="search" id="se-cq" value="' + esc(cq) + '" placeholder="Try “gridlines”, “colour” or “legend”" aria-label="Search chart settings" autocomplete="off" spellcheck="false" enterkeyhint="search">' +
+      (cq ? '<button type="button" class="se-qclear" id="se-cqclear" aria-label="Clear search">' + ICON.close + '</button>' : '') + '</label>';
+    if (!chart) return h + '<p class="se-why">This chart hasn’t drawn (Chart.js didn’t load), so it has no settings to change. Leave a note instead.</p></section>';
+    var defs = chartDefs(chart), c = data.charts[chartKey(sel)] || { after: {} }, fq = fold(cq.trim()), any = false;
+    CGROUPS.forEach(function (g) {
+      var all = defs.filter(function (d) { return d.g === g[0]; });
+      if (!all.length) return;
+      var gHit = fq && fold(g[1]).indexOf(fq) >= 0;
+      var hits = all.filter(function (d) {
+        if (!fq || gHit) return true;
+        var words = d.label + ' ' + (d.kind === 'step' ? '' : d.opts.map(function (o) { return o.join(' '); }).join(' '));
+        if (/^(color|width|dots)\d/.test(d.k)) words += ' ' + defs.filter(function (x) { return x.k === 'show' + d.k.replace(/\D/g, ''); })[0].label;
+        return fold(words).indexOf(fq) >= 0;
+      });
+      if (!hits.length) return;
+      any = true;
+      var open = fq ? true : copen === g[0], n = all.filter(function (d) { return d.k in c.after; }).length;
+      h += '<div class="se-cg"><button type="button" class="se-cgh" data-cgroup="' + g[0] + '" aria-expanded="' + open + '">' +
+           '<span class="se-cgn">' + g[1] + '</span>' + (n ? '<span class="se-now">' + n + ' changed</span><span class="se-dot" aria-label="Changed"></span>' : '') +
+           '<svg aria-hidden="true" class="se-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>';
+      if (open) {
+        h += '<div class="se-cgb">';
+        hits.forEach(function (d) {
+          var v = d.k in c.after ? c.after[d.k] : d.base, lid = 'se-cl-' + d.k.replace(':', '-');
+          h += '<div class="se-crow"><span class="se-plabel" id="' + lid + '">' + esc(d.label) + (d.k in c.after ? '<span class="se-dot" title="Changed" aria-label="Changed"></span>' : '') + '</span>';
+          if (d.kind === 'seg') h += '<span class="se-seg" role="radiogroup" aria-labelledby="' + lid + '">' + d.opts.map(function (o) {
+            return '<button type="button" role="radio" aria-checked="' + (o[0] === v) + '" data-ck="' + d.k + '" data-cv="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</span>';
+          else if (d.kind === 'sw') h += '<span class="se-sws" role="radiogroup" aria-labelledby="' + lid + '">' + d.opts.map(function (o) {
+            return '<button type="button" class="se-sw" role="radio" aria-checked="' + (o[1] === v) + '" data-ck="' + d.k + '" data-cv="' + o[1] + '" aria-label="' + o[0] + ', ' + o[1] + '" title="' + o[1] + '" style="background:' + o[1] + '"></button>'; }).join('') + '</span>';
+          else h += '<span class="se-step"><button type="button" class="se-ghost" data-ck="' + d.k + '" data-cstep="-1" aria-label="' + esc(d.label) + ': less">−</button>' +
+            '<span class="se-val">' + v + d.opts.unit + '</span><button type="button" class="se-ghost" data-ck="' + d.k + '" data-cstep="1" aria-label="' + esc(d.label) + ': more">+</button></span>';
+          h += '</div>';
+        });
+        h += '</div>';
+      }
+      h += '</div>';
+    });
+    if (!any) h += '<div class="se-none-found" role="status"><b>No setting matches “' + esc(cq.trim()) + '”</b>' +
+      '<span>Try a word like axis, colour or legend.</span><button type="button" class="se-pillbtn" id="se-cqclear2">Clear search</button></div>';
+    h += '<p class="se-quiet">Changes this chart only; another chart type or new data is a note. Stays through Explain, a language switch and a reload.</p>';
+    return h + '</section>';
+  }
+  function chartStep(k, dir) {
+    var chart = sel && chartOf(sel); if (!chart) return;
+    var d = chartDefs(chart).filter(function (x) { return x.k === k; })[0], c = data.charts[chartKey(sel)];
+    var v = c && k in c.after ? c.after[k] : d.base;
+    setChart(k, Math.max(d.opts.lo, Math.min(d.opts.hi, Math.round((v + dir * d.opts.by) * 10) / 10)));
+  }
+  function fold(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
   /* ---------- the comment ---------- */
   function cell(s) { return String(s).replace(/\|/g, '\\|'); }
@@ -465,17 +716,27 @@
       style.forEach(function (r) { out.push('| ' + cell(r[0]) + ' | ' + prop(r[1]).label + ' | ' + cell(show(r[1], r[2])) + ' | ' + cell(show(r[1], r[3])) + ' | ' + r[4] + ' |'); });
       out.push('');
     }
+    var charts = [];
+    Object.keys(data.charts).forEach(function (k) {
+      var c = data.charts[k];
+      Object.keys(c.after).forEach(function (s) { charts.push(['`' + c.page + '`', c.name + ' (`#' + c.id + '`)', c.text[s].setting, c.text[s].before, c.text[s].after]); });
+    });
+    if (charts.length) {
+      out.push('**Charts** (' + charts.length + ')', '', '| Page | Chart | Setting | Before | After |', '| --- | --- | --- | --- | --- |');
+      charts.forEach(function (r) { out.push('| ' + r.map(cell).join(' | ') + ' |'); });
+      out.push('');
+    }
     var notes = data.notes.filter(function (n) { return norm(n.text); });
     if (notes.length) {
       out.push('**Notes** (' + notes.length + ')', '');
       notes.forEach(function (n, i) { out.push((i + 1) + '. `' + n.page + '` · ' + n.lang.toUpperCase() + ' · ' + n.where + ': ' + norm(n.text)); });
       out.push('');
     }
-    if (!keyed.length && !loose.length && !style.length && !notes.length) out.push('_No edits or notes._', '');
+    if (!keyed.length && !loose.length && !style.length && !charts.length && !notes.length) out.push('_No edits or notes._', '');
     out.push('**Before applying:** check each text edit’s Language. If an English (EN) edit looks meant for the Spanish text, ' +
              'or a Spanish (ES) edit for the English, don’t apply it: flag it in a reply here. "All like this" changes that kind of ' +
              'element everywhere in the app; "This one only" is an exception: ask before building it. A colour marked new colour ' +
-             'isn’t one of the app’s: ask before adding it.');
+             'isn’t one of the app’s: ask before adding it. A chart setting changes that chart only.');
     return out.join('\n');
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -528,30 +789,32 @@
     return '<div class="se-body"><h2 class="se-h">Edit panel</h2>' +
       '<p class="se-lead">' + (ph ? 'Tap' : 'Click') + ' anything on the page to change it.</p>' +
       '<ul class="se-list"><li><b>Text</b> in English or Spanish, whichever is on screen</li>' +
-      '<li><b>Style</b>: colours, font, size, borders and corners</li><li><b>Note</b>: a note on anything</li></ul>' +
-      '<p class="se-quiet">Chart settings and layout come later.</p></div>';
+      '<li><b>Style</b>: colours, font, size, borders and corners</li><li><b>Chart</b>: axes, labels, series, legend and more, for a chart</li>' +
+      '<li><b>Note</b>: a note on anything</li></ul>' +
+      '<p class="se-quiet">Layout comes later.</p></div>';
   }
   function picked(ph) {
     var loc = locate(sel), info = textInfo(sel), n = matches(loc.sel).length, h = '';
     var text = norm(sel.textContent), sec = sel.closest('section, .card, article, header, footer, main, nav'), hd = sec && sec.querySelector('h1, h2, h3, h4');
-    var title = sel.tagName === 'CANVAS' ? 'Chart' : text ? short(text, 60) : cap(loc.name);
-    var under = hd && hd !== sel && !sel.contains(hd) ? 'In \u201c' + short(norm(hd.textContent), 44) + '\u201d' : '';
-    h += '<div class="se-head"><div class="se-titles"><span class="se-kind">' + esc(one(loc.name)) + '</span><h2 class="se-h">' + esc(title) + '</h2>' +
+    var canvas = sel.tagName === 'CANVAS';   // a chart: "Chart" over its card's title, as on the canvas
+    var title = canvas ? chartName(sel) + ' chart' : text ? short(text, 60) : cap(loc.name);
+    var under = !canvas && hd && hd !== sel && !sel.contains(hd) ? 'In \u201c' + short(norm(hd.textContent), 44) + '\u201d' : '';
+    h += '<div class="se-head"><div class="se-titles"><span class="se-kind">' + esc(canvas ? 'chart' : one(loc.name)) + '</span><h2 class="se-h">' + esc(title) + '</h2>' +
          (under ? '<p class="se-quiet">' + esc(under) + '</p>' : '') + '</div>' +
          '<button type="button" class="se-ghost se-x" id="se-unpick" aria-label="Done with this element">' + ICON.close + '</button></div>';
-    h += '<div class="se-scope"><label for="se-scope">Applies to</label><select id="se-scope">' +
+    if (!info.chart) h += '<div class="se-scope"><label for="se-scope">Applies to</label><select id="se-scope">' +
          '<option value="all"' + (scope === 'all' ? ' selected' : '') + '>All ' + esc(loc.name) + ' (' + n + ' on this page)</option>' +
          '<option value="one"' + (scope === 'one' ? ' selected' : '') + '>This one only</option></select>' +
          (scope === 'one' ? '<span class="se-amber">An exception: Claude asks before building it.</span>'
                           : '<span class="se-quiet">Changes every ' + esc(one(loc.name)) + ' in the app (<code>' + esc(loc.sel) + '</code>). The dashed outlines show the others on this page.</span>') + '</div>';
     if (ph) {
-      var tabs = [['text', 'Text', info.why || info.chart], ['style', 'Style', false], ['note', 'Note', false]];
+      var tabs = [['text', 'Text', info.why || info.chart], ['style', info.chart ? 'Chart' : 'Style', false], ['note', 'Note', false]];
       h += '<div class="se-tabs" role="tablist" aria-label="Sections">' + tabs.map(function (t) {
         return '<button type="button" role="tab" class="se-tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (t[2] ? ' disabled' : '') + '>' + t[1] + '</button>';
       }).join('') + '</div>';
     }
     h += '<div class="se-body">';
-    if (!ph || tab === 'text') h += textPart(info, ph);
+    if ((!ph && !info.chart) || tab === 'text') h += textPart(info, ph);
     if (!ph || tab === 'style') h += info.chart ? chartPart() : stylePart(info, ph);
     if (!ph || tab === 'note') h += notePart(loc, ph);
     h += '<button type="button" class="se-ghost se-link" id="se-reset-el">Reset this element</button></div>';
@@ -630,11 +893,6 @@
       return '<button type="button" role="radio" aria-checked="' + (o[0] === v) + '" data-p="' + p + '" data-v="' + o[0] + '">' + o[1] + '</button>';
     }).join('') + '</span>';
   }
-  function chartPart() {
-    return '<section class="se-sec se-chart"><h3 class="se-h3">Chart settings and layout come later</h3>' +
-      '<span class="se-chips"><span>Y axis</span><span>X axis</span><span>Ticks</span><span>Legend</span><span>Markers</span></span>' +
-      '<p class="se-quiet">Axes, ticks, labels, legend, markers and colours come in phase 2 (#210). For now, leave a note, or pick the chart’s title to change its text.</p></section>';
-  }
   function notePart(loc, ph) {
     var n = noteOf(loc);
     return '<section class="se-sec">' + (ph ? '' : '<h3 class="se-h3"><label for="se-note">Note</label></h3>') +
@@ -667,6 +925,10 @@
     else if (b.id === 'se-copy') openCopy();
     else if (b.id === 'se-closecopy') { copyOpen = false; render(); }
     else if (b.dataset.tab) { tab = b.dataset.tab; render(); }
+    else if (b.dataset.cgroup) { copen = copen === b.dataset.cgroup ? null : b.dataset.cgroup; render(); }
+    else if (b.id === 'se-cqclear' || b.id === 'se-cqclear2') { cq = ''; render(); var f = $('se-cq'); if (f) f.focus(); }
+    else if (b.dataset.cstep) chartStep(b.dataset.ck, +b.dataset.cstep);
+    else if (b.dataset.ck) setChart(b.dataset.ck, b.dataset.cv);
     else if (b.dataset.pickfor) { pickOpen = pickOpen === b.dataset.pickfor ? null : b.dataset.pickfor; render(); }
     else if (b.dataset.step) { var p = b.dataset.step, v = current(p) + (+b.dataset.d); setProp(p, Math.max(p === 'size' ? 8 : 0, Math.min(p === 'size' ? 96 : 12, v))); }
     else if (b.dataset.p) { var q = b.dataset.p, raw = b.dataset.v; setProp(q, /^\d+$/.test(raw) ? +raw : raw); }
@@ -675,6 +937,7 @@
     var t = e.target;
     if (t.id === 'se-text') setText(t.value);
     else if (t.id === 'se-note') setNote(t.value);
+    else if (t.id === 'se-cq') { cq = t.value; render(); var f = $('se-cq'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }
   }
   function onPanelChange(e) {
     var t = e.target;
@@ -731,7 +994,7 @@
     '#se-panel .se-head{display:flex;align-items:flex-start;gap:8px;padding:16px 16px 0}' +
     '#se-panel .se-copy .se-head{padding:0}' +
     '#se-panel .se-h{min-width:0;margin:0;font-size:17px;font-weight:700;overflow-wrap:anywhere}' +
-    '#se-panel .se-h3{margin:0;font-size:15px;font-weight:700}' +
+    '#se-panel .se-h3{margin:0;font-size:16px;font-weight:800}' +
     '#se-panel .se-titles{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}' +
     '#se-panel code{font-family:\'Atkinson Hyperlegible Mono\',ui-monospace,monospace;font-size:12px}' +
     '#se-panel .se-kind{font:600 12px/1.2 \'Atkinson Hyperlegible Mono\',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#4A5866}' +
@@ -780,9 +1043,31 @@
     '#se-panel .se-val{min-width:60px;text-align:center;font-weight:600}' +
     '#se-panel .se-mixed{margin:0;font-size:13px;color:#6B3E00;background:#FFF3DC;border-radius:6px;padding:6px 8px}' +
     '#se-panel .se-warn{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;font-size:13px;color:#6B3E00;background:#FFF3DC;border-radius:8px}' +
-    '#se-panel .se-chart{padding:12px;border:1px dashed #9AA9B6;border-radius:10px}' +
-    '#se-panel .se-chips{display:flex;flex-wrap:wrap;gap:6px}' +
-    '#se-panel .se-chips span{font-size:12px;padding:2px 8px;border-radius:999px;background:#F2F5F7;color:#4A5866}' +
+    '#se-panel .se-chartsec{gap:10px}' +
+    '#se-panel .se-q{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px;border:1px solid #9AA9B6;border-radius:999px;background:#FFFFFF;color:#4A5866}' +
+    '#se-panel .se-q:focus-within{border-color:#1F5C9E;box-shadow:0 0 0 3px #E7F0F9}' +
+    '#se-panel .se-q svg{flex:none}' +
+    '#se-panel .se-q input{flex:1;min-width:0;min-height:40px;padding:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:#13202D}' +
+    '#se-panel .se-q input::placeholder{color:#4A5866}' +
+    '#se-panel .se-q input::-webkit-search-cancel-button{display:none}' +
+    '#se-panel .se-qclear{flex:none;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:#F2F5F7;color:#2C3B49}' +
+    '#se-panel .se-qclear svg{width:16px;height:16px}' +
+    '#se-panel .se-q:focus-visible,#se-panel .se-q input:focus-visible{outline:0}' +
+    '#se-panel .se-cg{display:flex;flex-direction:column;gap:10px;padding-top:6px;border-top:1px solid #E3E9EE}' +
+    '#se-panel .se-cgh{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 6px;font-size:14px;font-weight:700;color:#13202D;background:transparent;border:0;border-radius:8px;text-align:left}' +
+    '#se-panel .se-cgh:hover{background:#F2F5F7}' +
+    '#se-panel .se-cgn{flex:1 1 auto}' +
+    '#se-panel .se-cgh[aria-expanded="true"] .se-chev{transform:rotate(180deg)}' +
+    '#se-panel .se-chev{color:#4A5866;flex:none}' +
+    '#se-panel .se-cgb{display:flex;flex-direction:column;gap:12px;padding:0 6px 8px}' +
+    '#se-panel .se-crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}' +
+    '#se-panel .se-crow .se-plabel{flex:1 0 120px;font-weight:600}' +
+    '#se-panel .se-crow .se-seg{padding:2px;gap:2px}' +
+    '#se-panel .se-crow .se-seg button{min-width:36px;height:30px;padding:0 8px}' +
+    '#se-panel .se-crow .se-sw{width:26px;height:26px}' +
+    '#se-panel .se-none-found{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;background:#F2F5F7;border-radius:10px}' +
+    '#se-panel .se-none-found span{font-size:13px;color:#2C3B49}' +
+    '#se-panel .se-pillbtn{height:36px;padding:0 14px;font-weight:700;color:#13202D;background:#FFFFFF;border:1px solid #C9D3DC;border-radius:999px}' +
     '#se-panel .se-foot{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:10px 12px;border-top:1px solid #D6DEE5;background:#FFFFFF}' +
     '#se-panel #se-count{margin-right:auto;font-weight:700}' +
     '#se-panel .se-primary{height:36px;padding:0 14px;font-weight:700;color:#FFFFFF;background:#13202D;border:1px solid #13202D;border-radius:8px}' +
@@ -858,9 +1143,11 @@
     }).observe(document.body, { childList: true, subtree: true });
     window.addEventListener('resize', function () { if (on) render(); });
     applyStyles(); markNotes();
+    hookCharts();
+    if (!chartsHooked) window.addEventListener('load', hookCharts);   // Chart.js loads after this script
     paintButton();
   }
 
-  window.StagingEdit = { markdown: markdown, data: function () { return clone(data); }, count: count };
+  window.StagingEdit = { markdown: markdown, data: function () { return clone(data); }, count: count, hooked: function () { return chartsHooked; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })();
