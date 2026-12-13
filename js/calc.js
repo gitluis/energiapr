@@ -547,6 +547,32 @@ const Calc = {
     return { total: b.total, carried, previous: b.previous, payments: b.payments, adjustments: b.adjustments };
   },
 
+  /* ---------- Costs ---------- */
+  /**
+   * The five pieces a bill's charges are grouped into, in chart order (bottom of a stacked bar first).
+   * They mirror the breakdown pie a bill may print (LUMA's "Desglose" uses the same five), so users can
+   * reconcile with paper. The order is also the validated colour order (VISUAL-DESIGN.md §5.1).
+   */
+  COST_GROUPS: ['base', 'fuel', 'purchased', 'other', 'fixed'],
+
+  costGroup(code) {
+    if (code === 'CUSTOMER') return 'fixed';
+    if (code === 'TIER1' || code === 'TIER2') return 'base';
+    if (code === 'FCA') return 'fuel';
+    if (code === 'PPCA') return 'purchased';
+    return 'other';
+  },
+
+  /** A bill's charges by group. "moving" = fuel + purchased power, the two riders reset every quarter. */
+  breakdown(row) {
+    const g = {};
+    Calc.COST_GROUPS.forEach(k => { g[k] = 0; });
+    Calc.lines(row.charges).forEach(l => { g[Calc.costGroup(l.code)] += l.amount; });
+    Calc.COST_GROUPS.forEach(k => { g[k] = Calc.round2(g[k]); });
+    const moving = Calc.round2(g.fuel + g.purchased);
+    return { groups: g, total: row.current, moving, movingShare: row.current ? moving / row.current : null };
+  },
+
   /* ---------- Everything a view needs, computed once per render ---------- */
   analyze(bills) {
     const rows = Calc.rows(bills);

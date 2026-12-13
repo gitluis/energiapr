@@ -786,8 +786,8 @@ const UI = {
       // Consumption: a plug (prongs, body, cord), so the selected tab never looks like the Explain bulb beside it (#200)
       'tab-consumption': '<path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v3.5a6 6 0 0 1-12 0z"/><path d="M12 16.5v5"/>',
       'tab-readings': '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1.2"/>',
-      // pages not built yet, for the privacy pages' map
-      'tab-costs': '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.8 9.2c-.4-1-1.4-1.5-2.8-1.5-1.7 0-2.8.8-2.8 2 0 2.6 5.6 1.4 5.6 4.1 0 1.3-1.2 2.1-2.8 2.1-1.6 0-2.7-.7-3-1.8"/>',
+      'tab-costs': '<path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path d="M14 3.2A8.5 8.5 0 0 1 20.8 10H14z"/>',
+      // a page not built yet, for the privacy pages' map
       'tab-fuel': '<path d="M12 3.5c-3 3.6-5.5 6.6-5.5 9.8a5.5 5.5 0 0 0 11 0c0-3.2-2.5-6.2-5.5-9.8z"/>',
       gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/>',
       warn: '<path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.2M12 16.8v.4"/>',

@@ -135,7 +135,7 @@ Net effect, worked from the published rates for an **illustrative 1,000-kWh mont
 
 ### Privacy pages field map (`js/billmap-luma.js`)
 
-What privacy page 1 (`docs/DESIGN.md` §5.6) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_bill_hash.js` keeps this list and `js/bill-hash.js` in step.
+What privacy page 1 (`docs/DESIGN.md` §5.7) says about each printed field, and where it marks it. Numbers are the order on the page. Saved fields name model paths; never-read fields name the paths intake drops; `tools/check_bill_hash.js` keeps this list and `js/bill-hash.js` in step.
 
 | # | Field | Pages | Status | Model |
 |---|---|---|---|---|

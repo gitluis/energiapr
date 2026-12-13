@@ -1,6 +1,6 @@
 # EnergíaPR — Functional Design
 
-> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings** and **Settings**. Pages and features that are designed but not built yet (Costs, Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
+> Status: describes what is built on `master`: PDF import, **Home**, **Consumption**, **Readings**, a first **Costs** tab (one card, §5.4) and **Settings**. Pages and features that are designed but not built yet (the full Costs page, Fuel Check, Big Consumers and a few smaller pieces) are kept apart in **§12 Not built yet**, so nothing above it describes something the app doesn't do. Owner decisions are folded in; anything still open is in `docs/OPEN-QUESTIONS.md`.
 >
 > This document describes *what* the app does and *how it reasons about a bill*, in terms that hold for any residential electricity bill. Everything specific to one utility (page layout, printed labels, reading markers, rider names and rates, rate changes, corrections, contacts) lives in that utility's **profile** in `docs/BILL-FORMATS.md`. The first and, for v1, only profile is **LUMA Energy (Puerto Rico)**.
 >
@@ -16,7 +16,7 @@ Puerto Rico households get a monthly electricity bill whose total is driven larg
 2. **What did our last bill charge, and did the utility's prices change?**
 3. **Were any of our bills based on an *estimated* reading instead of a real one — and did that cost us money?**
 
-Three more questions are designed but not built yet (§12): what each line of the bill pays for, whether the fuel charge tracks the market, and what each appliance costs at the household's own rate.
+Three more questions are designed but not built yet (§12): what each line of the bill pays for (a first Costs tab answers part of it, §5.4), whether the fuel charge tracks the market, and what each appliance costs at the household's own rate.
 
 The audience is a non-technical adult who does not know what a watt is. Every number on screen must either be self-explanatory or sit next to a one-sentence "what does this mean" explainer.
 
@@ -177,17 +177,26 @@ Three tabs (Home, Consumption, Readings) plus Settings, which opens from the gea
 - **Current-bill alert:** if the most recent bill is estimated, Home and Readings say so and suggest submitting a meter reading before the due date.
 - Plain-language guidance: how to submit your own reading or request a re-read, and the right to object to a bill before the due date — using the channels and law named in the profile.
 
-### 5.4 Settings
+### 5.4 Costs (first card)
+
+A first **Costs** tab, after Readings, until the full page (§12.1, #32) replaces it. It shows the **latest bill** only:
+
+- **Where the bill went**: the share of the bill's current charges that went to the **fuel** and **purchased-power** riders together (`Calc.breakdown`, §6), the two charges that move every quarter, with one bar in three pieces (fuel, purchased power, everything else) and the $ of each. Current charges only, never the total owed (carried balances stay out, §4). Detailed adds what the two charges pay for and that the regulator approves new rates for them every quarter, so they move even when use stays the same.
+- **More on this page soon**: three decorative tiles naming what the full page will add: each charge piece by piece, how charges changed bill by bill, and why the utility can charge each one.
+
+It shows with example bills too. Nothing is saved.
+
+### 5.5 Settings
 
 Opened from the gear icon, not a tab. Sections, in order:
 
 - **Language**: English or Español, the same setting as the header's gear menu (a first visit follows the browser).
 - **Explain**: on = Detailed, the same setting as the header's Explain button; the card's button reads **Turn on** / **Turn off** (the bulb lit for Turn on), and its text says what each state shows.
 - **Your data**: what is loaded (example bills or the user's own, with the count); **Load example bills**, offered only while nothing is saved (they would replace the user's own bills, and once loaded they are already there; the loader itself refuses with any bills saved, #171); **Add bills** (PDFs only, each reviewed before it is added; any other file is named and turned away, #63); **Erase data**, after a confirmation. Above the buttons, **In this browser right now** (#99) lists what is saved for this visitor, as counts and names only, never a figure, date or code value: **Bill data** ("From 24 bills", "Numbers only, PDF files discarded."; "From 24 example bills", "Invented, not yours"), **Account code** (how many account keys: 1 for the user's own bills, 0 for example bills), **A random code** (the salt: 1 once the user's own bills were added, 0 otherwise), **Settings** (Language, Explain and Tips seen, each when saved) or **None** for each when nothing is saved. It is read from what is stored, so it follows adding bills and Erase data; it ends with **See where it's kept →** (privacy page 3). Privacy page 1's blue note ends with **See what's saved →**, which opens Settings at Your data. The Word guide defines **Random code**.
-- **Privacy**: "Your bill information never leaves your browser", then the three privacy pages as numbered links joined by a line (§5.6). The copy says the bills' data or numbers are kept, never the bills themselves (#206).
+- **Privacy**: "Your bill information never leaves your browser", then the three privacy pages as numbered links joined by a line (§5.7). The copy says the bills' data or numbers are kept, never the bills themselves (#206).
 - **About**: the version and the not-affiliated note.
 
-### 5.5 Latest changes
+### 5.6 Latest changes
 
 Opened from the **Latest changes** link in the footer, right after the version (`EnergíaPR vX.Y.Z · Latest changes`), not a tab. It needs no bills and reads the same with Explain on or off, so the header shows no Explain button on it (the setting is untouched and the button returns on the next page). Spanish: **Últimos cambios**. Its address is `#/changes` (it was **What's new**, at `#/whatsnew`, before #185).
 
@@ -197,7 +206,7 @@ Opened from the **Latest changes** link in the footer, right after the version (
 - **After a release**: a blue dot after the footer link, only when a version the person hasn't seen has something they can see (a **New**, **Improved**, **Fixed** or **Removed** line, #196); a release with only behind-the-scenes work lights nothing, but a visible one released before it still does. Opening the page clears it until the next such release. There is no pop-up card (it was removed in #196). Only with the person's own bills loaded: with example bills there is nothing to catch up on. The version someone adds their first bills on counts as seen, so it isn't announced to them then or on later visits; the next release is. Someone whose bills were saved before Latest changes existed sees it once.
 - **Saved**: one value, the last version seen (`changesSeen`; on a branch, the pull request's number), written with the first own bills and when the page is opened, in the browser only, removed by Erase data.
 
-### 5.6 Privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`; not tabs)
+### 5.7 Privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`; not tabs)
 
 Three short pages that show, on an example bill, what the app reads, how and where it uses each number, and where everything is kept. Built 2026-11 (`js/views-bill-preview.js`, `js/views-privacy-use.js`, `js/views-privacy-stored.js`); the owner agreed the design in the "Privacy pages final" canvas (2026-11-17, desktop and phone, English and Spanish), replacing the single Bill Preview page agreed on 2026-11-09.
 
@@ -211,7 +220,7 @@ Three short pages that show, on an example bill, what the app reads, how and whe
 - **Panel**, sized to its content, follows the mark being pointed at (hover once the pointer has moved on the page, so a pointer resting where the link to the page was selects nothing; tap, or keyboard focus on its badge): a grey line with only the pages the field is on ("Page 1", "Pages 1 and 3", "Pages 1, 2, 3 and 4"; "Not on the bill" or "Made by the app" for the two fields not printed), the number and name, a status pill, one or two plain sentences, "How it works, on page 2 →" for the code fields, and ‹ n of 16 › through every field (turning the page when the next field is on another). On phones it is a bottom sheet opened by a tap. Then the page's counts per status, and **Not printed on the bill** (the PDF's file name, the bill codes) as numbered rows that open the panel too.
 
 **2 · How and where do we use the data from a bill?** (`#/privacy-use`)
-- **From your bill to the pages.** Desktop: each number the app keeps on the left, joined by lines to the pages that use it on the right. The 13-month history (field 14) goes to Home and Consumption. Pointing at a number (hover, focus, tap) draws its lines 4 px in the accent colour on top of the 1.5 px grey ones; the page boxes are opaque plates over every line, and pages not released yet show their content faded with "Not released yet" and dashed lines. Phones: a grid with one row per number, one column per page (icons, with a key underneath) and a dot where the page uses it. A blue note says what the selected number is for.
+- **From your bill to the pages.** Desktop: each number the app keeps on the left, joined by lines to the pages that use it on the right. The 13-month history (field 14) goes to Home and Consumption. Pointing at a number (hover, focus, tap) draws its lines 4 px in the accent colour on top of the 1.5 px grey ones; the page boxes are opaque plates over every line, and pages not released yet show their content faded with "Not released yet" and dashed lines. A page that is a first card of one not built yet (the Costs tab, which lists what it reads) draws only those numbers as solid lines; the full page's other uses stay dashed, and the note adds "(soon)" after the page's name. Phones: a grid with one row per number, one column per page (icons, with a key underneath) and a dot where the page uses it. A blue note says what the selected number is for.
 - **The three codes**: Account code (PBKDF2-SHA-256 of the full number with the browser's salt), Bill code ("same bill?", SHA-256) and Information code ("same version?", SHA-256), each as made from → scrambled → saved, with the real result for an invented account number and the example bill (`js/bill-hash.js`). The user's own account code is never shown.
 - **Your data is…** never sent anywhere, never used to identify you, never mixed with anything else, never kept longer than the pages need.
 
@@ -223,7 +232,7 @@ Three short pages that show, on an example bill, what the app reads, how and whe
 
 **The field map** (`js/billmap-luma.js`, the utility profile's) is the single source for page 1's marks and counts and page 2's codes: each field names the model paths it keeps or drops, and `tools/check_bill_hash.js` fails when the map and `Fingerprint`'s whitelists disagree or when the codes shown are not what the app computes, so the pages can't go stale quietly. Another utility profile would bring its own drawing and map.
 
-### 5.7 First-visit tips
+### 5.8 First-visit tips
 
 A short tour of the controls, one card per control, each with a title, one or two sentences, a count ("1 of 2"), × (close), **Skip tips**, **Back** (from the second card) and **Next** (**Done** on the last):
 
@@ -252,6 +261,7 @@ The tour stays open while the person uses the app: clicks elsewhere and other pa
 | Estimation cost | `Σ charged(pair) − Σ price_b(kwhEven_b)`, with `kwhEven_b = (kwh_est + kwh_next) × days_b / (days_est + days_next)` rounded to whole kWh (as bills count them; the other bill gets the rest) and each bill b priced at its own tiers and riders, each line rounded to the cent | Covers tier, rider and rate-change effects in one formula |
 | Catch-up pair | every estimated bill whose next bill is actual; `factor = kwhDay_next / mean(kwhDay over the 6 bills before the estimate)` | Always shown; the factor is displayed, not used as a filter |
 | kWh a day by bill | each bill's kWh/day, oldest to newest, latest 24 months, with an empty slot for each month a gap (Calc.gaps) leaves out; an estimate and its catch-up both use `(kwh_est + kwh_next) / (days_est + days_next)` | `Calc.timeline` |
+| Cost pieces | each line's amount summed into five groups: fixed charge, base energy (both tiers), fuel rider, purchased-power rider, everything else; `moving = fuel + purchased`, `share = moving / charges.current` | `Calc.breakdown`; the groups add up to the bill's current charges. Costs, §5.4 |
 | Rate-change % | `price_new(k) / price_old(k) − 1` over fixed + base + riders except fuel and purchased power, k = kWh of the first new-period bill | Home flag, §5.1 |
 
 ---
@@ -315,9 +325,12 @@ Net-metering (solar) bills, tariffs other than the profile's general residential
 
 ## 12. Not built yet
 
-Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33, Big Consumers #34, all drafts), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
+Designed and decided, **not in the app**. §1–§11 describe only what is built. Each page here is built in its own PR (Costs #32, Fuel Check #33, Big Consumers #34), and when one merges, its part moves up into §5 and the other sections it touches. Visual design for these pages is still open (`docs/OPEN-QUESTIONS.md` Q20).
 
 ### 12.1 Costs (where the money goes)
+
+The first Costs card is built (§5.4); everything below is the full page, which replaces it.
+
 
 - Stacked bar per bill: Fixed charge · Base energy tier 1 · Base energy tier 2 · Fuel rider · Purchased-power rider · everything else.
 - Pie for the selected bill matching the breakdown the bill itself prints (when it does), so users can reconcile with paper.

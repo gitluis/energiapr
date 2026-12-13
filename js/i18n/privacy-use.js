@@ -1,10 +1,10 @@
-/* EnergíaPR — i18n/privacy-use.js: privacy page 2, "How and where do we use the data from a bill?" (DESIGN.md §5.6). */
+/* EnergíaPR — i18n/privacy-use.js: privacy page 2, "How and where do we use the data from a bill?" (DESIGN.md §5.7). */
 I18N.add({
   en: {
     'tab.privacy-use': 'How and where do we use the data from a bill?',
     'pu.intro': 'Every number read from a bill has one job: a page of this app. Nothing is read without a page that needs it.',
     'pu.map.title': 'From your bill to the pages',
-    'pu.map.sub': 'Point at a number on the left to see the pages that use it. Nothing is read "just in case". Dashed lines lead to pages that aren\'t released yet.',
+    'pu.map.sub': 'Point at a number on the left to see the pages that use it. Nothing is read "just in case". Dashed lines are uses that aren\'t released yet.',
     'pu.map.sub.phone': 'A dot means the page uses that number. Tap a row to read what for. Nothing is read "just in case".',
     'pu.map.from': 'Read from the bill',
     'pu.map.to': 'Shown on',
@@ -34,6 +34,7 @@ I18N.add({
     'pu.what.account': 'Whether a bill belongs to this workspace\'s account',
     'pu.what.codes': 'Whether a bill was already added, and whether it changed',
     'pu.note': '**{name}** → {what}. Shown on **{pages}**. Not used anywhere else.',
+    'pu.note.later': '{page} (soon)',
     'pu.codes.title': 'The three codes',
     'pu.codes.sub': 'Your account number is the one thing we need but must not keep, so it becomes a code. Two more codes stop a bill from being counted twice. Made-up account number, example {month} bill.',
     'pu.codes.from': 'Made from',
@@ -77,7 +78,7 @@ I18N.add({
     'tab.privacy-use': '¿Cómo y dónde usamos la data de una factura?',
     'pu.intro': 'Cada número que se lee de una factura tiene un solo trabajo: una página de esta aplicación. No se lee nada sin una página que lo necesite.',
     'pu.map.title': 'De tu factura a las páginas',
-    'pu.map.sub': 'Señala un número a la izquierda para ver las páginas que lo usan. No se lee nada «por si acaso». Las líneas punteadas llevan a páginas que todavía no están publicadas.',
+    'pu.map.sub': 'Señala un número a la izquierda para ver las páginas que lo usan. No se lee nada «por si acaso». Las líneas punteadas son usos que todavía no están publicados.',
     'pu.map.sub.phone': 'Un punto significa que la página usa ese número. Toca una fila para ver para qué. No se lee nada «por si acaso».',
     'pu.map.from': 'Se lee de la factura',
     'pu.map.to': 'Se muestra en',
@@ -107,6 +108,7 @@ I18N.add({
     'pu.what.account': 'Si una factura pertenece a la cuenta de este espacio',
     'pu.what.codes': 'Si una factura ya se añadió, y si cambió',
     'pu.note': '**{name}** → {what}. Se muestra en **{pages}**. No se usa en ningún otro lugar.',
+    'pu.note.later': '{page} (pronto)',
     'pu.codes.title': 'Los tres códigos',
     'pu.codes.sub': 'Tu número de cuenta es lo único que necesitamos pero no debemos guardar, así que se convierte en un código. Otros dos códigos evitan que una factura se cuente dos veces. Número de cuenta inventado, factura de ejemplo de {month}.',
     'pu.codes.from': 'Se crea a partir de',

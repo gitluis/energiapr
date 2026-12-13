@@ -1,5 +1,5 @@
 /* EnergíaPR — billmap-luma.js
- * The field map behind the Bill Preview page (DESIGN.md §5.6): every field printed on a LUMA bill, what the app
+ * The field map behind the Bill Preview page (DESIGN.md §5.7): every field printed on a LUMA bill, what the app
  * does with it, and where it sits on the four pages. The page draws its marks from this list, so the list is the
  * single place to change when intake changes; tools/check_bill_hash.js fails when it disagrees with
  * Fingerprint's whitelists (ACCOUNT_KEEP, METER_KEEP, TOP_DROP, SOURCE_DROP).

@@ -116,6 +116,14 @@ check('gap detected when a bill is removed', gapTest.length === 1 && gapTest[0].
 
 check('YoY rows: 12 (Nov 2025 → Oct 2026)', Calc.yoy(A.rows, A.pairs).length === 12);
 
+// Costs (DESIGN.md §5.4): five pieces that add up to each bill; the latest bill's fuel + purchased power.
+const brk = A.rows.map(r => Calc.breakdown(r));
+check('cost pieces add up to every bill\'s charges', A.rows.every((r, i) =>
+  Math.abs(Calc.round2(Calc.sum(Object.values(brk[i].groups))) - r.current) <= 0.011));
+const lb = brk[brk.length - 1];
+check('latest bill: fuel + purchased power = $289.07 (59%)', lb.moving === 289.07 && near(lb.movingShare, 0.587, 0.001),
+  lb.moving + ' · ' + (lb.movingShare * 100).toFixed(1) + '%');
+
 // Consumption benchmark (Q21): the stored kWh a month must match EIA's sales ÷ customers, the two years averaged.
 const HK = require('vm').runInNewContext(fs.readFileSync(path.join(root, 'reference', 'household-kwh.js'), 'utf8') + '\nReference.householdKwh', { window: {} });
 const bench = HK.rows.find(r => r.id === HK.benchmark);

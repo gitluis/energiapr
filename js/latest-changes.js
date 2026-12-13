@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'new', en: 'A **Costs** tab: how much of your latest bill went to fuel and to electricity bought from other plants. More of this page is coming.', es: 'Una pestaña **Costos**: cuánto de tu última factura se fue en combustible y en electricidad comprada a otras plantas. Pronto habrá más en esta página.' }
+      ]
+    },
+    {
       version: '1.2.0', date: '2026-12-06',
       lines: [
         { tag: 'new', en: 'Short tips on your first visit explain **Add bills**, **Explain**, your pages (on phones) or whose bills you are seeing (on a computer), and the settings, one at a time. Skip them whenever you like.', es: 'En tu primera visita, consejos cortos te explican **Añadir facturas**, **Explicar**, tus páginas (en el celular) o qué facturas estás viendo (en la computadora) y la configuración, uno a la vez. Sáltalos cuando quieras.' },

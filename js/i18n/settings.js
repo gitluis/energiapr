@@ -1,4 +1,4 @@
-/* EnergíaPR — i18n/settings.js: Settings (DESIGN.md §5.4). */
+/* EnergíaPR — i18n/settings.js: Settings (DESIGN.md §5.5). */
 I18N.add({
   en: {
     'set.title': 'Settings',
