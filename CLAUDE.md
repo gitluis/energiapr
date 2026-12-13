@@ -81,7 +81,7 @@ energiapr/
 ├── CHANGELOG.md          ← Version history (update on every change)
 ├── README.md             ← What the app is, where to try it, the repository at a glance
 ├── CONTRIBUTING.md       ← Workflow for everyone: issues, branches, PRs, approvals, versions
-├── LICENSE               ← All rights reserved (third-party parts keep their own licenses); served with the app as `LICENSE.txt`, and `index.html` opens with the same notice (#293)
+├── LICENSE               ← PolyForm Noncommercial 1.0.0 under a notice (copyright, name and logo not licensed, third-party parts keep their own licenses; #302); served with the app as `LICENSE.txt`, and `index.html` opens with the same notice (#293)
 ├── .gitignore
 ├── .github/
 │   ├── ISSUE_TEMPLATE/   ← Issue forms: bug.yml, feature.yml, task.yml; config.yml turns blank issues off
