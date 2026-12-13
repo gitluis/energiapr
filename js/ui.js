@@ -357,8 +357,9 @@ const UI = {
   },
 
   /* ---------- Data in ---------- */
-  /** True while Erase data waits for another tab: a save now would put bills back once the delete finishes. */
-  deleting() {
+  /** True while Erase data waits for another tab, and then says to close it: a save now would put bills back
+   * once the delete finishes. Callers stop when it returns true. */
+  refuseWhileDeleting() {
     if (DB._deleting) UI.toast(t('set.data.waiting'), 'warn', 9000);
     return DB._deleting;
   },
@@ -366,10 +367,10 @@ const UI = {
   /** Bumped by Erase data (this tab or another): a load or import started before it must not save. */
   _gen: 0,
   /** True when a load or import that started at generation gen should not save any more. */
-  stale(gen) { return gen !== UI._gen || UI.deleting(); },
+  stale(gen) { return gen !== UI._gen || UI.refuseWhileDeleting(); },
 
   loadSamples() {
-    if (UI.deleting()) return;
+    if (UI.refuseWhileDeleting()) return;
     const gen = UI._gen;
     // Queued with the imports (UI.addBills): saving the samples while an import works out its account key would
     // either be saved over by it or save over the bills it just added.
@@ -386,7 +387,7 @@ const UI = {
   },
 
   openImport() {
-    if (UI.deleting()) return;
+    if (UI.refuseWhileDeleting()) return;
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
@@ -551,7 +552,7 @@ const UI = {
    * delete (bringing the bill back), or the delete would save over the bills the import just added.
    */
   removeBill(id, opts) {
-    if (UI.deleting() || State.source !== 'user') return Promise.resolve(false);
+    if (UI.refuseWhileDeleting() || State.source !== 'user') return Promise.resolve(false);
     if (!State.bills.some(b => b.id === id)) return Promise.resolve(false);
     const gen = UI._gen;
     const run = UI._importing.then(() => {
@@ -576,7 +577,7 @@ const UI = {
    * import's open question can't save over the edits. Resolves true when stored.
    */
   saveEdits(id, ov) {
-    if (UI.deleting()) return Promise.resolve(false);
+    if (UI.refuseWhileDeleting()) return Promise.resolve(false);
     const gen = UI._gen;
     const run = UI._importing.then(() => {
       if (UI.stale(gen) || State.source !== 'user' || !State.bills.some(b => b.id === id)) return false;
