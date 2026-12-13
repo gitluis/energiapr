@@ -49,7 +49,7 @@ Each skill's `SKILL.md` has its steps.
 
 EnergíaPR is a **single-origin, zero-build, vanilla JavaScript dashboard** that reads a household's LUMA (Puerto Rico) electricity bills and explains, for a non-technical person, how much electricity they use, how the price changed, and whether readings were estimated and what that cost. It runs entirely in the browser; bills never leave the machine.
 
-Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`), **Latest changes** (`#/changes`, from the footer) and the three privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`, from Settings → Privacy). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check, Big Consumers) are specified under its **Not built yet** section. Read it before touching any view.
+Built pages: **Home**, **Consumption**, **Readings** and **Settings**, plus the PDF review page (`#/import`), **Latest changes** (`#/changes`, from the footer) and the three privacy pages (`#/bill-preview`, `#/privacy-use`, `#/privacy-stored`, from Settings → Privacy). The functional design is in `docs/DESIGN.md`; pages not built yet (Costs, Fuel Check) are specified under its **Not built yet** section. Read it before touching any view.
 
 ---
 
