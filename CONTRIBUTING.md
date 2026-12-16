@@ -85,7 +85,7 @@ Priority and milestone go on the issue only, never on its pull request.
 - **Description:** follow `.github/pull_request_template.md`, which GitHub fills in when a pull request is opened in the browser. It applies to drafts too. Sections are `##` headings with `###` subsections, with no `---` separators. Collapsed `<details>` blocks are fine for long content, such as tall images or many screenshots. Leave out any part that doesn't apply. A description written in a Claude session ends with its session link, or with `Sessions:` and one bullet per session, oldest first, when more than one worked on it; a session already listed isn't added again (`CLAUDE.md` §0).
 - **Title:** the change, in plain words: `vX.Y.Z: Short title` once its version is set before merging (e.g. `v0.4.0: Home page`), the short title alone until then. No issue number in the title: the merge commit adds the pull request's own number.
 - **Labels:** the type label and page label of the issues it closes, added when it's opened.
-- **Tests:** run the checks in `CLAUDE.md` §8 before opening and after every new commit, and report the results honestly in the description, including what wasn't verified.
+- **Tests:** run the checks in `CLAUDE.md` §8 before opening and after every new commit, and report the results honestly in the description, including what wasn't verified. GitHub also runs them on every push, as the **Checks** workflow (`.github/workflows/checks.yml`, #308): its job `checks` must pass on the latest commit before the pull request can merge (§6).
 - **A `CHANGELOG.md` entry** from the start, finished just before merging with a version, or with the date for a change that needs no version (§7).
 - **A Latest changes entry** from the start, for a pull request that changes the app (§7): what the person notices, in plain words, in `js/latest-changes.js`, unversioned until the version is set.
 
@@ -133,6 +133,8 @@ Independent pull requests merge in any order. When GitHub won't merge one becaus
 2. **Keep its version placeholders.** Until its version is set before merging (§4), a pull request keeps its `X.Y.Z` placeholders and its own `data-pr` number, and takes `master`'s version in `CLAUDE.md`. If its version was already set and `master` now has that number or a higher one, set it again (§4, Before merging).
 3. **Comment on the pull request** with the conflicts resolved and any version set again (old → new).
 
+The **Protect master** ruleset also requires a pull request to be up to date with `master` before it merges (§6), so after each merge every other open pull request needs these steps once more. A branch made before the **Checks** workflow reached `master` (#308) gets it, and its first `checks` run, from that merge.
+
 ## 6. Approval and merging
 
 - **A collaborator approves a merge** (anyone with write access, @gitluis included), **never on their own pull request;** @gitluis, as the owner, may also approve his own. Three ways: on GitHub (they merge, or comment their approval), in chat with Claude, or by running `/review-qa` on the pull request without `--no-merge`. A chat or `/review-qa` approval is recorded in a pull request comment before merging (`CLAUDE.md` §0). A pull request's author is the account that opened it, so one Claude opened from a contributor's session is that contributor's.
@@ -147,13 +149,15 @@ Independent pull requests merge in any order. When GitHub won't merge one becaus
 - **Settings → Moderation options → Interaction limits:** limited to repository collaborators, so others can't comment either. GitHub allows 6 months at most, so @gitluis renews it by hand.
 - **Pull request limits:** at most 5 open pull requests per user without write access, drafts counted (a backstop: they can't open any while pull requests are for collaborators only).
 
-**GitHub enforcement.** The repository has three rulesets (enforced on it since it moved to @gitluis's GitHub Pro plan on 2026-11-06, while private), listed by their names under **Settings → Rules**:
+**GitHub enforcement.** The repository has four rulesets (enforced on it since it moved to @gitluis's GitHub Pro plan on 2026-11-06, while private), listed by their names under **Settings → Rules**:
 
-- **`Block force-push to master`** (owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too), on `master`:
+- **`Protect master`** (named `Block force-push to master` until 2026-12-15; owner decision Q10, created 2026-11-02, no bypass actors, so it applies to admins too), on `master`:
   - A pull request is required before merging into `master`, with 0 required approvals (GitHub doesn't let an author approve their own pull request in a review; chat and `/review-qa` approvals are recorded as comments).
   - Every review conversation must be resolved before merging.
+  - The status check `checks` must pass, reported by GitHub Actions only, and the branch must be up to date with `master` (both set 2026-12-15). The **Checks** workflow (`.github/workflows/checks.yml`, #308) reports it.
   - Force pushes and branch deletion are blocked.
   - Allowed merge methods: merge, squash, rebase. This repository uses merge commits.
+- **`Protect design-images`**, on the `design-images` branch (§3): deletion and force pushes are blocked.
 - **`Version tags`** (created 2026-11-09, no bypass actors), on tags matching `v*`: deletion, updates (moving a tag to another commit) and force pushes are blocked. Creating a new tag is allowed, so `.github/workflows/tag-versions.yml` can tag each merge (§7, Tags).
 - **`Block Claude from pushing random branches`**, meant for Claude Code's auto-named `claude/…` working branches (`CLAUDE.md` §0). It targets `claude/**/*` (set 2026-11-15), so its rules apply to every such branch. GitHub shows it applying to 0 branches whenever none exist on the repository, which is the normal state.
 
