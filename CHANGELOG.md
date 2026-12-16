@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## YYYY-MM-DD · #N
+## 2026-12-15 · #309
 
 ### Technical
 - **The checks run on every pull request** (#308): a new workflow, `.github/workflows/checks.yml`, runs the checks in `CLAUDE.md` §8 on every pull request, drafts included, on `master` after each merge, and on demand, as one job named `checks` (Playwright 1.63.0 with Chromium; actions pinned to a commit). The owner-only history check is left out, and the live-site check runs its offline self-test only. A new push cancels the older run on the same pull request.
