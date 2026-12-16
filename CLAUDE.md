@@ -87,6 +87,7 @@ energiapr/
 │   ├── ISSUE_TEMPLATE/   ← Issue forms: bug.yml, feature.yml, task.yml; config.yml turns blank issues off
 │   ├── pull_request_template.md ← PR description layout (CONTRIBUTING.md §4)
 │   └── workflows/
+│       ├── checks.yml    ← Runs the checks (§8) on every pull request and on `master`, as the one job `checks` that merging requires (#308)
 │       ├── deploy-production.yml ← Publishes the app files to production (GitHub Pages) on each merge to `master` (§2)
 │       ├── deploy-staging.yml ← Staging (§2): dev.mienergiapr.com, every open PR (its last 5 commits) and master as Live, switched from a bar (Cloudflare Pages)
 │       └── tag-versions.yml ← Tags each version merged to `master`, and from v1.0.0 on creates its GitHub Release (CONTRIBUTING.md §7, Tags)
@@ -220,7 +221,7 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 8. Testing
 
-Run before every PR:
+Run before every PR. `.github/workflows/checks.yml` also runs them on GitHub (#308), on every pull request (drafts included) and on `master`, as one job named `checks` that the **Protect master** ruleset requires before a merge (`CONTRIBUTING.md` §6); it leaves out the owner-only `check_history_local.js` and runs `check_live_hosts.py` with `--self-test` only.
 
 ```
 python3 tools/check_samples.py   # sample arithmetic

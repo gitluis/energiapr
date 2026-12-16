@@ -1,0 +1,71 @@
+# Run the checks (CLAUDE.md §8) on every pull request, drafts included, and on master after each merge (#308).
+# One job, named "checks": the Protect master ruleset requires a status check of that name from GitHub Actions,
+# so a pull request merges only once this job passes on its latest commit (CONTRIBUTING.md §6).
+# The owner-only check (tools/check_history_local.js, on real bills kept outside the repository) never runs here,
+# and check_live_hosts.py runs only its offline --self-test (the live check needs the Access service token, #229).
+# check_app.py loads Chart.js and pdf.js from their pinned CDN URLs, as the app does; a CDN hiccup fails the run,
+# and a rerun fixes it.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run; runs on master always finish.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # check_tag_versions.py and check_release_versions.py commit in throwaway repositories.
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Sample arithmetic
+        run: python3 tools/check_samples.py
+      - name: Calculations
+        if: ${{ !cancelled() }}
+        run: node tools/check_calc.js
+      - name: Parser
+        if: ${{ !cancelled() }}
+        run: node tools/check_parser.js
+      - name: Bill fingerprints
+        if: ${{ !cancelled() }}
+        run: node tools/check_bill_hash.js
+      - name: Version tagging
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_tag_versions.py
+      - name: GitHub Releases
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_release_versions.py
+      - name: Live-site check rules (offline)
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_live_hosts.py --self-test
+      - name: Staging site
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_staging_site.py
+      - name: App in the browser
+        if: ${{ !cancelled() }}
+        run: python3 tools/check_app.py
