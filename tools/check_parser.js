@@ -147,6 +147,11 @@ function itemsOf(b, o) {
   return out;
 }
 
+/* tools/eval_parser.js draws its synthetic PDFs from these same two functions, so the eval and this check share one layout.
+ * Required as a module, this file stops here: the CLI and the checks below run only when it is run directly. */
+module.exports = { textOf, itemsOf, ACCOUNT, bills };
+if (require.main !== module) return;
+
 /* ---------- CLI: --print ---------- */
 const argv = process.argv.slice(2);
 if (argv[0] === '--print') {
