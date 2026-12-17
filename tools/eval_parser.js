@@ -215,7 +215,9 @@ function score(field, ok) {
 }
 const get = (o, p) => p.split('.').reduce((v, k) => v == null ? undefined : v[k], o);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const line = l => l && { kwh: l.kwh, rate: l.rate, amount: l.amount };
+const LINE = ['kwh', 'rate', 'amount'];
+/** True when `got` matches every key of `want` that the answer gives (a key left out of a labels file isn't scored). */
+const fits = (got, want, keys) => !!got && keys.every(k => want[k] === undefined || same(got[k], want[k]));
 const SCALARS = [
   'period.start', 'period.end', 'period.days', 'period.issued', 'period.due', 'kwh',
   'meter.prev', 'meter.curr', 'meter.constant', 'meter.readingType',
@@ -234,36 +236,37 @@ function scoreBill(want, r, o) {
   SCALARS.forEach(f => { if (get(want, f) !== undefined) s(f, same(get(p, f), get(want, f))); });
   if (o.account) s('account.number', p.account && p.account.number === o.account);
   const ch = want.charges || {};
-  if (ch.consumption) s('charges.tier1', same(line(p.charges.consumption), line(ch.consumption)));
-  if (ch.consumptionAdd) s('charges.tier2', same(line(p.charges.consumptionAdd), line(ch.consumptionAdd)));
+  if (ch.consumption) s('charges.tier1', fits(p.charges.consumption, ch.consumption, LINE));
+  if (ch.consumptionAdd) s('charges.tier2', fits(p.charges.consumptionAdd, ch.consumptionAdd, LINE));
   if (ch.clauses) {
     const got = (p.charges.clauses || []).slice();
     ch.clauses.forEach(c => {
       const i = got.findIndex(g => g.code === c.code && (c.code !== 'OTHER' || g.label === c.label));
-      s('clause.' + c.code, i >= 0 && same(line(got[i]), line(c)));
+      s('clause.' + c.code, i >= 0 && fits(got[i], c, LINE));
       if (i >= 0) got.splice(i, 1);
     });
     s('clauses.none extra', got.length === 0);
   }
   const cmp = want.comparison || {};
   ['prevMonth', 'sameMonthLastYear'].forEach(k => {
-    if (cmp[k]) s('comparison.' + k, !!(p.comparison && p.comparison[k]) && p.comparison[k].kwh === cmp[k].kwh && p.comparison[k].rate === cmp[k].rate);
+    if (cmp[k]) s('comparison.' + k, fits(p.comparison && p.comparison[k], cmp[k], ['kwh', 'rate']));
   });
   const h = want.history13;
   if (h && h.length) {
     const got = p.history13 || [];
     h.forEach(m => {
       const g = got.find(x => x.ym === m.ym);
-      s('history.kwh', !!g && g.kwh === m.kwh);
+      if (m.kwh !== undefined) s('history.kwh', !!g && g.kwh === m.kwh);
+      if (m.costPerKwh === undefined) return;
       // The cost as printed: "$0.22" is two decimals of a dollar, "22.08¢" four. Labels are written as printed.
-      const printed = o.costDigits == null ? m.costPerKwh : +m.costPerKwh.toFixed(o.costDigits);
-      s('history.costPerKwh', !!g && m.costPerKwh != null && g.costPerKwh != null && Math.abs(g.costPerKwh - printed) < 1e-9);
+      const printed = o.costDigits == null || m.costPerKwh == null ? m.costPerKwh : +m.costPerKwh.toFixed(o.costDigits);
+      s('history.costPerKwh', !!g && (printed == null ? g.costPerKwh == null : g.costPerKwh != null && Math.abs(g.costPerKwh - printed) < 1e-9));
     });
   }
   (want.adjustments || []).forEach((a, i) => {
     const g = (p.adjustments || [])[i];
-    s('adjustment.period', !!g && g.replacesBillId === a.replacesBillId && g.periodStart === a.periodStart && g.periodEnd === a.periodEnd);
-    s('adjustment.amounts', !!g && g.cancelled.amount === a.cancelled.amount && g.rebilled.amount === a.rebilled.amount && g.net === a.net);
+    s('adjustment.period', fits(g, a, ['replacesBillId', 'periodStart', 'periodEnd']));
+    s('adjustment.amounts', fits(g, a, ['net']) && ['cancelled', 'rebilled'].every(k => a[k] === undefined || fits(g[k], a[k], ['amount'])));
   });
   if (want.adjustments) s('adjustment.none extra', (p.adjustments || []).length === want.adjustments.length);
   s('reconciles', Calc.reconcile(p).length === 0);
