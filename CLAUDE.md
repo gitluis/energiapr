@@ -118,7 +118,9 @@ energiapr/
 │   ├── samplepdf.py      ← Writes the example PDFs (used by make_samples.py and check_samples.py)
 │   ├── check_samples.py  ← Verifies every sample's arithmetic, and that samples/pdf/ holds only generated PDFs
 │   ├── check_calc.js     ← Node: js/calc.js against samples and the figures quoted in the docs
-│   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text)
+│   ├── check_parser.js   ← Node: js/parser-luma.js against the samples rendered as text (also prints that text; eval_parser.js requires its layout)
+│   ├── eval_parser.js    ← Node + pdfjs-dist: the parser's accuracy per field, on synthetic bills written as PDFs and read through pdf.js (CI, 100% required), or on the owner's own bills with hand labels outside the repo (`--real`, counts only) (#310)
+│   ├── eval-labels.example.json ← The shape of a labels file for `eval_parser.js --real`, every value invented
 │   ├── check_bill_hash.js ← Node: js/bill-hash.js (hashing, account keys, intake, duplicates) and the privacy pages' field map against it
 │   ├── check_history_local.js ← Node + a local pdfjs-dist: the page-4 history parser on the owner's own bills, pass/fail only (never run in CI, never on committed files)
 │   ├── check_app.py      ← Playwright: every page, both languages, both levels, desktop + phone, import flow (PDF only)
@@ -221,12 +223,14 @@ Script load order (no bundler enforces it): `core → i18n/core → profile → 
 
 ## 8. Testing
 
-Run before every PR. `.github/workflows/checks.yml` also runs them on GitHub (#308), on every pull request (drafts included) and on `master`, as one job named `checks` that the **Protect master** ruleset requires before a merge (`CONTRIBUTING.md` §6); it leaves out the owner-only `check_history_local.js` and runs `check_live_hosts.py` with `--self-test` only.
+Run before every PR. `.github/workflows/checks.yml` also runs them on GitHub (#308), on every pull request (drafts included) and on `master`, as one job named `checks` that the **Protect master** ruleset requires before a merge (`CONTRIBUTING.md` §6); it leaves out the owner-only `check_history_local.js` and `eval_parser.js --real`, fetches the pinned pdfjs-dist for `eval_parser.js` into the runner's temp folder (checked against its hash), and runs `check_live_hosts.py` with `--self-test` only.
 
 ```
 python3 tools/check_samples.py   # sample arithmetic
 node tools/check_calc.js         # calculations vs samples and the figures quoted in the docs
 node tools/check_parser.js       # parser vs the samples rendered as text (layout per docs/BILL-FORMATS.md)
+node tools/eval_parser.js --pdfjs DIR  # parser accuracy per field: synthetic bills as PDFs through pdf.js, 100% required; --list names the misses
+node tools/eval_parser.js --pdfjs DIR --real FOLDER  # owner only, on real bills + hand labels outside the repo: counts per field, nothing from the bills
 node tools/check_bill_hash.js    # hashing, account keys, what intake drops, duplicates
 node tools/check_history_local.js --pdfjs DIR bill.pdf …  # owner only, on real bills kept outside the repo: page-4 history, pass/fail per file
 python3 tools/check_tag_versions.py  # version tagging, on throwaway repositories
@@ -242,7 +246,7 @@ Headless browser checks (Playwright, run by the maintainer — not a repo depend
 - `tools/check_samples.py` passes (arithmetic);
 - a file blocked the way an ad blocker does it shows the "didn't load" notice, not a blank page, and no served file has a name ad-block lists match (#146);
 - the import flow: a bill added twice, a changed bill (keep and replace), a second account, nothing identifying in storage, bills saved by an earlier version, and only PDFs taken (a file that isn't one is named and turned away);
-- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, `check_app.py` reads every example PDF in `samples/pdf/` back to that text, parses it to its sample with its 13-month history, and pushes a throwaway text PDF through the whole flow; none of this proves the layout, because the example PDFs are made from the same assumptions. That is done by the owner against his own bills locally (Q2). Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
+- parser: `tools/check_parser.js` proves the parser is self-consistent on the samples rendered as text, `tools/eval_parser.js` scores every field on a few hundred synthetic bills written as PDFs and read through pdf.js with the app's own line grouping (three date styles, merged columns, cents, words broken into pieces, pieces off their line, kWh around the tier boundary), `check_app.py` reads every example PDF in `samples/pdf/` back to that text, parses it to its sample with its 13-month history, and pushes a throwaway text PDF through the whole flow; none of this proves the layout, because the example PDFs are made from the same assumptions. That is done by the owner against his own bills locally (Q2), with `check_history_local.js` and `eval_parser.js --real`. Every format in `docs/BILL-FORMATS.md` must parse and reconcile to the cent; report pass/fail per format without committing the bills or quoting any figure from them (§7).
 
 ---
 

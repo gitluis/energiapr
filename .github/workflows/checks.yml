@@ -1,8 +1,9 @@
 # Run the checks (CLAUDE.md §8) on every pull request, drafts included, and on master after each merge (#308).
 # One job, named "checks": the Protect master ruleset requires a status check of that name from GitHub Actions,
 # so a pull request merges only once this job passes on its latest commit (CONTRIBUTING.md §6).
-# The owner-only check (tools/check_history_local.js, on real bills kept outside the repository) never runs here,
-# and check_live_hosts.py runs only its offline --self-test (the live check needs the Access service token, #229).
+# The owner-only checks (tools/check_history_local.js and tools/eval_parser.js --real, on real bills kept outside
+# the repository) never run here, and check_live_hosts.py runs only its offline --self-test (the live check needs
+# the Access service token, #229).
 # check_app.py loads Chart.js and pdf.js from their pinned CDN URLs, as the app does; a CDN hiccup fails the run,
 # and a rerun fixes it.
 name: Checks
@@ -51,6 +52,17 @@ jobs:
       - name: Parser
         if: ${{ !cancelled() }}
         run: node tools/check_parser.js
+      # pdf.js for Node, pinned to the version js/pdf-text.js uses and checked against its tarball's hash, unpacked
+      # in the runner's temp folder (never in the repository); then the eval reads its synthetic PDFs with it (#310).
+      - name: Parser accuracy eval
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack pdfjs-dist@3.11.174 --silent
+          echo "11402926f38e7d5c71e63f4c3fdcfcb9172afd5bd202900994cecfa8ee7a98c4  pdfjs-dist-3.11.174.tgz" | sha256sum -c -
+          tar -xzf pdfjs-dist-3.11.174.tgz
+          cd "$GITHUB_WORKSPACE"
+          node tools/eval_parser.js --pdfjs "$RUNNER_TEMP/package" --list
       - name: Bill fingerprints
         if: ${{ !cancelled() }}
         run: node tools/check_bill_hash.js

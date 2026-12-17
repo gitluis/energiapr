@@ -17,3 +17,6 @@ __pycache__/
 .vscode/
 .idea/
 *.swp
+
+# Hand labels for tools/eval_parser.js --real stay beside the bills, outside this repo. Safety net:
+*.labels.json

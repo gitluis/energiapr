@@ -1,0 +1,40 @@
+{
+  "_readme": "Template for tools/eval_parser.js --real. Copy it next to one of your bills as <bill name>.labels.json, OUTSIDE the repository, and type what the bill prints. Every value here is invented. Leave out any field you don't want scored. Dates are YYYY-MM-DD; amounts are numbers (a credit is negative); a clause's code is one of FCA, PPCA, CILTA, SUBA_HH, SUBA_NHH, EE, PENSIONES, PROVISIONAL or OTHER (with its printed label). history13 is page 4, oldest month first, cost per kWh as printed. Never commit a labels file.",
+  "period": { "start": "2030-01-10", "end": "2030-02-09", "days": 30, "issued": "2030-02-11", "due": "2030-03-13" },
+  "kwh": 900,
+  "meter": { "prev": 10000, "curr": 10090, "constant": 10, "readingType": "actual" },
+  "account": { "cycle": "01", "tariff": "GRS" },
+  "source": { "billFormat": "F2" },
+  "balance": { "previous": 150.00, "payments": -150.00, "adjustments": 0, "total": 200.00, "deposit": 100.00 },
+  "charges": {
+    "customer": { "amount": 8.00 },
+    "consumption": { "kwh": 425, "rate": 0.1, "amount": 42.50 },
+    "consumptionAdd": { "kwh": 475, "rate": 0.1, "amount": 47.50 },
+    "serviceSubtotal": 98.00,
+    "clauses": [
+      { "code": "FCA", "kwh": 900, "rate": 0.1, "amount": 90.00 },
+      { "code": "PPCA", "kwh": 900, "rate": 0.01, "amount": 9.00 },
+      { "code": "OTHER", "label": "Cláusula NUEVA-Ejemplo", "kwh": 900, "rate": 0.001, "amount": 0.90 }
+    ],
+    "current": 200.00
+  },
+  "comparison": {
+    "prevMonth": { "kwh": 800, "rate": 0.2 },
+    "sameMonthLastYear": { "kwh": 1000, "rate": 0.2 }
+  },
+  "history13": [
+    { "ym": "2029-02", "kwh": 700, "costPerKwh": 0.2 },
+    { "ym": "2029-03", "kwh": 700, "costPerKwh": 0.2 },
+    { "ym": "2029-04", "kwh": 800, "costPerKwh": 0.2 },
+    { "ym": "2029-05", "kwh": 900, "costPerKwh": 0.2 },
+    { "ym": "2029-06", "kwh": 1000, "costPerKwh": 0.2 },
+    { "ym": "2029-07", "kwh": 1100, "costPerKwh": 0.2 },
+    { "ym": "2029-08", "kwh": 1100, "costPerKwh": 0.2 },
+    { "ym": "2029-09", "kwh": 1000, "costPerKwh": 0.2 },
+    { "ym": "2029-10", "kwh": 1000, "costPerKwh": 0.2 },
+    { "ym": "2029-11", "kwh": 900, "costPerKwh": 0.2 },
+    { "ym": "2029-12", "kwh": 900, "costPerKwh": 0.2 },
+    { "ym": "2030-01", "kwh": 800, "costPerKwh": 0.2 },
+    { "ym": "2030-02", "kwh": 900, "costPerKwh": 0.2 }
+  ]
+}
