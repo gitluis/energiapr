@@ -19,6 +19,12 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
+      version: null, date: null,
+      lines: [
+        { tag: 'fixed', en: 'Choosing several bills at once in **Add bills** now reads them all. Before, clicking Open could do nothing.', es: 'Escoger varias facturas a la vez en **Añadir facturas** ahora las lee todas. Antes, al darle a Abrir a veces no pasaba nada.' }
+      ]
+    },
+    {
       version: '1.2.2', date: '2026-12-13',
       lines: [
         { tag: 'new', en: 'In **Settings**, About has a link to EnergíaPR\u2019s code on **GitHub**.', es: 'En **Configuración**, Acerca de tiene un enlace al código de EnergíaPR en **GitHub**.' }
