@@ -19,7 +19,7 @@ const LatestChanges = {
   SHOW: 15,
   entries: [
     {
-      version: null, date: null,
+      version: '1.2.3', date: '2026-12-20',
       lines: [
         { tag: 'fixed', en: 'Choosing several bills at once in **Add bills** now reads them all. Before, clicking Open could do nothing.', es: 'Escoger varias facturas a la vez en **Añadir facturas** ahora las lee todas. Antes, al darle a Abrir a veces no pasaba nada.' }
       ]
