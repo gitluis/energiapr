@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [X.Y.Z] — YYYY-MM-DD
+## [X.Y.Z] — 2026-12-19
 
 ### Add bills
 - **Picking several bills at once works again** (`js/ui.js` `UI.openImport()`, #312): the picker's `<input type="file">` was created and clicked without being added to the page, so only its `change` listener held it. While the picker was open the browser could throw it away, and then **Open** did nothing: no "Reading N PDFs…" message, no review page. Picking one bill was quick enough to get through; picking 12 one by one wasn't. The input now sits in the page, hidden (`.sr-only`, out of the tab order, `aria-hidden`), until the picker closes, and is removed once files arrive or the picker is cancelled; where a browser sends no cancel event, the next open removes it. Only one is ever in the page.
