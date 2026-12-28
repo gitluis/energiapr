@@ -403,6 +403,44 @@ def check_sample_pdfs(page, base, fails):
             fails.append(f"{tag} {ym}.pdf: printed history {str(bill.get('history13'))[:120]}")
 
 
+def check_picker(page, base, fails):
+    """The file picker's input stays in the page while the picker is open (#312): one held only by its
+    listener can be thrown away while the person picks, and then Open does nothing. Only one is ever
+    there, it goes once files arrive or the picker is cancelled, and 12 bills picked at once all reach
+    the review page."""
+    tag = "[picker]"
+    count = "document.querySelectorAll('body > input[type=file][data-picker]').length"
+    page.goto(base)
+    page.evaluate("DB.clearAll()")
+    page.reload()
+    page.wait_for_function("State.loaded")
+    page.evaluate("setLang('en')")
+    page.goto(f"{base}#/home")
+    page.wait_for_selector("main .empty [data-action=import]")
+    with page.expect_file_chooser():
+        page.click("main .empty [data-action=import]")
+    if page.evaluate(count) != 1:
+        fails.append(f"{tag} the open picker's input is not in the page ({page.evaluate(count)} found)")
+    page.evaluate("document.querySelector('[data-picker]')?.dispatchEvent(new Event('cancel'))")
+    if page.evaluate(count) != 0:
+        fails.append(f"{tag} cancelling the picker left its input in the page")
+    for _ in range(2):   # a picker closed with no cancel event: the next open replaces its input
+        with page.expect_file_chooser():
+            page.click("main .empty [data-action=import]")
+    if page.evaluate(count) != 1:
+        fails.append(f"{tag} opening the picker twice left {page.evaluate(count)} inputs, expected 1")
+    with page.expect_file_chooser() as fc:
+        page.click("main .empty [data-action=import]")
+    pdfs = sorted((ROOT / "samples" / "pdf").glob("*.pdf"))[:12]
+    fc.value.set_files([str(f) for f in pdfs])
+    try:
+        page.wait_for_function("document.querySelectorAll('.imp-card').length === 12", timeout=60000)
+    except PlaywrightError:
+        fails.append(f"{tag} 12 PDFs picked at once did not all reach the review page")
+    if page.evaluate(count) != 0:
+        fails.append(f"{tag} the picker's input stayed in the page after files arrived")
+
+
 def check_pdf_no_history(page, base, fails, pdf_path):
     """A PDF without page 4: the review page says the history couldn't be read, and Save still works (#104)."""
     tag = "[desktop pdf no page 4]"
@@ -4693,6 +4731,8 @@ def main():
                     check_pdf_no_history(page, base, fails, no_page4_path)
                 check_import(page, base, fails)
                 check_sample_pdfs(page, base, fails)
+                if "import" in registered:
+                    check_picker(page, base, fails)
             check_delete(page, base, fails, f"[{size} delete]")
             check_edit(page, base, fails, f"[{size} edit]", shots)
 

@@ -385,14 +385,39 @@ const UI = {
     UI._importing = run.catch(() => {});
   },
 
+  /**
+   * Opens the file picker. The input sits in the page, hidden, until the picker closes (#312): one held only by its
+   * listener can be thrown away by the browser while the picker is open, so picking many bills slowly did nothing.
+   * It's removed once files arrive or the picker is cancelled; where there's no cancel event, the next open removes it.
+   */
   openImport() {
     if (UI.deleting()) return;
+    UI._dropPicker();
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
     input.accept = '.pdf,application/pdf';
-    input.addEventListener('change', () => UI.importFiles(input.files));
+    input.className = 'sr-only';
+    input.tabIndex = -1;
+    input.setAttribute('aria-hidden', 'true');
+    input.dataset.picker = '';
+    input.addEventListener('change', () => {
+      const files = Array.from(input.files || []);
+      UI._dropPicker();
+      UI.importFiles(files);
+    });
+    input.addEventListener('cancel', () => UI._dropPicker());
+    document.body.appendChild(input);
+    UI._picker = input;
     input.click();
+  },
+
+  /** The open picker's input, while it's in the page (UI.openImport). */
+  _picker: null,
+
+  _dropPicker() {
+    if (UI._picker) UI._picker.remove();
+    UI._picker = null;
   },
 
   /**
